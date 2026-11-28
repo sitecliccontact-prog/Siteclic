@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { isTeam } from "@/lib/team";
 import Link from "next/link";
+import { after } from "next/server";
 import { redirect } from "next/navigation";
 import { ManageButton } from "@/components/BillingButtons";
 import { Logo } from "@/components/Logo";
@@ -12,6 +13,7 @@ import { SignOutButton } from "./SignOutButton";
 import { NotifyCard, ReferralCard } from "./Extras";
 import { WeekCard, type WeekRow } from "./WeekCard";
 import { serverKeyHash } from "@/lib/push";
+import { APP_URL, emailEnabled, sendEmail } from "@/lib/email";
 
 export const metadata: Metadata = { title: "Mes sites · SiteClic" };
 export const dynamic = "force-dynamic";
@@ -59,6 +61,23 @@ export default async function Dashboard() {
   const siteName = new Map(sites.map((s) => [s.id, s.name]));
   // Compte propriétaire : enregistre l'empreinte de la clé du serveur (pour les notifications et le rapport du lundi).
   if (isTeam(user)) await supabase.rpc("server_key_set", { p_hash: serverKeyHash() }).then(() => null, () => null);
+  // Premier passage sur « Mes sites » : petit e-mail de bienvenue (une seule fois par compte).
+  if (emailEnabled() && user.email && user.email_confirmed_at) {
+    const { data: first } = await supabase.rpc("welcome_once").then((r) => r, () => ({ data: false }));
+    if (first === true) {
+      after(() => sendEmail({
+        to: user.email!,
+        subject: "Bienvenue sur SiteClic",
+        title: shopName ? `Bienvenue, ${shopName}.` : "Bienvenue sur SiteClic.",
+        lines: [
+          "Votre compte est prêt. Créez votre site en répondant à quelques questions, ou collez l'adresse de votre site actuel : l'IA s'occupe du reste.",
+          "Ensuite, modifiez-le quand vous voulez en écrivant ou en parlant à l'IA, comme à un assistant.",
+          "Une question ? Répondez simplement à cet e-mail.",
+        ],
+        cta: { label: "Créer mon site", url: `${APP_URL}/tableau-de-bord/creer` },
+      }).then(() => null));
+    }
+  }
   const { data: weekData } = sites.some((s) => s.status === "en_ligne") ? await supabase.rpc("my_week") : { data: null };
   const week = (Array.isArray(weekData) ? weekData : []) as WeekRow[];
 
@@ -67,7 +86,10 @@ export default async function Dashboard() {
       <Backdrop />
       <header className="mx-auto flex max-w-5xl items-center justify-between">
         <Logo />
-        <SignOutButton />
+        <div className="flex items-center gap-2">
+          <Link href="/tableau-de-bord/compte" className="rounded-full px-4 py-2 text-sm font-medium text-ink/80 transition hover:text-ink">Mon compte</Link>
+          <SignOutButton />
+        </div>
       </header>
 
       <section className="mx-auto mt-16 max-w-5xl sm:mt-24">

@@ -465,7 +465,7 @@ export function SiteRenderer({ content, credit = false, slug, siteId, lang = "fr
                 <h2 className="s-display s-h2">{T("Nos nouvelles, en avant-première")}</h2>
                 <p className="s-news-text">{T("Nouveaux plats, soirées, offres réservées aux habitués. Rarement, jamais trop.")}</p>
               </div>
-              <NewsletterForm slug={slug} brand={brand.name} perk={newsletter.perk} />
+              <NewsletterForm slug={slug} brand={brand.name} perk={newsletter.perk} lang={lang} />
             </div>
           </div>
         </section>
@@ -591,16 +591,16 @@ export function SiteRenderer({ content, credit = false, slug, siteId, lang = "fr
       <VisitBeacon slug={slug} />
       {ordering && <OrderDialog slug={slug} brand={brand.name} items={menuItems} online={orderOnline} lang={lang} />}
       {shop && shopItems.length > 0 && <OrderDialog slug={slug} brand={brand.name} items={shopItems} online={Boolean(shop.account)} lang={lang} shop={{ delivery: shop.delivery, deliveryNote: shop.deliveryNote }} />}
-      {events.length > 0 && <><EventSeats slug={slug} events={events} /><EventDialog slug={slug} brand={brand.name} events={events} /></>}
-      {jobs && <JobDialog slug={slug} brand={brand.name} jobs={jobs} />}
-      {appts && <AppointmentDialog slug={slug} brand={brand.name} appts={appts} />}
+      {events.length > 0 && <><EventSeats slug={slug} events={events} lang={lang} /><EventDialog slug={slug} brand={brand.name} events={events} lang={lang} /></>}
+      {jobs && <JobDialog slug={slug} brand={brand.name} jobs={jobs} lang={lang} />}
+      {appts && <AppointmentDialog slug={slug} brand={brand.name} appts={appts} lang={lang} />}
       {gift && <GiftDialog slug={slug} brand={brand.name} amounts={gift.amounts} lang={lang} />}
       {(content.assistant?.enabled || booking) && (
         <AssistantWidget slug={slug} siteId={siteId} brand={brand.name} booking={booking} special={Boolean(special)}
           launcher={content.assistant?.enabled ?? false} voiceKind={content.assistant?.voice ?? "femme"} />
       )}
       {booking && <BookingDialog slug={slug} brand={brand.name} phone={contact.phone} phoneHref={phoneHref}
-        floor={siteFloor(content)} guarantee={guaranteeOf(content)} fullDay={content.waitlist?.fullDay || ""} />}
+        floor={siteFloor(content)} guarantee={guaranteeOf(content)} fullDay={content.waitlist?.fullDay || ""} lang={lang} />}
     </div>
   );
 }

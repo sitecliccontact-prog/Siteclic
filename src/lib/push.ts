@@ -3,6 +3,7 @@ import { createECDH, createHash, createHmac } from "node:crypto";
 import webpush from "web-push";
 import { createClient as createAnon } from "@supabase/supabase-js";
 import { supabaseAnonKey, supabaseReady, supabaseUrl } from "@/lib/supabase/config";
+import { APP_URL, OWNER_FOOTER, emailEnabled, sendEmail } from "@/lib/email";
 
 /* Notifications sur le téléphone du commerçant (Web Push).
    Les clés viennent de VAPID_PUBLIC_KEY / VAPID_PRIVATE_KEY si elles existent, sinon elles sont dérivées
@@ -67,11 +68,33 @@ export async function sendTo(targets: Target[], note: Note) {
 /** Prévient le commerçant d'un site (nouvelle réservation, commande…). Ne fait jamais échouer la demande du client. */
 export async function notifyOwner(slug: string | undefined, note: Note) {
   if (!slug || !supabaseReady || slug.startsWith("exemple-")) return;
+  await Promise.all([
+    (async () => {
+      const { data } = await anon().rpc("push_targets", { p_key: serverKey(), p_slug: slug });
+      await sendTo((data as Target[] | null) ?? [], note);
+    })().catch((e) => console.error("Notification", e)),
+    emailOwner(slug, note),
+  ]);
+}
+
+/** Le même message, par e-mail, à l'adresse du commerçant (s'il n'a pas coupé les e-mails dans « Mon compte »). */
+async function emailOwner(slug: string, note: Note) {
+  if (!emailEnabled()) return;
   try {
-    const { data } = await anon().rpc("push_targets", { p_key: serverKey(), p_slug: slug });
-    await sendTo((data as Target[] | null) ?? [], note);
+    const { data, error } = await anon().rpc("owner_contact", { p_key: serverKey(), p_slug: slug });
+    const row = (Array.isArray(data) ? data[0] : data) as { email?: string; site?: string } | null;
+    if (error || !row?.email) return;
+    await sendEmail({
+      to: row.email,
+      subject: `${note.title.replace(/[✓✔]/g, "").trim()} · ${row.site ?? "votre site"}`,
+      kicker: row.site,
+      title: note.title,
+      lines: [note.body],
+      cta: { label: "Ouvrir SiteClic", url: `${APP_URL}${note.url ?? "/tableau-de-bord"}` },
+      footer: OWNER_FOOTER,
+    });
   } catch (e) {
-    console.error("Notification", e);
+    console.error("E-mail commerçant", e);
   }
 }
 

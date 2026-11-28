@@ -98,7 +98,9 @@ function canTalk() {
 }
 
 /** Fenêtre « Réserver une table ». S'ouvre avec tout lien vers #reserver. */
-export function BookingDialog({ slug, brand, phone, phoneHref, floor = [], guarantee: pay = null, fullDay = "" }: BookingProps & { fullDay?: string }) {
+export function BookingDialog({ slug, brand, phone, phoneHref, floor = [], guarantee: pay = null, fullDay = "", lang }: BookingProps & { fullDay?: string; lang?: "fr" | "en" }) {
+  const en = lang === "en";
+  const L = (fr: string, english: string) => (en ? english : fr);
   const [open, setOpen] = useState(false);
   const [noVoice, setNoVoice] = useState(false);
   const aiOn = useAiOn(slug);
@@ -144,8 +146,8 @@ export function BookingDialog({ slug, brand, phone, phoneHref, floor = [], guara
     if (window.location.hash === "#reserver") setOpen(true);
     // Retour de la page de paiement sécurisée (Stripe).
     const back = new URLSearchParams(window.location.search).get("paiement");
-    if (back === "ok") setDone(`Merci ! Votre réservation est enregistrée et garantie. ${brand} vous rappelle pour confirmer.`);
-    if (back === "annule") setError("La carte n'a pas été enregistrée : votre demande est envoyée, mais elle n'est pas garantie. Vous pouvez aussi appeler le restaurant.");
+    if (back === "ok") setDone(L(`Merci ! Votre réservation est enregistrée et garantie. ${brand} vous rappelle pour confirmer.`, `Thank you! Your booking is saved and guaranteed. ${brand} will call you back to confirm.`));
+    if (back === "annule") setError(L("La carte n'a pas été enregistrée : votre demande est envoyée, mais elle n'est pas garantie. Vous pouvez aussi appeler le restaurant.", "Your card was not saved: your request is sent, but not guaranteed. You can also call the restaurant."));
     if (back) {
       setOpen(true);
       window.history.replaceState(null, "", window.location.pathname + "#reserver");
@@ -170,24 +172,25 @@ export function BookingDialog({ slug, brand, phone, phoneHref, floor = [], guara
     };
     setError("");
     if (!slug || slug.startsWith("exemple-")) {
-      setDone(`Ceci est un aperçu : une fois le site en ligne, ${brand} recevra cette demande.`);
+      setDone(L(`Ceci est un aperçu : une fois le site en ligne, ${brand} recevra cette demande.`, `This is a preview: once the site is live, ${brand} will receive this request.`));
       return;
     }
     setBusy(true);
     try {
       const res = await fetch(waiting ? "/api/attente" : "/api/reservation", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.error || "La demande n'est pas passée. Merci d'appeler directement.");
+      if (!res.ok) throw new Error(en ? "Your request didn't go through. Please call us directly." : data.error || "La demande n'est pas passée. Merci d'appeler directement.");
       if (typeof data.payUrl === "string" && data.payUrl.startsWith("https://")) {
         window.location.href = data.payUrl; // page de paiement sécurisée Stripe
         return;
       }
-      if (!waiting) setCal({ title: `Table chez ${brand} (${people} pers.)`, day, time, minutes: 120, details: `Demande envoyée à ${brand}, en attente de confirmation.${phone ? ` Tél. ${phone}` : ""}` });
+      if (!waiting) setCal({ title: L(`Table chez ${brand} (${people} pers.)`, `Table at ${brand} (${people} guests)`), day, time, minutes: 120, details: L(`Demande envoyée à ${brand}, en attente de confirmation.${phone ? ` Tél. ${phone}` : ""}`, `Request sent to ${brand}, awaiting confirmation.${phone ? ` Phone ${phone}` : ""}`) });
+      const first = body.name.split(" ")[0];
       setDone(waiting
-        ? `Merci ${body.name.split(" ")[0]} ! Vous êtes sur la liste d'attente. ${brand} vous envoie un SMS dès qu'une table se libère.`
-        : `Merci ${body.name.split(" ")[0]} ! Votre demande${table ? ` pour la table ${table}` : ""} est bien envoyée. ${brand} vous rappelle pour confirmer.`);
+        ? L(`Merci ${first} ! Vous êtes sur la liste d'attente. ${brand} vous envoie un SMS dès qu'une table se libère.`, `Thank you ${first}! You're on the waiting list. ${brand} will text you as soon as a table is free.`)
+        : L(`Merci ${first} ! Votre demande${table ? ` pour la table ${table}` : ""} est bien envoyée. ${brand} vous rappelle pour confirmer.`, `Thank you ${first}! Your request${table ? ` for table ${table}` : ""} has been sent. ${brand} will call you back to confirm.`));
     } catch (err) {
-      setError(friendlyError(err, "La demande n'est pas passée."));
+      setError(friendlyError(err, L("La demande n'est pas passée.", "Your request didn't go through.")));
     } finally {
       setBusy(false);
     }
@@ -196,62 +199,65 @@ export function BookingDialog({ slug, brand, phone, phoneHref, floor = [], guara
   return (
     <div ref={ref}>
       {open && (
-        <div className="s-modal" role="dialog" aria-modal="true" aria-label="Réserver une table" onClick={() => setOpen(false)}>
+        <div className="s-modal" role="dialog" aria-modal="true" aria-label={L("Réserver une table", "Book a table")} onClick={() => setOpen(false)}>
           <div className="s-modal-panel" onClick={(e) => e.stopPropagation()}>
-            <button type="button" className="s-modal-close" onClick={() => setOpen(false)} aria-label="Fermer">×</button>
+            <button type="button" className="s-modal-close" onClick={() => setOpen(false)} aria-label={L("Fermer", "Close")}>×</button>
             {done ? (
               <div className="s-modal-done">
-                <p className="s-eyebrow">Demande envoyée</p>
+                <p className="s-eyebrow">{L("Demande envoyée", "Request sent")}</p>
                 <p className="s-display s-modal-title">{done}</p>
-                {cal && <AddToCalendar ev={cal} />}
-                {phoneHref && <a href={phoneHref} className="s-link">Appeler le {phone}</a>}
-                <button type="button" className="s-btn" onClick={() => { setOpen(false); setDone(""); setCal(null); }}>Fermer</button>
+                {cal && <AddToCalendar ev={cal} en={en} />}
+                {phoneHref && <a href={phoneHref} className="s-link">{L("Appeler le", "Call")} {phone}</a>}
+                <button type="button" className="s-btn" onClick={() => { setOpen(false); setDone(""); setCal(null); }}>{L("Fermer", "Close")}</button>
               </div>
             ) : (
               <form onSubmit={submit}>
-                <p className="s-eyebrow">Réservation</p>
-                <h2 className="s-display s-modal-title">Réserver une table</h2>
+                <p className="s-eyebrow">{L("Réservation", "Booking")}</p>
+                <h2 className="s-display s-modal-title">{L("Réserver une table", "Book a table")}</h2>
                 {aiOn && (<>
                 <button type="button" className="s-call-cta" onClick={() => { if (canTalk()) { setOpen(false); startAssistantCall(); } else setNoVoice(true); }}>
                   <span className="s-call-cta-icon" aria-hidden><PhoneIcon /></span>
-                  <span><b>Réserver en parlant à l&apos;IA</b><small>Notre assistant vous répond à voix haute</small></span>
+                  <span><b>{L("Réserver en parlant à l'IA", "Book by talking to our AI")}</b><small>{L("Notre assistant vous répond à voix haute", "Our assistant answers out loud")}</small></span>
                 </button>
-                {noVoice && <p className="s-modal-error" role="alert">Votre navigateur ne permet pas de parler à l&apos;assistant. Ouvrez ce site dans Google Chrome, ou remplissez le formulaire ci-dessous.</p>}
-                <p className="s-modal-or"><span>ou remplissez le formulaire</span></p>
+                {noVoice && <p className="s-modal-error" role="alert">{L("Votre navigateur ne permet pas de parler à l'assistant. Ouvrez ce site dans Google Chrome, ou remplissez le formulaire ci-dessous.", "Your browser can't talk to the assistant. Open this site in Google Chrome, or fill in the form below.")}</p>}
+                <p className="s-modal-or"><span>{L("ou remplissez le formulaire", "or fill in the form")}</span></p>
                 </>)}
                 <div className="s-field-row">
-                  <label className="s-field"><span>Date</span><input name="day" type="date" min={today} value={day} onChange={(e) => { setDay(e.target.value); setTable(""); }} required /></label>
-                  <label className="s-field"><span>Heure</span><input name="time" type="time" value={time} onChange={(e) => { setTime(e.target.value); setTable(""); }} step={900} required /></label>
+                  <label className="s-field"><span>{L("Date", "Date")}</span><input name="day" type="date" min={today} value={day} onChange={(e) => { setDay(e.target.value); setTable(""); }} required /></label>
+                  <label className="s-field"><span>{L("Heure", "Time")}</span><input name="time" type="time" value={time} onChange={(e) => { setTime(e.target.value); setTable(""); }} step={900} required /></label>
                 </div>
                 <div className="s-field">
-                  <span>Personnes</span>
+                  <span>{L("Personnes", "Guests")}</span>
                   <div className="s-stepper">
-                    <button type="button" onClick={() => setPeople((n) => Math.max(1, n - 1))} aria-label="Une personne de moins">−</button>
+                    <button type="button" onClick={() => setPeople((n) => Math.max(1, n - 1))} aria-label={L("Une personne de moins", "One guest less")}>−</button>
                     <output>{people}</output>
-                    <button type="button" onClick={() => setPeople((n) => Math.min(30, n + 1))} aria-label="Une personne de plus">+</button>
+                    <button type="button" onClick={() => setPeople((n) => Math.min(30, n + 1))} aria-label={L("Une personne de plus", "One more guest")}>+</button>
                   </div>
                 </div>
                 {floor.length > 0 && (
-                  <FloorPicker tables={floor} people={people} value={table} onChange={setTable}
+                  <FloorPicker tables={floor} people={people} value={table} onChange={setTable} en={en}
                     taken={taken.filter((t) => Math.abs(minutes(t.time) - minutes(time)) < 120).map((t) => t.table)} />
                 )}
-                <label className="s-field"><span>Nom</span><input name="name" autoComplete="name" required maxLength={80} /></label>
-                <label className="s-field"><span>Téléphone</span><input name="phone" type="tel" autoComplete="tel" required minLength={6} maxLength={30} /></label>
-                <label className="s-field"><span>Message <em>(facultatif)</em></span><textarea name="message" rows={2} maxLength={500} placeholder="Terrasse, anniversaire, allergie…" /></label>
+                <label className="s-field"><span>{L("Nom", "Name")}</span><input name="name" autoComplete="name" required maxLength={80} /></label>
+                <label className="s-field"><span>{L("Téléphone", "Phone")}</span><input name="phone" type="tel" autoComplete="tel" required minLength={6} maxLength={30} /></label>
+                <label className="s-field"><span>{L("Message", "Message")} <em>{L("(facultatif)", "(optional)")}</em></span><textarea name="message" rows={2} maxLength={500} placeholder={L("Terrasse, anniversaire, allergie…", "Terrace, birthday, allergy…")} /></label>
                 {waiting && (
-                  <p className="s-guarantee"><i aria-hidden>⏳</i><span><b>Complet ce jour-là.</b> Laissez votre nom et votre numéro : vous êtes prévenu par SMS dès qu&apos;une table se libère.</span></p>
+                  <p className="s-guarantee"><i aria-hidden>⏳</i><span>{en ? <><b>Fully booked that day.</b> Leave your name and number: we&apos;ll text you as soon as a table is free.</> : <><b>Complet ce jour-là.</b> Laissez votre nom et votre numéro : vous êtes prévenu par SMS dès qu&apos;une table se libère.</>}</span></p>
                 )}
                 {error && <p className="s-modal-error" role="alert">{error}</p>}
                 {guarantee && (
                   <p className="s-guarantee">
                     <span aria-hidden>🔒</span>
-                    <span>{guarantee.mode === "empreinte"
+                    <span>{en ? (guarantee.mode === "empreinte"
+                      ? <>To guarantee your table, we ask for your <b>card details</b>: nothing is charged. If you don&apos;t show up without notice, €{guarantee.perPerson} per guest may be charged.</>
+                      : <>To guarantee your table, a <b>deposit of €{guarantee.perPerson * people}</b> (€{guarantee.perPerson} per guest) is requested. It is deducted from your bill.</>)
+                    : guarantee.mode === "empreinte"
                       ? <>Pour garantir la table, une <b>empreinte bancaire</b> est demandée : rien n&apos;est débité. En cas d&apos;absence sans prévenir, {guarantee.perPerson} € par personne peuvent être prélevés.</>
                       : <>Pour garantir la table, un <b>acompte de {guarantee.perPerson * people} €</b> ({guarantee.perPerson} € par personne) est demandé. Il est déduit de l&apos;addition.</>}</span>
                   </p>
                 )}
-                <button className="s-btn s-btn-full" disabled={busy}>{busy ? "Envoi…" : waiting ? "Rejoindre la liste d'attente" : guarantee ? "Garantir ma table" : "Envoyer la demande"}</button>
-                <p className="s-modal-note">{guarantee ? "Paiement sécurisé par Stripe. " : ""}Le restaurant vous rappelle pour confirmer.</p>
+                <button className="s-btn s-btn-full" disabled={busy}>{busy ? L("Envoi…", "Sending…") : waiting ? L("Rejoindre la liste d'attente", "Join the waiting list") : guarantee ? L("Garantir ma table", "Guarantee my table") : L("Envoyer la demande", "Send request")}</button>
+                <p className="s-modal-note">{guarantee ? L("Paiement sécurisé par Stripe. ", "Secure payment by Stripe. ") : ""}{L("Le restaurant vous rappelle pour confirmer.", "The restaurant will call you back to confirm.")}</p>
               </form>
             )}
           </div>
@@ -673,10 +679,10 @@ function minutes(t: string) {
 }
 
 /** Plan de salle : le visiteur touche la table qu'il veut, comme pour choisir sa place au cinéma. */
-function FloorPicker({ tables, people, taken, value, onChange }: { tables: FloorTable[]; people: number; taken: string[]; value: string; onChange: (t: string) => void }) {
+function FloorPicker({ tables, people, taken, value, onChange, en = false }: { tables: FloorTable[]; people: number; taken: string[]; value: string; onChange: (t: string) => void; en?: boolean }) {
   return (
     <div className="s-field">
-      <span>Votre table <em>(facultatif)</em></span>
+      <span>{en ? "Your table" : "Votre table"} <em>{en ? "(optional)" : "(facultatif)"}</em></span>
       <div className="s-floor" role="radiogroup" aria-label="Plan de salle">
         {floorZones(tables).map((z) => (
           <span key={z.name} aria-hidden className={`s-floor-zone${z.outside ? " is-out" : ""}`}
@@ -692,7 +698,7 @@ function FloorPicker({ tables, people, taken, value, onChange }: { tables: Floor
               onClick={() => onChange(on ? "" : t.label)}
               className={`s-tbl is-${t.shape}${on ? " on" : ""}${busy ? " busy" : ""}${small && !busy ? " small" : ""}`}
               style={{ left: `${t.x}%`, top: `${t.y}%` }}>
-              <b>{t.label}</b><small>{t.seats} pl.</small>
+              <b>{t.label}</b><small>{t.seats} {en ? "seats" : "pl."}</small>
               {Array.from({ length: Math.min(t.seats, 8) }, (_, k) => (
                 <i key={k} style={{ "--a": `${(360 / Math.min(t.seats, 8)) * k}deg` } as React.CSSProperties} />
               ))}
@@ -701,10 +707,10 @@ function FloorPicker({ tables, people, taken, value, onChange }: { tables: Floor
         })}
       </div>
       <div className="s-floor-legend">
-        <span><i className="l-free" />Libre</span><span><i className="l-on" />Votre choix</span><span><i className="l-busy" />Réservée</span>
+        <span><i className="l-free" />{en ? "Free" : "Libre"}</span><span><i className="l-on" />{en ? "Your choice" : "Votre choix"}</span><span><i className="l-busy" />{en ? "Booked" : "Réservée"}</span>
       </div>
       <p className="s-floor-pick">
-        {value ? <>Table <b>{value}</b>{tables.find((t) => t.label === value)?.zone ? ` · ${tables.find((t) => t.label === value)?.zone}` : ""} <button type="button" onClick={() => onChange("")}>Changer</button></> : "Touchez une table sur le plan, ou laissez-nous choisir."}
+        {value ? <>Table <b>{value}</b>{tables.find((t) => t.label === value)?.zone ? ` · ${tables.find((t) => t.label === value)?.zone}` : ""} <button type="button" onClick={() => onChange("")}>{en ? "Change" : "Changer"}</button></> : en ? "Tap a table on the plan, or let us choose." : "Touchez une table sur le plan, ou laissez-nous choisir."}
       </p>
     </div>
   );

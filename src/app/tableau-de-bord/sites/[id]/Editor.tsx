@@ -650,8 +650,61 @@ function ManualPanel({ id, content: c, edit, addPhotos, daily, score }: ManualPr
         <Field label="Texte" area value={c.closing.text} onChange={(v) => edit((d) => { d.closing.text = v; })} />
       </Block>
 
+      <Versions id={id} />
+
       <DeleteSite id={id} name={c.brand.name} />
     </div>
+  );
+}
+
+/** « Revenir au site d'hier » : SiteClic garde une copie avant chaque série de modifications. */
+function Versions({ id }: { id: string }) {
+  const [list, setList] = useState<{ id: number; created_at: string }[] | null>(null);
+  const [busy, setBusy] = useState<number | null>(null);
+  const [error, setError] = useState("");
+  async function load() {
+    const d = await fetch(`/api/sites/${id}/versions`).then((r) => r.json()).catch(() => null);
+    setList(d?.versions ?? []);
+  }
+  async function restore(v: number) {
+    setBusy(v);
+    setError("");
+    const res = await fetch(`/api/sites/${id}/versions`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ version: v }) }).catch(() => null);
+    if (res?.ok) { window.location.reload(); return; }
+    const d = await res?.json().catch(() => ({}));
+    setError(d?.error || "Retour impossible. Vérifiez votre connexion.");
+    setBusy(null);
+  }
+  const fmt = (iso: string) => {
+    const d = new Date(iso);
+    const days = Math.round((new Date().setHours(0, 0, 0, 0) - new Date(iso).setHours(0, 0, 0, 0)) / 864e5);
+    const hour = new Intl.DateTimeFormat("fr-FR", { hour: "2-digit", minute: "2-digit" }).format(d).replace(":", "h");
+    if (days === 0) return `Aujourd'hui à ${hour}`;
+    if (days === 1) return `Hier à ${hour}`;
+    return `${new Intl.DateTimeFormat("fr-FR", { weekday: "long", day: "numeric", month: "long" }).format(d)} à ${hour}`;
+  };
+  return (
+    <details className="group rounded-2xl border border-line bg-card" onToggle={(e) => { if ((e.target as HTMLDetailsElement).open && !list) load(); }}>
+      <summary className="flex cursor-pointer list-none items-center justify-between px-4 py-3.5 font-medium">
+        Versions précédentes
+        <span className="text-clic transition group-open:rotate-45">+</span>
+      </summary>
+      <div className="space-y-3 px-4 pb-4">
+        <p className="text-xs leading-relaxed text-muted">SiteClic garde une copie de votre site avant chaque modification. Essayez tout sans crainte : vous pouvez toujours revenir en arrière.</p>
+        {list === null && <p className="text-sm text-muted">Chargement…</p>}
+        {list?.length === 0 && <p className="text-sm text-muted">Pas encore de version précédente. Elles apparaîtront ici après vos prochaines modifications.</p>}
+        {list?.map((v) => (
+          <div key={v.id} className="flex items-center justify-between gap-3 rounded-xl border border-line px-3 py-2.5">
+            <span className="text-sm first-letter:uppercase">{fmt(v.created_at)}</span>
+            <button onClick={() => restore(v.id)} disabled={busy !== null}
+              className="shrink-0 rounded-full border border-line px-3 py-1.5 text-xs font-medium hover:border-clic disabled:opacity-40">
+              {busy === v.id ? "Retour…" : "Revenir à celle-ci"}
+            </button>
+          </div>
+        ))}
+        {error && <p role="alert" className="text-xs text-red-400">{error}</p>}
+      </div>
+    </details>
   );
 }
 
