@@ -1,0 +1,15 @@
+{
+  "appId": "fr.siteclic.app",
+  "appName": "SiteClic",
+  "webDir": "www",
+  "server": {
+    "url": "https://siteclic.vercel.app/tableau-de-bord",
+    "allowNavigation": ["siteclic.vercel.app", "*.stripe.com", "checkout.stripe.com"]
+  },
+  "backgroundColor": "#0b0b0d",
+  "ios": {
+    "contentInset": "never",
+    "backgroundColor": "#0b0b0d",
+    "limitsNavigationsToAppBoundDomains": false
+  }
+}

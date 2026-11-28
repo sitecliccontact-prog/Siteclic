@@ -1,0 +1,92 @@
+import "server-only";
+import nodemailer from "nodemailer";
+
+/* E-mails automatiques envoyés par SiteClic (nouvelle réservation, commande, bienvenue, rapport du lundi…).
+
+   Rien à coder pour les activer : il suffit d'ajouter dans Vercel (Settings → Environment Variables)
+     - SMTP_USER   l'adresse qui envoie (ex. siteclic.contact@gmail.com, ou contact@siteclic.fr plus tard)
+     - SMTP_PASS   son « mot de passe d'application » (Gmail) ou la clé SMTP du service d'e-mails
+     - SMTP_HOST   (facultatif) smtp.gmail.com par défaut ; smtp.resend.com, smtp-relay.brevo.com…
+     - SMTP_PORT   (facultatif) 465 par défaut
+     - EMAIL_FROM  (facultatif) nom affiché, ex. « SiteClic <contact@siteclic.fr> »
+   Les mêmes codes se collent dans Supabase (Authentication → SMTP Settings) pour les e-mails d'inscription.
+   Sans ces variables, rien n'est envoyé et rien ne plante. */
+
+export function emailEnabled() {
+  return Boolean(process.env.SMTP_USER && process.env.SMTP_PASS);
+}
+
+let transport: nodemailer.Transporter | null = null;
+function mailer() {
+  if (transport) return transport;
+  const port = Number(process.env.SMTP_PORT || 465);
+  transport = nodemailer.createTransport({
+    host: process.env.SMTP_HOST || "smtp.gmail.com",
+    port,
+    secure: port === 465,
+    auth: { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS },
+  });
+  return transport;
+}
+
+export const APP_URL = (process.env.NEXT_PUBLIC_APP_URL || "https://siteclic.vercel.app").replace(/\/$/, "");
+
+const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
+
+type Mail = {
+  to: string;
+  subject: string;
+  /** Petite ligne au-dessus du titre (ex. « Bistrot Lumen »). */
+  kicker?: string;
+  title: string;
+  /** Paragraphes de texte simple (échappés automatiquement). */
+  lines: string[];
+  /** Bouton orange. */
+  cta?: { label: string; url: string };
+  /** Ligne grise en bas (ex. comment désactiver ces e-mails). */
+  footer?: string;
+  replyTo?: string;
+};
+
+/** Gabarit « Nuit » : fond noir, titre serré, touche orange. Fonctionne dans Gmail, Outlook et Apple Mail. */
+export function renderEmail(m: Omit<Mail, "to" | "subject" | "replyTo">) {
+  const cta = m.cta
+    ? `<tr><td style="padding:28px 0 4px"><a href="${esc(m.cta.url)}" style="display:inline-block;background:#ff5b1f;color:#ffffff;text-decoration:none;font-weight:600;font-size:15px;padding:14px 24px;border-radius:999px">${esc(m.cta.label)}</a></td></tr>`
+    : "";
+  return `<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><meta name="color-scheme" content="dark light"></head>
+<body style="margin:0;background:#0b0b0d;padding:32px 16px;font-family:Inter,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#f5f4f0">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px">
+<tr><td style="padding-bottom:28px;font-weight:800;font-size:20px;letter-spacing:-0.03em;color:#f5f4f0">Site<span style="color:#ff5b1f">Clic</span></td></tr>
+<tr><td style="background:#151517;border:1px solid #26262a;border-radius:24px;padding:32px 28px">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0">
+${m.kicker ? `<tr><td style="font-size:12px;letter-spacing:0.16em;text-transform:uppercase;color:#ff5b1f;padding-bottom:10px">${esc(m.kicker)}</td></tr>` : ""}
+<tr><td style="font-weight:800;font-size:26px;line-height:1.1;letter-spacing:-0.03em;color:#f5f4f0;padding-bottom:16px">${esc(m.title)}</td></tr>
+${m.lines.map((l) => `<tr><td style="font-size:15px;line-height:1.6;color:#c9c8c3;padding-bottom:8px">${esc(l)}</td></tr>`).join("")}
+${cta}
+</table></td></tr>
+<tr><td style="padding:24px 8px 0;font-size:12px;line-height:1.6;color:#77767a">${esc(m.footer ?? "L'élégance d'une agence. La simplicité d'un clic.")}</td></tr>
+</table></td></tr></table></body></html>`;
+}
+
+/** Envoie un e-mail. Ne lance jamais d'erreur : un e-mail raté ne doit pas faire échouer une réservation. */
+export async function sendEmail(m: Mail): Promise<boolean> {
+  if (!emailEnabled() || !m.to.includes("@")) return false;
+  try {
+    const from = process.env.EMAIL_FROM || `SiteClic <${process.env.SMTP_USER}>`;
+    await mailer().sendMail({
+      from,
+      to: m.to,
+      replyTo: m.replyTo,
+      subject: m.subject,
+      html: renderEmail(m),
+      text: [m.kicker, m.title, "", ...m.lines, m.cta ? `\n${m.cta.label} : ${m.cta.url}` : "", "", m.footer ?? ""].filter((x) => x !== undefined).join("\n"),
+    });
+    return true;
+  } catch (e) {
+    console.error("E-mail non envoyé", e);
+    return false;
+  }
+}
+
+export const OWNER_FOOTER = "Vous recevez cet e-mail car vous avez un site SiteClic. Pour ne plus les recevoir : Mes sites → Mon compte.";

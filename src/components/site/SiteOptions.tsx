@@ -11,6 +11,8 @@ import { dateLong } from "@/lib/site/dates";
 type Ev = NonNullable<SiteContent["events"]>[number];
 type Job = NonNullable<SiteContent["jobs"]>["items"][number];
 const preview = (slug?: string) => !slug || slug.startsWith("exemple-");
+type Lang = "fr" | "en";
+const pick = (lang: Lang | undefined) => (fr: string, en: string) => (lang === "en" ? en : fr);
 
 /** Ouvre la fenêtre quand on touche un lien qui commence par le préfixe (ex. #evenement-ab12) et renvoie la suite. */
 function usePrefixOpener(prefix: string) {
@@ -30,7 +32,7 @@ function usePrefixOpener(prefix: string) {
 }
 
 /** Places restantes affichées sur les cartes des événements. */
-export function EventSeats({ slug, events }: { slug?: string; events: Ev[] }) {
+export function EventSeats({ slug, events, lang }: { slug?: string; events: Ev[]; lang?: Lang }) {
   useEffect(() => {
     if (preview(slug) || !events.some((e) => e.seats > 0)) return;
     fetch(`/api/evenement?slug=${slug}`).then((r) => r.json()).then(({ taken }) => {
@@ -38,16 +40,18 @@ export function EventSeats({ slug, events }: { slug?: string; events: Ev[] }) {
         if (!ev.seats) continue;
         const left = Math.max(0, ev.seats - (taken?.[ev.id] ?? 0));
         document.querySelectorAll<HTMLElement>(`[data-seats="${ev.id}"]`).forEach((el) => {
-          el.textContent = left ? `${left} place${left > 1 ? "s" : ""} restante${left > 1 ? "s" : ""}` : "Complet";
+          el.textContent = lang === "en" ? (left ? `${left} seat${left > 1 ? "s" : ""} left` : "Sold out") : left ? `${left} place${left > 1 ? "s" : ""} restante${left > 1 ? "s" : ""}` : "Complet";
           el.classList.toggle("is-full", !left);
         });
       }
     }).catch(() => {});
-  }, [slug, events]);
+  }, [slug, events, lang]);
   return null;
 }
 
-export function EventDialog({ slug, brand, events }: { slug?: string; brand: string; events: Ev[] }) {
+export function EventDialog({ slug, brand, events, lang }: { slug?: string; brand: string; events: Ev[]; lang?: Lang }) {
+  const L = pick(lang);
+  const en = lang === "en";
   const [id, setId] = usePrefixOpener("#evenement-");
   const ev = events.find((e) => e.id === id);
   const [people, setPeople] = useState(2);
@@ -62,7 +66,7 @@ export function EventDialog({ slug, brand, events }: { slug?: string; brand: str
     const f = new FormData(e.currentTarget);
     const name = String(f.get("name") ?? "");
     setError("");
-    if (preview(slug)) return setDone(`Ceci est un aperçu : une fois le site en ligne, ${brand} recevra cette réservation.`);
+    if (preview(slug)) return setDone(L(`Ceci est un aperçu : une fois le site en ligne, ${brand} recevra cette réservation.`, `This is a preview: once the site is live, ${brand} will receive this booking.`));
     setBusy(true);
     try {
       const res = await fetch("/api/evenement", {
@@ -70,10 +74,10 @@ export function EventDialog({ slug, brand, events }: { slug?: string; brand: str
         body: JSON.stringify({ slug, event: ev.id, name, phone: String(f.get("phone") ?? ""), people, message: String(f.get("message") ?? "") }),
       });
       const d = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(d.error || "La réservation n'est pas passée.");
-      setDone(`C'est réservé, ${name.split(" ")[0]} ! ${people} place${people > 1 ? "s" : ""} pour « ${ev.title} ». À très vite chez ${brand}.`);
+      if (!res.ok) throw new Error(en ? "Your booking didn't go through. Please call us." : d.error || "La réservation n'est pas passée.");
+      setDone(L(`C'est réservé, ${name.split(" ")[0]} ! ${people} place${people > 1 ? "s" : ""} pour « ${ev.title} ». À très vite chez ${brand}.`, `You're booked, ${name.split(" ")[0]}! ${people} seat${people > 1 ? "s" : ""} for “${ev.title}”. See you soon at ${brand}.`));
     } catch (err) {
-      setError(friendlyError(err, "La réservation n'est pas passée."));
+      setError(friendlyError(err, L("La réservation n'est pas passée.", "Your booking didn't go through.")));
     } finally {
       setBusy(false);
     }
@@ -83,30 +87,30 @@ export function EventDialog({ slug, brand, events }: { slug?: string; brand: str
   return (
     <div className="s-modal" role="dialog" aria-modal="true" aria-label={ev.title} onClick={close}>
       <div className="s-modal-panel" onClick={(e) => e.stopPropagation()}>
-        <button type="button" className="s-modal-close" onClick={close} aria-label="Fermer">×</button>
+        <button type="button" className="s-modal-close" onClick={close} aria-label={lang === "en" ? "Close" : "Fermer"}>×</button>
         {done ? (
           <div className="s-modal-done">
             <p className="s-display s-modal-title">{done}</p>
-            {!preview(slug) && <AddToCalendar ev={{ title: `${ev.title} · ${brand}`, day: ev.date, time: /^\d{2}:\d{2}$/.test(ev.time) ? ev.time : "19:00", minutes: 180 }} />}
-            <button type="button" className="s-btn" onClick={close}>Fermer</button>
+            {!preview(slug) && <AddToCalendar en={en} ev={{ title: `${ev.title} · ${brand}`, day: ev.date, time: /^\d{2}:\d{2}$/.test(ev.time) ? ev.time : "19:00", minutes: 180 }} />}
+            <button type="button" className="s-btn" onClick={close}>{lang === "en" ? "Close" : "Fermer"}</button>
           </div>
         ) : (
           <form onSubmit={submit}>
-            <p className="s-eyebrow">{dateLong(ev.date)} · {ev.time.replace(":", "h")}</p>
+            <p className="s-eyebrow">{en ? new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" }).format(new Date(`${ev.date}T12:00:00Z`)) : dateLong(ev.date)} · {en ? ev.time : ev.time.replace(":", "h")}</p>
             <h2 className="s-display s-modal-title">{ev.title}</h2>
-            {ev.price && <p className="s-modal-note">{ev.price} par personne{ev.seats ? " · places limitées" : ""}</p>}
-            <p className="s-order-cat">Nombre de places</p>
+            {ev.price && <p className="s-modal-note">{ev.price} {L("par personne", "per person")}{ev.seats ? L(" · places limitées", " · limited seats") : ""}</p>}
+            <p className="s-order-cat">{L("Nombre de places", "Number of seats")}</p>
             <div className="s-chips">
               {[1, 2, 3, 4, 5, 6, 8].map((n) => <button key={n} type="button" className={people === n ? "on" : ""} onClick={() => setPeople(n)}>{n}</button>)}
             </div>
             <div className="s-field-row">
-              <label className="s-field"><span>Nom</span><input name="name" autoComplete="name" required maxLength={80} /></label>
-              <label className="s-field"><span>Téléphone</span><input name="phone" type="tel" autoComplete="tel" required minLength={6} maxLength={30} /></label>
+              <label className="s-field"><span>{lang === "en" ? "Name" : "Nom"}</span><input name="name" autoComplete="name" required maxLength={80} /></label>
+              <label className="s-field"><span>{lang === "en" ? "Phone" : "Téléphone"}</span><input name="phone" type="tel" autoComplete="tel" required minLength={6} maxLength={30} /></label>
             </div>
-            <label className="s-field"><span>Message <em>(facultatif)</em></span><textarea name="message" rows={2} maxLength={300} /></label>
+            <label className="s-field"><span>Message <em>{lang === "en" ? "(optional)" : "(facultatif)"}</em></span><textarea name="message" rows={2} maxLength={300} /></label>
             {error && <p className="s-modal-error" role="alert">{error}</p>}
-            <button className="s-btn s-btn-full" disabled={busy}>{busy ? "Envoi…" : `Réserver ${people} place${people > 1 ? "s" : ""}`}</button>
-            <p className="s-modal-note">{ev.price ? "Règlement sur place le soir même." : "Gratuit, sans engagement."} En cas d&apos;empêchement, merci de prévenir.</p>
+            <button className="s-btn s-btn-full" disabled={busy}>{busy ? L("Envoi…", "Sending…") : L(`Réserver ${people} place${people > 1 ? "s" : ""}`, `Book ${people} seat${people > 1 ? "s" : ""}`)}</button>
+            <p className="s-modal-note">{ev.price ? L("Règlement sur place le soir même.", "Pay on the night.") : L("Gratuit, sans engagement.", "Free, no commitment.")} {L("En cas d'empêchement, merci de prévenir.", "If you can't make it, please let us know.")}</p>
           </form>
         )}
       </div>
@@ -114,7 +118,8 @@ export function EventDialog({ slug, brand, events }: { slug?: string; brand: str
   );
 }
 
-export function JobDialog({ slug, brand, jobs }: { slug?: string; brand: string; jobs: Job[] }) {
+export function JobDialog({ slug, brand, jobs, lang }: { slug?: string; brand: string; jobs: Job[]; lang?: Lang }) {
+  const L = pick(lang);
   const [key, setKey] = usePrefixOpener("#postuler");
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState("");
@@ -129,15 +134,15 @@ export function JobDialog({ slug, brand, jobs }: { slug?: string; brand: string;
     f.set("slug", slug ?? "");
     f.set("job", job?.title ?? "");
     setError("");
-    if (preview(slug)) return setDone(`Ceci est un aperçu : une fois le site en ligne, ${brand} recevra votre candidature.`);
+    if (preview(slug)) return setDone(L(`Ceci est un aperçu : une fois le site en ligne, ${brand} recevra votre candidature.`, `This is a preview: once the site is live, ${brand} will receive your application.`));
     setBusy(true);
     try {
       const res = await fetch("/api/candidature", { method: "POST", body: f });
       const d = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(d.error || "La candidature n'est pas passée.");
-      setDone(`Merci ${String(f.get("name")).split(" ")[0]} ! Votre candidature est bien arrivée chez ${brand}. Nous vous recontactons très vite.`);
+      if (!res.ok) throw new Error(lang === "en" ? "Your application didn't go through. Please try again." : d.error || "La candidature n'est pas passée.");
+      setDone(L(`Merci ${String(f.get("name")).split(" ")[0]} ! Votre candidature est bien arrivée chez ${brand}. Nous vous recontactons très vite.`, `Thank you ${String(f.get("name")).split(" ")[0]}! ${brand} has received your application. We'll get back to you very soon.`));
     } catch (err) {
-      setError(friendlyError(err, "La candidature n'est pas passée."));
+      setError(friendlyError(err, L("La candidature n'est pas passée.", "Your application didn't go through.")));
     } finally {
       setBusy(false);
     }
@@ -145,31 +150,31 @@ export function JobDialog({ slug, brand, jobs }: { slug?: string; brand: string;
 
   if (key === null) return null;
   return (
-    <div className="s-modal" role="dialog" aria-modal="true" aria-label="Postuler" onClick={close}>
+    <div className="s-modal" role="dialog" aria-modal="true" aria-label={L("Postuler", "Apply")} onClick={close}>
       <div className="s-modal-panel" onClick={(e) => e.stopPropagation()}>
-        <button type="button" className="s-modal-close" onClick={close} aria-label="Fermer">×</button>
+        <button type="button" className="s-modal-close" onClick={close} aria-label={lang === "en" ? "Close" : "Fermer"}>×</button>
         {done ? (
           <div className="s-modal-done">
             <p className="s-display s-modal-title">{done}</p>
-            <button type="button" className="s-btn" onClick={close}>Fermer</button>
+            <button type="button" className="s-btn" onClick={close}>{lang === "en" ? "Close" : "Fermer"}</button>
           </div>
         ) : (
           <form onSubmit={submit}>
-            <p className="s-eyebrow">On recrute</p>
-            <h2 className="s-display s-modal-title">{job ? `${job.title}${job.kind ? ` · ${job.kind}` : ""}` : `Rejoindre ${brand}`}</h2>
+            <p className="s-eyebrow">{L("On recrute", "We're hiring")}</p>
+            <h2 className="s-display s-modal-title">{job ? `${job.title}${job.kind ? ` · ${job.kind}` : ""}` : L(`Rejoindre ${brand}`, `Join ${brand}`)}</h2>
             <div className="s-field-row">
-              <label className="s-field"><span>Nom</span><input name="name" autoComplete="name" required maxLength={80} /></label>
-              <label className="s-field"><span>Téléphone</span><input name="phone" type="tel" autoComplete="tel" maxLength={30} /></label>
+              <label className="s-field"><span>{lang === "en" ? "Name" : "Nom"}</span><input name="name" autoComplete="name" required maxLength={80} /></label>
+              <label className="s-field"><span>{lang === "en" ? "Phone" : "Téléphone"}</span><input name="phone" type="tel" autoComplete="tel" maxLength={30} /></label>
             </div>
-            <label className="s-field"><span>E-mail <em>(facultatif)</em></span><input name="email" type="email" autoComplete="email" maxLength={120} /></label>
-            <label className="s-field"><span>Quelques mots sur vous</span><textarea name="message" rows={3} maxLength={1500} placeholder="Votre expérience, vos disponibilités…" /></label>
+            <label className="s-field"><span>E-mail <em>{L("(facultatif)", "(optional)")}</em></span><input name="email" type="email" autoComplete="email" maxLength={120} /></label>
+            <label className="s-field"><span>{L("Quelques mots sur vous", "A few words about you")}</span><textarea name="message" rows={3} maxLength={1500} placeholder={L("Votre expérience, vos disponibilités…", "Your experience, when you're available…")} /></label>
             <label className="s-file">
               <input type="file" name="cv" accept="application/pdf,image/jpeg,image/png,image/webp" onChange={(e) => setFile(e.target.files?.[0]?.name ?? "")} />
-              <span>{file ? `📎 ${file}` : "📎 Joindre mon CV (PDF ou photo, facultatif)"}</span>
+              <span>{file ? `📎 ${file}` : L("📎 Joindre mon CV (PDF ou photo, facultatif)", "📎 Attach my CV (PDF or photo, optional)")}</span>
             </label>
             {error && <p className="s-modal-error" role="alert">{error}</p>}
-            <button className="s-btn s-btn-full" disabled={busy}>{busy ? "Envoi…" : "Envoyer ma candidature"}</button>
-            <p className="s-modal-note">Vos informations sont transmises uniquement à {brand}.</p>
+            <button className="s-btn s-btn-full" disabled={busy}>{busy ? L("Envoi…", "Sending…") : L("Envoyer ma candidature", "Send my application")}</button>
+            <p className="s-modal-note">{L("Vos informations sont transmises uniquement à", "Your details are only shared with")} {brand}.</p>
           </form>
         )}
       </div>
@@ -177,7 +182,8 @@ export function JobDialog({ slug, brand, jobs }: { slug?: string; brand: string;
   );
 }
 
-export function NewsletterForm({ slug, brand, perk }: { slug?: string; brand: string; perk: string }) {
+export function NewsletterForm({ slug, brand, perk, lang }: { slug?: string; brand: string; perk: string; lang?: Lang }) {
+  const L = pick(lang);
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState("");
   const [error, setError] = useState("");
@@ -186,15 +192,15 @@ export function NewsletterForm({ slug, brand, perk }: { slug?: string; brand: st
     e.preventDefault();
     const f = new FormData(e.currentTarget);
     setError("");
-    if (preview(slug)) return setDone("Ceci est un aperçu : une fois le site en ligne, l'inscription sera enregistrée.");
+    if (preview(slug)) return setDone(L("Ceci est un aperçu : une fois le site en ligne, l'inscription sera enregistrée.", "This is a preview: once the site is live, your sign-up will be saved."));
     setBusy(true);
     try {
       const res = await fetch("/api/newsletter", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ slug, contact: String(f.get("contact") ?? ""), consent: f.get("consent") === "on" }) });
       const d = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(d.error || "Inscription impossible.");
-      setDone(d.kind === "sms" ? `C'est noté ! Vous recevrez les nouvelles de ${brand} par SMS.` : `C'est noté ! Vous recevrez les nouvelles de ${brand} par e-mail.`);
+      if (!res.ok) throw new Error(lang === "en" ? "Sign-up failed. Please check your e-mail or phone number." : d.error || "Inscription impossible.");
+      setDone(d.kind === "sms" ? L(`C'est noté ! Vous recevrez les nouvelles de ${brand} par SMS.`, `You're in! ${brand} will text you its news.`) : L(`C'est noté ! Vous recevrez les nouvelles de ${brand} par e-mail.`, `You're in! ${brand} will e-mail you its news.`));
     } catch (err) {
-      setError(friendlyError(err, "Inscription impossible."));
+      setError(friendlyError(err, L("Inscription impossible.", "Sign-up failed.")));
     } finally {
       setBusy(false);
     }
@@ -204,10 +210,10 @@ export function NewsletterForm({ slug, brand, perk }: { slug?: string; brand: st
   return (
     <form className="s-news-form" onSubmit={submit}>
       <div className="s-news-row">
-        <input name="contact" required minLength={6} maxLength={120} placeholder="E-mail ou téléphone" aria-label="E-mail ou téléphone" autoComplete="email" />
-        <button className="s-btn" disabled={busy}>{busy ? "…" : "Je m'inscris"}</button>
+        <input name="contact" required minLength={6} maxLength={120} placeholder={L("E-mail ou téléphone", "E-mail or phone")} aria-label={L("E-mail ou téléphone", "E-mail or phone")} autoComplete="email" />
+        <button className="s-btn" disabled={busy}>{busy ? "…" : L("Je m'inscris", "Sign me up")}</button>
       </div>
-      <label className="s-news-consent"><input type="checkbox" name="consent" required /> J&apos;accepte de recevoir les nouvelles et offres de {brand}. Désinscription à tout moment en répondant STOP.</label>
+      <label className="s-news-consent"><input type="checkbox" name="consent" required /> {lang === "en" ? <>I agree to receive news and offers from {brand}. Unsubscribe at any time by replying STOP.</> : <>J&apos;accepte de recevoir les nouvelles et offres de {brand}. Désinscription à tout moment en répondant STOP.</>}</label>
       {perk && <p className="s-news-perk">🎁 {perk}</p>}
       {error && <p className="s-modal-error" role="alert">{error}</p>}
     </form>

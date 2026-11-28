@@ -1,0 +1,17 @@
+{
+  "name": "siteclic-ios",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Appli iPhone de SiteClic (ouvre https://siteclic.vercel.app). À construire sur un Mac avec Xcode.",
+  "scripts": {
+    "sync": "cap sync ios",
+    "open": "cap open ios"
+  },
+  "dependencies": {
+    "@capacitor/core": "8.6.3",
+    "@capacitor/ios": "8.6.3"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "8.6.3"
+  }
+}

@@ -23,16 +23,19 @@ function nextDays(open: number[], n = 14) {
   }
   return out;
 }
-const dayChip = (iso: string) => {
+const dayChip = (iso: string, en = false) => {
   const d = new Date(`${iso}T12:00:00Z`);
+  const loc = en ? "en-GB" : "fr-FR";
   return {
-    wd: new Intl.DateTimeFormat("fr-FR", { weekday: "short", timeZone: "UTC" }).format(d).replace(".", ""),
+    wd: new Intl.DateTimeFormat(loc, { weekday: "short", timeZone: "UTC" }).format(d).replace(".", ""),
     n: d.getUTCDate(),
-    m: new Intl.DateTimeFormat("fr-FR", { month: "short", timeZone: "UTC" }).format(d).replace(".", ""),
+    m: new Intl.DateTimeFormat(loc, { month: "short", timeZone: "UTC" }).format(d).replace(".", ""),
   };
 };
 
-export function AppointmentDialog({ slug, brand, appts }: { slug?: string; brand: string; appts: Appts }) {
+export function AppointmentDialog({ slug, brand, appts, lang }: { slug?: string; brand: string; appts: Appts; lang?: "fr" | "en" }) {
+  const en = lang === "en";
+  const L = (fr: string, english: string) => (en ? english : fr);
   const [open, setOpen] = useState(false);
   const [service, setService] = useState<number | null>(null);
   const [staff, setStaff] = useState("");
@@ -80,22 +83,24 @@ export function AppointmentDialog({ slug, brand, appts }: { slug?: string; brand
 
   async function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    if (service === null || !time) return setError("Choisissez une prestation et un créneau.");
+    if (service === null || !time) return setError(L("Choisissez une prestation et un créneau.", "Choose a service and a time."));
     const f = new FormData(e.currentTarget);
     const body = { slug, service, staff, day, time, name: String(f.get("name") ?? ""), phone: String(f.get("phone") ?? ""), message: String(f.get("message") ?? "") };
     setError("");
-    if (!slug || slug.startsWith("exemple-")) return setDone(`Ceci est un aperçu : une fois le site en ligne, ${brand} recevra ce rendez-vous.`);
+    if (!slug || slug.startsWith("exemple-")) return setDone(L(`Ceci est un aperçu : une fois le site en ligne, ${brand} recevra ce rendez-vous.`, `This is a preview: once the site is live, ${brand} will receive this appointment.`));
     setSending(true);
     try {
       const res = await fetch("/api/rdv", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
       const d = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(d.error || "Le rendez-vous n'est pas passé. Merci d'appeler.");
-      const c = dayChip(day);
-      setCal({ title: `${svc?.name ?? "Rendez-vous"} chez ${brand}${staff ? ` avec ${staff}` : ""}`, day, time, minutes: svc?.minutes ?? 60 });
-      setDone(`C'est noté, ${body.name.split(" ")[0]} ! ${svc?.name} le ${c.wd} ${c.n} ${c.m} à ${time.replace(":", "h")}${staff ? ` avec ${staff}` : ""}. À bientôt chez ${brand}.`);
+      if (!res.ok) throw new Error(en ? "Your appointment didn't go through. Please call us." : d.error || "Le rendez-vous n'est pas passé. Merci d'appeler.");
+      const c = dayChip(day, en);
+      setCal({ title: L(`${svc?.name ?? "Rendez-vous"} chez ${brand}${staff ? ` avec ${staff}` : ""}`, `${svc?.name ?? "Appointment"} at ${brand}${staff ? ` with ${staff}` : ""}`), day, time, minutes: svc?.minutes ?? 60 });
+      setDone(en
+        ? `All set, ${body.name.split(" ")[0]}! ${svc?.name} on ${c.wd} ${c.n} ${c.m} at ${time}${staff ? ` with ${staff}` : ""}. See you soon at ${brand}.`
+        : `C'est noté, ${body.name.split(" ")[0]} ! ${svc?.name} le ${c.wd} ${c.n} ${c.m} à ${time.replace(":", "h")}${staff ? ` avec ${staff}` : ""}. À bientôt chez ${brand}.`);
       setTime("");
     } catch (err) {
-      setError(friendlyError(err, "Le rendez-vous n'est pas passé."));
+      setError(friendlyError(err, L("Le rendez-vous n'est pas passé.", "Your appointment didn't go through.")));
     } finally {
       setSending(false);
     }
@@ -103,20 +108,20 @@ export function AppointmentDialog({ slug, brand, appts }: { slug?: string; brand
 
   if (!open) return null;
   return (
-    <div className="s-modal" role="dialog" aria-modal="true" aria-label="Prendre rendez-vous" onClick={() => setOpen(false)}>
+    <div className="s-modal" role="dialog" aria-modal="true" aria-label={L("Prendre rendez-vous", "Book an appointment")} onClick={() => setOpen(false)}>
       <div className="s-modal-panel" onClick={(e) => e.stopPropagation()}>
-        <button type="button" className="s-modal-close" onClick={() => setOpen(false)} aria-label="Fermer">×</button>
+        <button type="button" className="s-modal-close" onClick={() => setOpen(false)} aria-label={L("Fermer", "Close")}>×</button>
         {done ? (
           <div className="s-modal-done">
             <p className="s-display s-modal-title">{done}</p>
-            {cal && <AddToCalendar ev={cal} />}
-            <button type="button" className="s-btn" onClick={() => { setOpen(false); setDone(""); setCal(null); }}>Fermer</button>
+            {cal && <AddToCalendar ev={cal} en={en} />}
+            <button type="button" className="s-btn" onClick={() => { setOpen(false); setDone(""); setCal(null); }}>{L("Fermer", "Close")}</button>
           </div>
         ) : (
           <form onSubmit={submit}>
-            <p className="s-eyebrow">Rendez-vous</p>
-            <h2 className="s-display s-modal-title">Prendre rendez-vous</h2>
-            <p className="s-order-cat">1 · La prestation</p>
+            <p className="s-eyebrow">{L("Rendez-vous", "Appointment")}</p>
+            <h2 className="s-display s-modal-title">{L("Prendre rendez-vous", "Book an appointment")}</h2>
+            <p className="s-order-cat">1 · {L("La prestation", "Service")}</p>
             <div className="s-rdv-services">
               {appts.services.map((s, k) => (
                 <button key={k} type="button" className={`s-rdv-svc${service === k ? " on" : ""}`} onClick={() => { setService(k); setTime(""); }}>
@@ -126,18 +131,18 @@ export function AppointmentDialog({ slug, brand, appts }: { slug?: string; brand
             </div>
             {appts.staff.length > 1 && (
               <>
-                <p className="s-order-cat">2 · Avec qui ?</p>
+                <p className="s-order-cat">2 · {L("Avec qui ?", "With whom?")}</p>
                 <div className="s-chips">
                   {["", ...appts.staff].map((p) => (
-                    <button key={p || "any"} type="button" className={staff === p ? "on" : ""} onClick={() => { setStaff(p); setTime(""); }}>{p || "Sans préférence"}</button>
+                    <button key={p || "any"} type="button" className={staff === p ? "on" : ""} onClick={() => { setStaff(p); setTime(""); }}>{p || L("Sans préférence", "No preference")}</button>
                   ))}
                 </div>
               </>
             )}
-            <p className="s-order-cat">{appts.staff.length > 1 ? "3" : "2"} · Le jour</p>
+            <p className="s-order-cat">{appts.staff.length > 1 ? "3" : "2"} · {L("Le jour", "Day")}</p>
             <div className="s-days">
               {days.map((d) => {
-                const c = dayChip(d);
+                const c = dayChip(d, en);
                 return (
                   <button key={d} type="button" className={day === d ? "on" : ""} onClick={() => { setDay(d); setTime(""); }}>
                     <small>{c.wd}</small><b>{c.n}</b><small>{c.m}</small>
@@ -147,30 +152,30 @@ export function AppointmentDialog({ slug, brand, appts }: { slug?: string; brand
             </div>
             {svc && (
               <>
-                <p className="s-order-cat">{appts.staff.length > 1 ? "4" : "3"} · L&apos;heure</p>
+                <p className="s-order-cat">{appts.staff.length > 1 ? "4" : "3"} · {L("L'heure", "Time")}</p>
                 {slots.some((s) => s.free) ? (
                   <div className="s-slots">
                     {slots.map((s) => (
-                      <button key={s.t} type="button" disabled={!s.free} className={time === s.t ? "on" : ""} onClick={() => setTime(s.t)}>{s.t.replace(":", "h")}</button>
+                      <button key={s.t} type="button" disabled={!s.free} className={time === s.t ? "on" : ""} onClick={() => setTime(s.t)}>{en ? s.t : s.t.replace(":", "h")}</button>
                     ))}
                   </div>
-                ) : <p className="s-modal-note">Plus de créneau libre ce jour-là. Choisissez un autre jour.</p>}
+                ) : <p className="s-modal-note">{L("Plus de créneau libre ce jour-là. Choisissez un autre jour.", "No free slot left that day. Please choose another day.")}</p>}
               </>
             )}
             {time && (
               <>
                 <div className="s-field-row">
-                  <label className="s-field"><span>Nom</span><input name="name" autoComplete="name" required maxLength={80} /></label>
-                  <label className="s-field"><span>Téléphone</span><input name="phone" type="tel" autoComplete="tel" required minLength={6} maxLength={30} /></label>
+                  <label className="s-field"><span>{L("Nom", "Name")}</span><input name="name" autoComplete="name" required maxLength={80} /></label>
+                  <label className="s-field"><span>{L("Téléphone", "Phone")}</span><input name="phone" type="tel" autoComplete="tel" required minLength={6} maxLength={30} /></label>
                 </div>
-                <label className="s-field"><span>Message <em>(facultatif)</em></span><textarea name="message" rows={2} maxLength={300} /></label>
+                <label className="s-field"><span>{L("Message", "Message")} <em>{L("(facultatif)", "(optional)")}</em></span><textarea name="message" rows={2} maxLength={300} /></label>
               </>
             )}
             {error && <p className="s-modal-error" role="alert">{error}</p>}
             <button className="s-btn s-btn-full" disabled={sending || !time}>
-              {sending ? "Envoi…" : time && svc ? `Réserver · ${svc.name} à ${time.replace(":", "h")}` : "Choisissez votre créneau"}
+              {sending ? L("Envoi…", "Sending…") : time && svc ? L(`Réserver · ${svc.name} à ${time.replace(":", "h")}`, `Book · ${svc.name} at ${time}`) : L("Choisissez votre créneau", "Choose your time")}
             </button>
-            <p className="s-modal-note">Gratuit et sans engagement. En cas d&apos;empêchement, merci de prévenir.</p>
+            <p className="s-modal-note">{L("Gratuit et sans engagement. En cas d'empêchement, merci de prévenir.", "Free, no commitment. If you can't make it, please let us know.")}</p>
           </form>
         )}
       </div>

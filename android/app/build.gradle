@@ -1,0 +1,63 @@
+/*
+ * SiteClic pour Android (Google Play).
+ * L'appli ouvre https://siteclic.vercel.app en plein écran dans Chrome (« Trusted Web Activity ») :
+ * mêmes écrans, mêmes notifications, même micro que sur le site, et chaque mise à jour du site arrive
+ * dans l'appli sans repasser par le Play Store.
+ *
+ * Pour changer l'adresse (ex. https://siteclic.fr), modifier SITE_HOST ci-dessous.
+ */
+plugins {
+    id "com.android.application"
+}
+
+def SITE_HOST = "siteclic.vercel.app"
+def START_PATH = "/tableau-de-bord"
+
+android {
+    namespace "fr.siteclic.app"
+    compileSdk 36
+
+    defaultConfig {
+        applicationId "fr.siteclic.app"
+        minSdk 23
+        targetSdk 36
+        // Augmenter versionCode de 1 à chaque envoi sur le Play Store.
+        versionCode 1
+        versionName "1.0"
+
+        manifestPlaceholders = [
+            hostName: SITE_HOST,
+            launchUrl: "https://" + SITE_HOST + START_PATH,
+        ]
+        resValue "string", "siteUrl", "https://" + SITE_HOST
+    }
+
+    signingConfigs {
+        // Clé d'envoi Play Store : fournie par GitHub (secrets) au moment de construire, jamais rangée dans le code.
+        release {
+            def ks = System.getenv("ANDROID_KEYSTORE_FILE")
+            if (ks) {
+                storeFile file(ks)
+                storePassword System.getenv("ANDROID_KEYSTORE_PASSWORD")
+                keyAlias System.getenv("ANDROID_KEY_ALIAS")
+                keyPassword System.getenv("ANDROID_KEY_PASSWORD")
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            if (System.getenv("ANDROID_KEYSTORE_FILE")) signingConfig signingConfigs.release
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    implementation "com.google.androidbrowserhelper:androidbrowserhelper:2.5.0"
+}
