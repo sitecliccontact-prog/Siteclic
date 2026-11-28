@@ -6,12 +6,12 @@
  *
  * Pour changer l'adresse (ex. https://siteclic.fr), modifier SITE_HOST ci-dessous.
  */
-def SITE_HOST = "siteclic.vercel.app"
-def START_PATH = "/tableau-de-bord"
-
 plugins {
     id "com.android.application"
 }
+
+def SITE_HOST = "siteclic.vercel.app"
+def START_PATH = "/tableau-de-bord"
 
 android {
     namespace "fr.siteclic.app"
