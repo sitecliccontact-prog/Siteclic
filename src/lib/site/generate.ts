@@ -175,34 +175,26 @@ const SettingsSchema = z.object({
     "Bandeau d'annonce en haut du site (fermeture exceptionnelle, congés, travaux, nouveauté). text \"\" pour le retirer. null si la demande n'en parle pas."),
 });
 
-/* Ordre voulu : l'IA fait d'abord les changements, et écrit sa réponse EN DERNIER
-   (sinon elle annonce « impossible » avant même d'avoir regardé les sections réglables). */
+/* Deux appels séparés (un seul schéma géant dépasse la limite de l'API) :
+   1) le contenu du site (textes, carte, horaires…), comme avant ;
+   2) seulement si la demande en parle : les réglages (avis, FAQ, réseaux, réservation, plat du jour, bandeau). */
 const EditSchema = z.object({
-  settings: SettingsSchema,
+  reply: z.string().describe("Réponse courte au commerçant (1 à 2 phrases, vouvoiement) qui dit ce qui a été changé dans les textes, ou ce qu'il doit faire lui-même"),
   content: SiteContentSchema,
-  reply: z.string().describe("Écrit en dernier : réponse courte au commerçant (1 à 2 phrases, vouvoiement) qui dit ce qui a été changé (y compris dans settings), ou ce qu'il doit faire lui-même"),
 });
 
-/* Filet de sécurité : demandes de questions fréquentes ou d'avis, traitées à part si l'IA ne l'a pas fait. */
-const FAQ_ASK = /questions?\s+fr[ée]quentes|\bfaq\b|foire aux questions/i;
-const REVIEWS_ASK = /\bavis\b|t[ée]moignages?|parlent de nous|en parlent/i;
-const FaqOnly = z.object({ faq: SettingsSchema.shape.faq.unwrap() });
-const ReviewsOnly = z.object({ reviews: SettingsSchema.shape.reviews.unwrap() });
+const SettingsEditSchema = SettingsSchema.extend({
+  reply: z.string().describe("Écrit en dernier : 1 phrase au commerçant (vouvoiement) qui dit ce qui a été ajouté ou changé dans ces sections, ou \"\" si rien"),
+});
 
-/** Ce que l'IA voit du site : le contenu et les réglages utiles, sans les grosses données techniques. */
+/** La demande parle-t-elle d'une section réglable ? (sinon on n'appelle pas l'IA des réglages : pas de coût en plus) */
+const SETTINGS_ASK = /avis|t[ée]moign|parlent de nous|en parlent|questions?|\bfaq\b|instagram|facebook|whatsapp|r[ée]seaux|r[ée]serv|plat du jour|menu du jour|ferm[ée]|fermeture|cong[ée]s|vacances|annonce|bandeau/i;
+
+/** Ce que l'IA du contenu voit : sans les réglages (gérés à part) ni les grosses données techniques. */
 function forAi(c: SiteContent) {
-  const { translations: _t, floor: _f, look: _l, allergens: _a, ...rest } = c;
-  void _t; void _f; void _l; void _a;
-  // Sections réglables toujours visibles (même vides) : l'IA voit qu'elles existent.
-  return {
-    ...rest,
-    faq: c.faq ?? [],
-    reviews: { title: c.reviews?.title ?? "", items: c.reviews?.items ?? [] },
-    links: { instagram: "", facebook: "", whatsapp: "", ...c.links },
-    booking: { enabled: bookingEnabled(c) },
-    special: c.special ?? null,
-    notice: c.notice ?? null,
-  };
+  const { translations: _t, floor: _f, look: _l, allergens: _a, faq: _q, reviews: _r, ...rest } = c;
+  void _t; void _f; void _l; void _a; void _q; void _r;
+  return rest;
 }
 
 const clip = (v: string, max: number) => v.trim().slice(0, max);
@@ -244,6 +236,31 @@ function isOwnPhoto(url: string) {
   return /^https:\/\/[a-z0-9]+\.supabase\.co\/storage\/v1\/object\/public\/photos\//.test(url);
 }
 
+async function editSettings(current: SiteContent, instruction: string) {
+  const existing = {
+    reviews: { title: current.reviews?.title ?? "", items: current.reviews?.items ?? [] },
+    faq: current.faq ?? [],
+    links: { instagram: "", facebook: "", whatsapp: "", ...current.links },
+    booking: bookingEnabled(current),
+    special: current.special ?? null,
+    notice: current.notice ?? null,
+  };
+  return ask(
+    SettingsEditSchema,
+    `Tu es l'assistant de SiteClic. Le site d'un commerçant a des sections réglables. Tu reçois leur état actuel et sa demande. Chaque champ vaut null si la demande n'en parle pas ; sinon remplis-le :
+- reviews : avis clients (affichés sous « Ils en parlent »). Avis, témoignages, section « Ils parlent de nous ». Recopie chaque avis et chaque nom mot pour mot, 5 étoiles si la note n'est pas donnée. Titre demandé → title, sinon "".
+- faq : questions fréquentes. Questions/réponses données, ou infos pratiques à présenter ainsi (parking, terrasse, animaux, menu enfant, prix moyen…). Question courte terminée par « ? », réponse claire au vouvoiement, fidèle à ce qu'il écrit.
+- links : Instagram, Facebook, WhatsApp (recopie ceux qui ne changent pas).
+- booking : true pour activer le formulaire « Réserver une table », false pour le retirer.
+- special : plat ou menu du jour, valable aujourd'hui seulement (text "" pour le retirer).
+- notice : bandeau en haut du site (fermeture exceptionnelle, congés, annonce) ; until = date de fin AAAA-MM-JJ si donnée, sinon "" ; text "" pour le retirer.
+Pour reviews et faq, renvoie la liste COMPLÈTE (existant + ajouts − retraits). N'invente jamais d'avis, de nom, de note, de prix ni de date.`,
+    `<sections_actuelles>\n${JSON.stringify(existing)}\n</sections_actuelles>\n\n<demande>\n${instruction}\n</demande>`,
+    "low",
+    "eco",
+  );
+}
+
 export async function editSiteContent(current: SiteContent, instruction: string) {
   const text = `<site_actuel>\n${JSON.stringify(forAi(current))}\n</site_actuel>\n\n<demande>\n${instruction}\n</demande>`;
   // Si la demande parle de photos, on montre les photos à l'IA pour qu'elle sache laquelle est laquelle.
@@ -256,50 +273,41 @@ export async function editSiteContent(current: SiteContent, instruction: string)
       blocks.push({ type: "image", source: { type: "url", url } });
     });
   }
-  const result = await ask(
-    EditSchema,
-    `Tu es l'assistant de SiteClic. Un commerçant te demande de modifier son site. Tu reçois le contenu actuel du site en JSON, éventuellement ses photos, et sa demande.\n\nRègles :
+  const wantsSettings = SETTINGS_ASK.test(instruction);
+  const [result, settings] = await Promise.all([
+    ask(
+      EditSchema,
+      `Tu es l'assistant de SiteClic. Un commerçant te demande de modifier son site. Tu reçois le contenu actuel du site en JSON, éventuellement ses photos, et sa demande.\n\nRègles :
 - Applique uniquement la demande. Recopie tout le reste à l'identique, mot pour mot.
 - Si la demande donne une nouvelle information (horaires, prix, plat, téléphone…), mets-la à jour partout où elle apparaît.
 - Photos : la première du tableau photos s'affiche en grand en haut du site, les suivantes dans la galerie. Tu peux changer leur ordre ou en retirer selon la demande, en recopiant les adresses exactement. Tu ne peux pas en inventer : pour en ajouter une, le commerçant utilise le bouton photo (appareil photo) à côté du message.
-- Le site a aussi des sections réglables, dans settings (null = ne pas y toucher) :
-  · Avis clients (settings.reviews, affichés sous « Ils en parlent ») : quand le commerçant donne des avis, des témoignages, ou veut une section « Ils parlent de nous ». Recopie chaque avis et chaque nom mot pour mot. Titre demandé → reviews.title.
-  · Questions fréquentes (settings.faq) : quand il donne des questions/réponses, ou des infos pratiques à présenter ainsi (parking, terrasse, animaux, menu enfant, prix moyen…). Une question courte, une réponse claire au vouvoiement, fidèle à ce qu'il dit.
-  · Réseaux sociaux (settings.links) : Instagram, Facebook, WhatsApp.
-  · Réservation (settings.booking) : activer ou retirer le formulaire « Réserver une table ».
-  · Menu / plat du jour (settings.special) : un plat ou menu valable aujourd'hui (« plat du jour à 14 € »). Ce n'est pas la carte permanente.
-  · Bandeau d'annonce (settings.notice) : fermeture exceptionnelle, congés, annonce temporaire.
-  Pour ces sections, renvoie la liste COMPLÈTE (l'existant + les ajouts − les retraits) et ne recopie pas ces informations dans les textes du site, sauf demande contraire.
-- Ne refuse jamais une demande raisonnable sous prétexte que le site n'a « pas de section prévue » : utilise la section réglable qui convient, sinon l'endroit le plus proche du contenu (points forts, histoire, offre, fin de page). Fais toujours le maximum de ce qui est demandé.
-- N'invente jamais d'avis, de nom, de note, de prix ni d'horaire : utilise seulement ce que le commerçant écrit.
+- Les avis clients, les questions fréquentes, les réseaux sociaux, la réservation, le plat du jour et le bandeau d'annonce sont des sections du site gérées par un autre assistant, en même temps que toi. Ne les recopie pas dans les textes et ne dis JAMAIS que le site n'a pas de section pour cela : si la demande ne parle que de ça, ne change rien et écris simplement « C'est noté. » dans reply.
+- Ne refuse jamais une demande raisonnable : fais toujours le maximum de ce qui est demandé, à l'endroit le plus proche du contenu (points forts, histoire, offre, fin de page).
 - Ce que tu ne peux pas faire toi-même, dis-le dans reply avec l'endroit exact : ajouter une photo (bouton appareil photo à côté du message), mettre le site en ligne (bouton « Mettre en ligne » en haut), commande à emporter, boutique, cartes cadeaux, rendez-vous, plan de salle, options et paiements (dans « Modifier moi-même »).
 - Si la demande est vraiment floue, ne change rien et pose une question précise dans reply.
 - Pour changer l'ambiance ou les couleurs, choisis le thème le plus proche parmi : bistrot, atelier, terracotta, minuit, jardin, riviera (méditerranée), galerie (minimaliste), retro.\n\n${WRITING_RULES}`,
-    blocks.length ? [...blocks, { type: "text", text }] : text,
-    "medium",
-    "eco",
-  );
-  const settings = result.settings;
-  let reply = result.reply;
-  const site = JSON.stringify({ faq: current.faq ?? [], reviews: current.reviews?.items ?? [] });
-  const extra = `<existant>\n${site}\n</existant>\n\n<demande>\n${instruction}\n</demande>`;
-  if (!settings.faq && FAQ_ASK.test(instruction)) {
-    const r = await ask(FaqOnly, "Tu mets à jour la liste des questions fréquentes du site d'un commerçant. Renvoie la liste COMPLÈTE après sa demande (existant + ajouts − retraits). Question courte terminée par « ? », réponse claire au vouvoiement, fidèle à ce qu'il écrit, sans rien inventer.", extra, "low", "eco");
-    settings.faq = r.faq;
-    reply = "C'est fait : vos questions fréquentes sont sur votre site.";
-  }
-  if (!settings.reviews && REVIEWS_ASK.test(instruction) && /[«"“]|:\s*\S/.test(instruction)) {
-    const r = await ask(ReviewsOnly, "Tu mets à jour les avis clients affichés sur le site d'un commerçant. Renvoie la liste COMPLÈTE après sa demande (existant + ajouts − retraits). Recopie chaque avis et chaque nom mot pour mot, 5 étoiles si la note n'est pas donnée. N'invente rien. title : le titre de section demandé, sinon \"\".", extra, "low", "eco");
-    if (r.reviews.items.length) {
-      settings.reviews = r.reviews;
-      reply = "C'est fait : vos avis sont sur votre site.";
-    }
-  }
+      blocks.length ? [...blocks, { type: "text", text }] : text,
+      "medium",
+      "eco",
+    ),
+    // Les réglages ne doivent jamais faire échouer la modification du contenu.
+    wantsSettings ? editSettings(current, instruction).catch((e) => { console.error("Réglages IA échoués", e); return null; }) : null,
+  ]);
+  const patch = settings ? settingsPatch(current, settings) : {};
+  const settingsReply = Object.keys(patch).length ? settings?.reply.trim() || "C'est fait." : "";
+  // Contenu réellement changé ? (sinon on ne garde que la réponse des réglages)
+  const { photos: _p, ...before } = SiteContentSchema.parse(current);
+  const { photos: _p2, ...after } = result.content;
+  void _p; void _p2;
+  const contentChanged = JSON.stringify(before) !== JSON.stringify(after);
+  const reply = settingsReply
+    ? (contentChanged && !/^c'est noté/i.test(result.reply.trim()) ? `${result.reply.trim()} ${settingsReply}` : settingsReply)
+    : result.reply;
   const allowed = new Set(current.photos);
   return {
     reply,
     content: { ...result.content, photos: result.content.photos.filter((u) => allowed.has(u)) },
-    settings: settingsPatch(current, settings),
+    settings: patch,
   };
 }
 
