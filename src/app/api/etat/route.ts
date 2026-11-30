@@ -4,6 +4,7 @@ import { ask, explainError } from "@/lib/site/generate";
 import { supabaseUrl } from "@/lib/supabase/config";
 import { createClient } from "@/lib/supabase/server";
 import { isTeam } from "@/lib/team";
+import { checkEmail } from "@/lib/email";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -20,6 +21,7 @@ export async function GET(request: Request) {
     limitesIA: await limitsReady(),
     videosEtAide: await videosReady(),
     antiAbus: await antiAbusReady(),
+    emailsSiteClic: await checkEmail(),
   };
   if (new URL(request.url).searchParams.get("test") !== "ia") return NextResponse.json(base);
 

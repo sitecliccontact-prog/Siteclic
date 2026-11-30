@@ -16,6 +16,22 @@ export function emailEnabled() {
   return Boolean(process.env.SMTP_USER && process.env.SMTP_PASS);
 }
 
+/** Pour /api/etat : les codes SMTP de Vercel sont-ils acceptés par Gmail ? (ne montre jamais les codes) */
+export async function checkEmail(): Promise<string> {
+  if (!emailEnabled()) return "PAS ENCORE FAIT (SMTP_USER / SMTP_PASS absents de Vercel)";
+  try {
+    await Promise.race([
+      mailer().verify(),
+      new Promise((_, reject) => setTimeout(() => reject(new Error("délai dépassé")), 8000)),
+    ]);
+    return "OK";
+  } catch (e) {
+    const msg = e instanceof Error ? e.message : String(e);
+    if (/535|Username and Password not accepted|BadCredentials/i.test(msg)) return "REFUSÉ par Gmail : identifiant ou mot de passe d'application faux";
+    return `ERREUR : ${msg.slice(0, 160)}`;
+  }
+}
+
 let transport: nodemailer.Transporter | null = null;
 function mailer() {
   if (transport) return transport;
