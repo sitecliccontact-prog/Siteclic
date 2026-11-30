@@ -14,7 +14,7 @@ import { SiteRenderer } from "@/components/site/SiteRenderer";
 import { useDictation } from "@/lib/hooks/useDictation";
 import { speak, stopSpeaking } from "@/lib/hooks/speak";
 import { MAX_PHOTOS, uploadPhoto } from "@/lib/site/photos";
-import type { SiteContent, ThemeName } from "@/lib/site/schema";
+import { keepExtras, type SiteContent, type ThemeName } from "@/lib/site/schema";
 
 type Tab = "ia" | "main" | "apercu";
 type Msg = { from: "moi" | "ia"; text: string; subscribe?: boolean; image?: string };
@@ -179,7 +179,7 @@ export function Editor({ id, initial, publish }: { id: string; initial: SiteCont
           <div className={`${tab === "main" ? "flex" : "hidden"} min-h-0 flex-1 flex-col`}>
             <ManualPanel id={id} content={content} score={<SiteScore content={content} online={online} />} edit={(fn) => { remember(); edit(fn); }} addPhotos={addPhotos}
               daily={<DailyPanel id={id} content={content} beforeSave={flush}
-                onSaved={(c) => setContent((prev) => ({ ...prev, special: c.special, booking: c.booking }))} />} />
+                onSaved={(c) => setContent((prev) => ({ ...keepExtras(c, prev), look: prev.look, links: prev.links, faq: prev.faq }))} />} />
           </div>
           <div className={`${tab === "main" ? "hidden" : "flex"} min-h-0 flex-1 flex-col`}>
             <AiPanel id={id} photoCount={content.photos.length} beforeSend={flush} addPhotos={addPhotos}
