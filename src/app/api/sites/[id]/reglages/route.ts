@@ -62,6 +62,30 @@ const Body = z.object({
   newsletter: z.object({ enabled: z.boolean(), perk: z.string().trim().max(100) }).optional(),
   allergens: z.record(z.string().max(120), z.array(z.enum(ALLERGENS)).max(14)).optional(),
   gift: z.object({ enabled: z.boolean(), amounts: z.array(z.number().int().min(10).max(500)).min(1).max(5) }).optional(),
+  team: z.object({
+    enabled: z.boolean(),
+    members: z.array(z.object({
+      name: z.string().trim().min(1).max(40), role: z.string().trim().max(60),
+      photo: z.string().max(400).refine((u) => !u || isOwnPhotoUrl(u)),
+    })).max(12),
+  }).optional(),
+  beforeAfter: z.object({
+    enabled: z.boolean(),
+    items: z.array(z.object({
+      before: z.string().max(400).refine(isOwnPhotoUrl), after: z.string().max(400).refine(isOwnPhotoUrl),
+      caption: z.string().trim().max(80),
+    })).max(6),
+  }).optional(),
+  promo: z.object({
+    title: z.string().trim().min(1).max(80), text: z.string().trim().max(240),
+    code: z.string().trim().toUpperCase().max(24).regex(/^[A-Z0-9-]*$/),
+    until: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  }).nullable().optional(),
+  practical: z.object({
+    items: z.array(z.string().trim().min(1).max(40)).max(20),
+    access: z.string().trim().max(300),
+  }).optional(),
+  askReviews: z.boolean().optional(),
   video: z.object({
     enabled: z.boolean(),
     url: z.string().max(400).refine((u) => !u || isOwnVideo(u)),
@@ -124,6 +148,11 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
   if (parsed.data.jobs) patch.jobs = parsed.data.jobs;
   if (parsed.data.newsletter) patch.newsletter = parsed.data.newsletter;
   if (parsed.data.allergens) patch.allergens = parsed.data.allergens;
+  if (parsed.data.team) patch.team = parsed.data.team;
+  if (parsed.data.beforeAfter) patch.beforeAfter = parsed.data.beforeAfter;
+  if (parsed.data.promo !== undefined) patch.promo = parsed.data.promo;
+  if (parsed.data.practical) patch.practical = { items: [...new Set(parsed.data.practical.items)], access: parsed.data.practical.access };
+  if (parsed.data.askReviews !== undefined) patch.askReviews = parsed.data.askReviews;
   if (parsed.data.shop) {
     const acct = parsed.data.shop.enabled ? await ownAccount(user).catch(() => null) : null;
     patch.shop = { ...parsed.data.shop, account: acct?.id };

@@ -42,7 +42,10 @@ export default async function ReservationsPage() {
       </header>
       <section className="rise mx-auto mt-10 max-w-3xl pb-20">
         <p className="text-sm font-medium uppercase tracking-[0.18em] text-clic">Tableau</p>
-        <h1 className="mt-2 font-display text-4xl font-semibold tracking-tight">Réservations</h1>
+        <div className="mt-2 flex flex-wrap items-end justify-between gap-3">
+          <h1 className="font-display text-4xl font-semibold tracking-tight">Réservations</h1>
+          <a href="/api/export?quoi=reservations" download className="rounded-full border border-line px-4 py-2 text-sm text-muted hover:border-ink/60 hover:text-ink">⬇ Exporter en Excel</a>
+        </div>
         <p className="mt-3 text-muted">Les demandes de vos clients, depuis votre site ou votre assistant IA. Confirmez, prévenez le client par SMS, envoyez le rappel la veille et demandez un avis après sa venue, en un geste.</p>
         {error && (
           <p className="mt-6 rounded-2xl border border-amber-400/30 bg-amber-400/10 px-4 py-3 text-sm text-amber-200">

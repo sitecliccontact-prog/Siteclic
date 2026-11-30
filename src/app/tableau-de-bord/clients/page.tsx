@@ -29,7 +29,10 @@ export default async function ClientsPage() {
       </header>
       <section className="rise mx-auto mt-10 max-w-3xl pb-20">
         <p className="text-sm font-medium uppercase tracking-[0.18em] text-clic">Tableau</p>
-        <h1 className="mt-2 font-display text-4xl font-semibold tracking-tight">Inscrits et candidatures</h1>
+        <div className="mt-2 flex flex-wrap items-end justify-between gap-3">
+          <h1 className="font-display text-4xl font-semibold tracking-tight">Inscrits et candidatures</h1>
+          <a href="/api/export?quoi=inscrits" download className="rounded-full border border-line px-4 py-2 text-sm text-muted hover:border-ink/60 hover:text-ink">⬇ Exporter les inscrits</a>
+        </div>
         <p className="mt-3 text-muted">Les candidatures reçues sur vos annonces, et les clients inscrits à vos nouvelles (e-mail ou SMS).</p>
         {(apps.error || subs.error) && (
           <p className="mt-6 rounded-2xl border border-amber-400/30 bg-amber-400/10 px-4 py-3 text-sm text-amber-200">
