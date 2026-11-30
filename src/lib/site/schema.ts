@@ -172,6 +172,30 @@ export const SiteExtrasSchema = z.object({
   faq: z.array(z.object({ q: z.string().max(140), a: z.string().max(700) })).max(12).optional(),
   /** Réseaux sociaux, affichés en bas du site. */
   links: z.object({ instagram: z.string().max(200), facebook: z.string().max(200), whatsapp: z.string().max(30) }).partial().optional(),
+  /** Notre équipe : photo, prénom et rôle de chaque personne. */
+  team: z.object({
+    enabled: z.boolean(),
+    members: z.array(z.object({ name: z.string().max(40), role: z.string().max(60).default(""), photo: z.string().max(400).default("") })).max(12).default([]),
+  }).optional(),
+  /** Avant / Après : deux photos comparées avec un curseur (coiffeurs, instituts, artisans). */
+  beforeAfter: z.object({
+    enabled: z.boolean(),
+    items: z.array(z.object({ before: z.string().max(400), after: z.string().max(400), caption: z.string().max(80).default("") })).max(6).default([]),
+  }).optional(),
+  /** Offre du moment : carte mise en avant avec compte à rebours et code promo facultatif. */
+  promo: z.object({
+    title: z.string().max(80),
+    text: z.string().max(240).default(""),
+    code: z.string().max(24).default(""),
+    until: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  }).nullable().optional(),
+  /** Services et accès (terrasse, accès fauteuil, parking…) affichés dans « Infos pratiques ». */
+  practical: z.object({
+    items: z.array(z.string().max(40)).max(20).default([]),
+    access: z.string().max(300).default(""),
+  }).optional(),
+  /** Les visiteurs peuvent laisser un avis sur le site ; le commerçant le valide avant affichage. */
+  askReviews: z.boolean().optional(),
   /** Vidéo de présentation : celle du commerçant (url) ou, sans url, un petit film animé fait à partir de ses photos. */
   video: z.object({
     enabled: z.boolean(),
@@ -189,7 +213,7 @@ export type SiteExtras = z.infer<typeof SiteExtrasSchema>;
 
 /** Garde les réglages du commerçant quand l'IA réécrit le site. */
 export function keepExtras(from: SiteContent, to: SiteContent): SiteContent {
-  return { ...to, special: from.special, booking: from.booking, assistant: from.assistant, links: from.links, video: from.video, floor: from.floor, look: from.look, reviews: from.reviews, translations: from.translations, order: from.order, gift: from.gift, notice: from.notice, loyalty: from.loyalty, appointments: from.appointments, waitlist: from.waitlist, shop: from.shop, events: from.events, jobs: from.jobs, newsletter: from.newsletter, allergens: from.allergens, faq: from.faq };
+  return { ...to, special: from.special, booking: from.booking, assistant: from.assistant, links: from.links, video: from.video, floor: from.floor, look: from.look, reviews: from.reviews, translations: from.translations, order: from.order, gift: from.gift, notice: from.notice, loyalty: from.loyalty, appointments: from.appointments, waitlist: from.waitlist, shop: from.shop, events: from.events, jobs: from.jobs, newsletter: from.newsletter, allergens: from.allergens, faq: from.faq, team: from.team, beforeAfter: from.beforeAfter, promo: from.promo, practical: from.practical, askReviews: from.askReviews };
 }
 
 /** Questions fréquentes complètes (question et réponse remplies). */
@@ -272,3 +296,11 @@ export function priceCents(price: string): number | null {
 
 /** Les 14 allergènes à déclarer (règlement européen INCO). */
 export const ALLERGENS = ["Gluten", "Crustacés", "Œufs", "Poissons", "Arachides", "Soja", "Lait", "Fruits à coque", "Céleri", "Moutarde", "Sésame", "Sulfites", "Lupin", "Mollusques"] as const;
+
+/** Services proposés au choix dans « Services et accès ». */
+export const PRACTICAL = ["Terrasse", "Accès fauteuil roulant", "Parking gratuit", "Wi-Fi gratuit", "Climatisation", "Animaux bienvenus", "Carte bancaire", "Sans contact", "Tickets restaurant", "Chèques vacances", "Espèces", "Menu enfant", "Options végétariennes", "Sans gluten possible", "Privatisation", "Livraison", "À emporter", "Chaise haute", "Groupes bienvenus", "Ouvert le dimanche"] as const;
+
+/** L'offre du moment est-elle encore valable aujourd'hui ? */
+export function promoLive(c: SiteContent, today: string) {
+  return c.promo?.title.trim() && c.promo.until >= today ? c.promo : null;
+}

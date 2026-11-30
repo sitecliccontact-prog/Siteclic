@@ -1,7 +1,8 @@
 import type { CSSProperties } from "react";
 import { EventDialog, EventSeats, JobDialog, NewsletterForm } from "./SiteOptions";
 import { dateLong } from "@/lib/site/dates";
-import { bookingEnabled, faqItems, priceCents, socialUrl, specialIsFresh, type SiteContent } from "@/lib/site/schema";
+import { bookingEnabled, faqItems, priceCents, promoLive, socialUrl, specialIsFresh, type SiteContent } from "@/lib/site/schema";
+import { BeforeAfter, PromoCode, PromoCountdown, ReviewForm, ShareButton } from "./SiteMore";
 import { AssistantWidget, AutoFilm, BookingDialog, SiteMotion, SiteVideo } from "./SiteClient";
 import { AddToBasket, GiftDialog, OrderDialog, VisitBeacon, type MenuItem } from "./SiteShop";
 import { AppointmentDialog } from "./SiteBook";
@@ -76,7 +77,7 @@ export function SiteRenderer({ content, credit = false, slug, siteId, lang = "fr
   const mapEmbed = contact.address ? `https://www.google.com/maps?q=${query}&output=embed` : undefined;
   const cats = offer.categories.filter((cat) => cat.items.length);
   const hasOffer = cats.length > 0;
-  const hasInfos = hours.length > 0 || contact.address || contact.phone || contact.email;
+  const hasInfos = hours.length > 0 || contact.address || contact.phone || contact.email || Boolean(content.practical?.items.length || content.practical?.access.trim());
   // Commande à emporter : les plats de la carte qui ont un prix.
   const menuItems: MenuItem[] = offer.categories.flatMap((cat, ci) => cat.items.flatMap((it, ii) => {
     const price = priceCents(it.price);
@@ -85,9 +86,15 @@ export function SiteRenderer({ content, credit = false, slug, siteId, lang = "fr
   const ordering = Boolean(content.order?.enabled && menuItems.length);
   const orderOnline = Boolean(content.order?.online && content.order?.account);
   const gift = content.gift?.enabled && content.gift.account ? content.gift : null;
-  const reviews = content.reviews && (content.reviews.items.length || content.reviews.googleUrl) ? content.reviews : null;
+  const reviewsRaw = content.reviews && (content.reviews.items.length || content.reviews.googleUrl) ? content.reviews : null;
+  const reviews = reviewsRaw ?? (content.askReviews && slug ? { title: undefined, googleUrl: "", items: [] } : null);
   const hasEn = Boolean(content.translations?.en);
   const faq = faqItems(content);
+  const promo = promoLive(content, todayParis);
+  const team = content.team?.enabled ? content.team.members.filter((m) => m.name.trim()) : [];
+  const beforeAfter = content.beforeAfter?.enabled ? content.beforeAfter.items.filter((b) => b.before && b.after) : [];
+  const practical = content.practical && (content.practical.items.length || content.practical.access.trim()) ? content.practical : null;
+  const askReviews = Boolean(content.askReviews && slug);
   const cls = [
     "site", t.fontClasses,
     t.btnCaps ? "is-caps" : "", t.ornament ? "is-orn" : "",
@@ -203,6 +210,26 @@ export function SiteRenderer({ content, credit = false, slug, siteId, lang = "fr
         </section>
       )}
 
+      {/* Offre du moment */}
+      {promo && (
+        <section className="s-promo" id="offre-du-moment" aria-label={promo.title}>
+          <div className="s-wrap">
+            <div className="s-promo-card" data-r>
+              <div className="s-promo-head">
+                <p className="s-eyebrow"><i className="s-live" aria-hidden />{T("Offre du moment")}</p>
+                <h2 className="s-display s-promo-title">{promo.title}</h2>
+                {promo.text && <p className="s-promo-text">{promo.text}</p>}
+              </div>
+              <div className="s-promo-side">
+                <PromoCountdown until={promo.until} lang={lang} />
+                <small>{lang === "en" ? "Until" : "Jusqu'au"} {dateLong(promo.until)}</small>
+                {promo.code && <PromoCode code={promo.code} lang={lang} />}
+              </div>
+            </div>
+          </div>
+        </section>
+      )}
+
       {/* La maison */}
       <section id="maison" className="s-section">
         <div className={`s-wrap s-about ${aboutPhoto ? "with-photo" : ""}`}>
@@ -280,6 +307,30 @@ export function SiteRenderer({ content, credit = false, slug, siteId, lang = "fr
         </section>
       )}
 
+      {/* Notre équipe */}
+      {team.length > 0 && (
+        <section id="equipe" className="s-section s-team">
+          <div className="s-wrap">
+            <div className="s-head" data-r>
+              {ornament}
+              <p className="s-eyebrow">{T("Les visages de la maison")}</p>
+              <h2 className="s-display s-h2">{T("Notre équipe")}</h2>
+            </div>
+            <div className={`s-team-grid n${Math.min(team.length, 4)}`}>
+              {team.map((m, i) => (
+                <figure key={i} className="s-member" data-r style={{ "--d": `${(i % 4) * 90}ms` } as CSSProperties}>
+                  {m.photo ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={m.photo} alt={m.name} loading="lazy" referrerPolicy="no-referrer" />
+                  ) : <div className="s-member-ph s-display" aria-hidden>{m.name.trim().slice(0, 1)}</div>}
+                  <figcaption><b className="s-display">{m.name}</b>{m.role && <span>{m.role}</span>}</figcaption>
+                </figure>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
+
       {/* Offre */}
       {hasOffer && (
         <section id="offre" className="s-section s-surface">
@@ -337,9 +388,28 @@ export function SiteRenderer({ content, credit = false, slug, siteId, lang = "fr
                 ))}
               </div>
             )}
-            {reviews.googleUrl && /^https:\/\//.test(reviews.googleUrl) && (
-              <div className="s-order-cta"><a href={reviews.googleUrl} target="_blank" rel="noreferrer" className="s-link">{T("Laisser un avis Google")}</a></div>
+            {(askReviews || (reviews.googleUrl && /^https:\/\//.test(reviews.googleUrl))) && (
+              <div className="s-order-cta s-rv-cta">
+                {askReviews && <ReviewForm slug={slug} brand={brand.name} lang={lang} />}
+                {reviews.googleUrl && /^https:\/\//.test(reviews.googleUrl) && <a href={reviews.googleUrl} target="_blank" rel="noreferrer" className="s-link">{T("Laisser un avis Google")}</a>}
+              </div>
             )}
+          </div>
+        </section>
+      )}
+
+      {/* Avant / Après */}
+      {beforeAfter.length > 0 && (
+        <section id="avant-apres" className="s-section s-ba-sec">
+          <div className="s-wrap">
+            <div className="s-head" data-r>
+              {ornament}
+              <p className="s-eyebrow">{T("Nos réalisations")}</p>
+              <h2 className="s-display s-h2">{T("Avant, après")}</h2>
+            </div>
+            <div className={`s-ba-grid n${Math.min(beforeAfter.length, 3)}`}>
+              {beforeAfter.map((b, i) => <BeforeAfter key={i} before={b.before} after={b.after} caption={b.caption} lang={lang} />)}
+            </div>
           </div>
         </section>
       )}
@@ -545,6 +615,15 @@ export function SiteRenderer({ content, credit = false, slug, siteId, lang = "fr
                 </div>
               )}
             </div>
+            {practical && (
+              <div className="s-practical" data-r>
+                <h3 className="s-info-title">{T("Services et accès")}</h3>
+                {practical.items.length > 0 && (
+                  <ul className="s-chips">{practical.items.map((it) => <li key={it}><i aria-hidden>✓</i>{T(it)}</li>)}</ul>
+                )}
+                {practical.access.trim() && <p className="s-access">{practical.access}</p>}
+              </div>
+            )}
             {mapEmbed && (
               <div className="s-map" data-r>
                 <span>{contact.address}</span>
@@ -563,6 +642,7 @@ export function SiteRenderer({ content, credit = false, slug, siteId, lang = "fr
           {closing.text && <p>{closing.text}</p>}
           {ctaLabel && <a href={ctaHref} className="s-btn s-btn-inv">{ctaLabel}</a>}
           {gift && <a href="#cadeau" className="s-link s-gift-link">{T("Offrir une carte cadeau")}</a>}
+          {slug && <ShareButton brand={brand.name} lang={lang} className="s-link s-gift-link s-share" />}
         </div>
       </section>
 
@@ -1116,4 +1196,67 @@ const SITE_CSS = `
 .site .s-call-end{width:72px;height:72px;border-radius:50%;border:0;display:grid;place-items:center;background:#e5484d;color:#fff;cursor:pointer;box-shadow:0 14px 40px rgba(229,72,77,.4)}
 .site .s-call-end svg{transform:rotate(135deg)}
 @media (prefers-reduced-motion:reduce){.site .s-call-orb i,.site .s-call-orb span,.site .s-call-cta-icon{animation:none!important}}
+/* Offre du moment */
+.site .s-promo{padding:clamp(20px,3cqi,36px) 0 0}
+.site .s-promo-card{position:relative;overflow:hidden;display:grid;gap:22px 48px;padding:clamp(26px,4.5cqi,52px);border-radius:calc(var(--radius) + 6px);background:var(--band);color:var(--on-band);isolation:isolate}
+.site .s-promo-card::before{content:"";position:absolute;inset:-40% -10% auto auto;width:60%;aspect-ratio:1;border-radius:50%;background:radial-gradient(closest-side,color-mix(in srgb,var(--on-band) 30%,transparent),transparent);opacity:.35;z-index:-1;filter:blur(10px)}
+.site .s-promo-card .s-eyebrow{display:flex;align-items:center;gap:10px;color:inherit;opacity:.85;margin-bottom:14px}
+.site .s-promo-card .s-live{background:currentColor}
+.site .s-promo-title{font-size:clamp(30px,4.6cqi,58px);margin:0}
+.site .s-promo-text{margin:14px 0 0;max-width:52ch;opacity:.82;line-height:1.6}
+.site .s-promo-side{display:grid;gap:8px;justify-items:start;align-content:center}
+.site .s-promo-side small{opacity:.7;font-size:13px}
+.site .s-promo-left{font-family:var(--display),Georgia,serif;font-weight:var(--dw);letter-spacing:var(--dt);font-size:clamp(22px,2.6cqi,30px);font-variant-numeric:tabular-nums}
+.site .s-promo-code{margin-top:8px;display:inline-flex;align-items:center;gap:12px;padding:10px 12px 10px 16px;border:1px dashed color-mix(in srgb,var(--on-band) 55%,transparent);border-radius:var(--btn-radius);background:transparent;color:inherit;font:inherit;cursor:pointer}
+.site .s-promo-code span{font-size:11px;letter-spacing:.2em;text-transform:uppercase;opacity:.7}
+.site .s-promo-code b{font-size:18px;letter-spacing:.12em}
+.site .s-promo-code small{padding:6px 10px;border-radius:999px;background:var(--on-band);color:var(--band);font-size:12px;font-weight:600;opacity:1}
+@container (min-width:760px){.site .s-promo-card{grid-template-columns:minmax(0,1.3fr) minmax(0,.7fr);align-items:center}.site .s-promo-side{justify-items:end;text-align:right}}
+
+/* Notre équipe */
+.site .s-team-grid{display:grid;gap:clamp(14px,2.4cqi,28px);grid-template-columns:repeat(2,minmax(0,1fr));margin-top:clamp(32px,5cqi,56px)}
+@container (min-width:760px){.site .s-team-grid.n3{grid-template-columns:repeat(3,minmax(0,1fr))}.site .s-team-grid.n4{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.site .s-team-grid.n1{grid-template-columns:minmax(0,340px);justify-content:center}
+.site .s-member{margin:0;display:grid;gap:14px}
+.site .s-member img,.site .s-member-ph{width:100%;aspect-ratio:4/5;object-fit:cover;border-radius:var(--radius);background:var(--surface)}
+.site .s-member img{filter:saturate(.92);transition:filter .5s,transform .8s cubic-bezier(.2,.7,.2,1)}
+.site .s-member:hover img{filter:saturate(1.05);transform:scale(1.015)}
+.site .s-member-ph{display:grid;place-items:center;font-size:clamp(48px,7cqi,84px);color:var(--accent);border:1px solid var(--line)}
+.site .s-member figcaption{display:grid;gap:4px}
+.site .s-member figcaption b{font-size:clamp(19px,2.2cqi,24px);font-weight:var(--dw)}
+.site .s-member figcaption span{font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted)}
+
+/* Avant / Après */
+.site .s-ba-grid{display:grid;gap:clamp(16px,2.6cqi,28px);grid-template-columns:minmax(0,1fr);margin-top:clamp(32px,5cqi,56px)}
+@container (min-width:760px){.site .s-ba-grid.n2{grid-template-columns:repeat(2,minmax(0,1fr))}.site .s-ba-grid.n3{grid-template-columns:repeat(3,minmax(0,1fr))}.site .s-ba-grid.n1{max-width:720px;margin-inline:auto}}
+.site .s-ba{margin:0;display:grid;gap:12px}
+.site .s-ba figcaption{font-size:14px;color:var(--muted);text-align:center}
+.site .s-ba-frame{position:relative;aspect-ratio:4/5;border-radius:var(--radius);overflow:hidden;background:var(--surface);user-select:none;touch-action:pan-y}
+.site .s-ba-frame img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.site .s-ba-before{position:absolute;inset:0;clip-path:inset(0 calc(100% - var(--pos)) 0 0)}
+.site .s-ba-line{position:absolute;top:0;bottom:0;left:var(--pos);width:2px;margin-left:-1px;background:#fff;box-shadow:0 0 18px rgba(0,0,0,.35);pointer-events:none}
+.site .s-ba-line i{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:#fff;color:#111;font-style:normal;font-size:15px;font-weight:700;letter-spacing:-.05em;box-shadow:0 6px 20px rgba(0,0,0,.3)}
+.site .s-ba-tag{position:absolute;top:12px;padding:6px 10px;border-radius:999px;background:rgba(0,0,0,.55);color:#fff;font-size:11px;letter-spacing:.18em;text-transform:uppercase;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);pointer-events:none}
+.site .s-ba-tag-l{left:12px}.site .s-ba-tag-r{right:12px}
+.site .s-ba-frame input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:ew-resize;-webkit-appearance:none;appearance:none}
+
+/* Avis déposés par les visiteurs */
+.site .s-rv-cta{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:16px 28px}
+.site .s-rv-form{width:min(100%,520px);display:grid;gap:10px;text-align:left;padding:22px;border:1px solid var(--line);border-radius:var(--radius);background:var(--surface)}
+.site .s-rv-form input,.site .s-rv-form textarea{padding:13px 15px;border:1px solid var(--line);border-radius:calc(var(--radius) * .6);background:var(--bg);color:var(--ink);font:inherit;resize:vertical}
+.site .s-rv-stars{display:flex;gap:4px}
+.site .s-rv-stars button{border:0;background:none;font-size:30px;line-height:1;color:color-mix(in srgb,var(--ink) 22%,transparent);cursor:pointer;padding:2px;transition:transform .2s,color .2s}
+.site .s-rv-stars button.on{color:var(--accent)}
+.site .s-rv-stars button:hover{transform:scale(1.12)}
+.site .s-rv-done{font-size:20px;max-width:46ch;margin:0 auto;text-align:center}
+.site .s-hp{position:absolute;left:-9999px;width:1px;height:1px;opacity:0}
+
+/* Services et accès */
+.site .s-practical{margin-top:clamp(32px,4cqi,48px);padding-top:clamp(24px,3cqi,32px);border-top:1px solid var(--line)}
+.site .s-chips{list-style:none;margin:14px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:8px}
+.site .s-chips li{display:inline-flex;align-items:center;gap:8px;padding:9px 14px;border:1px solid var(--line);border-radius:999px;font-size:14px;background:var(--surface)}
+.site .s-chips i{font-style:normal;color:var(--accent);font-weight:700}
+.site .s-access{margin:16px 0 0;max-width:62ch;color:var(--muted);line-height:1.6}
+.site .s-band .s-share{display:inline-flex;margin-top:14px;background:none;border:0;border-bottom:1px solid color-mix(in srgb,currentColor 35%,transparent);font:inherit;font-weight:600;cursor:pointer;padding:0 0 4px}
+
 `;
