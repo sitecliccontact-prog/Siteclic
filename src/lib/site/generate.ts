@@ -50,19 +50,49 @@ export async function ask<T extends z.ZodType>(schema: T, system: string, user: 
     throw new GenerationError("La clé de l'IA n'est pas encore configurée.");
   }
   const client = new Anthropic();
-  const response = await client.beta.messages.parse({
-    ...(tier === "fort"
-      ? { model: "claude-opus-5-5", betas: ["server-side-fallback-2026-07-01"], fallbacks: "default" as const }
-      : { model: "claude-sonnet-5-5" }),
+  const model = tier === "fort"
+    ? { model: "claude-opus-5-5", betas: ["server-side-fallback-2026-07-01"], fallbacks: "default" as const }
+    : { model: "claude-sonnet-5-5" };
+  try {
+    const response = await client.beta.messages.parse({
+      ...model,
+      max_tokens: 16000,
+      output_config: { effort, format: betaZodOutputFormat(schema) },
+      system,
+      messages: [{ role: "user", content: user }],
+    });
+    if (response.stop_reason === "refusal" || !response.parsed_output) {
+      throw new GenerationError("L'IA n'a pas pu traiter cette demande. Reformulez et réessayez.");
+    }
+    return response.parsed_output as z.infer<T>;
+  } catch (err) {
+    // Schéma trop gros pour la sortie structurée (« compiled grammar is too large ») :
+    // on redemande la même chose en JSON libre, vérifié ensuite par le schéma. La modification marche quand même.
+    if (!(err instanceof Anthropic.APIError && err.status === 400 && /grammar|schema/i.test(String(err.message)))) throw err;
+    console.error("Sortie structurée refusée, repli en JSON libre", err.message);
+    return askJson(client, model, schema, system, user, effort);
+  }
+}
+
+async function askJson<T extends z.ZodType>(
+  client: Anthropic, model: object, schema: T, system: string, user: UserContent, effort: Effort,
+): Promise<z.infer<T>> {
+  const shape = JSON.stringify(z.toJSONSchema(schema));
+  const response = await client.beta.messages.create({
+    ...(model as { model: string }),
     max_tokens: 16000,
-    output_config: { effort, format: betaZodOutputFormat(schema) },
-    system,
+    output_config: { effort },
+    system: `${system}\n\nRéponds UNIQUEMENT avec un objet JSON valide (sans texte autour, sans bloc de code) qui respecte ce schéma JSON :\n${shape}`,
     messages: [{ role: "user", content: user }],
   });
-  if (response.stop_reason === "refusal" || !response.parsed_output) {
-    throw new GenerationError("L'IA n'a pas pu traiter cette demande. Reformulez et réessayez.");
-  }
-  return response.parsed_output as z.infer<T>;
+  const text = response.content.map((b) => (b.type === "text" ? b.text : "")).join("");
+  const start = text.indexOf("{");
+  const end = text.lastIndexOf("}");
+  let data: unknown = null;
+  try { data = JSON.parse(text.slice(start, end + 1)); } catch { /* vérifié juste après */ }
+  const parsed = schema.safeParse(data);
+  if (!parsed.success) throw new GenerationError("L'IA n'a pas pu traiter cette demande. Réessayez dans un instant.");
+  return parsed.data as z.infer<T>;
 }
 
 /* ---------- Étape 2 : créer un site à partir du questionnaire ---------- */
