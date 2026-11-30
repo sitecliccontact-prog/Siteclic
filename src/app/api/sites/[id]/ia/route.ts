@@ -8,7 +8,7 @@ import { createClient } from "@/lib/supabase/server";
 
 export const maxDuration = 300;
 
-const Body = z.object({ instruction: z.string().trim().min(2).max(4000) });
+const Body = z.object({ instruction: z.string().trim().min(2).max(4000), capture: z.string().max(500).optional() });
 
 /** Modifie le site à partir d'une demande écrite (« on ferme à 19h le samedi »). */
 export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
@@ -33,7 +33,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   if (limit) return NextResponse.json({ error: limit.message, needsSubscription: limit.subscribe }, { status: 429 });
 
   try {
-    const edited = await editSiteContent(current, parsed.data.instruction);
+    const edited = await editSiteContent(current, parsed.data.instruction, parsed.data.capture);
     const reply = edited.reply;
     const content = keepExtras(current, edited.content);
     // Réglages demandés à l'IA (avis, questions fréquentes, réseaux, réservation, plat du jour, bandeau).

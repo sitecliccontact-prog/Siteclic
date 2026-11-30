@@ -266,7 +266,7 @@ function isOwnPhoto(url: string) {
   return /^https:\/\/[a-z0-9]+\.supabase\.co\/storage\/v1\/object\/public\/photos\//.test(url);
 }
 
-async function editSettings(current: SiteContent, instruction: string) {
+async function editSettings(current: SiteContent, instruction: string, shot: Anthropic.Beta.Messages.BetaContentBlockParam[]) {
   const existing = {
     reviews: { title: current.reviews?.title ?? "", items: current.reviews?.items ?? [] },
     faq: current.faq ?? [],
@@ -285,13 +285,13 @@ async function editSettings(current: SiteContent, instruction: string) {
 - special : plat ou menu du jour, valable aujourd'hui seulement (text "" pour le retirer).
 - notice : bandeau en haut du site (fermeture exceptionnelle, congés, annonce) ; until = date de fin AAAA-MM-JJ si donnée, sinon "" ; text "" pour le retirer.
 Pour reviews et faq, renvoie la liste COMPLÈTE (existant + ajouts − retraits). N'invente jamais d'avis, de nom, de note, de prix ni de date.`,
-    `<sections_actuelles>\n${JSON.stringify(existing)}\n</sections_actuelles>\n\n<demande>\n${instruction}\n</demande>`,
+    [...shot, { type: "text", text: `<sections_actuelles>\n${JSON.stringify(existing)}\n</sections_actuelles>\n\n<demande>\n${instruction}\n</demande>` }],
     "low",
     "eco",
   );
 }
 
-export async function editSiteContent(current: SiteContent, instruction: string) {
+export async function editSiteContent(current: SiteContent, instruction: string, capture?: string) {
   const text = `<site_actuel>\n${JSON.stringify(forAi(current))}\n</site_actuel>\n\n<demande>\n${instruction}\n</demande>`;
   // Si la demande parle de photos, on montre les photos à l'IA pour qu'elle sache laquelle est laquelle.
   const showPhotos = /photo|image|visuel|en haut|en grand|galerie/i.test(instruction);
@@ -303,7 +303,15 @@ export async function editSiteContent(current: SiteContent, instruction: string)
       blocks.push({ type: "image", source: { type: "url", url } });
     });
   }
-  const wantsSettings = SETTINGS_ASK.test(instruction);
+  // Capture d'écran jointe par le commerçant : l'IA la regarde pour comprendre la demande (elle ne va pas sur le site).
+  const shot: Anthropic.Beta.Messages.BetaContentBlockParam[] = capture && isOwnPhoto(capture)
+    ? [
+        { type: "text", text: "Capture d'écran envoyée par le commerçant pour montrer ce qu'il veut changer (ce n'est pas une photo à mettre sur le site) :" },
+        { type: "image", source: { type: "url", url: capture } },
+      ]
+    : [];
+  blocks.unshift(...shot);
+  const wantsSettings = SETTINGS_ASK.test(instruction) || shot.length > 0;
   const [result, settings] = await Promise.all([
     ask(
       EditSchema,
@@ -321,7 +329,7 @@ export async function editSiteContent(current: SiteContent, instruction: string)
       "eco",
     ),
     // Les réglages ne doivent jamais faire échouer la modification du contenu.
-    wantsSettings ? editSettings(current, instruction).catch((e) => { console.error("Réglages IA échoués", e); return null; }) : null,
+    wantsSettings ? editSettings(current, instruction, shot).catch((e) => { console.error("Réglages IA échoués", e); return null; }) : null,
   ]);
   const patch = settings ? settingsPatch(current, settings) : {};
   const settingsReply = Object.keys(patch).length ? settings?.reply.trim() || "C'est fait." : "";
