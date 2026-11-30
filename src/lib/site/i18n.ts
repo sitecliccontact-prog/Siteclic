@@ -33,6 +33,7 @@ const EN: Record<string, string> = {
   "Sur rendez-vous": "By appointment",
   "Nos prestations": "Our services",
   "Prendre rendez-vous": "Book an appointment",
+  "Nous appeler": "Call us",
   "Retrait ou livraison": "Pickup or delivery",
   "À retirer sur place": "Pickup in store",
   "La boutique": "Shop",
