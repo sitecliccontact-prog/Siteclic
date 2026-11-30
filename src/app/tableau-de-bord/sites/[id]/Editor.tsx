@@ -212,7 +212,7 @@ type AiProps = {
 
 function AiPanel({ id, photoCount, onResult, beforeSend, addPhotos }: AiProps) {
   const [msgs, setMsgs] = useState<Msg[]>([
-    { from: "ia", text: "Bonjour ! Dites-moi ce que vous voulez changer sur votre site, comme dans un message. Par exemple : « On ferme à 19h le samedi ». Vous pouvez aussi parler : touchez le micro." },
+    { from: "ia", text: "Bonjour ! Dites-moi ce que vous voulez changer sur votre site, comme dans un message. Par exemple : « On ferme à 19h le samedi ». Vous pouvez aussi parler (micro), ou coller une capture d'écran pour me montrer ce qu'il faut changer." },
   ]);
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
@@ -245,6 +245,27 @@ function AiPanel({ id, photoCount, onResult, beforeSend, addPhotos }: AiProps) {
     t.style.height = `${Math.min(t.scrollHeight, Math.round(window.innerHeight * 0.4))}px`;
   }, [text]);
   const fileInput = useRef<HTMLInputElement>(null);
+  const captureInput = useRef<HTMLInputElement>(null);
+  // Capture d'écran jointe au prochain message : l'IA la regarde pour comprendre, elle n'est pas ajoutée au site.
+  const [capture, setCapture] = useState<{ url: string; local: string } | null>(null);
+  const [capturing, setCapturing] = useState(false);
+
+  async function addCapture(file: File | null | undefined) {
+    if (!file || !file.type.startsWith("image/") || busy || capturing) return;
+    const local = URL.createObjectURL(file);
+    setCapture({ url: "", local });
+    setCapturing(true);
+    try {
+      const url = await uploadPhoto(file, id);
+      setCapture((c) => (c?.local === local ? { url, local } : c));
+    } catch (e) {
+      setCapture(null);
+      setMsgs((m) => [...m, { from: "ia", text: friendlyError(e, "L'envoi de la capture a échoué.") }]);
+    } finally {
+      setCapturing(false);
+      if (captureInput.current) captureInput.current.value = "";
+    }
+  }
 
   function startTalk() {
     talkOn.current = true;
@@ -292,15 +313,18 @@ function AiPanel({ id, photoCount, onResult, beforeSend, addPhotos }: AiProps) {
     }
   }
 
-  async function send(instruction: string) {
-    if (!instruction.trim() || busy) return;
+  async function send(typed: string) {
+    const shot = capture?.url || "";
+    if ((!typed.trim() && !shot) || busy || capturing) return;
+    const instruction = typed.trim() || "Regardez ma capture d'écran et faites ce qu'il faut.";
     if (!talkOn.current) voice.cancel();
     if (talkOn.current) {
       setTalk("thinking");
       speak("D'accord, je m'en occupe."); // réponse immédiate pendant que l'IA travaille
     }
-    setMsgs((m) => [...m, { from: "moi", text: instruction }]);
+    setMsgs((m) => [...m, ...(shot ? [{ from: "moi" as const, text: "", image: shot }] : []), { from: "moi", text: instruction }]);
     setText("");
+    setCapture(null);
     setBusy(true);
     try {
       await beforeSend();
@@ -308,7 +332,7 @@ function AiPanel({ id, photoCount, onResult, beforeSend, addPhotos }: AiProps) {
       const res = await fetch(`/api/sites/${id}/ia`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ instruction: full }),
+        body: JSON.stringify({ instruction: full, ...(shot ? { capture: shot } : {}) }),
       });
       const data = await res.json().catch(() => ({}));
       if (res.status === 402) {
@@ -388,11 +412,26 @@ function AiPanel({ id, photoCount, onResult, beforeSend, addPhotos }: AiProps) {
           ))}
         </div>
         <form onSubmit={(e) => { e.preventDefault(); send(text); }} className="rounded-3xl border border-line bg-card p-2 focus-within:border-ink/50">
+          {capture && (
+            <div className="relative m-1 mb-2 w-fit">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={capture.local} alt="Capture d'écran jointe" className={`max-h-28 rounded-xl border border-line ${capturing ? "opacity-50" : ""}`} />
+              {capturing && <span className="absolute inset-0 m-auto h-5 w-5 animate-spin rounded-full border-2 border-line border-t-clic" />}
+              <button type="button" onClick={() => setCapture(null)} aria-label="Retirer la capture"
+                className="absolute -right-2 -top-2 grid h-6 w-6 place-items-center rounded-full bg-black/80 text-xs text-white">✕</button>
+              <p className="mt-1 text-[11px] text-muted">L&apos;IA va regarder cette capture (elle n&apos;est pas ajoutée au site).</p>
+            </div>
+          )}
           <textarea ref={box} value={text} onChange={(e) => setText(e.target.value)} rows={2} maxLength={3500}
+            onPaste={(e) => {
+              // Coller une capture d'écran (Ctrl+V, ou « Coller » sur téléphone).
+              const img = Array.from(e.clipboardData.files).find((f) => f.type.startsWith("image/"));
+              if (img) { e.preventDefault(); void addCapture(img); }
+            }}
             placeholder={voice.listening ? "Je vous écoute… parlez aussi longtemps que vous voulez" : "Que voulez-vous changer ? Vous pouvez écrire plusieurs choses à la fois."}
             onKeyDown={(e) => {
               // Sur ordinateur, Entrée envoie (Maj+Entrée = nouvelle ligne). Sur téléphone, Entrée va à la ligne.
-              if (e.key === "Enter" && !e.shiftKey && !window.matchMedia("(pointer: coarse)").matches) { e.preventDefault(); send(text); }
+              if (e.key === "Enter" && !e.shiftKey && !window.matchMedia("(pointer: coarse)").matches) { e.preventDefault(); void send(text); }
             }}
             className="block max-h-[40vh] min-h-[52px] w-full resize-none overflow-y-auto bg-transparent px-3 py-2.5 text-[15px] leading-relaxed outline-none" />
           <div className="flex items-center gap-2">
@@ -401,6 +440,14 @@ function AiPanel({ id, photoCount, onResult, beforeSend, addPhotos }: AiProps) {
             className="grid h-[48px] w-[48px] shrink-0 place-items-center rounded-full border border-line text-muted transition hover:border-ink/40 hover:text-ink disabled:opacity-30">
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
               <path d="M4 8h3l2-3h6l2 3h3v11H4z" /><circle cx="12" cy="13" r="3.5" />
+            </svg>
+          </button>
+          <input ref={captureInput} type="file" accept="image/*" className="hidden" onChange={(e) => addCapture(e.target.files?.[0])} />
+          <button type="button" onClick={() => captureInput.current?.click()} disabled={busy || capturing}
+            aria-label="Montrer une capture d'écran à l'IA" title="Montrer une capture d'écran à l'IA"
+            className="grid h-[48px] w-[48px] shrink-0 place-items-center rounded-full border border-line text-muted transition hover:border-ink/40 hover:text-ink disabled:opacity-30">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+              <path d="M8 3H5a2 2 0 0 0-2 2v3M16 3h3a2 2 0 0 1 2 2v3M8 21H5a2 2 0 0 1-2-2v-3M16 21h3a2 2 0 0 0 2-2v-3" /><circle cx="12" cy="12" r="3" />
             </svg>
           </button>
           {voice.supported && (
@@ -418,7 +465,7 @@ function AiPanel({ id, photoCount, onResult, beforeSend, addPhotos }: AiProps) {
             </button>
           )}
             <span className="flex-1 truncate text-right text-[11px] text-muted">{text.length > 2800 ? `${3500 - text.length} caractères restants` : ""}</span>
-          <button disabled={busy || !text.trim()} aria-label="Envoyer"
+          <button disabled={busy || capturing || (!text.trim() && !capture?.url)} aria-label="Envoyer"
             className="grid h-[48px] w-[48px] shrink-0 place-items-center rounded-full bg-clic text-xl text-white disabled:opacity-30">
             ↑
           </button>
