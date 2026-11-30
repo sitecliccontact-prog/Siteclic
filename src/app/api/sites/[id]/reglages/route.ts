@@ -26,6 +26,7 @@ const Body = z.object({
     })).max(60),
   }).optional(),
   reviews: z.object({
+    title: z.string().trim().max(60).optional(),
     googleUrl: z.string().trim().max(400).refine((u) => !u || /^https:\/\/[^\s]+$/.test(u)),
     items: z.array(z.object({ name: z.string().trim().min(1).max(60), text: z.string().trim().min(1).max(400), stars: z.number().int().min(1).max(5) })).max(12),
   }).optional(),

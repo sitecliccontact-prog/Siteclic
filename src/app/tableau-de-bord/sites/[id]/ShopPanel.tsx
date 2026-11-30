@@ -21,7 +21,8 @@ export function ShopPanel({ id, content, busy, save, onTranslated }: {
     <>
       <StatsCard id={id} />
       <QrCard id={id} />
-      <ReviewsCard content={content} busy={busy} save={save} />
+      {/* key : la carte se remet à jour quand l'IA ajoute des avis. */}
+      <ReviewsCard key={JSON.stringify(content.reviews ?? null)} content={content} busy={busy} save={save} />
       <OrderCard content={content} busy={busy} save={save} stripeReady={stripeReady} />
       <GiftCard content={content} busy={busy} save={save} stripeReady={stripeReady} />
       <EnglishCard id={id} content={content} busy={busy} onTranslated={onTranslated} />
@@ -108,7 +109,7 @@ function ReviewsCard({ content, busy, save }: { content: SiteContent; busy: bool
   const dirty = url !== r.googleUrl || JSON.stringify(items) !== JSON.stringify(r.items);
   const urlOk = !url || /^https:\/\/\S+$/.test(url);
   return (
-    <Card title="Avis Google" text="Affichez vos plus beaux avis sur votre site, avec un bouton « Laisser un avis Google ». Depuis vos réservations, vous pouvez aussi demander un avis à vos clients en un geste.">
+    <Card title="Avis clients" text="Affichez vos plus beaux avis sur votre site, avec un bouton « Laisser un avis Google ». Vous pouvez aussi les coller dans « Écrire à l'IA ». Depuis vos réservations, demandez un avis à vos clients en un geste.">
       <label className="mt-3 block text-xs text-muted" htmlFor="g-url">Lien pour laisser un avis (Google Business → « Demander des avis » → copier le lien)</label>
       <input id="g-url" value={url} onChange={(e) => setUrl(e.target.value.trim())} placeholder="https://g.page/r/…/review"
         className="mt-1 w-full rounded-xl border border-line bg-cream px-3 py-2.5 text-[15px] outline-none focus:border-ink/60" />

@@ -155,6 +155,14 @@ export async function generateFromPhotos(urls: string[], note: string): Promise<
 const EditSchema = z.object({
   reply: z.string().describe("Réponse courte au commerçant (1 à 2 phrases, vouvoiement) qui dit ce qui a été changé, ou pourquoi ce n'est pas possible"),
   content: SiteContentSchema,
+  reviews: z.object({
+    title: z.string().describe("Titre de la section des avis s'il est demandé, sinon \"\""),
+    items: z.array(z.object({
+      name: z.string().describe("Prénom et initiale tels que donnés, ex. « Lucas C. »"),
+      text: z.string().describe("Texte de l'avis recopié mot pour mot, sans guillemets autour"),
+      stars: z.number().int().describe("Note de 1 à 5 (5 si non précisée)"),
+    })),
+  }).nullable().describe("Avis clients affichés sur le site. null si la demande ne concerne pas les avis. Sinon la liste COMPLÈTE des avis après la modification (les avis déjà présents dans reviews du site actuel + ceux ajoutés, moins ceux retirés)."),
 });
 
 /** Photos envoyées par les clients (hébergées chez nous) : l'IA peut les regarder. */
@@ -180,6 +188,7 @@ export async function editSiteContent(current: SiteContent, instruction: string)
 - Applique uniquement la demande. Recopie tout le reste à l'identique, mot pour mot.
 - Si la demande donne une nouvelle information (horaires, prix, plat, téléphone…), mets-la à jour partout où elle apparaît.
 - Photos : la première du tableau photos s'affiche en grand en haut du site, les suivantes dans la galerie. Tu peux changer leur ordre ou en retirer selon la demande, en recopiant les adresses exactement. Tu ne peux pas en inventer : pour en ajouter une, le commerçant utilise le bouton photo (appareil photo) à côté du message.
+- Avis clients : le site a une section d'avis (champ reviews du site actuel : nom, étoiles, texte), affichée sous le titre « Ils en parlent ». Si le commerçant donne des avis à ajouter, à modifier ou à retirer (même s'il parle de section « Ils parlent de nous », de témoignages ou d'avis Google), remplis reviews avec la liste complète et ne les mets PAS dans les textes du site. Recopie chaque avis mot pour mot (corrige seulement une faute de frappe évidente) et le nom tel qu'il est donné. N'invente jamais d'avis, de nom ou de note. Si le commerçant demande un titre précis pour cette section, mets-le dans reviews.title. 12 avis au maximum. Si la demande ne parle pas des avis, reviews vaut null.
 - Si la demande est floue ou impossible, ne change rien et explique-le gentiment dans reply.
 - Pour changer l'ambiance ou les couleurs, choisis le thème le plus proche parmi : bistrot, atelier, terracotta, minuit, jardin, riviera (méditerranée), galerie (minimaliste), retro.\n\n${WRITING_RULES}`,
     blocks.length ? [...blocks, { type: "text", text }] : text,
@@ -187,9 +196,19 @@ export async function editSiteContent(current: SiteContent, instruction: string)
     "eco",
   );
   const allowed = new Set(current.photos);
+  const title = result.reviews?.title.trim().slice(0, 60) || current.reviews?.title;
+  const reviews = result.reviews && {
+    ...(title ? { title } : {}),
+    googleUrl: current.reviews?.googleUrl ?? "",
+    items: result.reviews.items
+      .map((r) => ({ name: r.name.trim().slice(0, 60), text: r.text.trim().replace(/^[«"“\s]+|[»"”\s]+$/g, "").slice(0, 400), stars: Math.min(5, Math.max(1, Math.round(r.stars) || 5)) }))
+      .filter((r) => r.name && r.text)
+      .slice(0, 12),
+  };
   return {
     reply: result.reply,
     content: { ...result.content, photos: result.content.photos.filter((u) => allowed.has(u)) },
+    reviews,
   };
 }
 

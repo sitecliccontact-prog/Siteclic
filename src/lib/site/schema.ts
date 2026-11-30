@@ -115,6 +115,8 @@ export const SiteExtrasSchema = z.object({
   }).optional(),
   /** Avis clients affichés sur le site + lien pour laisser un avis Google. */
   reviews: z.object({
+    /** Titre de la section choisi par le commerçant (sinon « Ils en parlent »). */
+    title: z.string().max(60).optional(),
     googleUrl: z.string().max(400).default(""),
     items: z.array(z.object({ name: z.string().max(60), text: z.string().max(400), stars: z.number().int().min(1).max(5) })).max(12).default([]),
   }).optional(),

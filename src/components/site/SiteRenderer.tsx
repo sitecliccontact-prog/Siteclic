@@ -310,11 +310,11 @@ export function SiteRenderer({ content, credit = false, slug, siteId, lang = "fr
 
       {/* Avis clients */}
       {reviews && (
-        <section className="s-section s-reviews" aria-label={T("Ils en parlent")}>
+        <section id="avis" className="s-section s-reviews" aria-label={reviews.title?.trim() || T("Ils en parlent")}>
           <div className="s-wrap">
             <div className="s-head" data-r>
               {ornament}
-              <h2 className="s-display s-h2">{T("Ils en parlent")}</h2>
+              <h2 className="s-display s-h2">{reviews.title?.trim() || T("Ils en parlent")}</h2>
             </div>
             {reviews.items.length > 0 && (
               <div className="s-review-grid">
