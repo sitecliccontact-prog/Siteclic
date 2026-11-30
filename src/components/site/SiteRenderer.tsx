@@ -44,6 +44,16 @@ export function SiteRenderer({ content, credit = false, slug, siteId, lang = "fr
   const booking = bookingEnabled(content);
   const appts = content.appointments?.enabled && content.appointments.services.length ? content.appointments : null;
   const ctaHref = appts ? "#rendez-vous" : booking ? "#reserver" : phoneHref ?? "#infos";
+  // Texte du bouton principal. Jamais de bouton vide, ni de « Nous appeler » sans numéro.
+  const rawCta = (hero.cta ?? "").trim();
+  const callCta = /appel|t[ée]l[ée]phon|\bcall\b|phone/i.test(rawCta);
+  const ctaLabel = appts
+    ? (rawCta && !callCta ? rawCta : T("Prendre rendez-vous"))
+    : booking
+      ? (rawCta && !callCta ? rawCta : T("Réserver une table"))
+      : phoneHref
+        ? rawCta || T("Nous appeler")
+        : rawCta && !callCta ? rawCta : "";
   // Annonce / fermeture exceptionnelle : affichée jusqu'à la date choisie (incluse).
   const todayParis = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Paris" }).format(new Date());
   const notice = content.notice?.text && (!content.notice.until || content.notice.until >= todayParis) ? content.notice : null;
@@ -108,7 +118,7 @@ export function SiteRenderer({ content, credit = false, slug, siteId, lang = "fr
         {hasEn && slug && (
           <a href={lang === "en" ? `/s/${slug}` : `/s/${slug}/en`} className="s-lang" hrefLang={lang === "en" ? "fr" : "en"}>{lang === "en" ? "FR" : "EN"}</a>
         )}
-        <a href={ctaHref} className="s-btn s-btn-line s-btn-sm">{hero.cta}</a>
+        {ctaLabel && <a href={ctaHref} className="s-btn s-btn-line s-btn-sm">{ctaLabel}</a>}
       </header>
 
       {notice && (
@@ -129,7 +139,7 @@ export function SiteRenderer({ content, credit = false, slug, siteId, lang = "fr
             <h1 className="s-display s-h1">{hero.title}</h1>
             <div className="s-hero-foot">
               <p className="s-lead">{hero.subtitle}</p>
-              <a href={ctaHref} className="s-btn">{hero.cta}</a>
+              {ctaLabel && <a href={ctaHref} className="s-btn">{ctaLabel}</a>}
             </div>
           </div>
         </section>
@@ -142,7 +152,7 @@ export function SiteRenderer({ content, credit = false, slug, siteId, lang = "fr
             <div className="s-hero-foot s-rise">
               <p className="s-lead">{hero.subtitle}</p>
               <div className="s-actions">
-                <a href={ctaHref} className="s-btn">{hero.cta}</a>
+                {ctaLabel && <a href={ctaHref} className="s-btn">{ctaLabel}</a>}
                 {hasOffer && <a href="#offre" className="s-link">{linkLabel(offer.title)}</a>}
               </div>
             </div>
@@ -551,7 +561,7 @@ export function SiteRenderer({ content, credit = false, slug, siteId, lang = "fr
           {ornament}
           <h2 className="s-display s-h2">{closing.title}</h2>
           {closing.text && <p>{closing.text}</p>}
-          <a href={ctaHref} className="s-btn s-btn-inv">{hero.cta}</a>
+          {ctaLabel && <a href={ctaHref} className="s-btn s-btn-inv">{ctaLabel}</a>}
           {gift && <a href="#cadeau" className="s-link s-gift-link">{T("Offrir une carte cadeau")}</a>}
         </div>
       </section>
