@@ -36,8 +36,8 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     const edited = await editSiteContent(current, parsed.data.instruction);
     const reply = edited.reply;
     const content = keepExtras(current, edited.content);
-    // Avis clients demandés à l'IA (« ajoute ces 3 avis ») : seule partie des réglages qu'elle peut changer.
-    if (edited.reviews) content.reviews = edited.reviews;
+    // Réglages demandés à l'IA (avis, questions fréquentes, réseaux, réservation, plat du jour, bandeau).
+    Object.assign(content, edited.settings);
     const { error } = await supabase
       .from("sites")
       .update({ content, name: content.brand.name || "Mon site", updated_at: new Date().toISOString() })

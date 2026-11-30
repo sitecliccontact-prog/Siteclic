@@ -152,18 +152,75 @@ export async function generateFromPhotos(urls: string[], note: string): Promise<
 
 /* ---------- Étape 4 : modifier un site en écrivant à l'IA ---------- */
 
-const EditSchema = z.object({
-  reply: z.string().describe("Réponse courte au commerçant (1 à 2 phrases, vouvoiement) qui dit ce qui a été changé, ou pourquoi ce n'est pas possible"),
-  content: SiteContentSchema,
-  reviews: z.object({
+const n = <T extends z.ZodType>(t: T, why: string) => t.nullable().describe(why);
+
+/* Réglages du site que l'IA peut aussi changer quand on le lui demande (null = on n'y touche pas). */
+const SettingsSchema = z.object({
+  reviews: n(z.object({
     title: z.string().describe("Titre de la section des avis s'il est demandé, sinon \"\""),
     items: z.array(z.object({
       name: z.string().describe("Prénom et initiale tels que donnés, ex. « Lucas C. »"),
       text: z.string().describe("Texte de l'avis recopié mot pour mot, sans guillemets autour"),
       stars: z.number().int().describe("Note de 1 à 5 (5 si non précisée)"),
     })),
-  }).nullable().describe("Avis clients affichés sur le site. null si la demande ne concerne pas les avis. Sinon la liste COMPLÈTE des avis après la modification (les avis déjà présents dans reviews du site actuel + ceux ajoutés, moins ceux retirés)."),
+  }), "Avis clients. null si la demande ne concerne pas les avis. Sinon la liste COMPLÈTE après la modification (avis déjà présents + ajoutés − retirés)."),
+  faq: n(z.array(z.object({ q: z.string(), a: z.string() })),
+    "Questions fréquentes. null si la demande n'en parle pas. Sinon la liste COMPLÈTE après la modification (questions déjà présentes + ajoutées − retirées)."),
+  links: n(z.object({ instagram: z.string(), facebook: z.string(), whatsapp: z.string() }),
+    "Réseaux sociaux (adresse Instagram, adresse Facebook, numéro WhatsApp). null si la demande n'en parle pas ; sinon les 3, en recopiant ceux qui ne changent pas (\"\" si aucun)."),
+  booking: n(z.boolean(), "Formulaire « Réserver une table » : true pour l'activer, false pour le retirer, null si la demande n'en parle pas."),
+  special: n(z.object({ title: z.string(), text: z.string() }),
+    "Menu ou plat du jour affiché en haut du site aujourd'hui seulement (titre ex. « Plat du jour », texte avec le prix). text \"\" pour le retirer. null si la demande n'en parle pas."),
+  notice: n(z.object({ text: z.string(), until: z.string().describe("Date de fin AAAA-MM-JJ, ou \"\"") }),
+    "Bandeau d'annonce en haut du site (fermeture exceptionnelle, congés, travaux, nouveauté). text \"\" pour le retirer. null si la demande n'en parle pas."),
 });
+
+const EditSchema = z.object({
+  reply: z.string().describe("Réponse courte au commerçant (1 à 2 phrases, vouvoiement) qui dit ce qui a été changé, ou ce qu'il doit faire lui-même"),
+  content: SiteContentSchema,
+  settings: SettingsSchema,
+});
+
+/** Ce que l'IA voit du site : le contenu et les réglages utiles, sans les grosses données techniques. */
+function forAi(c: SiteContent) {
+  const { translations: _t, floor: _f, look: _l, allergens: _a, ...rest } = c;
+  void _t; void _f; void _l; void _a;
+  return rest;
+}
+
+const clip = (v: string, max: number) => v.trim().slice(0, max);
+
+/** Transforme les réglages demandés à l'IA en réglages enregistrables (vérifiés et bornés). */
+function settingsPatch(current: SiteContent, s: z.infer<typeof SettingsSchema>): Partial<SiteContent> {
+  const patch: Partial<SiteContent> = {};
+  if (s.reviews) {
+    const title = clip(s.reviews.title, 60) || current.reviews?.title;
+    patch.reviews = {
+      ...(title ? { title } : {}),
+      googleUrl: current.reviews?.googleUrl ?? "",
+      items: s.reviews.items
+        .map((r) => ({ name: clip(r.name, 60), text: r.text.trim().replace(/^[«"“\s]+|[»"”\s]+$/g, "").slice(0, 400), stars: Math.min(5, Math.max(1, Math.round(r.stars) || 5)) }))
+        .filter((r) => r.name && r.text)
+        .slice(0, 12),
+    };
+  }
+  if (s.faq) patch.faq = s.faq.map((f) => ({ q: clip(f.q, 140), a: clip(f.a, 700) })).filter((f) => f.q).slice(0, 12);
+  if (s.links) {
+    const url = (v: string) => (v = clip(v, 200)) && !/^https?:\/\//.test(v) && /\./.test(v) ? `https://${v}` : v;
+    patch.links = { instagram: url(s.links.instagram), facebook: url(s.links.facebook), whatsapp: clip(s.links.whatsapp, 30) };
+  }
+  if (s.booking !== null) patch.booking = { ...current.booking, enabled: s.booking };
+  if (s.special) {
+    patch.special = s.special.text.trim()
+      ? { title: clip(s.special.title, 80) || "Menu du jour", text: clip(s.special.text, 1200), date: new Date().toISOString() }
+      : null;
+  }
+  if (s.notice) {
+    const until = /^\d{4}-\d{2}-\d{2}$/.test(s.notice.until) ? s.notice.until : undefined;
+    patch.notice = s.notice.text.trim() ? { text: clip(s.notice.text, 200), ...(until ? { until } : {}) } : null;
+  }
+  return patch;
+}
 
 /** Photos envoyées par les clients (hébergées chez nous) : l'IA peut les regarder. */
 function isOwnPhoto(url: string) {
@@ -171,7 +228,7 @@ function isOwnPhoto(url: string) {
 }
 
 export async function editSiteContent(current: SiteContent, instruction: string) {
-  const text = `<site_actuel>\n${JSON.stringify(current)}\n</site_actuel>\n\n<demande>\n${instruction}\n</demande>`;
+  const text = `<site_actuel>\n${JSON.stringify(forAi(current))}\n</site_actuel>\n\n<demande>\n${instruction}\n</demande>`;
   // Si la demande parle de photos, on montre les photos à l'IA pour qu'elle sache laquelle est laquelle.
   const showPhotos = /photo|image|visuel|en haut|en grand|galerie/i.test(instruction);
   const blocks: Anthropic.Beta.Messages.BetaContentBlockParam[] = [];
@@ -188,27 +245,28 @@ export async function editSiteContent(current: SiteContent, instruction: string)
 - Applique uniquement la demande. Recopie tout le reste à l'identique, mot pour mot.
 - Si la demande donne une nouvelle information (horaires, prix, plat, téléphone…), mets-la à jour partout où elle apparaît.
 - Photos : la première du tableau photos s'affiche en grand en haut du site, les suivantes dans la galerie. Tu peux changer leur ordre ou en retirer selon la demande, en recopiant les adresses exactement. Tu ne peux pas en inventer : pour en ajouter une, le commerçant utilise le bouton photo (appareil photo) à côté du message.
-- Avis clients : le site a une section d'avis (champ reviews du site actuel : nom, étoiles, texte), affichée sous le titre « Ils en parlent ». Si le commerçant donne des avis à ajouter, à modifier ou à retirer (même s'il parle de section « Ils parlent de nous », de témoignages ou d'avis Google), remplis reviews avec la liste complète et ne les mets PAS dans les textes du site. Recopie chaque avis mot pour mot (corrige seulement une faute de frappe évidente) et le nom tel qu'il est donné. N'invente jamais d'avis, de nom ou de note. Si le commerçant demande un titre précis pour cette section, mets-le dans reviews.title. 12 avis au maximum. Si la demande ne parle pas des avis, reviews vaut null.
-- Si la demande est floue ou impossible, ne change rien et explique-le gentiment dans reply.
+- Le site a aussi des sections réglables, dans settings (null = ne pas y toucher) :
+  · Avis clients (settings.reviews, affichés sous « Ils en parlent ») : quand le commerçant donne des avis, des témoignages, ou veut une section « Ils parlent de nous ». Recopie chaque avis et chaque nom mot pour mot. Titre demandé → reviews.title.
+  · Questions fréquentes (settings.faq) : quand il donne des questions/réponses, ou des infos pratiques à présenter ainsi (parking, terrasse, animaux, menu enfant, prix moyen…). Une question courte, une réponse claire au vouvoiement, fidèle à ce qu'il dit.
+  · Réseaux sociaux (settings.links) : Instagram, Facebook, WhatsApp.
+  · Réservation (settings.booking) : activer ou retirer le formulaire « Réserver une table ».
+  · Menu / plat du jour (settings.special) : un plat ou menu valable aujourd'hui (« plat du jour à 14 € »). Ce n'est pas la carte permanente.
+  · Bandeau d'annonce (settings.notice) : fermeture exceptionnelle, congés, annonce temporaire.
+  Pour ces sections, renvoie la liste COMPLÈTE (l'existant + les ajouts − les retraits) et ne recopie pas ces informations dans les textes du site, sauf demande contraire.
+- Ne refuse jamais une demande raisonnable sous prétexte que le site n'a « pas de section prévue » : utilise la section réglable qui convient, sinon l'endroit le plus proche du contenu (points forts, histoire, offre, fin de page). Fais toujours le maximum de ce qui est demandé.
+- N'invente jamais d'avis, de nom, de note, de prix ni d'horaire : utilise seulement ce que le commerçant écrit.
+- Ce que tu ne peux pas faire toi-même, dis-le dans reply avec l'endroit exact : ajouter une photo (bouton appareil photo à côté du message), mettre le site en ligne (bouton « Mettre en ligne » en haut), commande à emporter, boutique, cartes cadeaux, rendez-vous, plan de salle, options et paiements (dans « Modifier moi-même »).
+- Si la demande est vraiment floue, ne change rien et pose une question précise dans reply.
 - Pour changer l'ambiance ou les couleurs, choisis le thème le plus proche parmi : bistrot, atelier, terracotta, minuit, jardin, riviera (méditerranée), galerie (minimaliste), retro.\n\n${WRITING_RULES}`,
     blocks.length ? [...blocks, { type: "text", text }] : text,
-    "low",
+    "medium",
     "eco",
   );
   const allowed = new Set(current.photos);
-  const title = result.reviews?.title.trim().slice(0, 60) || current.reviews?.title;
-  const reviews = result.reviews && {
-    ...(title ? { title } : {}),
-    googleUrl: current.reviews?.googleUrl ?? "",
-    items: result.reviews.items
-      .map((r) => ({ name: r.name.trim().slice(0, 60), text: r.text.trim().replace(/^[«"“\s]+|[»"”\s]+$/g, "").slice(0, 400), stars: Math.min(5, Math.max(1, Math.round(r.stars) || 5)) }))
-      .filter((r) => r.name && r.text)
-      .slice(0, 12),
-  };
   return {
     reply: result.reply,
     content: { ...result.content, photos: result.content.photos.filter((u) => allowed.has(u)) },
-    reviews,
+    settings: settingsPatch(current, result.settings),
   };
 }
 

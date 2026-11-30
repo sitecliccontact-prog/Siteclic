@@ -37,6 +37,15 @@ export function DailyPanel({ id, content, onSaved, beforeSave }: Props) {
   const [busy, setBusy] = useState<"menu" | "booking" | "assistant" | "video" | "floor" | "notes" | null>(null);
   const [msg, setMsg] = useState("");
   const voice = useDictation(setText);
+  // Plat du jour changé par l'IA : la carte se met à jour.
+  const specialKey = `${content.special?.date}|${content.special?.text}`;
+  const lastSpecial = useRef(specialKey);
+  useEffect(() => {
+    if (lastSpecial.current === specialKey) return;
+    lastSpecial.current = specialKey;
+    setTitle(content.special?.title || "Menu du jour");
+    setText(specialIsFresh(content) ? content.special?.text ?? "" : "");
+  }, [specialKey, content]);
   const booking = bookingEnabled(content);
   const assistant = content.assistant?.enabled ?? false;
   const video = { enabled: false, url: "", clips: [] as string[], ...content.video };

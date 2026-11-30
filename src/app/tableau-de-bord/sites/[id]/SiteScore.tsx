@@ -14,10 +14,10 @@ export function checks(c: SiteContent, online: boolean): Check[] {
     { ok: c.hours.length > 0, label: "Horaires", tip: "Indiquez vos horaires : votre site affichera « Ouvert maintenant » (bloc « Horaires »)." },
     { ok: Boolean(c.contact.phone.trim()), label: "Téléphone", tip: "Ajoutez votre numéro : un bouton « Appeler » apparaît sur téléphone (bloc « Contact »)." },
     { ok: Boolean(c.contact.address.trim()), label: "Adresse", tip: "Ajoutez votre adresse : le plan et l'itinéraire s'affichent (bloc « Contact »)." },
-    { ok: Boolean(c.links?.instagram || c.links?.facebook || c.links?.whatsapp), label: "Réseaux sociaux", tip: "Ajoutez Instagram, Facebook ou WhatsApp (bloc « Contact »)." },
-    { ok: Boolean(actions), label: "Réserver ou commander", tip: "Activez la réservation, les rendez-vous ou la commande en ligne (en haut de « Modifier moi-même »)." },
+    { ok: Boolean(c.links?.instagram || c.links?.facebook || c.links?.whatsapp), label: "Réseaux sociaux", tip: "Ajoutez Instagram, Facebook ou WhatsApp (bloc « Contact », ou donnez-les à l'IA)." },
+    { ok: Boolean(actions), label: "Réserver ou commander", tip: "Activez la réservation, les rendez-vous ou la commande en ligne (en haut de « Modifier moi-même », ou demandez à l'IA « Active la réservation »)." },
     { ok: Boolean(c.reviews?.items.length || c.reviews?.googleUrl), label: "Avis clients", tip: "Recopiez 2 ou 3 avis Google (carte « Avis clients » plus bas, ou collez-les dans « Écrire à l'IA ») : ils rassurent les nouveaux clients." },
-    { ok: faqItems(c).length >= 2, label: "Questions fréquentes", tip: "Répondez à 2 questions que vos clients posent souvent (bloc « Questions fréquentes »)." },
+    { ok: faqItems(c).length >= 2, label: "Questions fréquentes", tip: "Répondez à 2 questions que vos clients posent souvent (bloc « Questions fréquentes », ou écrivez-les à l'IA)." },
     { ok: online, label: "En ligne", tip: "Touchez « Mettre en ligne » en haut de l'écran." },
   ];
 }
