@@ -2,7 +2,7 @@ import "server-only";
 import Anthropic from "@anthropic-ai/sdk";
 import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
 import { z } from "zod";
-import { SiteContentSchema, type Brief, type SiteContent } from "./schema";
+import { SiteContentSchema, bookingEnabled, type Brief, type SiteContent } from "./schema";
 import type { ImportedSite } from "./importer";
 import type { PreparedPhoto } from "./import-photos";
 
@@ -175,17 +175,34 @@ const SettingsSchema = z.object({
     "Bandeau d'annonce en haut du site (fermeture exceptionnelle, congés, travaux, nouveauté). text \"\" pour le retirer. null si la demande n'en parle pas."),
 });
 
+/* Ordre voulu : l'IA fait d'abord les changements, et écrit sa réponse EN DERNIER
+   (sinon elle annonce « impossible » avant même d'avoir regardé les sections réglables). */
 const EditSchema = z.object({
-  reply: z.string().describe("Réponse courte au commerçant (1 à 2 phrases, vouvoiement) qui dit ce qui a été changé, ou ce qu'il doit faire lui-même"),
-  content: SiteContentSchema,
   settings: SettingsSchema,
+  content: SiteContentSchema,
+  reply: z.string().describe("Écrit en dernier : réponse courte au commerçant (1 à 2 phrases, vouvoiement) qui dit ce qui a été changé (y compris dans settings), ou ce qu'il doit faire lui-même"),
 });
+
+/* Filet de sécurité : demandes de questions fréquentes ou d'avis, traitées à part si l'IA ne l'a pas fait. */
+const FAQ_ASK = /questions?\s+fr[ée]quentes|\bfaq\b|foire aux questions/i;
+const REVIEWS_ASK = /\bavis\b|t[ée]moignages?|parlent de nous|en parlent/i;
+const FaqOnly = z.object({ faq: SettingsSchema.shape.faq.unwrap() });
+const ReviewsOnly = z.object({ reviews: SettingsSchema.shape.reviews.unwrap() });
 
 /** Ce que l'IA voit du site : le contenu et les réglages utiles, sans les grosses données techniques. */
 function forAi(c: SiteContent) {
   const { translations: _t, floor: _f, look: _l, allergens: _a, ...rest } = c;
   void _t; void _f; void _l; void _a;
-  return rest;
+  // Sections réglables toujours visibles (même vides) : l'IA voit qu'elles existent.
+  return {
+    ...rest,
+    faq: c.faq ?? [],
+    reviews: { title: c.reviews?.title ?? "", items: c.reviews?.items ?? [] },
+    links: { instagram: "", facebook: "", whatsapp: "", ...c.links },
+    booking: { enabled: bookingEnabled(c) },
+    special: c.special ?? null,
+    notice: c.notice ?? null,
+  };
 }
 
 const clip = (v: string, max: number) => v.trim().slice(0, max);
@@ -262,11 +279,27 @@ export async function editSiteContent(current: SiteContent, instruction: string)
     "medium",
     "eco",
   );
+  const settings = result.settings;
+  let reply = result.reply;
+  const site = JSON.stringify({ faq: current.faq ?? [], reviews: current.reviews?.items ?? [] });
+  const extra = `<existant>\n${site}\n</existant>\n\n<demande>\n${instruction}\n</demande>`;
+  if (!settings.faq && FAQ_ASK.test(instruction)) {
+    const r = await ask(FaqOnly, "Tu mets à jour la liste des questions fréquentes du site d'un commerçant. Renvoie la liste COMPLÈTE après sa demande (existant + ajouts − retraits). Question courte terminée par « ? », réponse claire au vouvoiement, fidèle à ce qu'il écrit, sans rien inventer.", extra, "low", "eco");
+    settings.faq = r.faq;
+    reply = "C'est fait : vos questions fréquentes sont sur votre site.";
+  }
+  if (!settings.reviews && REVIEWS_ASK.test(instruction) && /[«"“]|:\s*\S/.test(instruction)) {
+    const r = await ask(ReviewsOnly, "Tu mets à jour les avis clients affichés sur le site d'un commerçant. Renvoie la liste COMPLÈTE après sa demande (existant + ajouts − retraits). Recopie chaque avis et chaque nom mot pour mot, 5 étoiles si la note n'est pas donnée. N'invente rien. title : le titre de section demandé, sinon \"\".", extra, "low", "eco");
+    if (r.reviews.items.length) {
+      settings.reviews = r.reviews;
+      reply = "C'est fait : vos avis sont sur votre site.";
+    }
+  }
   const allowed = new Set(current.photos);
   return {
-    reply: result.reply,
+    reply,
     content: { ...result.content, photos: result.content.photos.filter((u) => allowed.has(u)) },
-    settings: settingsPatch(current, result.settings),
+    settings: settingsPatch(current, settings),
   };
 }
 
