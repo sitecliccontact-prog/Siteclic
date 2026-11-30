@@ -19,7 +19,7 @@ const primary = "w-full rounded-full bg-clic py-2.5 text-sm font-medium text-whi
 export function GrowPanel(p: P) {
   return (
     <>
-      <NoticeCard {...p} />
+      <NoticeCard key={JSON.stringify(p.content.notice ?? null)} {...p} />
       <WaitlistCard {...p} />
       <AppointmentsCard {...p} />
       <LoyaltyCardOwner {...p} />
