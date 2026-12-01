@@ -1,38 +1,133 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { LegalPage, Section } from "@/components/LegalPage";
-import { LEGAL } from "@/lib/legal";
-import { EDITS_PER_SITE, HOSTING, OFFERS } from "@/lib/pricing";
+import { LEGAL, LEGAL_PENDING } from "@/lib/legal";
+import { AI_PLANS, BOOKING_FEE, EDITS_PER_SITE, HOSTING, OFFERS, OPTIONS } from "@/lib/pricing";
 
-export const metadata: Metadata = { title: "Conditions de vente · SiteClic" };
+export const metadata: Metadata = { title: "Conditions générales de vente · SiteClic" };
+
+/* Conditions générales de vente. Les prix viennent de src/lib/pricing.ts et l'identité de l'entreprise de src/lib/legal.ts :
+   rien à recopier ici quand un prix ou le SIRET change. Modèle à faire relire par un professionnel avant les premières ventes. */
+
+const pct = `${Math.round(BOOKING_FEE * 100)} %`;
+const mail = <a href={`mailto:${LEGAL.email}`} className="text-clic">{LEGAL.email}</a>;
 
 export default function Page() {
+  const paidOptions = Object.values(OPTIONS).filter((o) => o.price !== "Inclus");
   return (
     <LegalPage eyebrow="Conditions" title="Conditions générales de vente">
-      <Section title="Le service">
-        <p>SiteClic permet à un commerçant de créer, modifier et mettre en ligne le site de son commerce avec l&apos;aide d&apos;une intelligence artificielle.</p>
+      <Section title="1. Qui vend" id="vendeur">
+        <p>Le service SiteClic est vendu par <strong>{LEGAL.company || LEGAL.brand}</strong>{LEGAL.company ? "" : ` (entreprise ${LEGAL_PENDING})`}.</p>
+        <p>SIRET : {LEGAL.siret || LEGAL_PENDING}{LEGAL.address && <> · Adresse : {LEGAL.address}</>}</p>
+        <p>Contact : {mail}. Dans ces conditions, « SiteClic » désigne ce vendeur, et « le Client » désigne le commerçant ou le professionnel qui utilise le service.</p>
       </Section>
-      <Section title="Ce qui est gratuit">
-        <p>Créer un site et le regarder en aperçu (avec la mention « Aperçu SiteClic »), dans la limite de l&apos;essai gratuit affichée dans l&apos;application.</p>
+
+      <Section title="2. À quoi servent ces conditions" id="objet">
+        <p>Ces conditions générales de vente (CGV) s&apos;appliquent à toutes les ventes faites par SiteClic : création de sites, hébergement et options. Le service s&apos;adresse aux commerçants, artisans et professionnels pour leur activité.</p>
+        <p>Le Client les accepte en cochant la case prévue avant chaque paiement. La version acceptée est enregistrée avec le paiement. Elles priment sur tout autre document du Client.</p>
       </Section>
-      <Section title="Prix">
-        {OFFERS.map((o) => <p key={o.id}><strong>{o.name} :</strong> {o.price}, {o.unit}, {EDITS_PER_SITE} modifications par l&apos;IA incluses par site.</p>)}
-        <p><strong>Hébergement :</strong> {HOSTING.year} par an ou {HOSTING.month} par mois, sans engagement.</p>
-        <p>Les options (assistant IA de réservation, nom de domaine, newsletter…) sont facturées au prix affiché au moment de leur activation. Les prix sont indiqués toutes taxes comprises.</p>
+
+      <Section title="3. Le service" id="service">
+        <p>SiteClic est une application qui permet de créer un site internet avec l&apos;aide d&apos;une intelligence artificielle, de reprendre et améliorer un site existant à partir de son adresse, de le modifier soi-même (en écrivant ou en parlant) et de le mettre en ligne en un bouton.</p>
+        <p>Selon les options choisies, le site peut aussi proposer la réservation, la commande à emporter, un assistant de réservation par intelligence artificielle, un agenda en ligne, des cartes cadeaux et d&apos;autres outils décrits dans l&apos;application.</p>
       </Section>
-      <Section title="Paiement">
-        <p>Le paiement se fait en ligne par carte bancaire, Apple Pay ou Google Pay, via Stripe. L&apos;hébergement se renouvelle automatiquement à chaque période.</p>
+
+      <Section title="4. Ce qui est gratuit" id="gratuit">
+        <p>Créer un compte, créer un site et le regarder en aperçu est gratuit, dans la limite de l&apos;essai gratuit affichée dans l&apos;application. L&apos;aperçu porte la mention « Aperçu SiteClic » : il ne peut être ni mis en ligne ni téléchargé.</p>
+        <p>L&apos;essai gratuit est réservé à une seule utilisation par personne. SiteClic peut le refuser ou le suspendre en cas d&apos;abus (comptes multiples, adresses jetables…).</p>
       </Section>
-      <Section title="Arrêt de l'hébergement">
-        <p>Vous pouvez arrêter l&apos;hébergement à tout moment depuis votre espace. Votre site reste en ligne jusqu&apos;à la fin de la période déjà payée, puis il est retiré d&apos;Internet. Il reste dans votre espace et peut être remis en ligne plus tard.</p>
+
+      <Section title="5. Prix" id="prix">
+        {OFFERS.map((o) => (
+          <p key={o.id}><strong>{o.name} :</strong> {o.price}, {o.unit}, avec environ {EDITS_PER_SITE} modifications par l&apos;IA incluses par site.</p>
+        ))}
+        <p><strong>Hébergement (garder le site en ligne) :</strong> {HOSTING.year} par an, ou {HOSTING.month} par mois sans engagement.</p>
+        <p><strong>Assistant IA de réservation (option au mois) :</strong> {AI_PLANS.map((a) => `${a.name} ${a.price}/mois (${a.quota} conversations)`).join(", ")}. Quand le nombre de conversations du mois est atteint, le site repasse automatiquement sur le formulaire de réservation classique, sans frais supplémentaires.</p>
+        <p><strong>Autres options :</strong> {paidOptions.map((o) => `${o.name} (${o.price})`).join(", ")}, et toute autre option affichée dans l&apos;application au moment de son activation (par exemple l&apos;agenda en ligne).</p>
+        <p>Les prix sont en euros. {LEGAL.vatNote || "Ils sont indiqués toutes taxes comprises."} Le prix payé est celui affiché au moment de la commande. SiteClic peut changer ses prix pour l&apos;avenir : un changement du prix d&apos;un hébergement ou d&apos;une option en cours est annoncé par e-mail au moins 1 mois avant, et le Client peut arrêter avant qu&apos;il s&apos;applique.</p>
       </Section>
-      <Section title="Droit de rétractation">
-        <p>Le service est fourni immédiatement après le paiement, à votre demande. Le site étant créé sur mesure, le droit de rétractation ne s&apos;applique plus une fois le site mis en ligne. En cas de souci, écrivez-nous : nous trouvons toujours une solution.</p>
+
+      <Section title="6. Commande et facture" id="commande">
+        <p>La commande est faite en ligne, dans l&apos;application : le Client choisit sa formule, coche la case d&apos;acceptation des CGV, puis paie. Il reçoit une confirmation et une facture par e-mail. La commande vaut accord sur le prix et sur ces conditions.</p>
       </Section>
-      <Section title="Responsabilités">
-        <p>Le commerçant vérifie et reste responsable des informations publiées sur son site (prix, horaires, allergènes…). SiteClic fait son possible pour que les sites restent disponibles en permanence.</p>
+
+      <Section title="7. Paiement" id="paiement">
+        <p>Le paiement se fait par carte bancaire, Apple Pay ou Google Pay, par l&apos;intermédiaire de <strong>Stripe</strong>, prestataire de paiement sécurisé. SiteClic ne voit ni ne conserve jamais les numéros de carte.</p>
+        <p>L&apos;hébergement et les options au mois ou à l&apos;année se renouvellent automatiquement à chaque période, jusqu&apos;à ce que le Client les arrête. Si un paiement échoue, le Client est prévenu et a 15 jours pour mettre sa carte à jour ; passé ce délai, le site peut être retiré d&apos;Internet (il reste dans son espace et peut être remis en ligne).</p>
       </Section>
-      <Section title="Contact">
-        <p><a href={`mailto:${LEGAL.email}`} className="text-clic">{LEGAL.email}</a></p>
+
+      <Section title="8. Durée et arrêt par le Client" id="arret-client">
+        <p>Le site payé appartient au Client sans limite de durée. L&apos;hébergement et les options sont sans engagement : le Client peut les arrêter à tout moment depuis son espace (« Gérer mon hébergement »), en un clic.</p>
+        <p>L&apos;arrêt prend effet à la fin de la période déjà payée : le site reste en ligne jusque-là, puis il est retiré d&apos;Internet. Il reste dans l&apos;espace du Client, peut être téléchargé (article 11) et remis en ligne plus tard. Le Client peut aussi supprimer son compte et toutes ses données depuis « Mon compte ».</p>
+      </Section>
+
+      <Section title="9. Droit de rétractation" id="retractation">
+        <p>Le service est destiné aux professionnels, qui ne bénéficient pas du droit de rétractation prévu pour les particuliers.</p>
+        <p>Si le Client est malgré tout considéré comme un consommateur, il dispose de 14 jours après le paiement pour se rétracter, en écrivant à {mail}. En demandant que son site soit créé et mis en ligne tout de suite, il accepte que le service commence avant la fin de ce délai et reconnaît perdre ce droit une fois le site mis en ligne. Dans tous les cas, en cas de souci, écrivez-nous : nous cherchons toujours une solution.</p>
+      </Section>
+
+      <Section title="10. Hébergement et prestataires" id="hebergement">
+        <p>SiteClic fournit l&apos;hébergement des sites en s&apos;appuyant sur des prestataires techniques reconnus : <strong>Vercel Inc.</strong> (mise en ligne des sites), <strong>Supabase</strong> (comptes et données, serveurs dans l&apos;Union européenne), <strong>Stripe</strong> (paiements) et <strong>Anthropic</strong> ou <strong>OpenAI</strong> (intelligence artificielle et voix).</p>
+        <p>Le Client n&apos;a aucun contrat à passer avec eux : SiteClic reste son seul interlocuteur et le seul responsable du service vendu. SiteClic peut changer de prestataire, sans frais ni perte pour le Client.</p>
+      </Section>
+
+      <Section title="11. Votre site vous appartient : téléchargement à tout moment" id="telecharger">
+        <p>Les textes, photos, logos, prix et informations fournis par le Client restent sa propriété. Une fois payé, le site créé pour lui (sa mise en page et son contenu) lui appartient et il peut l&apos;utiliser librement, y compris ailleurs que chez SiteClic.</p>
+        <p>Le Client peut <strong>télécharger son site en entier à tout moment</strong>, gratuitement, avec le bouton « Télécharger mon site » de son espace : la page du site, ses photos et un fichier avec tout son contenu, dans un fichier .zip lisible par n&apos;importe quel hébergeur ou développeur. Ce droit continue après l&apos;arrêt de l&apos;hébergement.</p>
+        <p>Les fonctions qui ont besoin des serveurs SiteClic (réservation, commande, assistant IA, agenda…) ne fonctionnent que sur SiteClic. La marque SiteClic, l&apos;application et ses outils restent la propriété de SiteClic.</p>
+      </Section>
+
+      <Section title="12. Si SiteClic arrête le service" id="arret-siteclic">
+        <p>Si SiteClic décide d&apos;arrêter son service, il s&apos;engage à :</p>
+        <ul className="list-disc space-y-2 pl-5">
+          <li><strong>prévenir chaque Client par e-mail au moins 3 mois à l&apos;avance</strong>, en indiquant la date d&apos;arrêt ;</li>
+          <li><strong>laisser chaque Client télécharger son site en entier</strong> pendant ces 3 mois (article 11), et l&apos;aider à le transférer chez un autre hébergeur s&apos;il le demande ;</li>
+          <li><strong>rembourser la part déjà payée et non utilisée</strong> de l&apos;hébergement et des options, au prorata des jours restants après la date d&apos;arrêt, sur le moyen de paiement utilisé, dans les 30 jours suivant l&apos;arrêt.</li>
+        </ul>
+        <p>Le prix du site lui-même (paiement unique) n&apos;est pas remboursé, puisque le site reste la propriété du Client et peut être téléchargé.</p>
+      </Section>
+
+      <Section title="13. Si SiteClic est vendu ou transmis" id="cession">
+        <p>SiteClic peut transmettre son activité, avec les contrats de ses Clients, à une autre entreprise (vente, apport ou reprise de l&apos;activité). Le repreneur doit reprendre ces conditions telles quelles pour les périodes déjà payées, y compris le téléchargement à tout moment et le préavis de 3 mois avant tout arrêt.</p>
+        <p>Le Client est prévenu par e-mail au moins 1 mois avant la transmission, avec le nom du repreneur. S&apos;il ne souhaite pas continuer avec lui, il peut arrêter avant la date de transmission : il est alors remboursé de la part payée et non utilisée (au prorata) et peut télécharger son site. Sans réponse de sa part, son contrat continue avec le repreneur, aux mêmes conditions.</p>
+      </Section>
+
+      <Section title="14. Paiements des réservations et des commandes" id="paiements-reservations">
+        <p>Le Client peut demander à ses propres clients une empreinte bancaire ou un acompte à la réservation, ou un paiement à la commande. Ces paiements passent par <strong>Stripe Connect</strong>, sur un compte Stripe ouvert au nom du Client, et sont versés directement sur son compte bancaire.</p>
+        <p>SiteClic prélève une <strong>commission de {pct}</strong> sur chaque somme effectivement encaissée par ce moyen (empreinte prélevée, acompte ou paiement). Les frais de Stripe s&apos;ajoutent selon les tarifs de Stripe. Le Client fixe lui-même ses montants et ses conditions d&apos;annulation : la vente ou la réservation est un contrat entre lui et son propre client, auquel SiteClic n&apos;est pas partie.</p>
+      </Section>
+
+      <Section title="15. Intelligence artificielle" id="ia">
+        <p>Les textes, images, réponses et modifications proposés par l&apos;intelligence artificielle sont des propositions. Le Client les vérifie avant de mettre son site en ligne, en particulier les prix, horaires, allergènes et informations légales.</p>
+        <p>L&apos;assistant de réservation répond aux visiteurs à partir des informations données par le Client. SiteClic fait son possible pour qu&apos;il soit juste, sans pouvoir garantir l&apos;absence d&apos;erreur.</p>
+      </Section>
+
+      <Section title="16. Engagements du Client" id="client">
+        <p>Le Client est responsable de ce qu&apos;il publie sur son site. Il garantit avoir le droit d&apos;utiliser les textes, photos, logos et marques qu&apos;il y met, que ses informations sont exactes (prix, horaires, allergènes, mentions obligatoires) et que son activité est légale.</p>
+        <p>Il s&apos;engage à ne pas utiliser SiteClic pour des contenus illicites, trompeurs ou choquants, ni à essayer de détourner l&apos;application. En cas de manquement grave, SiteClic peut retirer le contenu en cause ou suspendre le compte, après avoir prévenu le Client sauf urgence.</p>
+      </Section>
+
+      <Section title="17. Disponibilité et responsabilité" id="responsabilite">
+        <p>SiteClic fait tout son possible pour que les sites restent en ligne en permanence. Des interruptions courtes peuvent arriver (maintenance, panne d&apos;un prestataire) ; SiteClic les limite au maximum.</p>
+        <p>SiteClic n&apos;est responsable que des dommages directs causés par sa faute. Sa responsabilité est limitée au montant payé par le Client au cours des 12 derniers mois. Il n&apos;est pas responsable des pertes indirectes (chiffre d&apos;affaires, clientèle…), ni des contenus publiés par le Client.</p>
+      </Section>
+
+      <Section title="18. Données personnelles" id="donnees">
+        <p>Les données du Client sont traitées comme expliqué dans la page <Link href="/confidentialite" className="text-clic">Confidentialité</Link>. Pour les données des visiteurs du site du Client (réservations, commandes, inscrits), le Client est responsable de leur traitement et SiteClic agit pour son compte, uniquement pour faire fonctionner le service, avec les mêmes garanties de sécurité.</p>
+      </Section>
+
+      <Section title="19. Modification des conditions" id="modification">
+        <p>SiteClic peut faire évoluer ces conditions. Le Client est prévenu par e-mail au moins 1 mois avant qu&apos;une nouvelle version s&apos;applique à son hébergement ou à ses options en cours ; s&apos;il la refuse, il peut arrêter avant cette date, avec remboursement de la part payée et non utilisée. Les commandes déjà payées restent soumises à la version acceptée lors du paiement.</p>
+      </Section>
+
+      <Section title="20. Litiges" id="litiges">
+        <p>Ces conditions sont soumises au droit français. En cas de désaccord, écrivez d&apos;abord à {mail} : nous cherchons une solution amiable dans les 30 jours.</p>
+        {LEGAL.mediator && <p>Un Client consommateur peut aussi saisir gratuitement le médiateur de la consommation : {LEGAL.mediator}.</p>}
+        <p>À défaut d&apos;accord, et si le Client est un professionnel, le litige sera porté devant le tribunal compétent {LEGAL.court ? `de ${LEGAL.court}` : "du lieu du siège de SiteClic"}.</p>
+      </Section>
+
+      <Section title="21. Contact" id="contact">
+        <p>Pour toute question : {mail}</p>
       </Section>
     </LegalPage>
   );

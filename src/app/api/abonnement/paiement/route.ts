@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { billingEnabled, getOrCreateCustomer, safeReturn, stripe } from "@/lib/billing/stripe";
+import { LEGAL } from "@/lib/legal";
 import { HOSTING, OFFERS } from "@/lib/pricing";
 import { createClient } from "@/lib/supabase/server";
 
@@ -8,6 +9,7 @@ const Body = z.object({
   retour: z.string().max(300).optional(),
   offer: z.enum(["site", "pack5"]).default("site"),
   hosting: z.enum(["an", "mois"]).default("an"),
+  cgv: z.boolean().default(false),
 });
 
 /** Ouvre la page de paiement sécurisée Stripe : le site (paiement unique) + l'hébergement (à l'année ou au mois). */
@@ -19,6 +21,8 @@ export async function POST(request: Request) {
 
   const parsed = Body.safeParse(await request.json().catch(() => ({})));
   const b = parsed.success ? parsed.data : Body.parse({});
+  // Les conditions générales de vente doivent être acceptées avant de payer (case à cocher).
+  if (!b.cgv) return NextResponse.json({ error: "Cochez la case pour accepter les conditions générales de vente." }, { status: 400 });
   const retour = safeReturn(b.retour);
   const origin = new URL(request.url).origin;
   const offer = OFFERS.find((o) => o.id === b.offer) ?? OFFERS[0];
@@ -51,7 +55,9 @@ export async function POST(request: Request) {
           },
         },
       ],
-      subscription_data: { metadata: { user_id: user.id, offer: offer.id, hosting: b.hosting } },
+      custom_text: { submit: { message: `En payant, vous acceptez les conditions générales de vente de SiteClic (version du ${LEGAL.cgvVersion}) : ${origin}/cgv` } },
+      metadata: { user_id: user.id, cgv_acceptees: LEGAL.cgvVersion },
+      subscription_data: { metadata: { user_id: user.id, offer: offer.id, hosting: b.hosting, cgv_acceptees: LEGAL.cgvVersion, cgv_acceptees_le: new Date().toISOString() } },
       success_url: `${origin}/abonnement/merci?retour=${encodeURIComponent(retour)}`,
       cancel_url: `${origin}/abonnement?retour=${encodeURIComponent(retour)}`,
     });

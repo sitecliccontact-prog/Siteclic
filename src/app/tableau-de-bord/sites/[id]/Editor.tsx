@@ -8,6 +8,7 @@ import { useEffect, useRef, useState } from "react";
 import { PublishButton, type PublishState } from "@/components/PublishButton";
 import { SharePreviewButton } from "@/components/SharePreviewButton";
 import { DailyPanel } from "./DailyPanel";
+import { DownloadSite } from "./DownloadSite";
 import { SiteScore } from "./SiteScore";
 import { celebrate } from "@/components/Celebration";
 import { friendlyError } from "@/lib/errors";
@@ -700,6 +701,8 @@ function ManualPanel({ id, content: c, edit, addPhotos, daily, score }: ManualPr
       </Block>
 
       <Versions id={id} />
+
+      <DownloadSite id={id} />
 
       <DeleteSite id={id} name={c.brand.name} />
     </div>
