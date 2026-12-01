@@ -48,6 +48,7 @@ export const OPTIONS = {
   domaine: { name: "Nom de domaine", price: "15 €/an" },
   newsletter: { name: "Newsletter / SMS", price: "5 €/mois" },
   evenements: { name: "Événements et soirées", price: "4 €/mois" },
+  agenda: { name: "Agenda en ligne", price: "6 €/mois" },
   allergenes: { name: "Allergènes par l'IA", price: "3 € une fois" },
   emploi: { name: "Offres d'emploi", price: "3 €/mois" },
   rapport: { name: "Rapport du lundi", price: "Inclus" },

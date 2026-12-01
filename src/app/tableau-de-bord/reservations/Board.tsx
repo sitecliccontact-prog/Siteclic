@@ -129,6 +129,7 @@ function Group({ title, empty, items, multiSite, faded, onStatus, onRemove }: Gr
 }
 
 function reminderText(r: Resa) {
+  if (r.kind === "session" || r.kind === "evenement") return `Bonjour ${first(r.name)}, petit rappel : ${r.service ? `« ${r.service} » ` : ""}demain à ${r.time.replace(":", "h")} pour ${r.people} ${r.people > 1 ? "personnes" : "personne"}${r.site ? ` chez ${r.site}` : ""}. Merci d'arriver 10 minutes avant. En cas d'empêchement, merci de nous prévenir. À demain !`;
   if (r.kind === "rdv") return `Bonjour ${first(r.name)}, petit rappel : votre rendez-vous${r.service ? ` (${r.service})` : ""} est demain à ${r.time.replace(":", "h")}${r.site ? ` chez ${r.site}` : ""}. En cas d'empêchement, merci de nous prévenir. À demain !`;
   return `Bonjour ${first(r.name)}, petit rappel : nous vous attendons demain à ${r.time.replace(":", "h")} pour ${r.people} ${r.people > 1 ? "personnes" : "personne"}${r.site ? ` chez ${r.site}` : ""}. En cas d'empêchement, merci de nous prévenir. À demain !`;
 }
@@ -142,6 +143,8 @@ function Card({ r, multiSite, onStatus, onRemove }: { r: Resa; multiSite: boolea
   const [sure, setSure] = useState(false);
   const sms = r.kind === "rdv"
     ? `Bonjour ${first(r.name)}, votre rendez-vous${r.service ? ` (${r.service})` : ""} du ${fmtDay(r.day)} à ${r.time.replace(":", "h")}${r.table_label ? ` avec ${r.table_label}` : ""}${r.site ? ` chez ${r.site}` : ""} est confirmé. À bientôt !`
+    : r.kind === "session" || r.kind === "evenement"
+    ? `Bonjour ${first(r.name)}, votre réservation${r.service ? ` « ${r.service} »` : ""} du ${fmtDay(r.day)} à ${r.time.replace(":", "h")} pour ${r.people} ${r.people > 1 ? "personnes" : "personne"}${r.site ? ` chez ${r.site}` : ""} est confirmée. À bientôt !`
     : `Bonjour ${first(r.name)}, votre réservation du ${fmtDay(r.day)} à ${r.time.replace(":", "h")} pour ${r.people} ${r.people > 1 ? "personnes" : "personne"}${r.table_label ? ` (table ${r.table_label})` : ""}${r.site ? ` chez ${r.site}` : ""} est confirmée. À bientôt !`;
   return (
     <li className="rounded-2xl border border-line bg-card p-4">
@@ -153,6 +156,7 @@ function Card({ r, multiSite, onStatus, onRemove }: { r: Resa; multiSite: boolea
         <div className="min-w-0 flex-1">
           <p className="font-medium">{r.name}{r.table_label && <span className="ml-2 rounded-full bg-clic/15 px-2 py-0.5 text-xs text-clic">{r.kind === "rdv" ? `Avec ${r.table_label}` : `Table ${r.table_label}`}</span>}</p>
           {r.kind === "rdv" && r.service && <p className="text-sm text-clic">✂ {r.service}{r.duration ? ` · ${r.duration} min` : ""}</p>}
+          {(r.kind === "session" || r.kind === "evenement") && r.service && <p className="text-sm text-clic">{r.kind === "session" ? "◷" : "★"} {r.service}{r.kind === "session" && r.duration ? ` · ${r.duration} min` : ""}</p>}
           <a href={`tel:${tel(r.phone)}`} className="text-sm text-muted underline-offset-4 hover:underline">{r.phone}</a>
           {r.pay_mode === "empreinte" && (
             <p className="mt-1 text-xs text-emerald-300">🔒 Garantie par carte{r.pay_charged ? ` · absence facturée ${euros(r.pay_charged)}` : ""}</p>

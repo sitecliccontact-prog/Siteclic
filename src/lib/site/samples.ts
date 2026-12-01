@@ -124,10 +124,50 @@ const boulangerie: SiteContent = {
   ] },
 };
 
+const karting: SiteContent = {
+  ...coiffeur,
+  theme: "minuit",
+  brand: { name: "Circuit Azur Karting", tagline: "Pilotez pour de vrai" },
+  hero: {
+    eyebrow: "Karting · Le Castellet",
+    title: "800 mètres de piste, et vous au volant",
+    subtitle: "Karts 270 cm³ pour les adultes, 120 cm³ pour les enfants. Casque et charlotte fournis, chronos envoyés par SMS.",
+    cta: "",
+  },
+  about: { title: "Une piste pensée pour le plaisir", paragraphs: [
+    "Un tracé technique de 800 mètres, une épingle, deux grandes courbes et une ligne droite où l'on dépasse les 60 km/h.",
+    "Briefing sécurité avant chaque départ, commissaires en piste, et des karts révisés chaque semaine.",
+  ] },
+  highlights: [
+    { title: "Dès 7 ans", text: "Une flotte de karts enfants sur la même piste, en sessions séparées." },
+    { title: "Chronos par SMS", text: "Vos meilleurs tours envoyés juste après la course." },
+    { title: "Groupes", text: "Anniversaires, comités d'entreprise, enterrements de vie." },
+  ],
+  offer: { title: "Tarifs", intro: "Casque et charlotte fournis.", categories: [
+    { name: "Sessions", items: [
+      { name: "Session adulte · 10 min", description: "Kart 270 cm³, dès 14 ans", price: "20 €" },
+      { name: "Session enfant · 8 min", description: "Kart 120 cm³, de 7 à 13 ans", price: "15 €" },
+    ] },
+  ] },
+  hours: [{ days: "Mercredi, vendredi", time: "14h – 19h" }, { days: "Samedi, dimanche", time: "10h – 19h" }],
+  contact: { address: "Route du circuit, 83330 Le Castellet", phone: "04 94 00 00 00", email: "" },
+  closing: { title: "Prêt à prendre le départ ?", text: "Réservez votre session en ligne, arrivez 10 minutes avant pour le briefing." },
+  seo: { title: "Circuit Azur Karting, Le Castellet", description: "Karting adultes et enfants au Castellet, sessions à réserver en ligne." },
+  sessions: {
+    enabled: true, title: "",
+    activities: [
+      { name: "Session adulte", minutes: 10, price: "20 €", seats: 10 },
+      { name: "Session enfant (7-13 ans)", minutes: 8, price: "15 €", seats: 8 },
+    ],
+    days: [0, 1, 2, 3, 4, 5, 6], open: "14:00", close: "19:00", every: 30, weeks: 3, closed: [], blocked: [],
+  },
+};
+
 export const SAMPLE_SITES: Record<string, SiteContent> = {
   bistrot: restaurant,
   atelier: coiffeur,
   terracotta: boulangerie,
+  karting,
   minuit: { ...restaurant, theme: "minuit" },
   jardin: { ...coiffeur, theme: "jardin" },
 };

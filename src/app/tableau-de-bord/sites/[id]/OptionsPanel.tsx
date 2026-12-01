@@ -4,8 +4,9 @@ import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { OPTIONS, type OptionId } from "@/lib/pricing";
 import { ALLERGENS, type SiteContent } from "@/lib/site/schema";
+import { sessionDays, slotTimes, type Sessions } from "@/lib/site/sessions";
 
-/* Options en plus : événements, offres d'emploi, newsletter / SMS, allergènes par l'IA, nom de domaine. */
+/* Options en plus : agenda en ligne, événements, offres d'emploi, newsletter / SMS, allergènes par l'IA, nom de domaine. */
 
 type Save = (body: object, ok: string) => Promise<void>;
 type P = { id: string; content: SiteContent; busy: boolean; save: Save; team: boolean };
@@ -25,6 +26,7 @@ export function OptionsPanel(p: Omit<P, "team">) {
   return (
     <>
       <p className="mt-2 text-xs font-medium uppercase tracking-[0.18em] text-muted">Options en plus</p>
+      <AgendaCard {...q} />
       <EventsCard {...q} />
       <AllergensCard {...q} />
       <NewsletterCard {...q} />
@@ -59,6 +61,168 @@ function Toggle({ on, label, disabled, onClick }: { on: boolean; label: string; 
       className={`relative h-7 w-12 shrink-0 rounded-full transition ${on ? "bg-clic" : "bg-white/15"}`}>
       <span className={`absolute top-1 h-5 w-5 rounded-full bg-white transition-all ${on ? "left-6" : "left-1"}`} />
     </button>
+  );
+}
+
+/* ---------- Agenda en ligne (karting, escape game, cours, location…) ---------- */
+
+const WEEK = ["Dim", "Lun", "Mar", "Mer", "Jeu", "Ven", "Sam"];
+type Act = Sessions["activities"][number];
+const AGENDA_DEFAULT: Sessions = {
+  enabled: false, title: "",
+  activities: [
+    { name: "Session adulte", minutes: 10, price: "20 €", seats: 10 },
+    { name: "Session enfant (7-12 ans)", minutes: 8, price: "15 €", seats: 8 },
+  ],
+  days: [0, 3, 5, 6], open: "10:00", close: "19:00", every: 15, weeks: 3, closed: [], blocked: [],
+};
+const hh = (t: string) => t.replace(":", "h");
+
+function AgendaCard({ id, content, busy, save, team }: P) {
+  const saved = content.sessions;
+  const a = saved ?? AGENDA_DEFAULT;
+  const [title, setTitle] = useState(a.title);
+  const [acts, setActs] = useState<Act[]>(a.activities.length ? a.activities : AGENDA_DEFAULT.activities);
+  const [days, setDays] = useState(a.days);
+  const [open, setOpen] = useState(a.open);
+  const [close, setClose] = useState(a.close);
+  const [every, setEvery] = useState(a.every);
+  const [weeks, setWeeks] = useState(a.weeks);
+  const setAct = (k: number, patch: Partial<Act>) => setActs((l) => l.map((x, i) => (i === k ? { ...x, ...patch } : x)));
+  const valid = acts.filter((x) => x.name.trim());
+  const body = (enabled: boolean, extra: Partial<Sessions> = {}) => ({
+    sessions: {
+      enabled, title: title.trim(), days, open, close, every, weeks,
+      closed: saved?.closed ?? [], blocked: saved?.blocked ?? [],
+      activities: valid.map((x) => ({ ...x, name: x.name.trim(), price: x.price.trim() })),
+      ...extra,
+    },
+  });
+  const ok = valid.length > 0 && days.length > 0 && close > open;
+  const on = Boolean(saved?.enabled);
+  return (
+    <Card option="agenda" team={team} hot={on} title="Agenda en ligne"
+      text="Pour un karting, un escape game, des cours, une location… Vos clients voient sur le site les créneaux de la semaine avec les places restantes, et réservent en deux gestes. Quand un créneau est plein, il s'affiche « Complet » tout seul.">
+      <div className="mt-3 flex items-center justify-between gap-3 rounded-xl border border-line p-3">
+        <span className="text-sm">{on ? "Agenda visible sur le site" : "Agenda pas encore affiché"}</span>
+        <Toggle on={on} label="Agenda en ligne" disabled={busy || (!on && !ok)}
+          onClick={() => save(body(!on), on ? "Agenda retiré du site." : "Agenda en ligne ✓")} />
+      </div>
+      <div className="mt-3 space-y-3">
+        <div>
+          <p className="text-xs text-muted">Vos activités (nom, durée, prix, places par session)</p>
+          {acts.map((x, k) => (
+            <div key={k} className="mt-1.5 space-y-1.5 rounded-xl border border-line p-2.5">
+              <div className="flex gap-1.5">
+                <input value={x.name} onChange={(e) => setAct(k, { name: e.target.value })} maxLength={60} placeholder="Ex. Session adulte" className={`${input} min-w-0 flex-1`} />
+                <button type="button" aria-label="Retirer" onClick={() => setActs(acts.filter((_, j) => j !== k))} className="px-1 text-muted">✕</button>
+              </div>
+              <div className="grid grid-cols-3 gap-1.5">
+                <select value={x.minutes} onChange={(e) => setAct(k, { minutes: Number(e.target.value) })} className="rounded-xl border border-line bg-cream px-2 py-2.5 text-sm" aria-label="Durée">
+                  {[5, 8, 10, 12, 15, 20, 30, 45, 60, 90, 120, 180, 240].map((m) => <option key={m} value={m}>{m < 60 ? `${m} min` : `${Math.floor(m / 60)}h${m % 60 ? m % 60 : ""}`}</option>)}
+                </select>
+                <input value={x.price} onChange={(e) => setAct(k, { price: e.target.value })} maxLength={20} placeholder="Prix" className={input} />
+                <label className="flex items-center gap-1 text-xs text-muted">
+                  <input type="number" min={1} max={200} value={x.seats} onChange={(e) => setAct(k, { seats: Math.max(1, Math.min(200, Number(e.target.value) || 1)) })} className={`${input} text-ink`} aria-label="Places par session" />
+                  pl.
+                </label>
+              </div>
+            </div>
+          ))}
+          {acts.length < 8 && <button type="button" onClick={() => setActs([...acts, { name: "", minutes: 15, price: "", seats: 8 }])} className="mt-2 text-sm text-clic">+ Ajouter une activité</button>}
+        </div>
+        <div>
+          <p className="text-xs text-muted">Jours d&apos;ouverture</p>
+          <div className="mt-1.5 flex flex-wrap gap-1.5">
+            {[1, 2, 3, 4, 5, 6, 0].map((d) => (
+              <button key={d} type="button" onClick={() => setDays(days.includes(d) ? days.filter((x) => x !== d) : [...days, d])}
+                className={`rounded-full border px-3 py-1.5 text-sm ${days.includes(d) ? "border-clic bg-clic/15" : "border-line text-muted"}`}>{WEEK[d]}</button>
+            ))}
+          </div>
+        </div>
+        <div className="flex flex-wrap items-center gap-2 text-sm text-muted">
+          De <input type="time" value={open} step={300} onChange={(e) => setOpen(e.target.value)} className="rounded-xl border border-line bg-cream px-2 py-2 text-ink" />
+          à <input type="time" value={close} step={300} onChange={(e) => setClose(e.target.value)} className="rounded-xl border border-line bg-cream px-2 py-2 text-ink" />
+        </div>
+        <div className="grid grid-cols-2 gap-2 text-xs text-muted">
+          <label>Un départ toutes les
+            <select value={every} onChange={(e) => setEvery(Number(e.target.value))} className="mt-1 w-full rounded-xl border border-line bg-cream px-2 py-2.5 text-sm text-ink">
+              {[10, 15, 20, 30, 45, 60, 90, 120, 180, 240].map((m) => <option key={m} value={m}>{m < 60 ? `${m} min` : `${Math.floor(m / 60)}h${m % 60 ? m % 60 : ""}`}</option>)}
+            </select>
+          </label>
+          <label>Réservable à l&apos;avance
+            <select value={weeks} onChange={(e) => setWeeks(Number(e.target.value))} className="mt-1 w-full rounded-xl border border-line bg-cream px-2 py-2.5 text-sm text-ink">
+              {[1, 2, 3, 4, 6, 8].map((w) => <option key={w} value={w}>{w} semaine{w > 1 ? "s" : ""}</option>)}
+            </select>
+          </label>
+        </div>
+        <input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={60} placeholder="Titre sur le site (facultatif, ex. Réservez votre session)" className={input} />
+        <button type="button" disabled={busy || !ok} onClick={() => save(body(true), "Agenda en ligne ✓")} className={primary}>
+          {on ? "Enregistrer l'agenda" : "Enregistrer et afficher sur le site"}
+        </button>
+        {!ok && <p className="text-[11px] text-muted">Il faut au moins une activité, un jour d&apos;ouverture et une heure de fin après l&apos;heure de début.</p>}
+      </div>
+      {on && saved && <AgendaPlanning id={id} s={saved} busy={busy} save={save} />}
+      <p className="mt-2 text-[11px] text-muted">Les réservations arrivent dans « Réservations », avec une notification sur votre téléphone.</p>
+    </Card>
+  );
+}
+
+/** Planning du jour pour le commerçant : places prises par créneau, bloquer un créneau ou fermer la journée. */
+function AgendaPlanning({ id, s, busy, save }: { id: string; s: Sessions; busy: boolean; save: Save }) {
+  const days = sessionDays(s);
+  const [day, setDay] = useState(days[0]?.day ?? parisDay());
+  const [rows, setRows] = useState<{ time: string; service: string; people: number; name: string }[] | null>(null);
+  useEffect(() => {
+    let alive = true;
+    setRows(null);
+    createClient().from("reservations").select("time, service, people, name")
+      .eq("site_id", id).eq("kind", "session").eq("day", day).in("status", ["nouvelle", "confirmee"])
+      .then(({ data }) => alive && setRows(data ?? []));
+    return () => { alive = false; };
+  }, [id, day]);
+  const isClosed = s.closed.includes(day);
+  const times = [...new Set(s.activities.flatMap((a) => slotTimes(s, a.minutes)))].sort();
+  const put = (patch: Partial<Sessions>, msg: string) => save({ sessions: { ...s, ...patch } }, msg);
+  const fmt = (iso: string) => new Intl.DateTimeFormat("fr-FR", { weekday: "short", day: "numeric", timeZone: "UTC" }).format(new Date(`${iso}T12:00:00Z`)).replace(".", "");
+  return (
+    <div className="mt-4 rounded-xl border border-line p-3">
+      <p className="text-sm font-medium">Mon planning</p>
+      <p className="mt-0.5 text-[11px] text-muted">Touchez un créneau pour le bloquer (privatisation, entretien…). Il disparaît du site.</p>
+      <div className="mt-2 flex gap-1.5 overflow-x-auto pb-1">
+        {days.map((d) => (
+          <button key={d.day} type="button" onClick={() => setDay(d.day)}
+            className={`shrink-0 rounded-full border px-3 py-1.5 text-xs capitalize ${day === d.day ? "border-clic bg-clic/15 text-ink" : "border-line text-muted"} ${d.closed ? "line-through" : ""}`}>{fmt(d.day)}</button>
+        ))}
+      </div>
+      <button type="button" disabled={busy} onClick={() => put({ closed: isClosed ? s.closed.filter((d) => d !== day) : [...s.closed, day] }, isClosed ? "Journée rouverte ✓" : "Journée fermée sur le site.")}
+        className={`${ghost} mt-2 w-full`}>{isClosed ? "Rouvrir cette journée" : "Fermer toute cette journée"}</button>
+      {!isClosed && (
+        <ul className="mt-2 max-h-[360px] space-y-1.5 overflow-y-auto pr-1">
+          {times.map((t) => {
+            const blocked = s.blocked.includes(`${day} ${t}`);
+            const here = (rows ?? []).filter((r) => r.time === t);
+            return (
+              <li key={t}>
+                <button type="button" disabled={busy}
+                  onClick={() => put({ blocked: blocked ? s.blocked.filter((b) => b !== `${day} ${t}`) : [...s.blocked, `${day} ${t}`] }, blocked ? `${hh(t)} rouvert ✓` : `${hh(t)} bloqué.`)}
+                  className={`flex w-full items-center gap-3 rounded-lg border px-3 py-2 text-left text-sm ${blocked ? "border-line bg-white/5 text-muted" : "border-line"}`}>
+                  <b className="w-12 shrink-0 font-display">{hh(t)}</b>
+                  <span className="min-w-0 flex-1 text-xs">
+                    {blocked ? "Bloqué" : s.activities.filter((a) => slotTimes(s, a.minutes).includes(t)).map((a) => {
+                      const n = here.filter((r) => r.service === a.name).reduce((m, r) => m + r.people, 0);
+                      return <span key={a.name} className={`block ${n >= a.seats ? "text-clic" : n ? "text-ink" : "text-muted"}`}>{a.name} {n}/{a.seats}</span>;
+                    })}
+                    {!blocked && here.length > 0 && <span className="block truncate text-[11px] text-muted">{here.map((r) => `${r.name} (${r.people})`).join(", ")}</span>}
+                  </span>
+                  <span className="shrink-0 text-[11px] text-muted">{blocked ? "Rouvrir" : "Bloquer"}</span>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </div>
   );
 }
 

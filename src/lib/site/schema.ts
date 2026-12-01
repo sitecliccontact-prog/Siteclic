@@ -159,6 +159,29 @@ export const SiteExtrasSchema = z.object({
     price: z.string().max(20).default(""),
     seats: z.number().int().min(0).max(2000).default(0),
   })).max(12).optional(),
+  /** Option Agenda en ligne (karting, escape game, cours, location…) : créneaux répétés chaque semaine,
+      places limitées par créneau, réservés depuis le site. */
+  sessions: z.object({
+    enabled: z.boolean(),
+    title: z.string().max(60).default(""),
+    activities: z.array(z.object({
+      name: z.string().max(60),
+      minutes: z.number().int().min(5).max(480),
+      price: z.string().max(20).default(""),
+      seats: z.number().int().min(1).max(200),
+    })).max(8).default([]),
+    days: z.array(z.number().int().min(0).max(6)).max(7).default([0, 3, 5, 6]),
+    open: z.string().regex(/^[0-2]\d:[0-5]\d$/).default("10:00"),
+    close: z.string().regex(/^[0-2]\d:[0-5]\d$/).default("19:00"),
+    /** Minutes entre deux départs (ex. une session toutes les 30 min). */
+    every: z.number().int().min(10).max(240).default(30),
+    /** Nombre de semaines ouvertes à la réservation. */
+    weeks: z.number().int().min(1).max(8).default(3),
+    /** Jours fermés exceptionnellement (« 2026-12-25 »). */
+    closed: z.array(z.string().regex(/^\d{4}-\d{2}-\d{2}$/)).max(60).default([]),
+    /** Créneaux bloqués par le commerçant (privatisation…) : « 2026-12-05 14:30 ». */
+    blocked: z.array(z.string().regex(/^\d{4}-\d{2}-\d{2} [0-2]\d:[0-5]\d$/)).max(300).default([]),
+  }).optional(),
   /** Option Offres d'emploi : bandeau « On recrute » + candidatures. */
   jobs: z.object({
     enabled: z.boolean(),
@@ -213,7 +236,7 @@ export type SiteExtras = z.infer<typeof SiteExtrasSchema>;
 
 /** Garde les réglages du commerçant quand l'IA réécrit le site. */
 export function keepExtras(from: SiteContent, to: SiteContent): SiteContent {
-  return { ...to, special: from.special, booking: from.booking, assistant: from.assistant, links: from.links, video: from.video, floor: from.floor, look: from.look, reviews: from.reviews, translations: from.translations, order: from.order, gift: from.gift, notice: from.notice, loyalty: from.loyalty, appointments: from.appointments, waitlist: from.waitlist, shop: from.shop, events: from.events, jobs: from.jobs, newsletter: from.newsletter, allergens: from.allergens, faq: from.faq, team: from.team, beforeAfter: from.beforeAfter, promo: from.promo, practical: from.practical, askReviews: from.askReviews };
+  return { ...to, special: from.special, booking: from.booking, assistant: from.assistant, links: from.links, video: from.video, floor: from.floor, look: from.look, reviews: from.reviews, translations: from.translations, order: from.order, gift: from.gift, notice: from.notice, loyalty: from.loyalty, appointments: from.appointments, waitlist: from.waitlist, shop: from.shop, events: from.events, sessions: from.sessions, jobs: from.jobs, newsletter: from.newsletter, allergens: from.allergens, faq: from.faq, team: from.team, beforeAfter: from.beforeAfter, promo: from.promo, practical: from.practical, askReviews: from.askReviews };
 }
 
 /** Questions fréquentes complètes (question et réponse remplies). */

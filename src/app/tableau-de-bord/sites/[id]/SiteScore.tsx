@@ -7,7 +7,7 @@ import { bookingEnabled, faqItems, type SiteContent } from "@/lib/site/schema";
 type Check = { ok: boolean; label: string; tip: string };
 
 export function checks(c: SiteContent, online: boolean): Check[] {
-  const actions = bookingEnabled(c) || c.appointments?.enabled || c.order?.enabled || c.shop?.enabled;
+  const actions = bookingEnabled(c) || c.appointments?.enabled || c.sessions?.enabled || c.order?.enabled || c.shop?.enabled;
   return [
     { ok: c.photos.length > 0, label: "Photo de fond", tip: "Ajoutez une belle photo de votre commerce (bloc « Photos »)." },
     { ok: c.photos.length >= 4, label: "4 photos ou plus", tip: "Les sites avec plusieurs photos donnent bien plus envie (bloc « Photos »)." },

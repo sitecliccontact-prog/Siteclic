@@ -2,6 +2,9 @@
 export type Lang = "fr" | "en";
 
 const EN: Record<string, string> = {
+  "Réservation en ligne": "Book online",
+  "Réservez votre créneau": "Book your slot",
+  "Réserver un créneau": "Book a slot",
   "Offre du moment": "Current offer",
   "Les visages de la maison": "The faces behind the place",
   "Notre équipe": "Our team",

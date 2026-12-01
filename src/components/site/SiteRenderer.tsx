@@ -6,6 +6,8 @@ import { BeforeAfter, PromoCode, PromoCountdown, ReviewForm, ShareButton } from 
 import { AssistantWidget, AutoFilm, BookingDialog, SiteMotion, SiteVideo } from "./SiteClient";
 import { AddToBasket, GiftDialog, OrderDialog, VisitBeacon, type MenuItem } from "./SiteShop";
 import { AppointmentDialog } from "./SiteBook";
+import { SessionAgenda } from "./SiteAgenda";
+import { liveSessions } from "@/lib/site/sessions";
 import { OpenBadge } from "./OpenBadge";
 import { THEMES } from "./themes";
 import { applyLook, isDark, isHex, reliefCss } from "@/lib/site/colors";
@@ -44,7 +46,8 @@ export function SiteRenderer({ content, credit = false, slug, siteId, lang = "fr
   const phoneHref = contact.phone ? `tel:${contact.phone.replace(/[^\d+]/g, "")}` : undefined;
   const booking = bookingEnabled(content);
   const appts = content.appointments?.enabled && content.appointments.services.length ? content.appointments : null;
-  const ctaHref = appts ? "#rendez-vous" : booking ? "#reserver" : phoneHref ?? "#infos";
+  const sessions = liveSessions(content);
+  const ctaHref = appts ? "#rendez-vous" : booking ? "#reserver" : sessions ? "#agenda" : phoneHref ?? "#infos";
   // Texte du bouton principal. Jamais de bouton vide, ni de « Nous appeler » sans numéro.
   const rawCta = (hero.cta ?? "").trim();
   const callCta = /appel|t[ée]l[ée]phon|\bcall\b|phone/i.test(rawCta);
@@ -52,6 +55,8 @@ export function SiteRenderer({ content, credit = false, slug, siteId, lang = "fr
     ? (rawCta && !callCta ? rawCta : T("Prendre rendez-vous"))
     : booking
       ? (rawCta && !callCta ? rawCta : T("Réserver une table"))
+      : sessions
+        ? (rawCta && !callCta ? rawCta : T("Réserver un créneau"))
       : phoneHref
         ? rawCta || T("Nous appeler")
         : rawCta && !callCta ? rawCta : "";
@@ -433,6 +438,20 @@ export function SiteRenderer({ content, credit = false, slug, siteId, lang = "fr
         </section>
       )}
 
+      {/* Agenda en ligne : créneaux et places restantes */}
+      {sessions && (
+        <section id="agenda" className="s-section s-sessions">
+          <div className="s-wrap">
+            <div className="s-head" data-r>
+              {ornament}
+              <p className="s-eyebrow">{T("Réservation en ligne")}</p>
+              <h2 className="s-display s-h2">{sessions.title.trim() || T("Réservez votre créneau")}</h2>
+            </div>
+            <SessionAgenda slug={slug} brand={brand.name} sessions={sessions} lang={lang} />
+          </div>
+        </section>
+      )}
+
       {/* Événements et soirées */}
       {events.length > 0 && (
         <section id="evenements" className="s-section s-events">
@@ -669,10 +688,10 @@ export function SiteRenderer({ content, credit = false, slug, siteId, lang = "fr
       </footer>
 
       {/* Barre d'action sur téléphone */}
-      {(booking || phoneHref || mapsHref) && (
+      {(booking || sessions || phoneHref || mapsHref) && (
         <div className="s-dock">
-          {booking && <a href="#reserver" className="s-dock-main">{T("Réserver")}</a>}
-          {phoneHref && <a href={phoneHref} className={booking ? "" : "s-dock-main"}>{T("Appeler")}</a>}
+          {booking ? <a href="#reserver" className="s-dock-main">{T("Réserver")}</a> : sessions && <a href="#agenda" className="s-dock-main">{T("Réserver")}</a>}
+          {phoneHref && <a href={phoneHref} className={booking || sessions ? "" : "s-dock-main"}>{T("Appeler")}</a>}
           {mapsHref && <a href={mapsHref} target="_blank" rel="noreferrer">{T("Itinéraire")}</a>}
         </div>
       )}
@@ -1020,6 +1039,23 @@ const SITE_CSS = `
 .site .s-hiring b{white-space:nowrap;color:var(--accent);text-transform:uppercase;letter-spacing:.12em;font-size:11px}
 .site .s-allergens{margin:4px 0 0;font-size:12px;color:var(--muted);letter-spacing:.02em}
 .site .s-allergen-note{margin:36px auto 0;max-width:640px;text-align:center;font-size:12px;color:var(--muted)}
+.site .s-agenda{max-width:860px;margin:clamp(28px,5cqi,48px) auto 0;padding:clamp(16px,3cqi,28px);border:1px solid var(--line);border-radius:var(--radius);background:var(--surface)}
+.site .s-agenda-acts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:8px;margin-bottom:18px}
+.site .s-agenda-acts button{display:grid;gap:2px;padding:12px 14px;border:1px solid var(--line);border-radius:calc(var(--radius) - 2px);background:transparent;color:var(--ink);font:inherit;text-align:left;cursor:pointer}
+.site .s-agenda-acts span{font-weight:600}.site .s-agenda-acts small{font-size:12px;color:var(--muted)}
+.site .s-agenda-acts button.on{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+.site .s-agenda-one{margin:0 0 16px;font-size:15px;color:var(--muted)}.site .s-agenda-one b{color:var(--ink)}
+.site .s-days button:disabled{opacity:.35;cursor:not-allowed}
+.site .s-agenda-day{margin:0 0 12px;font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.site .s-agenda-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px}
+.site .s-agenda-grid button{display:grid;justify-items:center;gap:2px;padding:12px 6px;border:1px solid var(--line);border-radius:calc(var(--radius) - 2px);background:var(--bg);color:var(--ink);font:inherit;cursor:pointer;transition:border-color .2s,transform .2s}
+.site .s-agenda-grid button:hover:not(:disabled){border-color:var(--accent);transform:translateY(-1px)}
+.site .s-agenda-grid b{font-size:17px}.site .s-agenda-grid small{font-size:11.5px;color:var(--accent);font-weight:600}
+.site .s-agenda-grid button.is-few small{color:#e0803a}
+.site .s-agenda-grid button:disabled{opacity:.4;cursor:not-allowed}.site .s-agenda-grid button:disabled small{color:var(--muted)}
+.site .s-agenda-grid.is-loading span{height:58px;border-radius:calc(var(--radius) - 2px);background:color-mix(in srgb,var(--line) 60%,transparent);animation:s-pulse 1.2s ease-in-out infinite alternate}
+@keyframes s-pulse{to{opacity:.4}}
+.site .s-agenda-empty{margin:8px 0 0;color:var(--muted)}
 .site .s-event-list{display:grid;gap:14px;max-width:860px;margin:clamp(28px,5cqi,48px) auto 0}
 .site .s-event{display:grid;grid-template-columns:auto 1fr;gap:14px 20px;align-items:center;padding:clamp(16px,3cqi,24px);border:1px solid var(--line);border-radius:var(--radius);background:var(--surface)}
 .site .s-event .s-btn{grid-column:1/-1;justify-self:stretch;text-align:center}
