@@ -11,6 +11,7 @@ import { THEMES } from "./themes";
 import { applyLook, isDark, isHex, reliefCss } from "@/lib/site/colors";
 import { siteFloor } from "@/lib/site/floor";
 import { tr, type Lang } from "@/lib/site/i18n";
+import { responsive } from "@/lib/site/photo-sizes";
 
 /** Garantie de réservation affichée au visiteur (seulement si le restaurant a relié son compte Stripe). */
 function guaranteeOf(c: SiteContent) {
@@ -238,7 +239,7 @@ export function SiteRenderer({ content, credit = false, slug, siteId, lang = "fr
             <h2 className="s-display s-h2">{about.title}</h2>
             {aboutPhoto && (
               // eslint-disable-next-line @next/next/no-img-element
-              <img src={aboutPhoto} alt="" loading="lazy" referrerPolicy="no-referrer" className="s-about-img" data-r />
+              <img src={aboutPhoto} {...responsive(aboutPhoto)} alt="" loading="lazy" referrerPolicy="no-referrer" className="s-about-img" data-r />
             )}
           </div>
           <div className="s-prose" data-r>
@@ -301,7 +302,7 @@ export function SiteRenderer({ content, credit = false, slug, siteId, lang = "fr
           <div className={`s-gallery-grid n${Math.min(gallery.length, 6)}`}>
             {gallery.slice(0, 6).map((src, i) => (
               // eslint-disable-next-line @next/next/no-img-element
-              <img key={i} src={src} alt="" loading="lazy" referrerPolicy="no-referrer" data-r style={{ "--d": `${(i % 3) * 110}ms` } as CSSProperties} />
+              <img key={i} src={src} {...responsive(src)} alt="" loading="lazy" referrerPolicy="no-referrer" data-r style={{ "--d": `${(i % 3) * 110}ms` } as CSSProperties} />
             ))}
           </div>
         </section>
@@ -321,7 +322,7 @@ export function SiteRenderer({ content, credit = false, slug, siteId, lang = "fr
                 <figure key={i} className="s-member" data-r style={{ "--d": `${(i % 4) * 90}ms` } as CSSProperties}>
                   {m.photo ? (
                     // eslint-disable-next-line @next/next/no-img-element
-                    <img src={m.photo} alt={m.name} loading="lazy" referrerPolicy="no-referrer" />
+                    <img src={m.photo} {...responsive(m.photo, "(max-width: 700px) 50vw, 25vw")} alt={m.name} loading="lazy" referrerPolicy="no-referrer" />
                   ) : <div className="s-member-ph s-display" aria-hidden>{m.name.trim().slice(0, 1)}</div>}
                   <figcaption><b className="s-display">{m.name}</b>{m.role && <span>{m.role}</span>}</figcaption>
                 </figure>
@@ -480,7 +481,7 @@ export function SiteRenderer({ content, credit = false, slug, siteId, lang = "fr
                 <article key={i} className="s-product" data-r style={{ "--d": `${(i % 3) * 90}ms` } as CSSProperties}>
                   {p.photo ? (
                     // eslint-disable-next-line @next/next/no-img-element
-                    <img src={p.photo} alt="" loading="lazy" referrerPolicy="no-referrer" />
+                    <img src={p.photo} {...responsive(p.photo, "(max-width: 700px) 100vw, 33vw")} alt="" loading="lazy" referrerPolicy="no-referrer" />
                   ) : <div className="s-product-ph" aria-hidden>{p.name.slice(0, 1)}</div>}
                   <div className="s-product-body">
                     <h3 className="s-display">{p.name}</h3>
