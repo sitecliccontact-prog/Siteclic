@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect } from "react";
 import { celebrate } from "@/components/Celebration";
 import { PublishButton, type PublishState } from "@/components/PublishButton";
+import { SharePreviewButton } from "@/components/SharePreviewButton";
 
 /** Cadre de l'aperçu gratuit : bandeau SiteClic, filigrane, copie désactivée. */
 export function PreviewShell({ id, publish, clean, children }: { id: string; publish: PublishState; clean: boolean; children: React.ReactNode }) {
@@ -32,6 +33,7 @@ export function PreviewShell({ id, publish, clean, children }: { id: string; pub
         <Link href={`/tableau-de-bord/sites/${id}`} className="ml-auto rounded-full border border-white/20 px-3 py-1.5 text-xs font-medium hover:border-white/50 sm:ml-0">
           Modifier
         </Link>
+        {!publish.online && <SharePreviewButton id={id} compact />}
         <PublishButton id={id} initial={publish} compact />
       </div>
       <div className="relative">
