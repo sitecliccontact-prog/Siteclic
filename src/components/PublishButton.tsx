@@ -119,7 +119,7 @@ export function PublishButton({ id, initial, beforePublish, onPublished, compact
                   {justPublished ? "Votre site est visible par tous." : "Votre site est en ligne."}
                 </h2>
                 <p className="mt-3 text-[15px] leading-relaxed text-white/60">
-                  Partagez ce lien à vos clients, sur Google, Instagram ou WhatsApp.
+                  Partagez ce lien à vos clients, sur Google, Instagram ou WhatsApp. C&apos;est celui-ci qu&apos;il faut envoyer, pas l&apos;adresse affichée en haut de l&apos;écran (elle ne marche que pour vous).
                 </p>
 
                 <div className="mt-6 flex items-center gap-2 rounded-2xl border border-white/10 bg-black/40 p-2 pl-4">

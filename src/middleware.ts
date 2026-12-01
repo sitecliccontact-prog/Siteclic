@@ -74,7 +74,9 @@ export async function middleware(request: NextRequest) {
     return out;
   }
 
-  if (!user && (path.startsWith("/tableau-de-bord") || path.startsWith("/abonnement"))) {
+  // Lien de l'éditeur envoyé à quelqu'un sans compte : la page elle-même l'envoie sur le site en ligne (ou la connexion).
+  const editorLink = /^\/tableau-de-bord\/sites\/[0-9a-f-]{36}\/?$/i.test(path);
+  if (!user && !editorLink && (path.startsWith("/tableau-de-bord") || path.startsWith("/abonnement"))) {
     const url = request.nextUrl.clone();
     url.pathname = "/connexion";
     return NextResponse.redirect(url);

@@ -6,6 +6,7 @@ import { ColorStudio } from "./ColorStudio";
 import { THEMES } from "@/components/site/themes";
 import { useEffect, useRef, useState } from "react";
 import { PublishButton, type PublishState } from "@/components/PublishButton";
+import { SharePreviewButton } from "@/components/SharePreviewButton";
 import { DailyPanel } from "./DailyPanel";
 import { SiteScore } from "./SiteScore";
 import { celebrate } from "@/components/Celebration";
@@ -150,6 +151,7 @@ export function Editor({ id, initial, publish }: { id: string; initial: SiteCont
           Annuler
         </button>
         <Link href={`/apercu/${id}`} className="hidden rounded-full border border-line px-3 py-1.5 text-xs font-medium sm:inline-block">Aperçu</Link>
+        {!online && <SharePreviewButton id={id} compact className="rounded-full border border-line px-3 py-1.5 text-xs font-medium disabled:opacity-60" />}
         <PublishButton id={id} initial={{ ...publish, hasChanges: changed }}
           beforePublish={flush} onPublished={() => { setChanged(false); setOnline(true); }} compact />
       </header>
