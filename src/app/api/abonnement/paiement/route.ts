@@ -8,7 +8,7 @@ import { createClient } from "@/lib/supabase/server";
 const Body = z.object({
   retour: z.string().max(300).optional(),
   offer: z.enum(["site", "pack5"]).default("site"),
-  hosting: z.enum(["an", "mois"]).default("an"),
+  hosting: z.enum(["an", "mois", "moi"]).default("an"),
   cgv: z.boolean().default(false),
 });
 
@@ -26,7 +26,8 @@ export async function POST(request: Request) {
   const retour = safeReturn(b.retour);
   const origin = new URL(request.url).origin;
   const offer = OFFERS.find((o) => o.id === b.offer) ?? OFFERS[0];
-  const yearly = b.hosting === "an";
+  const self = b.hosting === "moi"; // le client héberge lui-même son site (compte Netlify à son nom)
+  const yearly = b.hosting !== "mois";
 
   try {
     const customer = await getOrCreateCustomer(supabase, user);
@@ -49,9 +50,11 @@ export async function POST(request: Request) {
           quantity: 1,
           price_data: {
             currency: "eur",
-            unit_amount: yearly ? HOSTING.yearCents : HOSTING.monthCents,
+            unit_amount: self ? HOSTING.selfCents : yearly ? HOSTING.yearCents : HOSTING.monthCents,
             recurring: { interval: yearly ? "year" : "month" },
-            product_data: { name: "Hébergement SiteClic", description: "Votre site en ligne, rapide et sécurisé. Sans engagement." },
+            product_data: self
+              ? { name: "Services SiteClic (site hébergé chez vous)", description: "Mises à jour de votre site sur votre compte Netlify, réservation, assistant, avis et agenda. Sans engagement." }
+              : { name: "Hébergement SiteClic", description: "Votre site en ligne, rapide et sécurisé. Sans engagement." },
           },
         },
       ],

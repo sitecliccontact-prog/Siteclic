@@ -41,7 +41,7 @@ export default function Page() {
         {OFFERS.map((o) => (
           <p key={o.id}><strong>{o.name} :</strong> {o.price}, {o.unit}, avec environ {EDITS_PER_SITE} modifications par l&apos;IA incluses par site.</p>
         ))}
-        <p><strong>Hébergement (garder le site en ligne) :</strong> {HOSTING.year} par an, ou {HOSTING.month} par mois sans engagement.</p>
+        <p><strong>Hébergement (garder le site en ligne) :</strong> {HOSTING.year} par an, ou {HOSTING.month} par mois sans engagement. Si le Client héberge lui-même son site (article 10 bis) : {HOSTING.selfYear} par an pour les services SiteClic.</p>
         <p><strong>Assistant IA de réservation (option au mois) :</strong> {AI_PLANS.map((a) => `${a.name} ${a.price}/mois (${a.quota} conversations)`).join(", ")}. Quand le nombre de conversations du mois est atteint, le site repasse automatiquement sur le formulaire de réservation classique, sans frais supplémentaires.</p>
         <p><strong>Autres options :</strong> {paidOptions.map((o) => `${o.name} (${o.price})`).join(", ")}, et toute autre option affichée dans l&apos;application au moment de son activation (par exemple l&apos;agenda en ligne).</p>
         <p>Les prix sont en euros. {LEGAL.vatNote || "Ils sont indiqués toutes taxes comprises."} Le prix payé est celui affiché au moment de la commande. SiteClic peut changer ses prix pour l&apos;avenir : un changement du prix d&apos;un hébergement ou d&apos;une option en cours est annoncé par e-mail au moins 1 mois avant, et le Client peut arrêter avant qu&apos;il s&apos;applique.</p>
@@ -67,8 +67,17 @@ export default function Page() {
       </Section>
 
       <Section title="10. Hébergement et prestataires" id="hebergement">
-        <p>SiteClic fournit l&apos;hébergement des sites en s&apos;appuyant sur des prestataires techniques reconnus : <strong>Vercel Inc.</strong> (mise en ligne des sites), <strong>Supabase</strong> (comptes et données, serveurs dans l&apos;Union européenne), <strong>Stripe</strong> (paiements) et <strong>Anthropic</strong> ou <strong>OpenAI</strong> (intelligence artificielle et voix).</p>
+        <p>Sauf si le Client choisit d&apos;héberger lui-même son site (article 10 bis), SiteClic fournit l&apos;hébergement des sites en s&apos;appuyant sur des prestataires techniques reconnus : <strong>Vercel Inc.</strong> (mise en ligne des sites), <strong>Supabase</strong> (comptes et données, serveurs dans l&apos;Union européenne), <strong>Stripe</strong> (paiements) et <strong>Anthropic</strong> ou <strong>OpenAI</strong> (intelligence artificielle et voix).</p>
         <p>Le Client n&apos;a aucun contrat à passer avec eux : SiteClic reste son seul interlocuteur et le seul responsable du service vendu. SiteClic peut changer de prestataire, sans frais ni perte pour le Client.</p>
+      </Section>
+
+      <Section title="10 bis. Site hébergé par le Client (« Héberger mon site moi-même »)" id="heberger-soi-meme">
+        <p>Le Client peut choisir d&apos;héberger lui-même son site, sur un compte qu&apos;il ouvre <strong>à son nom</strong> chez un hébergeur (aujourd&apos;hui <strong>Netlify</strong>, dont l&apos;offre de base est gratuite). L&apos;application le guide pas à pas.</p>
+        <p>Dans ce cas, <strong>c&apos;est le Client qui fait héberger son site</strong> : il accepte directement les conditions de cet hébergeur, avec qui il a son propre contrat, et il est l&apos;éditeur et le seul responsable de son site en ligne. SiteClic n&apos;est ni l&apos;hébergeur de ce site, ni partie au contrat entre le Client et cet hébergeur.</p>
+        <p>Le Client donne à SiteClic une autorisation d&apos;accès à son compte (un code de connexion, ou la connexion en un bouton), qui sert <strong>uniquement à déposer et mettre à jour son site</strong>. Il peut la retirer à tout moment (bouton « Délier mon compte » dans l&apos;application, ou en supprimant le code chez l&apos;hébergeur). Il garde ses identifiants pour lui et respecte les conditions et limites de son hébergeur.</p>
+        <p>La disponibilité du site dépend alors de l&apos;hébergeur choisi par le Client : SiteClic n&apos;est pas responsable de ses interruptions, de ses changements de conditions ou de prix, ni de la fermeture du compte du Client par cet hébergeur.</p>
+        <p>Prix des services SiteClic dans ce mode : <strong>{HOSTING.selfYear} par an</strong> (mises à jour du site depuis l&apos;application, réservation, assistant IA, avis, agenda et autres fonctions qui ont besoin des serveurs SiteClic). Les options restent au prix indiqué à l&apos;article 5.</p>
+        <p>Si le Client arrête ces services, ou si SiteClic arrête son activité, <strong>le site reste en ligne sur le compte du Client</strong>, tel qu&apos;il était à sa dernière mise à jour : seules les fonctions qui ont besoin des serveurs SiteClic s&apos;arrêtent. Le Client indique dans les mentions légales de son site le nom et les coordonnées de son hébergeur.</p>
       </Section>
 
       <Section title="11. Votre site vous appartient : téléchargement à tout moment" id="telecharger">
@@ -84,6 +93,7 @@ export default function Page() {
           <li><strong>laisser chaque Client télécharger son site en entier</strong> pendant ces 3 mois (article 11), et l&apos;aider à le transférer chez un autre hébergeur s&apos;il le demande ;</li>
           <li><strong>rembourser la part déjà payée et non utilisée</strong> de l&apos;hébergement et des options, au prorata des jours restants après la date d&apos;arrêt, sur le moyen de paiement utilisé, dans les 30 jours suivant l&apos;arrêt.</li>
         </ul>
+        <p>Un site hébergé par le Client lui-même (article 10 bis) reste en ligne sur son propre compte après l&apos;arrêt : seules les fonctions qui ont besoin des serveurs SiteClic s&apos;arrêtent.</p>
         <p>Le prix du site lui-même (paiement unique) n&apos;est pas remboursé, puisque le site reste la propriété du Client et peut être téléchargé.</p>
       </Section>
 

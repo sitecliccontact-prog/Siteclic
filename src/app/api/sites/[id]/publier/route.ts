@@ -6,11 +6,31 @@ import { requireSubscription } from "@/lib/billing/guard";
 import { verifiedCustomerOf } from "@/lib/billing/stripe";
 import { createClient } from "@/lib/supabase/server";
 import { freePublishAllowed } from "@/lib/app-settings";
+import { deployToNetlify, HostingError, type Hosting } from "@/lib/hosting/netlify";
+import type { SupabaseClient } from "@supabase/supabase-js";
+
+export const maxDuration = 60;
+
+/** Met aussi à jour le site hébergé chez le client, s'il en a un. Ne bloque jamais la publication. */
+async function updateSelfHosted(request: Request, supabase: SupabaseClient, id: string, slug: string) {
+  const { data } = await supabase.from("site_hosting").select("*").eq("site_id", id).maybeSingle();
+  const hosting = data as Hosting | null;
+  if (!hosting?.remote_id) return null;
+  try {
+    const done = await deployToNetlify({ supabase, siteId: id, slug, hosting, origin: new URL(request.url).origin, cookie: request.headers.get("cookie") ?? "" });
+    return { ok: true, url: done.url };
+  } catch (err) {
+    const message = err instanceof HostingError ? err.message : "La mise à jour de votre site chez Netlify n'a pas fonctionné.";
+    if (!(err instanceof HostingError)) console.error("Mise à jour Netlify impossible", err);
+    await supabase.from("site_hosting").update({ last_error: message }).eq("site_id", id);
+    return { ok: false, url: hosting.url, error: message };
+  }
+}
 
 type Row = { id: string; name: string; content: unknown; slug: string | null };
 
 /** Met le site en ligne (ou publie les dernières modifications). */
-export async function POST(_request: Request, { params }: { params: Promise<{ id: string }> }) {
+export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
@@ -41,7 +61,9 @@ export async function POST(_request: Request, { params }: { params: Promise<{ id
       .eq("id", id);
     if (!error) {
       revalidatePath(publicPath(slug));
-      return NextResponse.json({ slug, path: publicPath(slug), publishedAt: now });
+      // Site hébergé chez le client (Netlify) : on y envoie aussi les modifications.
+      const mirror = request.headers.get("x-siteclic-sans-miroir") ? null : await updateSelfHosted(request, supabase, id, slug);
+      return NextResponse.json({ slug, path: publicPath(slug), publishedAt: now, ...(mirror ? { selfHosted: mirror } : {}) });
     }
     if (error.code !== "23505" || site.slug) break; // 23505 = adresse déjà prise par un autre site
   }
