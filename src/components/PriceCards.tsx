@@ -42,6 +42,7 @@ export function PriceCards({ compact }: { compact?: boolean }) {
             <span className="text-muted">/ an</span>
           </p>
           <p className="text-sm text-muted">ou {HOSTING.month} par mois, au choix</p>
+          <p className="mt-1 text-sm text-muted">ou {HOSTING.selfYear} / an si vous l&apos;hébergez vous-même</p>
         </div>
       </div>
 

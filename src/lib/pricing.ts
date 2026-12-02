@@ -31,8 +31,10 @@ export const BOOKING_FEE = 0.02;
 /** Relief de fond créé par l'IA : 1 € = 5 créations (coût IA ≈ 1 centime chacune, bien sous 30 centimes par achat). */
 export const RELIEF_PACK = { price: "1 €", cents: 100, tries: 5 };
 
-/** Hébergement pour garder le site en ligne. */
-export const HOSTING = { year: "30 €", yearMonthly: "2,50 €", month: "2,50 €", yearCents: 3000, monthCents: 250 };
+/** Hébergement pour garder le site en ligne. « self » = le client héberge lui-même son site (compte Netlify à son nom) :
+    il ne paie que les services SiteClic (mises à jour, réservation, assistant, avis, agenda). Décidé le 02/12. */
+export const HOSTING = { year: "30 €", yearMonthly: "2,50 €", month: "2,50 €", yearCents: 3000, monthCents: 250, selfYear: "10 €", selfCents: 1000 };
+export type HostingChoice = "an" | "mois" | "moi";
 export type OfferId = (typeof OFFERS)[number]["id"];
 
 /** Option « Assistant IA de réservation », payée au mois par le commerçant (décidée le 26/11).
