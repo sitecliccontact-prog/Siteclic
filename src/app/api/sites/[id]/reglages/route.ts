@@ -86,6 +86,11 @@ const Body = z.object({
     access: z.string().trim().max(300),
   }).optional(),
   askReviews: z.boolean().optional(),
+  specialHours: z.array(z.object({
+    date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+    time: z.string().trim().min(1).max(60),
+    label: z.string().trim().max(40).default(""),
+  })).max(30).optional(),
   video: z.object({
     enabled: z.boolean(),
     url: z.string().max(400).refine((u) => !u || isOwnVideo(u)),
@@ -153,6 +158,12 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
   if (parsed.data.promo !== undefined) patch.promo = parsed.data.promo;
   if (parsed.data.practical) patch.practical = { items: [...new Set(parsed.data.practical.items)], access: parsed.data.practical.access };
   if (parsed.data.askReviews !== undefined) patch.askReviews = parsed.data.askReviews;
+  if (parsed.data.specialHours) {
+    // Un seul horaire par jour ; les jours passés sont retirés.
+    const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Paris" }).format(new Date());
+    const byDay = new Map(parsed.data.specialHours.filter((h) => h.date >= today).map((h) => [h.date, h]));
+    patch.specialHours = [...byDay.values()].sort((a, b) => a.date.localeCompare(b.date));
+  }
   if (parsed.data.shop) {
     const acct = parsed.data.shop.enabled ? await ownAccount(user).catch(() => null) : null;
     patch.shop = { ...parsed.data.shop, account: acct?.id };

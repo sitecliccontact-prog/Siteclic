@@ -17,15 +17,14 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (!site.available) return { title: content.brand.name, robots: { index: false } };
   const title = content.seo.title || content.brand.name;
   const description = content.seo.description || content.hero.subtitle;
-  const image = content.photos[0];
   return {
     title: { absolute: title },
     description,
     applicationName: content.brand.name,
     appleWebApp: { title: content.brand.name },
     alternates: { canonical: `/s/${slug}` },
-    openGraph: { title, description, type: "website", locale: "fr_FR", siteName: content.brand.name, images: image ? [image] : undefined },
-    twitter: { card: image ? "summary_large_image" : "summary", title, description },
+    openGraph: { title, description, type: "website", locale: "fr_FR", siteName: content.brand.name },
+    twitter: { card: "summary_large_image", title, description },
   };
 }
 

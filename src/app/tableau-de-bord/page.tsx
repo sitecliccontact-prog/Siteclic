@@ -12,6 +12,7 @@ import { greeting, todayLabel } from "./greeting";
 import { SignOutButton } from "./SignOutButton";
 import { NotifyCard, ReferralCard } from "./Extras";
 import { WeekCard, type WeekRow } from "./WeekCard";
+import { MomentsCard } from "./MomentsCard";
 import { serverKeyHash } from "@/lib/push";
 import { APP_URL, emailEnabled, sendEmail } from "@/lib/email";
 
@@ -148,6 +149,8 @@ export default async function Dashboard() {
         )}
 
         {week.length > 0 && <WeekCard week={week} />}
+
+        {sites.length > 0 && <MomentsCard siteId={sites[0].id} />}
 
         {sites.length > 0 && (
           <div className="mt-6 grid gap-3 sm:grid-cols-2">

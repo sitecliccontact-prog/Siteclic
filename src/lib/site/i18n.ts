@@ -46,6 +46,7 @@ const EN: Record<string, string> = {
   "Infos pratiques": "Visit us",
   "Adresse": "Address",
   "Horaires": "Opening hours",
+  "Horaires des fêtes": "Holiday hours",
   "Téléphone": "Phone",
   "Réserver une table": "Book a table",
   "En images": "In pictures",

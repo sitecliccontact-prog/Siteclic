@@ -1,8 +1,8 @@
 import type { CSSProperties } from "react";
 import { EventDialog, EventSeats, JobDialog, NewsletterForm } from "./SiteOptions";
 import { dateLong } from "@/lib/site/dates";
-import { bookingEnabled, faqItems, priceCents, promoLive, socialUrl, specialIsFresh, type SiteContent } from "@/lib/site/schema";
-import { BeforeAfter, PromoCode, PromoCountdown, ReviewForm, ShareButton } from "./SiteMore";
+import { bookingEnabled, faqItems, priceCents, promoLive, socialUrl, specialIsFresh, upcomingSpecialHours, type SiteContent } from "@/lib/site/schema";
+import { BeforeAfter, PhotoGallery, PromoCode, PromoCountdown, ReviewForm, ShareButton } from "./SiteMore";
 import { AssistantWidget, AutoFilm, BookingDialog, SiteMotion, SiteVideo } from "./SiteClient";
 import { AddToBasket, GiftDialog, OrderDialog, VisitBeacon, type MenuItem } from "./SiteShop";
 import { AppointmentDialog } from "./SiteBook";
@@ -95,6 +95,12 @@ export function SiteRenderer({ content, credit = false, slug, siteId, lang = "fr
   const beforeAfter = content.beforeAfter?.enabled ? content.beforeAfter.items.filter((b) => b.before && b.after) : [];
   const practical = content.practical && (content.practical.items.length || content.practical.access.trim()) ? content.practical : null;
   const askReviews = Boolean(content.askReviews && slug);
+  // Horaires des fêtes : les 60 prochains jours ; celui d'aujourd'hui remplace les horaires habituels dans le bandeau.
+  const specialHours = upcomingSpecialHours(content, todayParis);
+  const todayHours = specialHours.find((h) => h.date === todayParis);
+  const holidayLabel = (iso: string) => lang === "en"
+    ? new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" }).format(new Date(`${iso}T12:00:00Z`))
+    : dateLong(iso);
   const cls = [
     "site", t.fontClasses,
     t.btnCaps ? "is-caps" : "", t.ornament ? "is-orn" : "",
@@ -179,8 +185,8 @@ export function SiteRenderer({ content, credit = false, slug, siteId, lang = "fr
             {hours.length > 0 && (
               <a href="#infos" className="s-strip-item">
                 <span>{T("Horaires")}</span>
-                <OpenBadge hours={hours} lang={lang} />
-                {hours[0].days} · {hours[0].time}
+                <OpenBadge hours={hours} lang={lang} special={specialHours} />
+                {todayHours ? `${T("Aujourd'hui")} · ${todayHours.time}` : `${hours[0].days} · ${hours[0].time}`}
               </a>
             )}
             {contact.phone && (
@@ -298,12 +304,7 @@ export function SiteRenderer({ content, credit = false, slug, siteId, lang = "fr
       {/* Galerie */}
       {gallery.length > 0 && (
         <section className="s-gallery" aria-label="Photos">
-          <div className={`s-gallery-grid n${Math.min(gallery.length, 6)}`}>
-            {gallery.slice(0, 6).map((src, i) => (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img key={i} src={src} alt="" loading="lazy" referrerPolicy="no-referrer" data-r style={{ "--d": `${(i % 3) * 110}ms` } as CSSProperties} />
-            ))}
-          </div>
+          <PhotoGallery photos={gallery.slice(0, 6)} className={`s-gallery-grid n${Math.min(gallery.length, 6)}`} lang={lang} />
         </section>
       )}
 
@@ -583,7 +584,7 @@ export function SiteRenderer({ content, credit = false, slug, siteId, lang = "fr
               {hours.length > 0 && (
                 <div className="s-info">
                   <h3 className="s-info-title">{T("Horaires")}</h3>
-                  <OpenBadge hours={hours} lang={lang} />
+                  <OpenBadge hours={hours} lang={lang} special={specialHours} />
                   <dl>
                     {hours.map((h, i) => (
                       <div key={i} className="s-hours-row">
@@ -592,6 +593,19 @@ export function SiteRenderer({ content, credit = false, slug, siteId, lang = "fr
                       </div>
                     ))}
                   </dl>
+                  {specialHours.length > 0 && (
+                    <div className="s-holidays">
+                      <h4>{T("Horaires des fêtes")}</h4>
+                      <dl>
+                        {specialHours.map((h) => (
+                          <div key={h.date} className="s-hours-row">
+                            <dt><span className="s-hol-day">{holidayLabel(h.date)}</span>{h.label && <small>{h.label}</small>}</dt>
+                            <dd className={/ferm|closed/i.test(h.time) ? "closed" : ""}>{lang === "en" && /^ferm/i.test(h.time.trim()) ? "Closed" : h.time}</dd>
+                          </div>
+                        ))}
+                      </dl>
+                    </div>
+                  )}
                 </div>
               )}
               {contact.address && (
@@ -925,6 +939,11 @@ const SITE_CSS = `
 .site .s-hours-row dt{font-weight:500}
 .site .s-hours-row dd{margin:0;text-align:right;font-variant-numeric:tabular-nums}
 .site .s-hours-row dd.closed{color:var(--muted);font-style:italic}
+.site .s-holidays{margin-top:22px;padding:16px 18px 6px;border:1px solid var(--line);border-radius:var(--radius);background:color-mix(in srgb,var(--accent) 7%,transparent)}
+.site .s-holidays h4{margin:0 0 4px;font-size:11px;font-weight:600;letter-spacing:.18em;text-transform:uppercase;color:var(--accent)}
+.site .s-hol-day{display:block}.site .s-hol-day::first-letter{text-transform:uppercase}
+.site .s-holidays dt small{display:block;font-size:12px;font-weight:400;color:var(--muted)}
+.site .s-gallery-grid img{cursor:zoom-in}
 .site .s-info-big{display:block;font-size:clamp(24px,2.4cqi,30px);line-height:1.2;margin:0 0 18px}
 .site .s-info-mail{color:var(--muted);border-bottom:1px solid var(--line)}
 .site .s-map{position:relative;margin-top:clamp(40px,5cqi,64px);height:clamp(260px,32cqi,420px);border-radius:var(--radius);overflow:hidden;background:var(--surface);border:1px solid var(--line)}

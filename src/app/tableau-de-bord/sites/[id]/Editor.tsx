@@ -52,10 +52,10 @@ const THEME_LABELS: { id: ThemeName; label: string; colors: [string, string] }[]
   { id: "retro", label: "Rétro", colors: ["#f3e9d7", "#8c1c1f"] },
 ];
 
-export function Editor({ id, initial, publish }: { id: string; initial: SiteContent; publish: PublishState }) {
+export function Editor({ id, initial, publish, tab: firstTab }: { id: string; initial: SiteContent; publish: PublishState; tab?: Tab }) {
   const [content, setContent] = useState<SiteContent>(initial);
   const [history, setHistory] = useState<SiteContent[]>([]);
-  const [tab, setTab] = useState<Tab>("ia");
+  const [tab, setTab] = useState<Tab>(firstTab ?? "ia");
   const [save, setSave] = useState<SaveState>("ok");
   const [changed, setChanged] = useState(publish.hasChanges);
   const [online, setOnline] = useState(publish.online);
