@@ -194,6 +194,12 @@ export const SiteExtrasSchema = z.object({
     items: z.array(z.string().max(40)).max(20).default([]),
     access: z.string().max(300).default(""),
   }).optional(),
+  /** Horaires des fêtes et jours exceptionnels (Noël, jours fériés, congés) : priment sur les horaires habituels ce jour-là. */
+  specialHours: z.array(z.object({
+    date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+    time: z.string().max(60),
+    label: z.string().max(40).default(""),
+  })).max(30).optional(),
   /** Les visiteurs peuvent laisser un avis sur le site ; le commerçant le valide avant affichage. */
   askReviews: z.boolean().optional(),
   /** Vidéo de présentation : celle du commerçant (url) ou, sans url, un petit film animé fait à partir de ses photos. */
@@ -213,7 +219,7 @@ export type SiteExtras = z.infer<typeof SiteExtrasSchema>;
 
 /** Garde les réglages du commerçant quand l'IA réécrit le site. */
 export function keepExtras(from: SiteContent, to: SiteContent): SiteContent {
-  return { ...to, special: from.special, booking: from.booking, assistant: from.assistant, links: from.links, video: from.video, floor: from.floor, look: from.look, reviews: from.reviews, translations: from.translations, order: from.order, gift: from.gift, notice: from.notice, loyalty: from.loyalty, appointments: from.appointments, waitlist: from.waitlist, shop: from.shop, events: from.events, jobs: from.jobs, newsletter: from.newsletter, allergens: from.allergens, faq: from.faq, team: from.team, beforeAfter: from.beforeAfter, promo: from.promo, practical: from.practical, askReviews: from.askReviews };
+  return { ...to, special: from.special, booking: from.booking, assistant: from.assistant, links: from.links, video: from.video, floor: from.floor, look: from.look, reviews: from.reviews, translations: from.translations, order: from.order, gift: from.gift, notice: from.notice, loyalty: from.loyalty, appointments: from.appointments, waitlist: from.waitlist, shop: from.shop, events: from.events, jobs: from.jobs, newsletter: from.newsletter, allergens: from.allergens, faq: from.faq, team: from.team, beforeAfter: from.beforeAfter, promo: from.promo, practical: from.practical, askReviews: from.askReviews, specialHours: from.specialHours };
 }
 
 /** Questions fréquentes complètes (question et réponse remplies). */
@@ -303,4 +309,12 @@ export const PRACTICAL = ["Terrasse", "Accès fauteuil roulant", "Parking gratui
 /** L'offre du moment est-elle encore valable aujourd'hui ? */
 export function promoLive(c: SiteContent, today: string) {
   return c.promo?.title.trim() && c.promo.until >= today ? c.promo : null;
+}
+
+/** Horaires exceptionnels à venir (aujourd'hui compris), triés, sur les `days` prochains jours. */
+export function upcomingSpecialHours(c: SiteContent, today: string, days = 60) {
+  const end = new Date(Date.parse(`${today}T12:00:00Z`) + days * 86400000).toISOString().slice(0, 10);
+  return (c.specialHours ?? [])
+    .filter((h) => h.date >= today && h.date <= end && h.time.trim())
+    .sort((a, b) => a.date.localeCompare(b.date));
 }
