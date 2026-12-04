@@ -11,11 +11,11 @@ import { sessionDays, slotTimes, type Sessions } from "@/lib/site/sessions";
 type Save = (body: object, ok: string) => Promise<void>;
 type P = { id: string; content: SiteContent; busy: boolean; save: Save; team: boolean };
 
-const input = "w-full rounded-xl border border-line bg-cream px-3 py-2.5 text-[15px] outline-none focus:border-ink/60";
-const primary = "w-full rounded-full bg-clic py-2.5 text-sm font-medium text-white disabled:opacity-40";
-const ghost = "rounded-full border border-line px-4 py-2 text-sm disabled:opacity-40";
+export const input = "w-full rounded-xl border border-line bg-cream px-3 py-2.5 text-[15px] outline-none focus:border-ink/60";
+export const primary = "w-full rounded-full bg-clic py-2.5 text-sm font-medium text-white disabled:opacity-40";
+export const ghost = "rounded-full border border-line px-4 py-2 text-sm disabled:opacity-40";
 const parisDay = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Paris" }).format(new Date());
-const TEAM = /^siteclic\.contact(\+[^@]*)?@gmail\.com$/i;
+export const TEAM = /^siteclic\.contact(\+[^@]*)?@gmail\.com$/i;
 
 export function OptionsPanel(p: Omit<P, "team">) {
   const [team, setTeam] = useState(false);
@@ -36,7 +36,7 @@ export function OptionsPanel(p: Omit<P, "team">) {
   );
 }
 
-function Badge({ id, team }: { id: OptionId; team: boolean }) {
+export function Badge({ id, team }: { id: OptionId; team: boolean }) {
   return (
     <span className={`inline-block rounded-full px-2.5 py-1 text-[11px] font-medium ${team ? "bg-emerald-400/10 text-emerald-300" : "bg-clic/15 text-clic"}`}>
       {team ? "Inclus" : `Option · ${OPTIONS[id].price}`}
@@ -44,7 +44,7 @@ function Badge({ id, team }: { id: OptionId; team: boolean }) {
   );
 }
 
-function Card({ title, text, option, team, children, hot }: { title: string; text?: string; option: OptionId; team: boolean; children?: React.ReactNode; hot?: boolean }) {
+export function Card({ title, text, option, team, children, hot }: { title: string; text?: string; option: OptionId; team: boolean; children?: React.ReactNode; hot?: boolean }) {
   return (
     <div className={`rounded-2xl border bg-card p-4 ${hot ? "border-clic/50" : "border-line"}`}>
       <Badge id={option} team={team} />
@@ -55,7 +55,7 @@ function Card({ title, text, option, team, children, hot }: { title: string; tex
   );
 }
 
-function Toggle({ on, label, disabled, onClick }: { on: boolean; label: string; disabled?: boolean; onClick: () => void }) {
+export function Toggle({ on, label, disabled, onClick }: { on: boolean; label: string; disabled?: boolean; onClick: () => void }) {
   return (
     <button type="button" role="switch" aria-checked={on} aria-label={label} disabled={disabled} onClick={onClick}
       className={`relative h-7 w-12 shrink-0 rounded-full transition ${on ? "bg-clic" : "bg-white/15"}`}>
@@ -229,7 +229,7 @@ function AgendaPlanning({ id, s, busy, save }: { id: string; s: Sessions; busy: 
 /* ---------- Événements et soirées ---------- */
 
 type Ev = NonNullable<SiteContent["events"]>[number];
-const newEvent = (): Ev => ({ id: Math.random().toString(36).slice(2, 8), title: "", date: parisDay(), time: "20:00", description: "", price: "", seats: 40 });
+const newEvent = (): Ev => ({ id: Math.random().toString(36).slice(2, 8), title: "", date: parisDay(), time: "20:00", description: "", price: "", seats: 40, online: false });
 
 function EventsCard({ content, busy, save, team }: P) {
   const [list, setList] = useState<Ev[]>((content.events ?? []).filter((e) => e.date >= parisDay()));
@@ -254,6 +254,10 @@ function EventsCard({ content, busy, save, team }: P) {
               </label>
             </div>
             <textarea value={e.description} onChange={(x) => set(k, { description: x.target.value })} maxLength={400} rows={2} placeholder="En deux mots : le programme, le menu…" className={input} />
+            <label className="flex items-center justify-between gap-3 text-sm">
+              <span>🎟️ Billet payé en ligne <span className="text-[11px] text-muted">(5 % pour SiteClic, compte Stripe relié)</span></span>
+              <Toggle on={Boolean(e.online)} label="Billet payé en ligne" onClick={() => set(k, { online: !e.online })} />
+            </label>
             <button type="button" onClick={() => setList((l) => l.filter((_, i) => i !== k))} className="text-xs text-muted underline underline-offset-4">Retirer cet événement</button>
           </div>
         ))}

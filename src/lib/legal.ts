@@ -6,7 +6,15 @@ export const LEGAL = {
   siret: "", // ex. « 123 456 789 00012 »
   address: "", // adresse du siège
   email: "siteclic.contact@gmail.com",
-  updated: "27 novembre 2026",
+  updated: "2 décembre 2026",
+  /** Version des conditions de vente acceptée au paiement (à changer à chaque modification des CGV). */
+  cgvVersion: "2 décembre 2026",
+  /** Micro-entreprise en franchise de TVA : laisser tel quel. Si l'entreprise passe à la TVA, remplacer par "". */
+  vatNote: "TVA non applicable, article 293 B du Code général des impôts.",
+  /** Ville du tribunal compétent (celle du siège), ex. « Toulon ». */
+  court: "",
+  /** Médiateur de la consommation (nom + site), à choisir avant les premières ventes, ex. « CM2C, www.cm2c.net ». */
+  mediator: "",
 };
 
 export const LEGAL_PENDING = "en cours d'immatriculation";

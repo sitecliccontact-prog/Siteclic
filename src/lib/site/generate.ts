@@ -203,6 +203,11 @@ const SettingsSchema = z.object({
     "Menu ou plat du jour affiché en haut du site aujourd'hui seulement (titre ex. « Plat du jour », texte avec le prix). text \"\" pour le retirer. null si la demande n'en parle pas."),
   notice: n(z.object({ text: z.string(), until: z.string().describe("Date de fin AAAA-MM-JJ, ou \"\"") }),
     "Bandeau d'annonce en haut du site (fermeture exceptionnelle, congés, travaux, nouveauté). text \"\" pour le retirer. null si la demande n'en parle pas."),
+  specialHours: n(z.array(z.object({
+    date: z.string().describe("Jour concerné AAAA-MM-JJ"),
+    time: z.string().describe("« Fermé » ou les heures, ex. « 9h – 16h »"),
+    label: z.string().describe("Nom du jour s'il y en a un, ex. « Noël », « Jour de l'an », sinon \"\""),
+  })), "Horaires des fêtes et jours exceptionnels (un jour précis). null si la demande n'en parle pas. Sinon la liste COMPLÈTE après la modification (jours déjà présents + ajoutés − retirés)."),
 });
 
 /* Deux appels séparés (un seul schéma géant dépasse la limite de l'API) :
@@ -218,7 +223,7 @@ const SettingsEditSchema = SettingsSchema.extend({
 });
 
 /** La demande parle-t-elle d'une section réglable ? (sinon on n'appelle pas l'IA des réglages : pas de coût en plus) */
-const SETTINGS_ASK = /avis|t[ée]moign|parlent de nous|en parlent|questions?|\bfaq\b|instagram|facebook|whatsapp|r[ée]seaux|r[ée]serv|plat du jour|menu du jour|ferm[ée]|fermeture|cong[ée]s|vacances|annonce|bandeau/i;
+const SETTINGS_ASK = /avis|t[ée]moign|parlent de nous|en parlent|questions?|\bfaq\b|instagram|facebook|whatsapp|r[ée]seaux|r[ée]serv|plat du jour|menu du jour|ferm[ée]|fermeture|cong[ée]s|vacances|annonce|bandeau|f[êe]tes|f[ée]ri[ée]|no[ëe]l|r[ée]veillon|nouvel an|jour de l'an|exceptionnel/i;
 
 /** Ce que l'IA du contenu voit : sans les réglages (gérés à part) ni les grosses données techniques. */
 function forAi(c: SiteContent) {
@@ -258,6 +263,14 @@ function settingsPatch(current: SiteContent, s: z.infer<typeof SettingsSchema>):
     const until = /^\d{4}-\d{2}-\d{2}$/.test(s.notice.until) ? s.notice.until : undefined;
     patch.notice = s.notice.text.trim() ? { text: clip(s.notice.text, 200), ...(until ? { until } : {}) } : null;
   }
+  if (s.specialHours) {
+    const seen = new Set<string>();
+    patch.specialHours = s.specialHours
+      .filter((h) => /^\d{4}-\d{2}-\d{2}$/.test(h.date) && h.time.trim() && !seen.has(h.date) && seen.add(h.date))
+      .map((h) => ({ date: h.date, time: clip(h.time, 60), label: clip(h.label, 40) }))
+      .sort((a, b) => a.date.localeCompare(b.date))
+      .slice(0, 30);
+  }
   return patch;
 }
 
@@ -274,7 +287,9 @@ async function editSettings(current: SiteContent, instruction: string, shot: Ant
     booking: bookingEnabled(current),
     special: current.special ?? null,
     notice: current.notice ?? null,
+    specialHours: current.specialHours ?? [],
   };
+  const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Paris" }).format(new Date());
   return ask(
     SettingsEditSchema,
     `Tu es l'assistant de SiteClic. Le site d'un commerçant a des sections réglables. Tu reçois leur état actuel et sa demande. Chaque champ vaut null si la demande n'en parle pas ; sinon remplis-le :
@@ -284,7 +299,8 @@ async function editSettings(current: SiteContent, instruction: string, shot: Ant
 - booking : true pour activer le formulaire « Réserver une table », false pour le retirer.
 - special : plat ou menu du jour, valable aujourd'hui seulement (text "" pour le retirer).
 - notice : bandeau en haut du site (fermeture exceptionnelle, congés, annonce) ; until = date de fin AAAA-MM-JJ si donnée, sinon "" ; text "" pour le retirer.
-Pour reviews et faq, renvoie la liste COMPLÈTE (existant + ajouts − retraits). N'invente jamais d'avis, de nom, de note, de prix ni de date.`,
+- specialHours : horaires d'un jour précis (Noël, jour férié, réveillon, fermeture un jour donné). Aujourd'hui = ${today} : une date sans année = la prochaine à venir. Pour une période de congés de plusieurs jours, utilise plutôt notice.
+Pour reviews, faq et specialHours, renvoie la liste COMPLÈTE (existant + ajouts − retraits). N'invente jamais d'avis, de nom, de note, de prix ni de date.`,
     [...shot, { type: "text", text: `<sections_actuelles>\n${JSON.stringify(existing)}\n</sections_actuelles>\n\n<demande>\n${instruction}\n</demande>` }],
     "low",
     "eco",

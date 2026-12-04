@@ -21,6 +21,7 @@ export function ShopPanel({ id, content, busy, save, onTranslated }: {
     <>
       <StatsCard id={id} />
       <QrCard id={id} />
+      <PrintMenuCard id={id} />
       {/* key : la carte se remet à jour quand l'IA ajoute des avis. */}
       <ReviewsCard key={JSON.stringify(content.reviews ?? null)} content={content} busy={busy} save={save} />
       <OrderCard content={content} busy={busy} save={save} stripeReady={stripeReady} />
@@ -87,6 +88,16 @@ function StatsCard({ id }: { id: string }) {
           {(s.orders ?? 0) > 0 && <p className="mt-2 text-xs text-muted">{s.orders} commande{s.orders! > 1 ? "s" : ""} à emporter ce mois-ci.</p>}
         </>
       )}
+    </Card>
+  );
+}
+
+function PrintMenuCard({ id }: { id: string }) {
+  return (
+    <Card title="Carte à imprimer" text="Votre carte et vos prix mis en page comme chez un imprimeur, aux couleurs de votre site. Imprimez-la ou enregistrez-la en PDF : elle est toujours à jour.">
+      <Link href={`/tableau-de-bord/sites/${id}/carte`} className="mt-3 block w-full rounded-full border border-clic/60 py-2.5 text-center text-sm font-medium text-ink">
+        Voir ma carte à imprimer
+      </Link>
     </Card>
   );
 }

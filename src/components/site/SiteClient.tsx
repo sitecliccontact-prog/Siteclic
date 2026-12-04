@@ -98,8 +98,8 @@ function canTalk() {
 }
 
 /** Fenêtre « Réserver une table ». S'ouvre avec tout lien vers #reserver. */
-export function BookingDialog({ slug, brand, phone, phoneHref, floor = [], guarantee: pay = null, fullDay = "", lang }: BookingProps & { fullDay?: string; lang?: "fr" | "en" }) {
-  const en = lang === "en";
+export function BookingDialog({ slug, brand, phone, phoneHref, floor = [], guarantee: pay = null, fullDay = "", lang, reminders = false }: BookingProps & { fullDay?: string; lang?: string; reminders?: boolean }) {
+  const en = Boolean(lang && lang !== "fr");
   const L = (fr: string, english: string) => (en ? english : fr);
   const [open, setOpen] = useState(false);
   const [noVoice, setNoVoice] = useState(false);
@@ -169,6 +169,7 @@ export function BookingDialog({ slug, brand, phone, phoneHref, floor = [], guara
       slug, people,
       name: String(f.get("name") ?? ""), phone: String(f.get("phone") ?? ""),
       day, time, message: String(f.get("message") ?? ""), table,
+      email: String(f.get("email") ?? "").trim(),
     };
     setError("");
     if (!slug || slug.startsWith("exemple-")) {
@@ -240,6 +241,9 @@ export function BookingDialog({ slug, brand, phone, phoneHref, floor = [], guara
                 )}
                 <label className="s-field"><span>{L("Nom", "Name")}</span><input name="name" autoComplete="name" required maxLength={80} /></label>
                 <label className="s-field"><span>{L("Téléphone", "Phone")}</span><input name="phone" type="tel" autoComplete="tel" required minLength={6} maxLength={30} /></label>
+                {reminders && !waiting && (
+                  <label className="s-field"><span>{L("E-mail pour le rappel", "E-mail for a reminder")} <em>{L("(facultatif)", "(optional)")}</em></span><input name="email" type="email" autoComplete="email" maxLength={120} placeholder={L("Un petit rappel la veille", "A short reminder the day before")} /></label>
+                )}
                 <label className="s-field"><span>{L("Message", "Message")} <em>{L("(facultatif)", "(optional)")}</em></span><textarea name="message" rows={2} maxLength={500} placeholder={L("Terrasse, anniversaire, allergie…", "Terrace, birthday, allergy…")} /></label>
                 {waiting && (
                   <p className="s-guarantee"><i aria-hidden>⏳</i><span>{en ? <><b>Fully booked that day.</b> Leave your name and number: we&apos;ll text you as soon as a table is free.</> : <><b>Complet ce jour-là.</b> Laissez votre nom et votre numéro : vous êtes prévenu par SMS dès qu&apos;une table se libère.</>}</span></p>

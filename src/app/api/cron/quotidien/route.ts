@@ -1,0 +1,62 @@
+import { NextResponse } from "next/server";
+import { createClient } from "@supabase/supabase-js";
+import { serverKey } from "@/lib/push";
+import { APP_URL, emailEnabled, sendEmail } from "@/lib/email";
+import { sendSms } from "@/lib/sms";
+import { supabaseAnonKey, supabaseUrl } from "@/lib/supabase/config";
+
+/* Envois automatiques du jour, appelés par Vercel chaque fin d'après-midi (voir vercel.json) :
+   - rappels de la veille (réservations, rendez-vous, événements) par e-mail, ou SMS si l'option est prise ;
+   - cadeaux d'anniversaire ;
+   - relance des clients qu'on n'a pas revus depuis quelques mois.
+   Chaque envoi est noté dans la base : un appel en trop ne renvoie rien. */
+
+export const dynamic = "force-dynamic";
+export const maxDuration = 300;
+
+type Row = { kind: "rappel" | "anniversaire" | "relance"; channel: "email" | "sms"; contact: string; name: string; brand: string; slug: string; day: string; time: string; people: number; service: string; offer: string };
+
+const first = (n: string) => n.trim().split(/\s+/)[0] ?? "";
+const hour = (t: string) => t.replace(":", "h");
+const FOOTER = "Vous recevez ce message car vous avez réservé ou vous êtes inscrit sur ce site. Pour ne plus rien recevoir, répondez STOP.";
+
+export async function GET(request: Request) {
+  const secret = process.env.CRON_SECRET;
+  if (secret && request.headers.get("authorization") !== `Bearer ${secret}`) return NextResponse.json({ ok: false }, { status: 401 });
+  const db = createClient(supabaseUrl, supabaseAnonKey, { auth: { persistSession: false } });
+  const { data, error } = await db.rpc("daily_due", { p_key: serverKey() });
+  if (error) {
+    console.error("Envois du jour", error);
+    return NextResponse.json({ ok: false }, { status: 503 });
+  }
+  const rows = (data ?? []) as Row[];
+  let sent = 0;
+  for (const r of rows) {
+    const site = `${APP_URL}/s/${r.slug}`;
+    if (r.kind === "rappel") {
+      const what = r.service ? `${r.service}` : r.people > 1 ? `table pour ${r.people}` : "votre réservation";
+      if (r.channel === "sms") {
+        if (await sendSms(r.contact, `Bonjour ${first(r.name)}, petit rappel : ${r.brand} vous attend demain à ${hour(r.time)} (${what}). Un empêchement ? Merci de nous prévenir.`)) sent++;
+      } else if (emailEnabled()) {
+        if (await sendEmail({
+          to: r.contact, subject: `À demain chez ${r.brand} !`, kicker: r.brand, title: `À demain, ${first(r.name)} !`,
+          lines: [`Petit rappel : nous vous attendons demain à ${hour(r.time)} (${what}).`, "Un empêchement ? Merci de nous prévenir, la place pourra profiter à quelqu'un d'autre."],
+          cta: { label: "Voir l'adresse et les horaires", url: `${site}#infos` }, footer: FOOTER,
+        })) sent++;
+      }
+    } else if (r.kind === "anniversaire" && emailEnabled()) {
+      if (await sendEmail({
+        to: r.contact, subject: `Joyeux anniversaire de la part de ${r.brand} 🎂`, kicker: r.brand, title: "Joyeux anniversaire !",
+        lines: [`Toute l'équipe de ${r.brand} vous souhaite une très belle journée.`, r.offer ? `Pour fêter ça : ${r.offer}. Montrez simplement cet e-mail.` : "Passez nous voir, on sera ravis de fêter ça avec vous."],
+        cta: { label: `Venir chez ${r.brand}`, url: site }, footer: FOOTER,
+      })) sent++;
+    } else if (r.kind === "relance" && emailEnabled()) {
+      if (await sendEmail({
+        to: r.contact, subject: `Vous nous manquez, ${first(r.name) || "à bientôt"} !`, kicker: r.brand, title: "Ça fait un moment !",
+        lines: [`Bonjour ${first(r.name)}, cela fait quelque temps qu'on ne vous a pas vu chez ${r.brand}.`, r.offer ? `Pour vous faire revenir : ${r.offer}. Montrez simplement cet e-mail.` : "On serait très contents de vous revoir."],
+        cta: { label: "Réserver", url: `${site}#reserver` }, footer: FOOTER,
+      })) sent++;
+    }
+  }
+  return NextResponse.json({ ok: true, due: rows.length, sent });
+}

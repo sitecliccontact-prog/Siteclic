@@ -9,13 +9,14 @@ import { Editor } from "./Editor";
 
 export const metadata: Metadata = { title: "Modifier mon site · SiteClic" };
 
-export default async function EditPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function EditPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ onglet?: string }> }) {
   const { id } = await params;
+  const tab = (await searchParams).onglet === "main" ? "main" : undefined;
   // Exemples de démonstration, uniquement en développement.
   if (id.startsWith("exemple-") && process.env.NODE_ENV !== "production") {
     const sample: SiteContent | undefined = SAMPLE_SITES[id.replace("exemple-", "")];
     if (!sample) notFound();
-    return <Editor id={id} initial={sample} publish={publishState(null)} />;
+    return <Editor id={id} initial={sample} publish={publishState(null)} tab={tab} />;
   }
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
@@ -28,5 +29,5 @@ export default async function EditPage({ params }: { params: Promise<{ id: strin
     if (pub) redirect(pub);
     notFound();
   }
-  return <Editor id={id} initial={content} publish={publishState(data)} />;
+  return <Editor id={id} initial={content} publish={publishState(data)} tab={tab} />;
 }

@@ -7,7 +7,11 @@ export type Resa = {
   id: string; site_id: string; site: string; name: string; phone: string; day: string; time: string;
   people: number; message: string; status: "nouvelle" | "confirmee" | "refusee" | "attente"; kind?: string; service?: string; duration?: number; created_at: string; table_label?: string;
   pay_mode?: string; pay_amount?: number; pay_charged?: number; review?: string;
+  email?: string; day_end?: string | null; photos?: string[];
 };
+
+/** Demandes des options du 04/12 : un petit badge pour les reconnaître. */
+const KIND_LABEL: Record<string, string> = { gateau: "🎂 Gâteau", groupe: "👥 Groupe", sejour: "🛏 Séjour", devis: "🛠 Devis", abonnement: "🔁 Abonnement" };
 
 const fmtDay = (d: string) =>
   new Intl.DateTimeFormat("fr-FR", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" }).format(new Date(`${d}T12:00:00Z`));
@@ -151,12 +155,17 @@ function Card({ r, multiSite, onStatus, onRemove }: { r: Resa; multiSite: boolea
       <div className="flex items-start gap-4">
         <div className="grid h-14 w-16 shrink-0 place-items-center rounded-xl bg-white/5 text-center">
           <span className="font-display text-lg font-semibold leading-none">{r.time.replace(":", "h")}</span>
-          <span className="text-[11px] text-muted">{r.kind === "rdv" ? "RDV" : `${r.people} pers.`}</span>
+          <span className="text-[11px] text-muted">{r.kind === "rdv" ? "RDV" : r.kind && KIND_LABEL[r.kind] && r.kind !== "groupe" && r.kind !== "sejour" ? "Demande" : `${r.people} pers.`}</span>
         </div>
         <div className="min-w-0 flex-1">
           <p className="font-medium">{r.name}{r.table_label && <span className="ml-2 rounded-full bg-clic/15 px-2 py-0.5 text-xs text-clic">{r.kind === "rdv" ? `Avec ${r.table_label}` : `Table ${r.table_label}`}</span>}</p>
           {r.kind === "rdv" && r.service && <p className="text-sm text-clic">✂ {r.service}{r.duration ? ` · ${r.duration} min` : ""}</p>}
           {(r.kind === "session" || r.kind === "evenement") && r.service && <p className="text-sm text-clic">{r.kind === "session" ? "◷" : "★"} {r.service}{r.kind === "session" && r.duration ? ` · ${r.duration} min` : ""}</p>}
+          {r.kind && KIND_LABEL[r.kind] && (
+            <p className="text-sm text-clic">{KIND_LABEL[r.kind]}{r.service ? ` · ${r.service}` : ""}{r.day_end ? ` · jusqu'au ${fmtDay(r.day_end)}` : ""}</p>
+          )}
+          {r.email && <a href={`mailto:${r.email}`} className="block text-xs text-muted underline-offset-4 hover:underline">{r.email}</a>}
+          {r.kind === "devis" && <QuoteTools r={r} />}
           <a href={`tel:${tel(r.phone)}`} className="text-sm text-muted underline-offset-4 hover:underline">{r.phone}</a>
           {r.pay_mode === "empreinte" && (
             <p className="mt-1 text-xs text-emerald-300">🔒 Garantie par carte{r.pay_charged ? ` · absence facturée ${euros(r.pay_charged)}` : ""}</p>
@@ -226,5 +235,52 @@ function NoShow({ r }: { r: Resa }) {
       {step === "ask" && <button onClick={() => setStep("idle")} className="px-2 py-2 text-muted">Annuler</button>}
       {msg && <span className="w-full text-xs text-red-400">{msg}</span>}
     </>
+  );
+}
+
+/** Devis : photos envoyées par le client (dossier privé) + brouillon de devis préparé par l'IA. */
+function QuoteTools({ r }: { r: Resa }) {
+  const [urls, setUrls] = useState<string[]>([]);
+  const [draft, setDraft] = useState<{ lines: { label: string; qty: string; price: string }[]; message: string } | null>(null);
+  const [working, setWorking] = useState(false);
+  const [msg, setMsg] = useState("");
+  async function photos() {
+    const { createClient } = await import("@/lib/supabase/client");
+    const db = createClient();
+    const out = await Promise.all((r.photos ?? []).map(async (p) => (await db.storage.from("devis").createSignedUrl(p, 600)).data?.signedUrl ?? ""));
+    setUrls(out.filter(Boolean));
+  }
+  async function ai() {
+    setWorking(true);
+    setMsg("");
+    const res = await fetch(`/api/sites/${r.site_id}/devis-ia`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ reservation: r.id }) }).catch(() => null);
+    const d = await res?.json().catch(() => ({}));
+    if (res?.ok && d?.lines) setDraft(d); else setMsg(d?.error || "L'IA n'a pas pu préparer le devis.");
+    setWorking(false);
+  }
+  const text = draft ? `${draft.lines.map((l) => `- ${l.label} (${l.qty}) : ${l.price}`).join("\n")}\n\n${draft.message}` : "";
+  return (
+    <div className="mt-2 space-y-2">
+      <div className="flex flex-wrap gap-2">
+        {(r.photos?.length ?? 0) > 0 && !urls.length && <button type="button" onClick={photos} className="rounded-full border border-line px-3 py-1.5 text-xs">📷 Voir les {r.photos!.length} photo(s)</button>}
+        <button type="button" disabled={working} onClick={ai} className="rounded-full border border-clic/60 px-3 py-1.5 text-xs text-clic disabled:opacity-40">{working ? "L'IA prépare…" : "✨ Préparer le devis avec l'IA"}</button>
+      </div>
+      {urls.length > 0 && (
+        <div className="flex gap-2 overflow-x-auto">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          {urls.map((u) => <a key={u} href={u} target="_blank" rel="noreferrer"><img src={u} alt="" className="h-24 w-24 rounded-lg object-cover" /></a>)}
+        </div>
+      )}
+      {msg && <p className="text-xs text-red-400">{msg}</p>}
+      {draft && (
+        <div className="rounded-xl border border-line p-3 text-sm">
+          <p className="whitespace-pre-line">{text}</p>
+          <div className="mt-2 flex gap-2">
+            <button type="button" onClick={() => navigator.clipboard.writeText(text)} className="rounded-full border border-line px-3 py-1.5 text-xs">Copier</button>
+            {r.email && <a href={`mailto:${r.email}?subject=${encodeURIComponent("Votre devis")}&body=${encodeURIComponent(text)}`} className="rounded-full bg-clic px-3 py-1.5 text-xs text-white">Envoyer par e-mail</a>}
+          </div>
+        </div>
+      )}
+    </div>
   );
 }

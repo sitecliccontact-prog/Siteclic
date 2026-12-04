@@ -26,7 +26,7 @@ async function customDomain(request: NextRequest) {
   // Seules les pages du site du commerçant sont servies sur son adresse (et les appels du site : réservation, commande…).
   if (path.startsWith("/api/") || path.startsWith("/_next/") || /\.[a-z0-9]+$/i.test(path)) return NextResponse.next();
   const url = request.nextUrl.clone();
-  url.pathname = path === "/" ? `/s/${hit.slug}` : ["/en", "/cadeau", "/fidelite"].includes(path) ? `/s/${hit.slug}${path}` : `/s/${hit.slug}`;
+  url.pathname = path === "/" ? `/s/${hit.slug}` : ["/en", "/es", "/de", "/it", "/cadeau", "/fidelite", "/liens", "/ecran", "/note"].includes(path) ? `/s/${hit.slug}${path}` : `/s/${hit.slug}`;
   return NextResponse.rewrite(url);
 }
 

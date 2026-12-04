@@ -55,7 +55,7 @@ export function OrderDialog({ slug, brand, items, online, lang, shop }: {
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState("");
   const [error, setError] = useState("");
-  const en = lang === "en";
+  const en = (lang ?? "fr") !== "fr";
   const total = useMemo(() => items.reduce((s, i) => s + (qty[i.key] ?? 0) * i.price, 0), [items, qty]);
   const count = Object.values(qty).reduce((a, b) => a + b, 0);
   const cats = [...new Set(items.map((i) => i.cat))];
@@ -174,7 +174,7 @@ export function GiftDialog({ slug, brand, amounts, lang }: { slug?: string; bran
   const [amount, setAmount] = useState(amounts[1] ?? amounts[0] ?? 50);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const en = lang === "en";
+  const en = (lang ?? "fr") !== "fr";
 
   async function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();

@@ -6,6 +6,8 @@ import { uploadPhoto } from "@/lib/site/photos";
 import { THEMES } from "@/components/site/themes";
 import { applyLook } from "@/lib/site/colors";
 import type { SiteContent } from "@/lib/site/schema";
+import { dateLong } from "@/lib/site/dates";
+import { upcomingHolidays } from "@/lib/site/moments";
 
 /* Fermeture exceptionnelle, carte de fidélité, rendez-vous, « complet ce soir », mini-boutique, posts Instagram, fiche Google. */
 
@@ -20,6 +22,7 @@ export function GrowPanel(p: P) {
   return (
     <>
       <NoticeCard key={JSON.stringify(p.content.notice ?? null)} {...p} />
+      <HolidayHoursCard key={JSON.stringify(p.content.specialHours ?? null)} {...p} />
       <WaitlistCard {...p} />
       <AppointmentsCard {...p} />
       <LoyaltyCardOwner {...p} />
@@ -81,6 +84,73 @@ function NoticeCard({ content, busy, save }: P) {
         </button>
         {live && <button type="button" disabled={busy} onClick={() => { setText(""); void save({ notice: null }, "Bandeau retiré."); }} className="text-sm text-muted underline underline-offset-4">Retirer</button>}
       </div>
+    </Card>
+  );
+}
+
+/* ---------- Horaires des fêtes et jours fériés ---------- */
+
+type DayHours = { date: string; time: string; label: string };
+
+function HolidayHoursCard({ content, busy, save }: P) {
+  const today = parisDay();
+  const saved = (content.specialHours ?? []).filter((h) => h.date >= today);
+  const [rows, setRows] = useState<DayHours[]>(saved.map((h) => ({ date: h.date, time: h.time, label: h.label ?? "" })));
+  const ideas = upcomingHolidays(today).filter((h) => !rows.some((r) => r.date === h.date)).slice(0, 6);
+  const dirty = JSON.stringify(rows) !== JSON.stringify(saved.map((h) => ({ date: h.date, time: h.time, label: h.label ?? "" })));
+  const set = (i: number, patch: Partial<DayHours>) => setRows((r) => r.map((x, k) => (k === i ? { ...x, ...patch } : x)));
+  const add = (h: DayHours) => setRows((r) => [...r, h].sort((a, b) => a.date.localeCompare(b.date)));
+  const valid = rows.every((r) => /^\d{4}-\d{2}-\d{2}$/.test(r.date) && r.time.trim());
+  return (
+    <Card hot={saved.length > 0} title="Horaires des fêtes et jours fériés"
+      text="Noël, jour de l'an, jours fériés : vos clients voient vos horaires de ces jours-là, la pastille « Ouvert » en tient compte, et l'assistant les connaît. Chaque jour disparaît tout seul une fois passé."
+      right={saved.length > 0 ? <span className="flex shrink-0 items-center gap-1.5 whitespace-nowrap text-xs text-emerald-300"><span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />{saved.length} jour{saved.length > 1 ? "s" : ""}</span> : undefined}>
+      {ideas.length > 0 && (
+        <>
+          <p className="mt-3 text-xs text-muted">Ajouter en un geste :</p>
+          <div className="mt-1.5 flex flex-wrap gap-1.5">
+            {ideas.map((h) => (
+              <button key={h.date} type="button" onClick={() => add({ date: h.date, time: h.usual, label: h.label })}
+                className="rounded-full border border-line px-3 py-1.5 text-xs text-muted hover:border-clic/60 hover:text-ink">
+                + {h.label} <span className="opacity-60">{h.date.slice(8, 10)}/{h.date.slice(5, 7)}</span>
+              </button>
+            ))}
+          </div>
+        </>
+      )}
+      {rows.length > 0 && (
+        <ul className="mt-3 space-y-2">
+          {rows.map((r, i) => (
+            <li key={i} className="rounded-xl border border-line bg-white/[0.03] p-3">
+              <div className="flex items-center justify-between gap-2">
+                <p className="min-w-0 truncate text-sm font-medium first-letter:uppercase">
+                  {/^\d{4}-\d{2}-\d{2}$/.test(r.date) ? dateLong(r.date) : "Choisissez le jour"}
+                  {r.label && <span className="ml-2 text-xs font-normal text-muted">{r.label}</span>}
+                </p>
+                <button type="button" aria-label="Retirer ce jour" onClick={() => setRows((x) => x.filter((_, k) => k !== i))}
+                  className="grid h-7 w-7 shrink-0 place-items-center rounded-full text-muted hover:bg-white/10 hover:text-ink">×</button>
+              </div>
+              <div className="mt-2 flex flex-wrap items-center gap-2">
+                <input type="date" value={r.date} min={today} onChange={(e) => set(i, { date: e.target.value })}
+                  className="rounded-xl border border-line bg-cream px-3 py-2 text-sm text-ink" />
+                <button type="button" onClick={() => set(i, { time: "Fermé" })}
+                  className={`rounded-full px-3 py-1.5 text-xs ${/^ferm/i.test(r.time) ? "bg-clic text-white" : "border border-line text-muted"}`}>Fermé</button>
+                <input value={/^ferm/i.test(r.time) ? "" : r.time} onChange={(e) => set(i, { time: e.target.value })} maxLength={60}
+                  placeholder="ou les heures, ex. 9h – 16h" className="w-full min-w-0 rounded-xl border border-line bg-cream px-3 py-2 text-sm outline-none focus:border-ink/60" />
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+      <button type="button" onClick={() => add({ date: today, time: "Fermé", label: "" })}
+        className="mt-3 text-sm font-medium text-clic">+ Un autre jour</button>
+      {(dirty || rows.length > 0) && (
+        <button type="button" disabled={busy || !dirty || !valid}
+          onClick={() => save({ specialHours: rows.map((r) => ({ date: r.date, time: r.time.trim(), label: r.label })) }, rows.length ? "Horaires des fêtes en ligne ✓" : "Horaires des fêtes retirés.")}
+          className={`${primary} mt-3`}>
+          {dirty ? "Enregistrer ces horaires" : "Horaires à jour"}
+        </button>
+      )}
     </Card>
   );
 }
@@ -261,17 +331,17 @@ function ShopCard({ id, content, busy, save }: P) {
 
 /* ---------- Posts Instagram ---------- */
 
-type Post = { headline: string; kicker: string; caption: string; hashtags: string[]; photo: number };
+type Post = { headline: string; kicker: string; caption: string; hashtags: string[]; photo: number; day?: string };
 
 function InstagramCard({ id, content, busy }: P) {
   const [idea, setIdea] = useState("");
   const [posts, setPosts] = useState<Post[]>([]);
   const [working, setWorking] = useState(false);
   const [msg, setMsg] = useState("");
-  async function go() {
+  async function go(month = false) {
     setWorking(true);
     setMsg("");
-    const res = await fetch(`/api/sites/${id}/instagram`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ idea }) }).catch(() => null);
+    const res = await fetch(`/api/sites/${id}/instagram`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ idea, month }) }).catch(() => null);
     const d = await res?.json().catch(() => ({}));
     if (res?.ok && d?.posts) setPosts(d.posts); else setMsg(d?.error || "L'IA n'a pas pu écrire les posts. Réessayez.");
     setWorking(false);
@@ -279,10 +349,18 @@ function InstagramCard({ id, content, busy }: P) {
   return (
     <Card title="Posts Instagram" text="L'IA prépare 3 posts avec vos photos : l'image (format Instagram) et le texte. Vous n'avez plus qu'à enregistrer l'image et coller le texte. Compte comme 1 modification IA.">
       <input value={idea} onChange={(e) => setIdea(e.target.value)} maxLength={300} placeholder="Une idée ? Ex. nouveau dessert, soirée jazz vendredi (facultatif)" className={`${input} mt-3`} />
-      <button type="button" disabled={busy || working} onClick={go} className={`${primary} mt-2`}>{working ? "L'IA écrit vos posts…" : posts.length ? "Proposer 3 autres posts" : "Créer 3 posts"}</button>
+      <button type="button" disabled={busy || working} onClick={() => go()} className={`${primary} mt-2`}>{working ? "L'IA écrit vos posts…" : posts.length ? "Proposer 3 autres posts" : "Créer 3 posts"}</button>
+      <button type="button" disabled={busy || working} onClick={() => go(true)} className="mt-2 w-full rounded-full border border-clic/60 py-2.5 text-sm font-medium text-clic disabled:opacity-40">
+        📅 Mon mois complet : 8 posts avec les dates · option 5 €/mois
+      </button>
       {msg && <p className="mt-2 text-xs text-red-400">{msg}</p>}
       <div className="mt-3 space-y-4">
-        {posts.map((p, k) => <PostPreview key={`${k}-${p.headline}`} post={p} content={content} />)}
+        {posts.map((p, k) => (
+          <div key={`${k}-${p.headline}`}>
+            {p.day && <p className="mb-1 text-xs font-medium uppercase tracking-[0.14em] text-clic">À poster : {p.day}</p>}
+            <PostPreview post={p} content={content} />
+          </div>
+        ))}
       </div>
     </Card>
   );

@@ -26,9 +26,9 @@ export function LegalPage({ eyebrow, title, children }: { eyebrow: string; title
   );
 }
 
-export function Section({ title, children }: { title: string; children: React.ReactNode }) {
+export function Section({ title, id, children }: { title: string; id?: string; children: React.ReactNode }) {
   return (
-    <section>
+    <section id={id} className="scroll-mt-6">
       <h2 className="font-display text-2xl font-semibold tracking-tight">{title}</h2>
       <div className="mt-3 space-y-3 text-muted [&_strong]:font-medium [&_strong]:text-ink">{children}</div>
     </section>

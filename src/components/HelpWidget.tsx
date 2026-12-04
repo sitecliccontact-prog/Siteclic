@@ -10,6 +10,7 @@ import { speak, stopSpeaking } from "@/lib/hooks/speak";
 type Msg = { role: "user" | "assistant"; text: string };
 
 const PAGES: [RegExp, string][] = [
+  [/^\/tableau-de-bord\/sites\/[^/]+\/heberger/, "Héberger mon site moi-même (compte Netlify du commerçant)"],
   [/^\/tableau-de-bord\/sites\//, "Éditeur du site (Modifier)"],
   [/^\/tableau-de-bord\/creer/, "Créer un site (questionnaire)"],
   [/^\/tableau-de-bord\/importer/, "Importer mon site actuel"],
@@ -23,6 +24,7 @@ const PAGES: [RegExp, string][] = [
   [/^\/abonnement/, "Tarifs et paiement"],
 ];
 
+const HOSTING_CHIPS = ["Je n'arrive pas à créer mon compte Netlify", "Je ne trouve pas « New access token »", "Mon code ne marche pas", "Pourquoi héberger moi-même ?"];
 const CHIPS = ["Comment mettre mon site en ligne ?", "Ajouter des photos", "J'ai un message d'erreur", "Changer mes horaires"];
 
 export function HelpWidget() {
@@ -43,9 +45,22 @@ export function HelpWidget() {
     end.current?.scrollIntoView({ block: "end" });
   }, [msgs, busy, open]);
   useEffect(() => () => stopSpeaking(), []);
+  // Ouverture depuis une page (ex. « Je suis bloqué » de l'hébergement), avec une question déjà posée.
+  const sendRef = useRef<(q: string) => void>(() => {});
+  useEffect(() => {
+    const onAsk = (e: Event) => {
+      setOpen(true);
+      const q = (e as CustomEvent<{ question?: string }>).detail?.question;
+      if (q) setTimeout(() => sendRef.current(q), 50);
+    };
+    window.addEventListener("siteclic:aide", onAsk);
+    return () => window.removeEventListener("siteclic:aide", onAsk);
+  }, []);
 
   if (!page) return null;
-  const editor = path.startsWith("/tableau-de-bord/sites/");
+  const hostingPage = /\/heberger$/.test(path);
+  const editor = path.startsWith("/tableau-de-bord/sites/") && !hostingPage;
+  const chips = hostingPage ? HOSTING_CHIPS : CHIPS;
   const preview = path.startsWith("/apercu/");
 
   async function send(q: string) {
@@ -63,7 +78,7 @@ export function HelpWidget() {
       const res = await fetch("/api/aide", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ page, error, messages: history.slice(-12) }),
+        body: JSON.stringify({ page: [page, document.body.dataset.aideEtape].filter(Boolean).join(" · "), error, messages: history.slice(-12) }),
       });
       const data = await res.json().catch(() => ({}));
       const reply: string = data.reply || data.error || "Je n'ai pas pu répondre. Réessayez dans un instant.";
@@ -75,6 +90,8 @@ export function HelpWidget() {
       setBusy(false);
     }
   }
+
+  sendRef.current = send;
 
   const launcherPos = editor
     ? "right-3 top-[128px] lg:top-auto lg:bottom-5 lg:right-5"
@@ -131,7 +148,7 @@ export function HelpWidget() {
               )}
               {!msgs.length && (
                 <div className="flex flex-wrap gap-2 pt-1">
-                  {CHIPS.map((c) => (
+                  {chips.map((c) => (
                     <button key={c} type="button" onClick={() => send(c)}
                       className="rounded-full border border-white/15 px-3 py-1.5 text-sm text-white/70 hover:border-[#ff5b1f] hover:text-white">{c}</button>
                   ))}

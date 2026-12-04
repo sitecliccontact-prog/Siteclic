@@ -4,14 +4,18 @@ import { explainError } from "@/lib/site/generate";
 import { consumeAi } from "@/lib/site/limits";
 import { parseStoredContent } from "@/lib/site/schema";
 import { publicPath } from "@/lib/site/slug";
-import { translateToEnglish } from "@/lib/site/translate";
+import { translateTo } from "@/lib/site/translate";
 import { createClient } from "@/lib/supabase/server";
 
 export const maxDuration = 300;
 
-/** « Mon site en anglais » : traduit une fois la version en ligne et la garde (compte comme 1 modification IA). */
-export async function POST(_request: Request, { params }: { params: Promise<{ id: string }> }) {
+/** « Mon site en anglais » (et espagnol, allemand, italien) : traduit une fois la version en ligne et la garde
+    (compte comme 1 modification IA, ≈ 3 à 5 centimes). */
+export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
+  const asked = new URL(request.url).searchParams.get("lang") ?? "en";
+  const lang = (["en", "es", "de", "it"] as const).find((l) => l === asked);
+  if (!lang) return NextResponse.json({ error: "Langue inconnue." }, { status: 400 });
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return NextResponse.json({ error: "Veuillez vous reconnecter." }, { status: 401 });
@@ -25,7 +29,7 @@ export async function POST(_request: Request, { params }: { params: Promise<{ id
   if (limit) return NextResponse.json({ error: limit.message, needsSubscription: limit.subscribe }, { status: 429 });
 
   try {
-    const translations = { en: await translateToEnglish(published ?? content), enAt: new Date().toISOString() };
+    const translations = { ...content.translations, [lang]: await translateTo(published ?? content, lang), [`${lang}At`]: new Date().toISOString() };
     const next = { ...content, translations };
     const update: Record<string, unknown> = { content: next };
     if (published) update.published_content = { ...published, translations };
@@ -33,7 +37,7 @@ export async function POST(_request: Request, { params }: { params: Promise<{ id
     if (error) throw error;
     if (row.status === "en_ligne" && row.slug) {
       revalidatePath(publicPath(row.slug));
-      revalidatePath(`${publicPath(row.slug)}/en`);
+      revalidatePath(`${publicPath(row.slug)}/${lang}`);
     }
     return NextResponse.json({ content: next });
   } catch (err) {

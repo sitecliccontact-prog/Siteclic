@@ -44,6 +44,7 @@ function facts(c: SiteContent, load: Load[]) {
     points_forts: c.highlights.map((h) => `${h.title} : ${h.text}`),
     offre: { titre: c.offer.title, intro: c.offer.intro, categories: c.offer.categories },
     horaires: c.hours,
+    horaires_des_fetes_et_jours_exceptionnels: c.specialHours?.length ? c.specialHours : undefined,
     contact: c.contact,
     menu_du_jour: specialIsFresh(c) ? c.special : null,
     a_savoir_en_plus: c.assistant?.notes || null,

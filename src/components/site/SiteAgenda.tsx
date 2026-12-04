@@ -23,8 +23,9 @@ function chip(iso: string, en: boolean) {
   };
 }
 
-export function SessionAgenda({ slug, brand, sessions, lang }: { slug?: string; brand: string; sessions: Sessions; lang?: "fr" | "en" }) {
-  const en = lang === "en";
+export function SessionAgenda({ slug, brand, sessions, lang }: { slug?: string; brand: string; sessions: Sessions; lang?: string }) {
+  // Hors français, les textes fixes de l'agenda sont en anglais.
+  const en = Boolean(lang) && lang !== "fr";
   const L = (fr: string, english: string) => (en ? english : fr);
   const days = useMemo(() => sessionDays(sessions), [sessions]);
   const [day, setDay] = useState(() => days.find((d) => !d.closed)?.day ?? days[0]?.day ?? parisToday());

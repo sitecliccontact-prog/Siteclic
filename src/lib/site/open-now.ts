@@ -72,15 +72,28 @@ const fmt = (min: number) => {
 const DAY_FR = ["dimanche", "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi"];
 const DAY_EN = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 
-/** État à un instant donné (heure de Paris). */
-export function openState(week: Week, now = new Date(), lang: "fr" | "en" = "fr"): OpenState {
+/** Jour de Paris décalé de k jours (AAAA-MM-JJ). */
+function shiftDay(iso: string, k: number) {
+  return new Date(Date.parse(`${iso}T12:00:00Z`) + k * 86400000).toISOString().slice(0, 10);
+}
+
+/** État à un instant donné (heure de Paris). `special` = horaires des fêtes (un jour précis), prioritaires sur la semaine. */
+export function openState(week: Week, now = new Date(), lang: string = "fr", special: { date: string; time: string }[] = []): OpenState {
   const parts = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Paris", weekday: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(now);
   const get = (t: string) => parts.find((p) => p.type === t)?.value ?? "";
   const day = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].indexOf(get("weekday"));
   const min = Number(get("hour")) * 60 + Number(get("minute"));
-  const en = lang === "en";
+  const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Paris" }).format(now);
+  const overrides = new Map<string, [number, number][]>();
+  for (const s of special) {
+    const t = parseTimes(s.time);
+    if (t) overrides.set(s.date, t);
+  }
+  /** Plages du jour situé k jours après aujourd'hui (k peut valoir -1). */
+  const rangesOf = (k: number) => overrides.get(shiftDay(today, k)) ?? week[(day + k + 7) % 7];
+  const en = lang !== "fr";
   // Ouvert ? (plages du jour, ou plage de la veille qui finit après minuit)
-  const ranges: [number, number][] = [...week[day], ...week[(day + 6) % 7].map(([a, b]) => [a - 1440, b - 1440] as [number, number])];
+  const ranges: [number, number][] = [...rangesOf(0), ...rangesOf(-1).map(([a, b]) => [a - 1440, b - 1440] as [number, number])];
   const cur = ranges.find(([a, b]) => min >= a && min < b);
   if (cur) {
     const soon = cur[1] - min <= 45;
@@ -89,7 +102,7 @@ export function openState(week: Week, now = new Date(), lang: "fr" | "en" = "fr"
   // Prochaine ouverture, sur les 7 jours qui viennent.
   for (let k = 0; k < 8; k++) {
     const d = (day + k) % 7;
-    const next = week[d].map(([a]) => a).filter((a) => k > 0 || a > min).sort((x, y) => x - y)[0];
+    const next = rangesOf(k).map(([a]) => a).filter((a) => k > 0 || a > min).sort((x, y) => x - y)[0];
     if (next === undefined) continue;
     const when = k === 0 ? (en ? `today at ${fmt(next)}` : `à ${fmt(next)}`)
       : k === 1 ? (en ? `tomorrow at ${fmt(next)}` : `demain à ${fmt(next)}`)
