@@ -47,8 +47,8 @@ export async function preparePhotos(urls: string[], limit = 12): Promise<Prepare
         if (w < 480 || h < 320) return null; // trop petite pour être belle en grand
         if (w / h > 3.2 || h / w > 2.2) return null; // bannière ou bande étroite
         const out = await img
-          .resize({ width: 1800, height: 1800, fit: "inside", withoutEnlargement: true })
-          .webp({ quality: 82 })
+          .resize({ width: 2560, height: 2560, fit: "inside", withoutEnlargement: true, kernel: "lanczos3" })
+          .webp({ quality: 90, smartSubsample: true })
           .toBuffer({ resolveWithObject: true });
         return { url, data: out.data, width: out.info.width, height: out.info.height };
       } catch {

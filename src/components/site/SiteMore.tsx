@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
 import { friendlyError } from "@/lib/errors";
+import { responsive } from "@/lib/site/photo-sizes";
 
 /* Avant / Après, compte à rebours de l'offre du moment, bouton Partager, avis laissés par les visiteurs. */
 
@@ -171,7 +172,7 @@ export function PhotoGallery({ photos, className, lang }: { photos: string[]; cl
       <div className={className}>
         {photos.map((src, i) => (
           // eslint-disable-next-line @next/next/no-img-element
-          <img key={i} src={src} alt="" loading="lazy" referrerPolicy="no-referrer" data-r role="button" tabIndex={0}
+          <img key={i} src={src} {...responsive(src)} alt="" loading="lazy" referrerPolicy="no-referrer" data-r role="button" tabIndex={0}
             aria-label={L(`Agrandir la photo ${i + 1}`, `Enlarge photo ${i + 1}`)}
             onClick={() => setOpen(i)} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setOpen(i); } }}
             style={{ "--d": `${(i % 3) * 110}ms` } as CSSProperties} />
