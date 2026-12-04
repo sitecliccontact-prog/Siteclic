@@ -6,8 +6,8 @@ import { friendlyError } from "@/lib/errors";
 
 /* Avant / Après, compte à rebours de l'offre du moment, bouton Partager, avis laissés par les visiteurs. */
 
-type Lang = "fr" | "en";
-const pick = (lang: Lang | undefined) => (fr: string, en: string) => (lang === "en" ? en : fr);
+type Lang = string;
+const pick = (lang: Lang | undefined) => (fr: string, en: string) => ((lang ?? "fr") !== "fr" ? en : fr);
 const preview = (slug?: string) => !slug || slug.startsWith("exemple-");
 
 /** Deux photos superposées : on fait glisser le curseur pour comparer. */
@@ -114,7 +114,7 @@ export function ReviewForm({ slug, brand, lang }: { slug?: string; brand: string
         body: JSON.stringify({ slug, name: String(f.get("name") ?? ""), text: String(f.get("text") ?? ""), stars }),
       });
       const d = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(lang === "en" ? "Your review could not be sent. Please try again later." : d.error || "Envoi impossible.");
+      if (!res.ok) throw new Error((lang ?? "fr") !== "fr" ? "Your review could not be sent. Please try again later." : d.error || "Envoi impossible.");
       setDone(L(`Merci ! Votre avis a été envoyé à ${brand}. Il apparaîtra une fois validé.`, `Thank you! Your review was sent to ${brand}. It will appear once approved.`));
     } catch (err) {
       setError(friendlyError(err, L("Envoi impossible.", "Could not send.")));

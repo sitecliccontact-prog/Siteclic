@@ -11,11 +11,11 @@ import { dateLong } from "@/lib/site/dates";
 type Ev = NonNullable<SiteContent["events"]>[number];
 type Job = NonNullable<SiteContent["jobs"]>["items"][number];
 const preview = (slug?: string) => !slug || slug.startsWith("exemple-");
-type Lang = "fr" | "en";
-const pick = (lang: Lang | undefined) => (fr: string, en: string) => (lang === "en" ? en : fr);
+type Lang = string;
+const pick = (lang: Lang | undefined) => (fr: string, en: string) => ((lang ?? "fr") !== "fr" ? en : fr);
 
 /** Ouvre la fenêtre quand on touche un lien qui commence par le préfixe (ex. #evenement-ab12) et renvoie la suite. */
-function usePrefixOpener(prefix: string) {
+export function usePrefixOpener(prefix: string) {
   const [key, setKey] = useState<string | null>(null);
   useEffect(() => {
     const onClick = (e: Event) => {
@@ -40,7 +40,7 @@ export function EventSeats({ slug, events, lang }: { slug?: string; events: Ev[]
         if (!ev.seats) continue;
         const left = Math.max(0, ev.seats - (taken?.[ev.id] ?? 0));
         document.querySelectorAll<HTMLElement>(`[data-seats="${ev.id}"]`).forEach((el) => {
-          el.textContent = lang === "en" ? (left ? `${left} seat${left > 1 ? "s" : ""} left` : "Sold out") : left ? `${left} place${left > 1 ? "s" : ""} restante${left > 1 ? "s" : ""}` : "Complet";
+          el.textContent = (lang ?? "fr") !== "fr" ? (left ? `${left} seat${left > 1 ? "s" : ""} left` : "Sold out") : left ? `${left} place${left > 1 ? "s" : ""} restante${left > 1 ? "s" : ""}` : "Complet";
           el.classList.toggle("is-full", !left);
         });
       }
@@ -51,7 +51,7 @@ export function EventSeats({ slug, events, lang }: { slug?: string; events: Ev[]
 
 export function EventDialog({ slug, brand, events, lang }: { slug?: string; brand: string; events: Ev[]; lang?: Lang }) {
   const L = pick(lang);
-  const en = lang === "en";
+  const en = (lang ?? "fr") !== "fr";
   const [id, setId] = usePrefixOpener("#evenement-");
   const ev = events.find((e) => e.id === id);
   const [people, setPeople] = useState(2);
@@ -75,6 +75,8 @@ export function EventDialog({ slug, brand, events, lang }: { slug?: string; bran
       });
       const d = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(en ? "Your booking didn't go through. Please call us." : d.error || "La réservation n'est pas passée.");
+      // Billet payant : on part tout de suite sur la page de paiement.
+      if (d.payUrl) { window.location.href = d.payUrl; return; }
       setDone(L(`C'est réservé, ${name.split(" ")[0]} ! ${people} place${people > 1 ? "s" : ""} pour « ${ev.title} ». À très vite chez ${brand}.`, `You're booked, ${name.split(" ")[0]}! ${people} seat${people > 1 ? "s" : ""} for “${ev.title}”. See you soon at ${brand}.`));
     } catch (err) {
       setError(friendlyError(err, L("La réservation n'est pas passée.", "Your booking didn't go through.")));
@@ -87,12 +89,12 @@ export function EventDialog({ slug, brand, events, lang }: { slug?: string; bran
   return (
     <div className="s-modal" role="dialog" aria-modal="true" aria-label={ev.title} onClick={close}>
       <div className="s-modal-panel" onClick={(e) => e.stopPropagation()}>
-        <button type="button" className="s-modal-close" onClick={close} aria-label={lang === "en" ? "Close" : "Fermer"}>×</button>
+        <button type="button" className="s-modal-close" onClick={close} aria-label={(lang ?? "fr") !== "fr" ? "Close" : "Fermer"}>×</button>
         {done ? (
           <div className="s-modal-done">
             <p className="s-display s-modal-title">{done}</p>
             {!preview(slug) && <AddToCalendar en={en} ev={{ title: `${ev.title} · ${brand}`, day: ev.date, time: /^\d{2}:\d{2}$/.test(ev.time) ? ev.time : "19:00", minutes: 180 }} />}
-            <button type="button" className="s-btn" onClick={close}>{lang === "en" ? "Close" : "Fermer"}</button>
+            <button type="button" className="s-btn" onClick={close}>{(lang ?? "fr") !== "fr" ? "Close" : "Fermer"}</button>
           </div>
         ) : (
           <form onSubmit={submit}>
@@ -104,13 +106,13 @@ export function EventDialog({ slug, brand, events, lang }: { slug?: string; bran
               {[1, 2, 3, 4, 5, 6, 8].map((n) => <button key={n} type="button" className={people === n ? "on" : ""} onClick={() => setPeople(n)}>{n}</button>)}
             </div>
             <div className="s-field-row">
-              <label className="s-field"><span>{lang === "en" ? "Name" : "Nom"}</span><input name="name" autoComplete="name" required maxLength={80} /></label>
-              <label className="s-field"><span>{lang === "en" ? "Phone" : "Téléphone"}</span><input name="phone" type="tel" autoComplete="tel" required minLength={6} maxLength={30} /></label>
+              <label className="s-field"><span>{(lang ?? "fr") !== "fr" ? "Name" : "Nom"}</span><input name="name" autoComplete="name" required maxLength={80} /></label>
+              <label className="s-field"><span>{(lang ?? "fr") !== "fr" ? "Phone" : "Téléphone"}</span><input name="phone" type="tel" autoComplete="tel" required minLength={6} maxLength={30} /></label>
             </div>
-            <label className="s-field"><span>Message <em>{lang === "en" ? "(optional)" : "(facultatif)"}</em></span><textarea name="message" rows={2} maxLength={300} /></label>
+            <label className="s-field"><span>Message <em>{(lang ?? "fr") !== "fr" ? "(optional)" : "(facultatif)"}</em></span><textarea name="message" rows={2} maxLength={300} /></label>
             {error && <p className="s-modal-error" role="alert">{error}</p>}
             <button className="s-btn s-btn-full" disabled={busy}>{busy ? L("Envoi…", "Sending…") : L(`Réserver ${people} place${people > 1 ? "s" : ""}`, `Book ${people} seat${people > 1 ? "s" : ""}`)}</button>
-            <p className="s-modal-note">{ev.price ? L("Règlement sur place le soir même.", "Pay on the night.") : L("Gratuit, sans engagement.", "Free, no commitment.")} {L("En cas d'empêchement, merci de prévenir.", "If you can't make it, please let us know.")}</p>
+            <p className="s-modal-note">{ev.price ? (ev.online ? L("Paiement sécurisé en ligne à l'étape suivante.", "Secure online payment on the next step.") : L("Règlement sur place le soir même.", "Pay on the night.")) : L("Gratuit, sans engagement.", "Free, no commitment.")} {L("En cas d'empêchement, merci de prévenir.", "If you can't make it, please let us know.")}</p>
           </form>
         )}
       </div>
@@ -139,7 +141,7 @@ export function JobDialog({ slug, brand, jobs, lang }: { slug?: string; brand: s
     try {
       const res = await fetch("/api/candidature", { method: "POST", body: f });
       const d = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(lang === "en" ? "Your application didn't go through. Please try again." : d.error || "La candidature n'est pas passée.");
+      if (!res.ok) throw new Error((lang ?? "fr") !== "fr" ? "Your application didn't go through. Please try again." : d.error || "La candidature n'est pas passée.");
       setDone(L(`Merci ${String(f.get("name")).split(" ")[0]} ! Votre candidature est bien arrivée chez ${brand}. Nous vous recontactons très vite.`, `Thank you ${String(f.get("name")).split(" ")[0]}! ${brand} has received your application. We'll get back to you very soon.`));
     } catch (err) {
       setError(friendlyError(err, L("La candidature n'est pas passée.", "Your application didn't go through.")));
@@ -152,19 +154,19 @@ export function JobDialog({ slug, brand, jobs, lang }: { slug?: string; brand: s
   return (
     <div className="s-modal" role="dialog" aria-modal="true" aria-label={L("Postuler", "Apply")} onClick={close}>
       <div className="s-modal-panel" onClick={(e) => e.stopPropagation()}>
-        <button type="button" className="s-modal-close" onClick={close} aria-label={lang === "en" ? "Close" : "Fermer"}>×</button>
+        <button type="button" className="s-modal-close" onClick={close} aria-label={(lang ?? "fr") !== "fr" ? "Close" : "Fermer"}>×</button>
         {done ? (
           <div className="s-modal-done">
             <p className="s-display s-modal-title">{done}</p>
-            <button type="button" className="s-btn" onClick={close}>{lang === "en" ? "Close" : "Fermer"}</button>
+            <button type="button" className="s-btn" onClick={close}>{(lang ?? "fr") !== "fr" ? "Close" : "Fermer"}</button>
           </div>
         ) : (
           <form onSubmit={submit}>
             <p className="s-eyebrow">{L("On recrute", "We're hiring")}</p>
             <h2 className="s-display s-modal-title">{job ? `${job.title}${job.kind ? ` · ${job.kind}` : ""}` : L(`Rejoindre ${brand}`, `Join ${brand}`)}</h2>
             <div className="s-field-row">
-              <label className="s-field"><span>{lang === "en" ? "Name" : "Nom"}</span><input name="name" autoComplete="name" required maxLength={80} /></label>
-              <label className="s-field"><span>{lang === "en" ? "Phone" : "Téléphone"}</span><input name="phone" type="tel" autoComplete="tel" maxLength={30} /></label>
+              <label className="s-field"><span>{(lang ?? "fr") !== "fr" ? "Name" : "Nom"}</span><input name="name" autoComplete="name" required maxLength={80} /></label>
+              <label className="s-field"><span>{(lang ?? "fr") !== "fr" ? "Phone" : "Téléphone"}</span><input name="phone" type="tel" autoComplete="tel" maxLength={30} /></label>
             </div>
             <label className="s-field"><span>E-mail <em>{L("(facultatif)", "(optional)")}</em></span><input name="email" type="email" autoComplete="email" maxLength={120} /></label>
             <label className="s-field"><span>{L("Quelques mots sur vous", "A few words about you")}</span><textarea name="message" rows={3} maxLength={1500} placeholder={L("Votre expérience, vos disponibilités…", "Your experience, when you're available…")} /></label>
@@ -197,7 +199,7 @@ export function NewsletterForm({ slug, brand, perk, lang }: { slug?: string; bra
     try {
       const res = await fetch("/api/newsletter", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ slug, contact: String(f.get("contact") ?? ""), consent: f.get("consent") === "on" }) });
       const d = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(lang === "en" ? "Sign-up failed. Please check your e-mail or phone number." : d.error || "Inscription impossible.");
+      if (!res.ok) throw new Error((lang ?? "fr") !== "fr" ? "Sign-up failed. Please check your e-mail or phone number." : d.error || "Inscription impossible.");
       setDone(d.kind === "sms" ? L(`C'est noté ! Vous recevrez les nouvelles de ${brand} par SMS.`, `You're in! ${brand} will text you its news.`) : L(`C'est noté ! Vous recevrez les nouvelles de ${brand} par e-mail.`, `You're in! ${brand} will e-mail you its news.`));
     } catch (err) {
       setError(friendlyError(err, L("Inscription impossible.", "Sign-up failed.")));
@@ -213,7 +215,7 @@ export function NewsletterForm({ slug, brand, perk, lang }: { slug?: string; bra
         <input name="contact" required minLength={6} maxLength={120} placeholder={L("E-mail ou téléphone", "E-mail or phone")} aria-label={L("E-mail ou téléphone", "E-mail or phone")} autoComplete="email" />
         <button className="s-btn" disabled={busy}>{busy ? "…" : L("Je m'inscris", "Sign me up")}</button>
       </div>
-      <label className="s-news-consent"><input type="checkbox" name="consent" required /> {lang === "en" ? <>I agree to receive news and offers from {brand}. Unsubscribe at any time by replying STOP.</> : <>J&apos;accepte de recevoir les nouvelles et offres de {brand}. Désinscription à tout moment en répondant STOP.</>}</label>
+      <label className="s-news-consent"><input type="checkbox" name="consent" required /> {(lang ?? "fr") !== "fr" ? <>I agree to receive news and offers from {brand}. Unsubscribe at any time by replying STOP.</> : <>J&apos;accepte de recevoir les nouvelles et offres de {brand}. Désinscription à tout moment en répondant STOP.</>}</label>
       {perk && <p className="s-news-perk">🎁 {perk}</p>}
       {error && <p className="s-modal-error" role="alert">{error}</p>}
     </form>

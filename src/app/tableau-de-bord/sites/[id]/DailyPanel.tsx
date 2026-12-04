@@ -12,6 +12,7 @@ import { FloorEditor } from "./FloorEditor";
 import { ShopPanel } from "./ShopPanel";
 import { GrowPanel } from "./GrowPanel";
 import { OptionsPanel } from "./OptionsPanel";
+import { NewOptionsPanel, SlatePhoto } from "./NewOptionsPanel";
 import { MorePanel } from "./MorePanel";
 import { SAMPLE_FLOOR } from "@/lib/site/floor";
 import { speakNatural } from "@/lib/hooks/voice";
@@ -138,6 +139,7 @@ export function DailyPanel({ id, content, onSaved, beforeSave }: Props) {
           )}
         </div>
         {voice.error && <p className="mt-1 text-xs text-red-400">{voice.error}</p>}
+        <SlatePhoto id={id} onRead={(t, x) => { setTitle(t); setText(x); }} />
         <div className="mt-3 flex items-center gap-3">
           <button type="button" disabled={busy !== null || !text.trim()}
             onClick={() => run("menu", { special: { title, text } }, "C'est sur votre site ✓")}
@@ -277,6 +279,7 @@ export function DailyPanel({ id, content, onSaved, beforeSave }: Props) {
       <MorePanel id={id} content={content} busy={busy !== null} onSaved={onSaved} save={(body, ok) => run("notes", body, ok)} />
       <GrowPanel id={id} content={content} busy={busy !== null} save={(body, ok) => run("notes", body, ok)} />
       <OptionsPanel id={id} content={content} busy={busy !== null} save={(body, ok) => run("notes", body, ok)} />
+      <NewOptionsPanel id={id} content={content} busy={busy !== null} onSaved={onSaved} save={(body, ok) => run("notes", body, ok)} />
       <ShopPanel id={id} content={content} busy={busy !== null} onTranslated={onSaved}
         save={(body, ok) => run("notes", body, ok)} />
       {msg && <p className="px-1 text-xs text-muted" role="status">{msg}</p>}
