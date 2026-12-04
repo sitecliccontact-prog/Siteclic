@@ -56,6 +56,21 @@ const Body = z.object({
     time: z.string().regex(/^[0-2]\d:[0-5]\d$/), description: z.string().trim().max(400), price: z.string().trim().max(20), seats: z.number().int().min(0).max(2000),
     online: z.boolean().default(false),
   })).max(12).optional(),
+  sessions: z.object({
+    enabled: z.boolean(),
+    title: z.string().trim().max(60),
+    activities: z.array(z.object({
+      name: z.string().trim().min(1).max(60), minutes: z.number().int().min(5).max(480),
+      price: z.string().trim().max(20), seats: z.number().int().min(1).max(200),
+    })).max(8),
+    days: z.array(z.number().int().min(0).max(6)).max(7),
+    open: z.string().regex(/^[0-2]\d:[0-5]\d$/),
+    close: z.string().regex(/^[0-2]\d:[0-5]\d$/),
+    every: z.number().int().min(10).max(240),
+    weeks: z.number().int().min(1).max(8),
+    closed: z.array(z.string().regex(/^\d{4}-\d{2}-\d{2}$/)).max(60),
+    blocked: z.array(z.string().regex(/^\d{4}-\d{2}-\d{2} [0-2]\d:[0-5]\d$/)).max(300),
+  }).optional(),
   jobs: z.object({
     enabled: z.boolean(),
     items: z.array(z.object({ title: z.string().trim().min(1).max(60), kind: z.string().trim().max(30), text: z.string().trim().max(500) })).max(6),
@@ -206,6 +221,17 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
   if (d.quote) patch.quote = { ...d.quote, services: [...new Set(d.quote.services)] };
   // Le numéro du standard IA est attribué par SiteClic (jamais choisi depuis le navigateur).
   if (d.phoneAi) patch.phoneAi = { enabled: d.phoneAi.enabled, greeting: d.phoneAi.greeting, number: content.phoneAi?.number ?? "" };
+  if (parsed.data.sessions) {
+    // Les jours fermés et créneaux bloqués déjà passés sont retirés tout seuls.
+    const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Paris" }).format(new Date());
+    const x = parsed.data.sessions;
+    patch.sessions = {
+      ...x,
+      days: [...new Set(x.days)],
+      closed: [...new Set(x.closed)].filter((d) => d >= today).sort(),
+      blocked: [...new Set(x.blocked)].filter((d) => d.slice(0, 10) >= today).sort(),
+    };
+  }
   if (parsed.data.jobs) patch.jobs = parsed.data.jobs;
   if (parsed.data.newsletter) patch.newsletter = parsed.data.newsletter;
   if (parsed.data.allergens) patch.allergens = parsed.data.allergens;
