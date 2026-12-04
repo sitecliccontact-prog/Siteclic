@@ -215,7 +215,7 @@ alter table public.winback_sent enable row level security;
 revoke all on table public.winback_sent from anon, authenticated;
 
 create or replace function public.daily_due(p_key text)
-returns table (kind text, channel text, contact text, name text, brand text, slug text, day date, time text, people int, service text, offer text)
+returns table (kind text, channel text, contact text, name text, brand text, slug text, day date, "time" text, people int, service text, offer text)
 language plpgsql security definer set search_path = public
 as $$
 declare
