@@ -7,10 +7,11 @@ import { AssistantWidget, AutoFilm, BookingDialog, SiteMotion, SiteVideo } from 
 import { AddToBasket, GiftDialog, OrderDialog, VisitBeacon, type MenuItem } from "./SiteShop";
 import { AppointmentDialog } from "./SiteBook";
 import { OpenBadge } from "./OpenBadge";
+import { BirthdayForm, HappyBanner, RequestDialog, WheelGame } from "./SiteNew";
 import { THEMES } from "./themes";
 import { applyLook, isDark, isHex, reliefCss } from "@/lib/site/colors";
 import { siteFloor } from "@/lib/site/floor";
-import { tr, type Lang } from "@/lib/site/i18n";
+import { LANG_NAMES, tr, type Lang } from "@/lib/site/i18n";
 
 /** Garantie de réservation affichée au visiteur (seulement si le restaurant a relié son compte Stripe). */
 function guaranteeOf(c: SiteContent) {
@@ -88,17 +89,29 @@ export function SiteRenderer({ content, credit = false, slug, siteId, lang = "fr
   const gift = content.gift?.enabled && content.gift.account ? content.gift : null;
   const reviewsRaw = content.reviews && (content.reviews.items.length || content.reviews.googleUrl) ? content.reviews : null;
   const reviews = reviewsRaw ?? (content.askReviews && slug ? { title: undefined, googleUrl: "", items: [] } : null);
-  const hasEn = Boolean(content.translations?.en);
+  // Langues disponibles : français + chaque traduction faite (anglais, espagnol, allemand, italien).
+  const langs: Lang[] = ["fr", ...(["en", "es", "de", "it"] as const).filter((l) => Boolean(content.translations?.[l]))];
   const faq = faqItems(content);
   const promo = promoLive(content, todayParis);
   const team = content.team?.enabled ? content.team.members.filter((m) => m.name.trim()) : [];
   const beforeAfter = content.beforeAfter?.enabled ? content.beforeAfter.items.filter((b) => b.before && b.after) : [];
   const practical = content.practical && (content.practical.items.length || content.practical.access.trim()) ? content.practical : null;
   const askReviews = Boolean(content.askReviews && slug);
+  // Nouvelles options du 04/12.
+  const happy = content.happy?.enabled && content.happy.text.trim() && content.happy.days.length ? content.happy : null;
+  const cakes = content.cakes?.enabled ? content.cakes : null;
+  const groups = content.groups?.enabled ? content.groups : null;
+  const plans = content.plans?.enabled && content.plans.items.length ? content.plans.items : null;
+  const stay = content.stay?.enabled ? content.stay : null;
+  const quote = content.quote?.enabled ? content.quote : null;
+  const wheel = content.wheel?.enabled && content.wheel.prizes.length >= 2 ? content.wheel.prizes : null;
+  const birthday = content.birthday?.enabled ? content.birthday : null;
+  const news = (content.news ?? []).slice(0, 6);
+  const asking = Boolean(cakes || groups || plans || stay || quote);
   // Horaires des fêtes : les 60 prochains jours ; celui d'aujourd'hui remplace les horaires habituels dans le bandeau.
   const specialHours = upcomingSpecialHours(content, todayParis);
   const todayHours = specialHours.find((h) => h.date === todayParis);
-  const holidayLabel = (iso: string) => lang === "en"
+  const holidayLabel = (iso: string) => lang !== "fr"
     ? new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" }).format(new Date(`${iso}T12:00:00Z`))
     : dateLong(iso);
   const cls = [
@@ -128,8 +141,12 @@ export function SiteRenderer({ content, credit = false, slug, siteId, lang = "fr
           {hasOffer && <a href="#offre">{shortTitle(offer.title)}</a>}
           {hasInfos && <a href="#infos">{T("Infos pratiques")}</a>}
         </nav>
-        {hasEn && slug && (
-          <a href={lang === "en" ? `/s/${slug}` : `/s/${slug}/en`} className="s-lang" hrefLang={lang === "en" ? "fr" : "en"}>{lang === "en" ? "FR" : "EN"}</a>
+        {langs.length > 1 && slug && (
+          <span className="s-langs">
+            {langs.filter((l) => l !== lang).map((l) => (
+              <a key={l} href={l === "fr" ? `/s/${slug}` : `/s/${slug}/${l}`} className="s-lang" hrefLang={l} title={LANG_NAMES[l]}>{l.toUpperCase()}</a>
+            ))}
+          </span>
         )}
         {ctaLabel && <a href={ctaHref} className="s-btn s-btn-line s-btn-sm">{ctaLabel}</a>}
       </header>
@@ -137,6 +154,7 @@ export function SiteRenderer({ content, credit = false, slug, siteId, lang = "fr
       {notice && (
         <div className="s-notice" role="status"><span className="s-live" aria-hidden />{notice.text}</div>
       )}
+      {happy && <HappyBanner happy={happy} label={T("Happy hour")} lang={lang} />}
       {jobs && (
         <a href="#recrutement" className="s-hiring"><b>{T("On recrute")}</b> {jobs.map((j) => j.title).join(" · ")} <span aria-hidden>→</span></a>
       )}
@@ -228,7 +246,7 @@ export function SiteRenderer({ content, credit = false, slug, siteId, lang = "fr
               </div>
               <div className="s-promo-side">
                 <PromoCountdown until={promo.until} lang={lang} />
-                <small>{lang === "en" ? "Until" : "Jusqu'au"} {dateLong(promo.until)}</small>
+                <small>{lang !== "fr" ? "Until" : "Jusqu'au"} {dateLong(promo.until)}</small>
                 {promo.code && <PromoCode code={promo.code} lang={lang} />}
               </div>
             </div>
@@ -503,7 +521,7 @@ export function SiteRenderer({ content, credit = false, slug, siteId, lang = "fr
               <div>
                 <p className="s-eyebrow">{T("Carte de fidélité")}</p>
                 <h2 className="s-display s-h2">{loyalty.reward}</h2>
-                <p className="s-loyal-text">{lang === "en" ? `On your ${loyalty.goal}th visit. ` : `À votre ${loyalty.goal}e visite. `}{T("Votre carte reste sur votre téléphone. Un tampon à chaque visite, avec le code donné en caisse.")}</p>
+                <p className="s-loyal-text">{lang !== "fr" ? `On your ${loyalty.goal}th visit. ` : `À votre ${loyalty.goal}e visite. `}{T("Votre carte reste sur votre téléphone. Un tampon à chaque visite, avec le code donné en caisse.")}</p>
               </div>
               <div className="s-loyal-dots" aria-hidden>{Array.from({ length: loyalty.goal }, (_, k) => <i key={k} className={k < 3 ? "on" : ""} />)}</div>
               <a href={`/s/${slug}/fidelite`} className="s-btn">{T("Ouvrir ma carte")}</a>
@@ -547,6 +565,155 @@ export function SiteRenderer({ content, credit = false, slug, siteId, lang = "fr
                 <p className="s-news-text">{T("Nouveaux plats, soirées, offres réservées aux habitués. Rarement, jamais trop.")}</p>
               </div>
               <NewsletterForm slug={slug} brand={brand.name} perk={newsletter.perk} lang={lang} />
+            </div>
+          </div>
+        </section>
+      )}
+
+      {/* Séjour (gîte, chambres d'hôtes) */}
+      {stay && (
+        <section id="sejour" className="s-section s-surface">
+          <div className="s-wrap">
+            <div className="s-head" data-r>
+              {ornament}
+              <p className="s-eyebrow">{T("Voir les disponibilités")}</p>
+              <h2 className="s-display s-h2">{T("Séjourner chez nous")}</h2>
+              {stay.text && <p className="s-lead">{stay.text}</p>}
+            </div>
+            <div className="s-plan-grid">
+              {(stay.rooms.length ? stay.rooms : [{ name: "", price: "", guests: 2 }]).map((r, i) => (
+                <article key={i} className="s-plan" data-r style={{ "--d": `${(i % 3) * 90}ms` } as CSSProperties}>
+                  {r.name && <h3 className="s-display">{r.name}</h3>}
+                  {r.price && <p className="s-plan-price"><b>{r.price}</b> {T("par nuit")}</p>}
+                  <p className="s-plan-text">{r.guests} {lang !== "fr" ? "guests" : r.guests > 1 ? "personnes" : "personne"}</p>
+                  <a href={`#demande-sejour${r.name ? `:${r.name}` : ""}`} className="s-btn s-btn-sm">{T("Réserver")}</a>
+                </article>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
+
+      {/* Gâteaux sur commande */}
+      {cakes && (
+        <section id="gateaux" className="s-section">
+          <div className="s-wrap">
+            <div className="s-news-card" data-r>
+              <div>
+                <p className="s-eyebrow">{T("Gâteaux sur commande")}</p>
+                <h2 className="s-display s-h2">{cakes.text || (lang !== "fr" ? "Made for your celebrations" : "Pour toutes vos fêtes")}</h2>
+                {cakes.sizes.length > 0 && <ul className="s-ask-list">{cakes.sizes.map((z) => <li key={z.label}><span>{z.label}</span>{z.price && <b>{z.price}</b>}</li>)}</ul>}
+                {cakes.flavors.length > 0 && <p className="s-news-text">{cakes.flavors.join(" · ")}</p>}
+              </div>
+              <div className="s-ask-side">
+                <a href="#demande-gateau" className="s-btn">{T("Commander mon gâteau")}</a>
+                {cakes.leadDays > 0 && <small>{lang !== "fr" ? `Order ${cakes.leadDays} day${cakes.leadDays > 1 ? "s" : ""} ahead` : `À commander ${cakes.leadDays} jour${cakes.leadDays > 1 ? "s" : ""} à l'avance`}</small>}
+              </div>
+            </div>
+          </div>
+        </section>
+      )}
+
+      {/* Abonnements */}
+      {plans && (
+        <section id="abonnements" className="s-section s-surface">
+          <div className="s-wrap">
+            <div className="s-head" data-r>
+              {ornament}
+              <h2 className="s-display s-h2">{T("Nos abonnements")}</h2>
+            </div>
+            <div className="s-plan-grid">
+              {plans.map((pl, i) => (
+                <article key={i} className="s-plan" data-r style={{ "--d": `${(i % 3) * 90}ms` } as CSSProperties}>
+                  <h3 className="s-display">{pl.name}</h3>
+                  <p className="s-plan-price"><b>{pl.price}</b> {pl.rhythm}</p>
+                  {pl.text && <p className="s-plan-text">{pl.text}</p>}
+                  <a href={`#demande-abonnement:${pl.name} · ${pl.price} ${pl.rhythm}`} className="s-btn s-btn-sm">{T("Je m'abonne")}</a>
+                </article>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
+
+      {/* Groupes et devis */}
+      {(groups || quote) && (
+        <section className="s-section">
+          <div className="s-wrap s-ask-grid">
+            {groups && (
+              <div className="s-news-card s-ask-card" id="groupes" data-r>
+                <div>
+                  <p className="s-eyebrow">{lang !== "fr" ? `From ${groups.min} guests` : `À partir de ${groups.min} personnes`}</p>
+                  <h2 className="s-display s-h2">{T("Privatisation et groupes")}</h2>
+                  {groups.text && <p className="s-news-text">{groups.text}</p>}
+                </div>
+                <a href="#demande-groupe" className="s-btn">{T("Demander un devis")}</a>
+              </div>
+            )}
+            {quote && (
+              <div className="s-news-card s-ask-card" id="devis" data-r>
+                <div>
+                  <p className="s-eyebrow">{T("Votre projet")}</p>
+                  <h2 className="s-display s-h2">{T("Demander un devis")}</h2>
+                  {quote.services.length > 0 && <p className="s-news-text">{quote.services.join(" · ")}</p>}
+                  {quote.zone && <p className="s-news-text">{quote.zone}</p>}
+                </div>
+                <a href="#demande-devis" className="s-btn">{T("Demander un devis")}</a>
+              </div>
+            )}
+          </div>
+        </section>
+      )}
+
+      {/* Roue de la chance */}
+      {wheel && (
+        <section id="jeu" className="s-section s-surface">
+          <div className="s-wrap">
+            <div className="s-head" data-r>
+              {ornament}
+              <p className="s-eyebrow">{T("Tentez votre chance")}</p>
+              <h2 className="s-display s-h2">{lang !== "fr" ? "One spin, one gift" : "Un tour, un cadeau"}</h2>
+            </div>
+            <div data-r><WheelGame slug={slug} brand={brand.name} prizes={wheel} lang={lang} /></div>
+          </div>
+        </section>
+      )}
+
+      {/* Cadeau d'anniversaire */}
+      {birthday && (
+        <section className="s-section s-news">
+          <div className="s-wrap">
+            <div className="s-news-card" data-r>
+              <div>
+                <p className="s-eyebrow">🎂</p>
+                <h2 className="s-display s-h2">{T("Un cadeau pour votre anniversaire")}</h2>
+                <p className="s-news-text">{birthday.offer ? `${birthday.offer}.` : ""} {lang !== "fr" ? "Leave your birthday (day and month only), we'll take care of the rest." : "Laissez le jour et le mois (jamais l'année), on s'occupe du reste."}</p>
+              </div>
+              <BirthdayForm slug={slug} brand={brand.name} lang={lang} />
+            </div>
+          </div>
+        </section>
+      )}
+
+      {/* Actualités */}
+      {news.length > 0 && (
+        <section id="actualites" className="s-section">
+          <div className="s-wrap">
+            <div className="s-head" data-r>
+              {ornament}
+              <h2 className="s-display s-h2">{T("Actualités")}</h2>
+            </div>
+            <div className="s-news-list">
+              {news.map((a, i) => (
+                <details key={a.id} className="s-article" data-r style={{ "--d": `${(i % 3) * 90}ms` } as CSSProperties}>
+                  <summary>
+                    <small>{dateLong(a.date)}</small>
+                    <span className="s-display">{a.title}</span>
+                    <em>{a.text.split(/\n+/)[0].slice(0, 160)}{a.text.length > 160 ? "…" : ""}</em>
+                  </summary>
+                  {a.text.split(/\n+/).filter((l) => l.trim()).map((l, k) => <p key={k}>{l}</p>)}
+                </details>
+              ))}
             </div>
           </div>
         </section>
@@ -600,7 +767,7 @@ export function SiteRenderer({ content, credit = false, slug, siteId, lang = "fr
                         {specialHours.map((h) => (
                           <div key={h.date} className="s-hours-row">
                             <dt><span className="s-hol-day">{holidayLabel(h.date)}</span>{h.label && <small>{h.label}</small>}</dt>
-                            <dd className={/ferm|closed/i.test(h.time) ? "closed" : ""}>{lang === "en" && /^ferm/i.test(h.time.trim()) ? "Closed" : h.time}</dd>
+                            <dd className={/ferm|closed/i.test(h.time) ? "closed" : ""}>{lang !== "fr" && /^ferm/i.test(h.time.trim()) ? "Closed" : h.time}</dd>
                           </div>
                         ))}
                       </dl>
@@ -698,13 +865,14 @@ export function SiteRenderer({ content, credit = false, slug, siteId, lang = "fr
       {events.length > 0 && <><EventSeats slug={slug} events={events} lang={lang} /><EventDialog slug={slug} brand={brand.name} events={events} lang={lang} /></>}
       {jobs && <JobDialog slug={slug} brand={brand.name} jobs={jobs} lang={lang} />}
       {appts && <AppointmentDialog slug={slug} brand={brand.name} appts={appts} lang={lang} />}
+      {asking && <RequestDialog slug={slug} brand={brand.name} content={content} lang={lang} />}
       {gift && <GiftDialog slug={slug} brand={brand.name} amounts={gift.amounts} lang={lang} />}
       {(content.assistant?.enabled || booking) && (
         <AssistantWidget slug={slug} siteId={siteId} brand={brand.name} booking={booking} special={Boolean(special)}
           launcher={content.assistant?.enabled ?? false} voiceKind={content.assistant?.voice ?? "femme"} />
       )}
       {booking && <BookingDialog slug={slug} brand={brand.name} phone={contact.phone} phoneHref={phoneHref}
-        floor={siteFloor(content)} guarantee={guaranteeOf(content)} fullDay={content.waitlist?.fullDay || ""} lang={lang} />}
+        floor={siteFloor(content)} guarantee={guaranteeOf(content)} fullDay={content.waitlist?.fullDay || ""} lang={lang} reminders={Boolean(content.reminders?.enabled)} />}
     </div>
   );
 }
@@ -717,7 +885,7 @@ function whatsappUrl(raw: string | undefined, brand: string, lang: Lang) {
   else if (n.startsWith("00")) n = n.slice(2);
   else if (/^0[1-9]\d{8}$/.test(n)) n = `33${n.slice(1)}`;
   if (!/^\d{8,15}$/.test(n)) return null;
-  const hello = lang === "en" ? `Hello ${brand}, ` : `Bonjour ${brand}, `;
+  const hello = lang !== "fr" ? `Hello ${brand}, ` : `Bonjour ${brand}, `;
   return `https://wa.me/${n}?text=${encodeURIComponent(hello)}`;
 }
 
@@ -1009,7 +1177,7 @@ const SITE_CSS = `
 .site .s-field{display:block;margin-bottom:14px}
 .site .s-field>span{display:block;font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--muted);font-weight:600;margin-bottom:7px}
 .site .s-field em{font-style:normal;text-transform:none;letter-spacing:0}
-.site .s-field input,.site .s-field textarea{width:100%;font:inherit;font-size:16px;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:13px 14px;outline:none;color-scheme:light dark;min-width:0;max-width:100%;-webkit-appearance:none;appearance:none;min-height:50px}
+.site .s-field input,.site .s-field textarea,.site .s-field select{width:100%;font:inherit;font-size:16px;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:13px 14px;outline:none;color-scheme:light dark;min-width:0;max-width:100%;-webkit-appearance:none;appearance:none;min-height:50px}
 .site .s-field input:focus,.site .s-field textarea:focus{border-color:var(--accent)}
 .site .s-field-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
 .site .s-floor{position:relative;aspect-ratio:4/3;border:1px solid var(--line);border-radius:var(--radius);background:
@@ -1032,7 +1200,8 @@ const SITE_CSS = `
 .site.has-grad .s-eyebrow{background:linear-gradient(90deg,var(--accent),var(--accent2));-webkit-background-clip:text;background-clip:text;color:transparent}
 .site .s-guarantee{display:flex;gap:10px;align-items:flex-start;margin:4px 0 14px;padding:12px 14px;border:1px solid var(--line);border-radius:var(--radius);background:var(--surface);font-size:13px;line-height:1.5;color:var(--muted);text-transform:none;letter-spacing:0}
 .site .s-guarantee b{color:var(--ink)}
-.site .s-lang{font-size:12px;letter-spacing:.14em;font-weight:600;padding:6px 10px;border:1px solid var(--line);border-radius:999px;margin-left:auto;margin-right:10px}
+.site .s-langs{display:flex;gap:6px;margin-left:auto;margin-right:10px}
+.site .s-lang{font-size:12px;letter-spacing:.14em;font-weight:600;padding:6px 10px;border:1px solid var(--line);border-radius:999px}
 .site .s-order-cta{display:flex;justify-content:center;margin-top:clamp(32px,5cqi,56px)}
 .site .s-reviews .s-review-grid{display:grid;gap:18px;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));margin-top:clamp(32px,5cqi,56px)}
 .site .s-hiring{display:flex;align-items:center;justify-content:center;gap:8px;padding:9px 20px;border-bottom:1px solid var(--line);background:var(--surface);color:var(--ink);font-size:13px;text-decoration:none;text-align:center}
@@ -1058,6 +1227,44 @@ const SITE_CSS = `
 @container (min-width:820px){.site .s-news-card{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;gap:48px}}
 .site .s-news-card .s-h2{margin:6px 0 0}
 .site .s-news-text{margin:10px 0 0;color:var(--muted);line-height:1.6}
+.site .s-happy{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:8px 10px;padding:10px 20px;background:var(--band);color:var(--on-band);font-size:14px;text-align:center;line-height:1.4}
+.site .s-happy b{letter-spacing:.12em;text-transform:uppercase;font-size:12px}
+.site .s-happy small{opacity:.7}
+.site .s-ask-list{list-style:none;margin:16px 0 0;padding:0;display:grid;gap:8px}
+.site .s-ask-list li{display:flex;justify-content:space-between;gap:16px;border-bottom:1px dashed var(--line);padding-bottom:8px}
+.site .s-ask-side{display:flex;flex-direction:column;align-items:flex-start;gap:10px}
+.site .s-ask-side small{color:var(--muted)}
+.site .s-ask-grid{display:grid;gap:20px}
+@container (min-width:820px){.site .s-ask-grid{grid-template-columns:repeat(auto-fit,minmax(0,1fr))}.site .s-ask-card{grid-template-columns:minmax(0,1fr)!important}}
+.site .s-ask-card{align-content:space-between}
+.site .s-ask-card .s-btn{justify-self:start}
+.site .s-plan-grid{display:grid;gap:18px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
+.site .s-plan{display:flex;flex-direction:column;gap:10px;padding:26px;border:1px solid var(--line);border-radius:calc(var(--radius) + 6px);background:var(--bg)}
+.site .s-plan h3{margin:0;font-size:24px}
+.site .s-plan-price{margin:0;color:var(--muted)}
+.site .s-plan-price b{color:var(--ink);font-size:22px}
+.site .s-plan-text{margin:0;color:var(--muted);line-height:1.55;flex:1}
+.site .s-plan .s-btn{align-self:flex-start}
+.site .s-news-list{display:grid;gap:14px;max-width:760px;margin:0 auto}
+.site .s-article{border:1px solid var(--line);border-radius:calc(var(--radius) + 6px);padding:22px 24px;background:var(--surface)}
+.site .s-article summary{list-style:none;cursor:pointer;display:grid;gap:6px}
+.site .s-article summary::-webkit-details-marker{display:none}
+.site .s-article summary small{color:var(--muted);font-size:12px;letter-spacing:.12em;text-transform:uppercase}
+.site .s-article summary span{font-size:22px}
+.site .s-article summary em{font-style:normal;color:var(--muted);line-height:1.55}
+.site .s-article[open] summary em{display:none}
+.site .s-article p{line-height:1.7;margin:12px 0 0}
+.site .s-wheel-wrap{display:grid;gap:28px;justify-items:center;max-width:560px;margin:0 auto}
+.site .s-wheel-box{position:relative;width:min(320px,80vw);aspect-ratio:1}
+.site .s-wheel{width:100%;height:100%;border-radius:50%;border:6px solid var(--ink);position:relative;transition:transform 4s cubic-bezier(.15,.85,.2,1);box-shadow:0 20px 50px rgba(0,0,0,.25)}
+.site .s-wheel-label{position:absolute;inset:0;display:flex;justify-content:center}
+.site .s-wheel-label i{font-style:normal;font-size:12px;font-weight:700;margin-top:18px;max-width:84px;text-align:center;line-height:1.2;color:var(--ink);text-shadow:0 1px 0 rgba(255,255,255,.25)}
+.site .s-wheel-label:nth-child(odd) i{color:var(--on-accent)}
+.site .s-wheel-pin{position:absolute;top:-14px;left:50%;transform:translateX(-50%);width:0;height:0;border-left:14px solid transparent;border-right:14px solid transparent;border-top:24px solid var(--ink);z-index:2}
+.site .s-wheel-won{text-align:center}
+.site .s-wheel-wrap .s-news-form{width:100%}
+.site .s-bday-row select{flex:1;min-width:0;padding:12px 14px;border:1px solid var(--line);border-radius:var(--btn-radius);background:var(--bg);color:var(--ink);font:inherit}
+
 .site .s-news-row{display:flex;gap:8px;flex-wrap:wrap}
 .site .s-news-row .s-btn{flex:1 1 auto}
 .site .s-news-row input{flex:1 1 200px;min-width:0;padding:14px 16px;border:1px solid var(--line);border-radius:var(--btn-radius);background:var(--bg);color:var(--ink);font:inherit}

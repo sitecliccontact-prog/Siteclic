@@ -331,17 +331,17 @@ function ShopCard({ id, content, busy, save }: P) {
 
 /* ---------- Posts Instagram ---------- */
 
-type Post = { headline: string; kicker: string; caption: string; hashtags: string[]; photo: number };
+type Post = { headline: string; kicker: string; caption: string; hashtags: string[]; photo: number; day?: string };
 
 function InstagramCard({ id, content, busy }: P) {
   const [idea, setIdea] = useState("");
   const [posts, setPosts] = useState<Post[]>([]);
   const [working, setWorking] = useState(false);
   const [msg, setMsg] = useState("");
-  async function go() {
+  async function go(month = false) {
     setWorking(true);
     setMsg("");
-    const res = await fetch(`/api/sites/${id}/instagram`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ idea }) }).catch(() => null);
+    const res = await fetch(`/api/sites/${id}/instagram`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ idea, month }) }).catch(() => null);
     const d = await res?.json().catch(() => ({}));
     if (res?.ok && d?.posts) setPosts(d.posts); else setMsg(d?.error || "L'IA n'a pas pu écrire les posts. Réessayez.");
     setWorking(false);
@@ -349,10 +349,18 @@ function InstagramCard({ id, content, busy }: P) {
   return (
     <Card title="Posts Instagram" text="L'IA prépare 3 posts avec vos photos : l'image (format Instagram) et le texte. Vous n'avez plus qu'à enregistrer l'image et coller le texte. Compte comme 1 modification IA.">
       <input value={idea} onChange={(e) => setIdea(e.target.value)} maxLength={300} placeholder="Une idée ? Ex. nouveau dessert, soirée jazz vendredi (facultatif)" className={`${input} mt-3`} />
-      <button type="button" disabled={busy || working} onClick={go} className={`${primary} mt-2`}>{working ? "L'IA écrit vos posts…" : posts.length ? "Proposer 3 autres posts" : "Créer 3 posts"}</button>
+      <button type="button" disabled={busy || working} onClick={() => go()} className={`${primary} mt-2`}>{working ? "L'IA écrit vos posts…" : posts.length ? "Proposer 3 autres posts" : "Créer 3 posts"}</button>
+      <button type="button" disabled={busy || working} onClick={() => go(true)} className="mt-2 w-full rounded-full border border-clic/60 py-2.5 text-sm font-medium text-clic disabled:opacity-40">
+        📅 Mon mois complet : 8 posts avec les dates · option 5 €/mois
+      </button>
       {msg && <p className="mt-2 text-xs text-red-400">{msg}</p>}
       <div className="mt-3 space-y-4">
-        {posts.map((p, k) => <PostPreview key={`${k}-${p.headline}`} post={p} content={content} />)}
+        {posts.map((p, k) => (
+          <div key={`${k}-${p.headline}`}>
+            {p.day && <p className="mb-1 text-xs font-medium uppercase tracking-[0.14em] text-clic">À poster : {p.day}</p>}
+            <PostPreview post={p} content={content} />
+          </div>
+        ))}
       </div>
     </Card>
   );

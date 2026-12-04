@@ -130,4 +130,29 @@ export const SAMPLE_SITES: Record<string, SiteContent> = {
   terracotta: boulangerie,
   minuit: { ...restaurant, theme: "minuit" },
   jardin: { ...coiffeur, theme: "jardin" },
+  // Options du 04/12 (aperçus).
+  options: {
+    ...restaurant,
+    happy: { enabled: true, text: "Spritz à 5 € et planches à partager -20 %", days: [0, 1, 2, 3, 4, 5, 6], from: "00:00", to: "23:59" },
+    groups: { enabled: true, min: 12, text: "Anniversaires, repas d'entreprise, privatisation de la salle le lundi : parlons-en." },
+    wheel: { enabled: true, prizes: ["Un café offert", "Le dessert offert", "-10 % sur l'addition", "Un apéritif maison"] },
+    birthday: { enabled: true, offer: "Le dessert vous est offert" },
+    reminders: { enabled: true, sms: false },
+    screen: { enabled: true },
+    feedback: { enabled: true },
+    news: [{ id: "a1", date: "2026-12-03", photo: "", title: "Les premières truffes de la saison sont arrivées", text: "Elles viennent de chez Gilles, à Aups, comme chaque hiver. Ce week-end, on les sert simplement : sur une omelette baveuse, et râpées sur nos tagliatelles fraîches.\n\nLa saison est courte, alors on vous conseille de réserver vendredi ou samedi soir." }],
+  },
+  gateaux: {
+    ...boulangerie,
+    cakes: { enabled: true, sizes: [{ label: "6 parts", price: "24 €" }, { label: "8 parts", price: "32 €" }, { label: "12 parts", price: "46 €" }], flavors: ["Fraisier", "Trois chocolats", "Framboisier", "Tarte tropézienne"], leadDays: 2, deposit: 30, text: "Faits maison pour vos fêtes" },
+    plans: { enabled: true, items: [{ name: "Le pain du matin", price: "25 €", rhythm: "par mois", text: "Une baguette tradition chaque matin, mise de côté pour vous." }, { name: "Le panier du dimanche", price: "39 €", rhythm: "par mois", text: "Chaque dimanche : un pain de campagne, quatre croissants, une brioche." }] },
+  },
+  gite: {
+    ...boulangerie,
+    theme: "jardin",
+    brand: { name: "Mas des Oliviers", tagline: "Chambres d'hôtes au cœur des vignes" },
+    hero: { eyebrow: "Chambres d'hôtes · Le Castellet", title: "Le calme des vignes, à dix minutes de la mer", subtitle: "Trois chambres, une piscine, et le petit-déjeuner sous l'olivier.", cta: "Réserver" },
+    stay: { enabled: true, rooms: [{ name: "Chambre Lavande", price: "95 €", guests: 2 }, { name: "Chambre Olivier", price: "110 €", guests: 3 }, { name: "La Bergerie", price: "160 €", guests: 5 }], minNights: 2, text: "Petit-déjeuner maison compris. Piscine ouverte de mai à septembre." },
+    quote: { enabled: true, services: ["Séminaire", "Mariage"], zone: "" },
+  },
 };

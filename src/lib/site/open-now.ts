@@ -78,7 +78,7 @@ function shiftDay(iso: string, k: number) {
 }
 
 /** État à un instant donné (heure de Paris). `special` = horaires des fêtes (un jour précis), prioritaires sur la semaine. */
-export function openState(week: Week, now = new Date(), lang: "fr" | "en" = "fr", special: { date: string; time: string }[] = []): OpenState {
+export function openState(week: Week, now = new Date(), lang: string = "fr", special: { date: string; time: string }[] = []): OpenState {
   const parts = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Paris", weekday: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(now);
   const get = (t: string) => parts.find((p) => p.type === t)?.value ?? "";
   const day = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].indexOf(get("weekday"));
@@ -91,7 +91,7 @@ export function openState(week: Week, now = new Date(), lang: "fr" | "en" = "fr"
   }
   /** Plages du jour situé k jours après aujourd'hui (k peut valoir -1). */
   const rangesOf = (k: number) => overrides.get(shiftDay(today, k)) ?? week[(day + k + 7) % 7];
-  const en = lang === "en";
+  const en = lang !== "fr";
   // Ouvert ? (plages du jour, ou plage de la veille qui finit après minuit)
   const ranges: [number, number][] = [...rangesOf(0), ...rangesOf(-1).map(([a, b]) => [a - 1440, b - 1440] as [number, number])];
   const cur = ranges.find(([a, b]) => min >= a && min < b);

@@ -47,6 +47,9 @@ export default async function PublishedSite({ params }: Props) {
     url: `https://siteclic.vercel.app/s/${slug}`,
     sameAs: [socialUrl("instagram", content.links?.instagram), socialUrl("facebook", content.links?.facebook)].filter(Boolean),
     openingHours: content.hours.length ? content.hours.map((h) => `${h.days} ${h.time}`).join(" ; ") : undefined,
+    // Option « Bien sortir sur Google » : mots-clés et ville travaillés par l'IA.
+    keywords: content.seoLocal?.keywords.length ? content.seoLocal.keywords.join(", ") : undefined,
+    areaServed: content.seoLocal?.city || undefined,
   };
 
   const faq = faqItems(content);

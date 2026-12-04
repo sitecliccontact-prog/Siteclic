@@ -47,6 +47,9 @@ export default async function Dashboard() {
     .order("created_at", { ascending: false });
   if (error) console.error("Lecture des sites impossible", error);
   const sites = (data ?? []) as SiteRow[];
+  // Accès employé : sites d'autres commerçants où cette personne peut changer le menu du jour (texte SQL 23).
+  const { data: staff } = await supabase.rpc("staff_sites");
+  const staffCount = Array.isArray(staff) ? staff.length : 0;
   const sub = billingEnabled() ? await getSubscription(user).catch(() => null) : null;
   const hello = greeting(shopName);
   // Demandes de réservation (si le texte SQL 06 a été lancé ; sinon rien ne s'affiche).
@@ -139,11 +142,18 @@ export default async function Dashboard() {
           </div>
         )}
 
+        {sites.length === 0 && staffCount > 0 && (
+          <Link href="/tableau-de-bord/employe" className="mt-10 block rounded-2xl border border-clic/60 bg-clic/10 p-4 text-ink">
+            👩‍🍳 <b>Mon espace employé</b> : changer le menu du jour, l&apos;annonce et l&apos;happy hour →
+          </Link>
+        )}
+
         {sites.length > 0 && (
           <div className="mt-10 flex flex-wrap gap-2 text-sm">
             <Link href="/tableau-de-bord/reservations" className="rounded-full border border-line bg-card/80 px-4 py-2 hover:border-ink/50">Réservations</Link>
             <Link href="/tableau-de-bord/commandes" className="rounded-full border border-line bg-card/80 px-4 py-2 hover:border-ink/50">Commandes et cartes cadeaux</Link>
             <Link href="/tableau-de-bord/clients" className="rounded-full border border-line bg-card/80 px-4 py-2 hover:border-ink/50">Inscrits et candidatures</Link>
+            {staffCount > 0 && <Link href="/tableau-de-bord/employe" className="rounded-full border border-clic/60 bg-clic/10 px-4 py-2 text-ink">👩‍🍳 Mon espace employé</Link>}
             {isTeam(user) && <Link href="/tableau-de-bord/statistiques" className="rounded-full border border-clic/60 bg-clic/10 px-4 py-2 text-ink">📊 Mes statistiques</Link>}
           </div>
         )}

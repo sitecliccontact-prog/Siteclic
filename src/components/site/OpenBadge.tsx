@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { openState, parseWeek, type OpenState } from "@/lib/site/open-now";
 
 /** Pastille « Ouvert · jusqu'à 19h » calculée sur le téléphone du visiteur (heure de Paris), mise à jour chaque minute. */
-export function OpenBadge({ hours, lang = "fr", special = [] }: { hours: { days: string; time: string }[]; lang?: "fr" | "en"; special?: { date: string; time: string }[] }) {
+export function OpenBadge({ hours, lang = "fr", special = [] }: { hours: { days: string; time: string }[]; lang?: string; special?: { date: string; time: string }[] }) {
   const [state, setState] = useState<OpenState | null>(null);
   const key = JSON.stringify([hours, special]);
   useEffect(() => {

@@ -18,6 +18,8 @@ const Body = z.object({
   people: z.coerce.number().int().min(1).max(30),
   message: z.string().trim().max(500).default(""),
   table: z.string().trim().max(20).default(""),
+  /** E-mail facultatif : pour le rappel automatique de la veille (option Rappels). */
+  email: z.string().trim().max(120).default(""),
 });
 
 export async function POST(request: Request) {
@@ -27,6 +29,7 @@ export async function POST(request: Request) {
   const supabase = await createClient();
   const { error } = await bookTable(supabase, b);
   if (!error) {
+    if (b.email) await supabase.rpc("reservation_email", { p_slug: b.slug, p_phone: b.phone, p_day: b.day, p_time: b.time, p_email: b.email }).then(() => null, () => null);
     // Garantie demandée par le restaurant : on envoie le client chez Stripe (empreinte bancaire ou acompte).
     const payUrl = await guarantee(request, supabase, b).catch((err) => { console.error("Garantie Stripe impossible", err); return null; });
     return NextResponse.json({ ok: true, payUrl });

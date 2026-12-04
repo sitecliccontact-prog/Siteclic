@@ -121,7 +121,12 @@ export const SiteExtrasSchema = z.object({
     items: z.array(z.object({ name: z.string().max(60), text: z.string().max(400), stars: z.number().int().min(1).max(5) })).max(12).default([]),
   }).optional(),
   /** Version anglaise du site (traduite une fois par l'IA, gardée). */
-  translations: z.object({ en: z.unknown().optional(), enAt: z.string().optional() }).optional(),
+  translations: z.object({
+    en: z.unknown().optional(), enAt: z.string().optional(),
+    es: z.unknown().optional(), esAt: z.string().optional(),
+    de: z.unknown().optional(), deAt: z.string().optional(),
+    it: z.unknown().optional(), itAt: z.string().optional(),
+  }).optional(),
   /** Commande à emporter (click & collect). */
   order: z.object({ enabled: z.boolean(), online: z.boolean().default(false), account: z.string().max(60).optional() }).optional(),
   /** Cartes cadeaux à acheter en ligne. */
@@ -158,7 +163,11 @@ export const SiteExtrasSchema = z.object({
     description: z.string().max(400).default(""),
     price: z.string().max(20).default(""),
     seats: z.number().int().min(0).max(2000).default(0),
+    /** Billet payé en ligne (Stripe Connect du commerçant, commission SiteClic 5 %). */
+    online: z.boolean().default(false),
   })).max(12).optional(),
+  /** Compte Stripe vérifié du commerçant pour les billets (rempli par le serveur, jamais par le navigateur). */
+  ticketAccount: z.string().max(60).optional(),
   /** Option Offres d'emploi : bandeau « On recrute » + candidatures. */
   jobs: z.object({
     enabled: z.boolean(),
@@ -202,6 +211,58 @@ export const SiteExtrasSchema = z.object({
   })).max(30).optional(),
   /** Les visiteurs peuvent laisser un avis sur le site ; le commerçant le valide avant affichage. */
   askReviews: z.boolean().optional(),
+  /* ---------- Nouvelles options du 04/12/2026 ---------- */
+  /** Rappels automatiques la veille (e-mail gratuit ; SMS si l'option SMS est prise). */
+  reminders: z.object({ enabled: z.boolean(), sms: z.boolean().default(false) }).optional(),
+  /** Gâteaux personnalisés sur commande (boulangeries, pâtisseries). */
+  cakes: z.object({
+    enabled: z.boolean(),
+    sizes: z.array(z.object({ label: z.string().max(40), price: z.string().max(20).default("") })).max(8).default([]),
+    flavors: z.array(z.string().max(40)).max(12).default([]),
+    leadDays: z.number().int().min(0).max(30).default(2),
+    deposit: z.number().int().min(0).max(100).default(0),
+    text: z.string().max(300).default(""),
+  }).optional(),
+  /** Roue de la chance : le visiteur laisse son e-mail pour tenter de gagner. */
+  wheel: z.object({ enabled: z.boolean(), prizes: z.array(z.string().max(40)).max(6).default([]) }).optional(),
+  /** Cadeau d'anniversaire envoyé par e-mail le jour J. */
+  birthday: z.object({ enabled: z.boolean(), offer: z.string().max(120).default("") }).optional(),
+  /** Relance des clients qu'on n'a pas revus depuis X mois. */
+  winback: z.object({ enabled: z.boolean(), months: z.number().int().min(1).max(12).default(2), offer: z.string().max(120).default("") }).optional(),
+  /** Actualités (articles courts, écrits avec l'IA) : bon pour Google. */
+  news: z.array(z.object({
+    id: z.string().max(20), title: z.string().max(100), text: z.string().max(2500), date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), photo: z.string().max(400).default(""),
+  })).max(12).optional(),
+  /** Référencement local : mots-clés et ville travaillés par l'IA. */
+  seoLocal: z.object({ keywords: z.array(z.string().max(60)).max(12).default([]), city: z.string().max(60).default(""), at: z.string().default("") }).optional(),
+  /** Privatisation et groupes : demande de devis. */
+  groups: z.object({ enabled: z.boolean(), min: z.number().int().min(2).max(500).default(10), text: z.string().max(300).default("") }).optional(),
+  /** Happy hour : promo affichée toute seule aux bonnes heures. */
+  happy: z.object({
+    enabled: z.boolean(), text: z.string().max(120).default(""),
+    days: z.array(z.number().int().min(0).max(6)).max(7).default([1, 2, 3, 4, 5]),
+    from: z.string().regex(/^[0-2]\d:[0-5]\d$/).default("17:00"), to: z.string().regex(/^[0-2]\d:[0-5]\d$/).default("19:00"),
+  }).optional(),
+  /** Écran en vitrine (télé dans la boutique). */
+  screen: z.object({ enabled: z.boolean() }).optional(),
+  /** Avis privé de satisfaction (code à scanner sur la table). */
+  feedback: z.object({ enabled: z.boolean() }).optional(),
+  /** Abonnements (panier de la semaine, pain du matin…). */
+  plans: z.object({
+    enabled: z.boolean(),
+    items: z.array(z.object({ name: z.string().max(60), price: z.string().max(20), rhythm: z.string().max(30).default("par mois"), text: z.string().max(200).default("") })).max(6).default([]),
+  }).optional(),
+  /** Gîte, chambres d'hôtes : demandes de séjour (nuits). */
+  stay: z.object({
+    enabled: z.boolean(),
+    rooms: z.array(z.object({ name: z.string().max(60), price: z.string().max(20).default(""), guests: z.number().int().min(1).max(30).default(2) })).max(10).default([]),
+    minNights: z.number().int().min(1).max(30).default(1),
+    text: z.string().max(300).default(""),
+  }).optional(),
+  /** Artisans : demande de devis avec photos. */
+  quote: z.object({ enabled: z.boolean(), services: z.array(z.string().max(60)).max(12).default([]), zone: z.string().max(120).default("") }).optional(),
+  /** Standard téléphonique IA : numéro attribué par SiteClic (renvoi d'appel du commerce vers ce numéro). */
+  phoneAi: z.object({ enabled: z.boolean(), number: z.string().max(30).default(""), greeting: z.string().max(200).default("") }).optional(),
   /** Vidéo de présentation : celle du commerçant (url) ou, sans url, un petit film animé fait à partir de ses photos. */
   video: z.object({
     enabled: z.boolean(),
@@ -219,7 +280,8 @@ export type SiteExtras = z.infer<typeof SiteExtrasSchema>;
 
 /** Garde les réglages du commerçant quand l'IA réécrit le site. */
 export function keepExtras(from: SiteContent, to: SiteContent): SiteContent {
-  return { ...to, special: from.special, booking: from.booking, assistant: from.assistant, links: from.links, video: from.video, floor: from.floor, look: from.look, reviews: from.reviews, translations: from.translations, order: from.order, gift: from.gift, notice: from.notice, loyalty: from.loyalty, appointments: from.appointments, waitlist: from.waitlist, shop: from.shop, events: from.events, jobs: from.jobs, newsletter: from.newsletter, allergens: from.allergens, faq: from.faq, team: from.team, beforeAfter: from.beforeAfter, promo: from.promo, practical: from.practical, askReviews: from.askReviews, specialHours: from.specialHours };
+  return { ...to, special: from.special, booking: from.booking, assistant: from.assistant, links: from.links, video: from.video, floor: from.floor, look: from.look, reviews: from.reviews, translations: from.translations, order: from.order, gift: from.gift, notice: from.notice, loyalty: from.loyalty, appointments: from.appointments, waitlist: from.waitlist, shop: from.shop, events: from.events, jobs: from.jobs, newsletter: from.newsletter, allergens: from.allergens, faq: from.faq, team: from.team, beforeAfter: from.beforeAfter, promo: from.promo, practical: from.practical, askReviews: from.askReviews, specialHours: from.specialHours,
+    reminders: from.reminders, cakes: from.cakes, wheel: from.wheel, birthday: from.birthday, winback: from.winback, news: from.news, seoLocal: from.seoLocal, groups: from.groups, happy: from.happy, screen: from.screen, feedback: from.feedback, plans: from.plans, stay: from.stay, quote: from.quote, phoneAi: from.phoneAi, ticketAccount: from.ticketAccount };
 }
 
 /** Questions fréquentes complètes (question et réponse remplies). */
