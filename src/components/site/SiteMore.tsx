@@ -1,12 +1,14 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { createPortal } from "react-dom";
 import { friendlyError } from "@/lib/errors";
+import { responsive } from "@/lib/site/photo-sizes";
 
 /* Avant / Après, compte à rebours de l'offre du moment, bouton Partager, avis laissés par les visiteurs. */
 
-type Lang = "fr" | "en";
-const pick = (lang: Lang | undefined) => (fr: string, en: string) => (lang === "en" ? en : fr);
+type Lang = string;
+const pick = (lang: Lang | undefined) => (fr: string, en: string) => ((lang ?? "fr") !== "fr" ? en : fr);
 const preview = (slug?: string) => !slug || slug.startsWith("exemple-");
 
 /** Deux photos superposées : on fait glisser le curseur pour comparer. */
@@ -113,7 +115,7 @@ export function ReviewForm({ slug, brand, lang }: { slug?: string; brand: string
         body: JSON.stringify({ slug, name: String(f.get("name") ?? ""), text: String(f.get("text") ?? ""), stars }),
       });
       const d = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(lang === "en" ? "Your review could not be sent. Please try again later." : d.error || "Envoi impossible.");
+      if (!res.ok) throw new Error((lang ?? "fr") !== "fr" ? "Your review could not be sent. Please try again later." : d.error || "Envoi impossible.");
       setDone(L(`Merci ! Votre avis a été envoyé à ${brand}. Il apparaîtra une fois validé.`, `Thank you! Your review was sent to ${brand}. It will appear once approved.`));
     } catch (err) {
       setError(friendlyError(err, L("Envoi impossible.", "Could not send.")));
@@ -137,5 +139,68 @@ export function ReviewForm({ slug, brand, lang }: { slug?: string; brand: string
       <button className="s-btn" disabled={busy}>{busy ? "…" : L("Envoyer mon avis", "Send my review")}</button>
       {error && <p className="s-modal-error" role="alert">{error}</p>}
     </form>
+  );
+}
+
+/** Galerie : un toucher sur une photo l'ouvre en grand (on glisse ou on touche les flèches pour passer à la suivante). */
+export function PhotoGallery({ photos, className, lang }: { photos: string[]; className: string; lang?: Lang }) {
+  const L = pick(lang);
+  const [open, setOpen] = useState<number | null>(null);
+  const startX = useRef<number | null>(null);
+  const n = photos.length;
+  const go = (d: number) => setOpen((i) => (i === null ? i : (i + d + n) % n));
+  useEffect(() => {
+    if (open === null) return;
+    const key = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setOpen(null);
+      if (e.key === "ArrowRight") go(1);
+      if (e.key === "ArrowLeft") go(-1);
+    };
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    window.addEventListener("keydown", key);
+    return () => { window.removeEventListener("keydown", key); document.body.style.overflow = prev; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open === null]);
+
+  const round: CSSProperties = {
+    position: "absolute", display: "grid", placeItems: "center", width: 46, height: 46, borderRadius: 999,
+    border: "1px solid rgba(255,255,255,.18)", background: "rgba(255,255,255,.08)", color: "#fff", fontSize: 22, lineHeight: 1, cursor: "pointer",
+  };
+  return (
+    <>
+      <div className={className}>
+        {photos.map((src, i) => (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img key={i} src={src} {...responsive(src)} alt="" loading="lazy" referrerPolicy="no-referrer" data-r role="button" tabIndex={0}
+            aria-label={L(`Agrandir la photo ${i + 1}`, `Enlarge photo ${i + 1}`)}
+            onClick={() => setOpen(i)} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setOpen(i); } }}
+            style={{ "--d": `${(i % 3) * 110}ms` } as CSSProperties} />
+        ))}
+      </div>
+      {open !== null && createPortal(
+        <div role="dialog" aria-modal="true" aria-label={L("Photo en grand", "Enlarged photo")} onClick={() => setOpen(null)}
+          onTouchStart={(e) => { startX.current = e.touches[0].clientX; }}
+          onTouchEnd={(e) => {
+            if (startX.current === null) return;
+            const dx = e.changedTouches[0].clientX - startX.current;
+            startX.current = null;
+            if (Math.abs(dx) > 50) go(dx < 0 ? 1 : -1);
+          }}
+          style={{ position: "fixed", inset: 0, zIndex: 1000, display: "grid", placeItems: "center", background: "rgba(6,6,8,.95)", animation: "sc-zoom .22s ease" }}>
+          <style>{"@keyframes sc-zoom{from{opacity:0}to{opacity:1}}"}</style>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={photos[open]} alt="" referrerPolicy="no-referrer" onClick={(e) => e.stopPropagation()}
+            style={{ maxWidth: "min(94vw, 1400px)", maxHeight: "82dvh", objectFit: "contain", borderRadius: 6, boxShadow: "0 30px 80px rgba(0,0,0,.5)" }} />
+          <button type="button" aria-label={L("Fermer", "Close")} onClick={() => setOpen(null)} style={{ ...round, top: 16, right: 16 }}>×</button>
+          {n > 1 && <>
+            <button type="button" aria-label={L("Photo précédente", "Previous photo")} onClick={(e) => { e.stopPropagation(); go(-1); }} style={{ ...round, left: 14, top: "50%", transform: "translateY(-50%)" }}>‹</button>
+            <button type="button" aria-label={L("Photo suivante", "Next photo")} onClick={(e) => { e.stopPropagation(); go(1); }} style={{ ...round, right: 14, top: "50%", transform: "translateY(-50%)" }}>›</button>
+            <p style={{ position: "absolute", bottom: 18, left: 0, right: 0, margin: 0, textAlign: "center", color: "rgba(255,255,255,.6)", fontSize: 12, letterSpacing: ".2em" }}>{open + 1} / {n}</p>
+          </>}
+        </div>,
+        document.body,
+      )}
+    </>
   );
 }

@@ -33,8 +33,8 @@ const dayChip = (iso: string, en = false) => {
   };
 };
 
-export function AppointmentDialog({ slug, brand, appts, lang }: { slug?: string; brand: string; appts: Appts; lang?: "fr" | "en" }) {
-  const en = lang === "en";
+export function AppointmentDialog({ slug, brand, appts, lang }: { slug?: string; brand: string; appts: Appts; lang?: string }) {
+  const en = (lang ?? "fr") !== "fr";
   const L = (fr: string, english: string) => (en ? english : fr);
   const [open, setOpen] = useState(false);
   const [service, setService] = useState<number | null>(null);

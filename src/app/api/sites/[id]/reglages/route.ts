@@ -54,6 +54,7 @@ const Body = z.object({
   events: z.array(z.object({
     id: z.string().regex(/^[a-z0-9]{1,20}$/), title: z.string().trim().min(1).max(80), date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
     time: z.string().regex(/^[0-2]\d:[0-5]\d$/), description: z.string().trim().max(400), price: z.string().trim().max(20), seats: z.number().int().min(0).max(2000),
+    online: z.boolean().default(false),
   })).max(12).optional(),
   jobs: z.object({
     enabled: z.boolean(),
@@ -86,6 +87,44 @@ const Body = z.object({
     access: z.string().trim().max(300),
   }).optional(),
   askReviews: z.boolean().optional(),
+  specialHours: z.array(z.object({
+    date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+    time: z.string().trim().min(1).max(60),
+    label: z.string().trim().max(40).default(""),
+  })).max(30).optional(),
+  // ---------- Nouvelles options du 04/12/2026 ----------
+  reminders: z.object({ enabled: z.boolean(), sms: z.boolean() }).optional(),
+  cakes: z.object({
+    enabled: z.boolean(),
+    sizes: z.array(z.object({ label: z.string().trim().min(1).max(40), price: z.string().trim().max(20) })).max(8),
+    flavors: z.array(z.string().trim().min(1).max(40)).max(12),
+    leadDays: z.number().int().min(0).max(30),
+    deposit: z.number().int().min(0).max(100),
+    text: z.string().trim().max(300),
+  }).optional(),
+  wheel: z.object({ enabled: z.boolean(), prizes: z.array(z.string().trim().min(1).max(40)).max(6) }).optional(),
+  birthday: z.object({ enabled: z.boolean(), offer: z.string().trim().max(120) }).optional(),
+  winback: z.object({ enabled: z.boolean(), months: z.number().int().min(1).max(12), offer: z.string().trim().max(120) }).optional(),
+  news: z.array(z.object({
+    id: z.string().regex(/^[a-z0-9]{1,20}$/), title: z.string().trim().min(1).max(100), text: z.string().trim().min(1).max(2500),
+    date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), photo: z.string().max(400).refine((u) => !u || isOwnPhotoUrl(u)),
+  })).max(12).optional(),
+  groups: z.object({ enabled: z.boolean(), min: z.number().int().min(2).max(500), text: z.string().trim().max(300) }).optional(),
+  happy: z.object({ enabled: z.boolean(), text: z.string().trim().max(120), days: z.array(z.number().int().min(0).max(6)).max(7), from: z.string().regex(/^[0-2]\d:[0-5]\d$/), to: z.string().regex(/^[0-2]\d:[0-5]\d$/) }).optional(),
+  screen: z.object({ enabled: z.boolean() }).optional(),
+  feedback: z.object({ enabled: z.boolean() }).optional(),
+  plans: z.object({
+    enabled: z.boolean(),
+    items: z.array(z.object({ name: z.string().trim().min(1).max(60), price: z.string().trim().min(1).max(20), rhythm: z.string().trim().max(30), text: z.string().trim().max(200) })).max(6),
+  }).optional(),
+  stay: z.object({
+    enabled: z.boolean(),
+    rooms: z.array(z.object({ name: z.string().trim().min(1).max(60), price: z.string().trim().max(20), guests: z.number().int().min(1).max(30) })).max(10),
+    minNights: z.number().int().min(1).max(30),
+    text: z.string().trim().max(300),
+  }).optional(),
+  quote: z.object({ enabled: z.boolean(), services: z.array(z.string().trim().min(1).max(60)).max(12), zone: z.string().trim().max(120) }).optional(),
+  phoneAi: z.object({ enabled: z.boolean(), greeting: z.string().trim().max(200) }).optional(),
   video: z.object({
     enabled: z.boolean(),
     url: z.string().max(400).refine((u) => !u || isOwnVideo(u)),
@@ -144,7 +183,29 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
   if (parsed.data.loyalty) patch.loyalty = parsed.data.loyalty;
   if (parsed.data.appointments) patch.appointments = parsed.data.appointments;
   if (parsed.data.waitlist) patch.waitlist = parsed.data.waitlist;
-  if (parsed.data.events) patch.events = [...parsed.data.events].sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
+  if (parsed.data.events) {
+    patch.events = [...parsed.data.events].sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
+    // Billets payants : le compte Stripe vient du compte vérifié du commerçant, jamais du navigateur.
+    const acct = patch.events.some((e) => e.online) ? await ownAccount(user).catch(() => null) : null;
+    patch.ticketAccount = acct?.id;
+  }
+  // Nouvelles options du 04/12 : enregistrées telles quelles (déjà vérifiées par le schéma).
+  const d = parsed.data;
+  if (d.reminders) patch.reminders = d.reminders;
+  if (d.cakes) patch.cakes = { ...d.cakes, flavors: [...new Set(d.cakes.flavors)] };
+  if (d.wheel) patch.wheel = d.wheel;
+  if (d.birthday) patch.birthday = d.birthday;
+  if (d.winback) patch.winback = d.winback;
+  if (d.news) patch.news = [...d.news].sort((a, b) => b.date.localeCompare(a.date));
+  if (d.groups) patch.groups = d.groups;
+  if (d.happy) patch.happy = d.happy;
+  if (d.screen) patch.screen = d.screen;
+  if (d.feedback) patch.feedback = d.feedback;
+  if (d.plans) patch.plans = d.plans;
+  if (d.stay) patch.stay = d.stay;
+  if (d.quote) patch.quote = { ...d.quote, services: [...new Set(d.quote.services)] };
+  // Le numéro du standard IA est attribué par SiteClic (jamais choisi depuis le navigateur).
+  if (d.phoneAi) patch.phoneAi = { enabled: d.phoneAi.enabled, greeting: d.phoneAi.greeting, number: content.phoneAi?.number ?? "" };
   if (parsed.data.jobs) patch.jobs = parsed.data.jobs;
   if (parsed.data.newsletter) patch.newsletter = parsed.data.newsletter;
   if (parsed.data.allergens) patch.allergens = parsed.data.allergens;
@@ -153,6 +214,12 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
   if (parsed.data.promo !== undefined) patch.promo = parsed.data.promo;
   if (parsed.data.practical) patch.practical = { items: [...new Set(parsed.data.practical.items)], access: parsed.data.practical.access };
   if (parsed.data.askReviews !== undefined) patch.askReviews = parsed.data.askReviews;
+  if (parsed.data.specialHours) {
+    // Un seul horaire par jour ; les jours passés sont retirés.
+    const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Paris" }).format(new Date());
+    const byDay = new Map(parsed.data.specialHours.filter((h) => h.date >= today).map((h) => [h.date, h]));
+    patch.specialHours = [...byDay.values()].sort((a, b) => a.date.localeCompare(b.date));
+  }
   if (parsed.data.shop) {
     const acct = parsed.data.shop.enabled ? await ownAccount(user).catch(() => null) : null;
     patch.shop = { ...parsed.data.shop, account: acct?.id };
@@ -174,7 +241,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
   if (error) return NextResponse.json({ error: "Enregistrement impossible. Réessayez." }, { status: 500 });
   if (row.status === "en_ligne" && row.slug) {
     revalidatePath(publicPath(row.slug));
-    revalidatePath(`${publicPath(row.slug)}/en`);
+    for (const l of ["en", "es", "de", "it", "liens", "ecran"]) revalidatePath(`${publicPath(row.slug)}/${l}`);
   }
   return NextResponse.json({ content: next });
 }

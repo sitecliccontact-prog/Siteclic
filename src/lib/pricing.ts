@@ -31,8 +31,10 @@ export const BOOKING_FEE = 0.02;
 /** Relief de fond créé par l'IA : 1 € = 5 créations (coût IA ≈ 1 centime chacune, bien sous 30 centimes par achat). */
 export const RELIEF_PACK = { price: "1 €", cents: 100, tries: 5 };
 
-/** Hébergement pour garder le site en ligne. */
-export const HOSTING = { year: "30 €", yearMonthly: "2,50 €", month: "2,50 €", yearCents: 3000, monthCents: 250 };
+/** Hébergement pour garder le site en ligne. « self » = le client héberge lui-même son site (compte Netlify à son nom) :
+    il ne paie que les services SiteClic (mises à jour, réservation, assistant, avis, agenda). Décidé le 02/12. */
+export const HOSTING = { year: "30 €", yearMonthly: "2,50 €", month: "2,50 €", yearCents: 3000, monthCents: 250, selfYear: "10 €", selfCents: 1000 };
+export type HostingChoice = "an" | "mois" | "moi";
 export type OfferId = (typeof OFFERS)[number]["id"];
 
 /** Option « Assistant IA de réservation », payée au mois par le commerçant (décidée le 26/11).
@@ -53,5 +55,33 @@ export const OPTIONS = {
   rapport: { name: "Rapport du lundi", price: "Inclus" },
   parrainage: { name: "Parrainage", price: "Inclus" },
   notifications: { name: "Notifications", price: "Inclus" },
+  // Nouvelles options du 04/12/2026
+  ardoise: { name: "Ardoise en photo", price: "Inclus" },
+  rappels: { name: "Rappels automatiques", price: "5 €/mois" },
+  langues: { name: "Espagnol, allemand, italien", price: "3 €/mois" },
+  reponsesAvis: { name: "Réponses aux avis", price: "Inclus" },
+  gateaux: { name: "Gâteaux sur commande", price: "4 €/mois" },
+  roue: { name: "Roue de la chance", price: "4 €/mois" },
+  anniversaire: { name: "Cadeau d'anniversaire", price: "Inclus" },
+  relance: { name: "Relance des clients absents", price: "3 €/mois" },
+  actualites: { name: "Actualités écrites par l'IA", price: "5 €/mois" },
+  google: { name: "Bien sortir sur Google", price: "5 €/mois" },
+  postsMois: { name: "8 posts Instagram par mois", price: "5 €/mois" },
+  lienBio: { name: "Page « lien en bio »", price: "Inclus" },
+  groupes: { name: "Privatisation et groupes", price: "4 €/mois" },
+  billets: { name: "Billets payants", price: "5 % par billet" },
+  happy: { name: "Happy hour automatique", price: "Inclus" },
+  ecran: { name: "Écran en vitrine", price: "5 €/mois" },
+  satisfaction: { name: "Avis privé de satisfaction", price: "Inclus" },
+  abonnements: { name: "Abonnements clients", price: "2 % par paiement" },
+  gite: { name: "Gîte et chambres d'hôtes", price: "8 €/mois" },
+  devis: { name: "Demandes de devis", price: "5 €/mois" },
+  employe: { name: "Accès employé", price: "Inclus" },
+  telephone: { name: "Standard téléphonique IA", price: "49 €/mois" },
 } as const;
+
+/** Billets payants : commission SiteClic sur chaque billet vendu en ligne. */
+export const TICKET_FEE = 0.05;
+/** Rappels par SMS : nombre de SMS compris par mois dans l'option. */
+export const REMINDER_SMS_QUOTA = 100;
 export type OptionId = keyof typeof OPTIONS;

@@ -3,6 +3,10 @@ import { z } from "zod";
 import { notifyOwner, whenLabel } from "@/lib/push";
 import { getPublishedSite } from "@/lib/site/published";
 import { createClient } from "@/lib/supabase/server";
+import { shopAccount } from "@/lib/billing/shop";
+import { stripe } from "@/lib/billing/stripe";
+import { TICKET_FEE } from "@/lib/pricing";
+import { priceCents } from "@/lib/site/schema";
 
 /* Événements et soirées : places restantes (GET) et réservation d'une place (POST, revérifiée dans la base). */
 
@@ -37,7 +41,9 @@ export async function POST(request: Request) {
   const { data, error } = await supabase.rpc("book_event", { p_slug: b.slug, p_event: b.event, p_name: b.name, p_phone: b.phone, p_people: b.people, p_message: b.message });
   if (!error) {
     after(() => notifyOwner(b.slug, { title: `Réservation · ${ev.title}`, body: `${b.name}, ${b.people} place(s), ${whenLabel(ev.date, ev.time)}`, url: "/tableau-de-bord/reservations", tag: "evenement" }));
-    return NextResponse.json({ ok: true, left: typeof data === "number" ? data : -1 });
+    // Billets payants (option) : le visiteur paie ses places en ligne, sur le compte Stripe du commerçant (5 % pour SiteClic).
+    const payUrl = ev.online ? await ticketCheckout(request, b.slug, site.content.brand.name, ev, b.people, site.content.ticketAccount, site.ownerId).catch((e) => { console.error("Billet", e); return null; }) : null;
+    return NextResponse.json({ ok: true, left: typeof data === "number" ? data : -1, payUrl });
   }
   const m = error.message ?? "";
   const left = /complet:(\d+)/.exec(m);
@@ -46,4 +52,25 @@ export async function POST(request: Request) {
   if (m.includes("reservation_trop")) return NextResponse.json({ error: "Beaucoup de demandes aujourd'hui : merci d'appeler directement." }, { status: 429 });
   console.error("Événement", error);
   return NextResponse.json({ error: "La réservation n'est pas disponible pour le moment. Merci d'appeler." }, { status: 503 });
+}
+
+type Ev = NonNullable<NonNullable<Awaited<ReturnType<typeof getPublishedSite>>>["content"]["events"]>[number];
+
+/** Page de paiement Stripe des billets (null si le compte Stripe du commerçant n'est pas prêt ou si le prix est illisible). */
+async function ticketCheckout(request: Request, slug: string, brand: string, ev: Ev, people: number, account: string | undefined, ownerId: string | undefined) {
+  const unit = priceCents(ev.price);
+  if (!unit) return null;
+  const acct = await shopAccount(account, ownerId).catch(() => null);
+  if (!acct) return null;
+  const back = `${new URL(request.url).origin}/s/${slug}`;
+  const session = await stripe().checkout.sessions.create({
+    mode: "payment",
+    locale: "fr",
+    line_items: [{ quantity: people, price_data: { currency: "eur", unit_amount: unit, product_data: { name: `Billet · ${ev.title} · ${brand}` } } }],
+    payment_intent_data: { application_fee_amount: Math.round(unit * people * TICKET_FEE), description: `${people} billet(s) ${ev.title}` },
+    metadata: { slug, event: ev.id },
+    success_url: `${back}?billet=ok#evenements`,
+    cancel_url: `${back}#evenements`,
+  }, { stripeAccount: acct.id });
+  return session.url;
 }
