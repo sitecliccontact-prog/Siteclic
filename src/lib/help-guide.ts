@@ -82,6 +82,17 @@ AUTRES OUTILS (onglet « Modifier moi-même »)
 - Après une réservation, un rendez-vous ou un événement, le client peut l'ajouter à son agenda (Google ou iPhone).
 - Supprimer un site : tout en bas de « Modifier moi-même », « Supprimer ce site » (définitif).
 
+ENCORE PLUS (cartes « Encore plus », « Se faire remarquer », « Réseaux et quartier » dans « Modifier moi-même »)
+- Mentions légales : remplir nom de l'entreprise + SIRET ; la page « Mentions légales » (obligatoire) s'ajoute en bas du site.
+- « Il reste des tables ce soir » : bandeau en haut du site ce soir seulement + boutons pour prévenir les clients inscrits. Plat épuisé : toucher le plat, il s'affiche « Épuisé » jusqu'au lendemain.
+- Payer l'addition / pourboires : imprimer les cartons des tables ; le client scanne et paie. Il faut le compte bancaire (Stripe) relié.
+- Planning des employés : grille de la semaine, visible par les employés dans « Mon espace employé » ou envoyée sur WhatsApp.
+- Adresse e-mail pro, pub Instagram, réponses automatiques aux messages : on fait la demande, l'équipe SiteClic branche sous 48 h (Instagram/Facebook : 1 à 3 semaines).
+- Affiches et flyers : choisir une idée (soirée, promo…), retoucher, Imprimer.
+- Accords mets et vins : coller sa carte des vins, l'IA ajoute un vin sous chaque plat.
+- Commandes des entreprises : encadré sur le site ; la demande arrive dans « Réservations » avec « Faire la facture ».
+- Boîte à idées, visite de la salle en photos, surveiller les concurrents (1 rapport par mois).
+
 PROBLÈMES FRÉQUENTS
 - Une modification ne se voit pas sur le site en ligne : toucher « Publier les modifications », puis recharger la page du site (attendre quelques secondes).
 - « La création a échoué » ou l'IA ne répond pas : réessayer dans une minute ; vérifier la connexion Internet. Si un code apparaît (ex. « IA-529 », « BDD-42501 »), le noter et l'envoyer à l'équipe.

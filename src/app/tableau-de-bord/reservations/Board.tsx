@@ -11,7 +11,7 @@ export type Resa = {
 };
 
 /** Demandes des options du 04/12 : un petit badge pour les reconnaître. */
-const KIND_LABEL: Record<string, string> = { gateau: "🎂 Gâteau", groupe: "👥 Groupe", sejour: "🛏 Séjour", devis: "🛠 Devis", abonnement: "🔁 Abonnement" };
+const KIND_LABEL: Record<string, string> = { gateau: "🎂 Gâteau", groupe: "👥 Groupe", sejour: "🛏 Séjour", devis: "🛠 Devis", abonnement: "🔁 Abonnement", entreprise: "🏢 Entreprise" };
 
 const fmtDay = (d: string) =>
   new Intl.DateTimeFormat("fr-FR", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" }).format(new Date(`${d}T12:00:00Z`));
@@ -162,6 +162,7 @@ function Card({ r, multiSite, onStatus, onRemove }: { r: Resa; multiSite: boolea
           )}
           {r.email && <a href={`mailto:${r.email}`} className="block text-xs text-muted underline-offset-4 hover:underline">{r.email}</a>}
           {r.kind === "devis" && <QuoteTools r={r} />}
+          {r.kind === "entreprise" && <a href={`/tableau-de-bord/sites/${r.site_id}/facture?demande=${r.id}`} className="mt-2 inline-block rounded-full border border-line px-4 py-2 text-sm">🧾 Faire la facture</a>}
           <a href={`tel:${tel(r.phone)}`} className="text-sm text-muted underline-offset-4 hover:underline">{r.phone}</a>
           {r.pay_mode === "empreinte" && (
             <p className="mt-1 text-xs text-emerald-300">🔒 Garantie par carte{r.pay_charged ? ` · absence facturée ${euros(r.pay_charged)}` : ""}</p>

@@ -8,6 +8,21 @@ export const LANG_NAMES: Record<Lang, string> = { fr: "Français", en: "English"
 export const foreign = (lang: string | undefined) => Boolean(lang && lang !== "fr");
 
 const EN: Record<string, string> = {
+  "Ce soir, il reste des tables": "Tables still free tonight",
+  "Épuisé": "Sold out",
+  "Accord": "Pairs with",
+  "Pour les entreprises": "For companies",
+  "Plateaux repas, buffets, petits-déjeuners": "Lunch boxes, buffets, breakfasts",
+  "Réunions, séminaires, fêtes d'équipe : commandez en ligne, facture au nom de votre entreprise.": "Meetings, seminars, team parties: order online, invoice in your company's name.",
+  "Commander pour mon équipe": "Order for my team",
+  "Comme si vous y étiez": "As if you were here",
+  "Visitez la maison": "Take a look inside",
+  "Votre avis compte": "Your opinion matters",
+  "La boîte à idées": "Suggestion box",
+  "Dites-nous ce qui vous ferait plaisir. C'est anonyme, et on lit tout.": "Tell us what you'd love. It's anonymous, and we read everything.",
+  "Payer l'addition": "Pay the bill",
+  "Laisser un pourboire": "Leave a tip",
+  "Mentions légales": "Legal notice",
   "Offre du moment": "Current offer",
   "Les visages de la maison": "The faces behind the place",
   "Notre équipe": "Our team",

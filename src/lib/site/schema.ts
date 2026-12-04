@@ -263,6 +263,35 @@ export const SiteExtrasSchema = z.object({
   quote: z.object({ enabled: z.boolean(), services: z.array(z.string().max(60)).max(12).default([]), zone: z.string().max(120).default("") }).optional(),
   /** Standard téléphonique IA : numéro attribué par SiteClic (renvoi d'appel du commerce vers ce numéro). */
   phoneAi: z.object({ enabled: z.boolean(), number: z.string().max(30).default(""), greeting: z.string().max(200).default("") }).optional(),
+  /* ---------- Options du 04/12/2026 (soir) ---------- */
+  /** Mentions légales du site (obligatoires en France) : identité de l'entreprise. */
+  legal: z.object({
+    company: z.string().max(120).default(""),
+    form: z.string().max(60).default(""),
+    siret: z.string().max(20).default(""),
+    address: z.string().max(200).default(""),
+    director: z.string().max(80).default(""),
+    vat: z.string().max(20).default(""),
+    capital: z.string().max(30).default(""),
+  }).optional(),
+  /** Payer l'addition en scannant le code de la table (Stripe du commerçant, 1 % pour SiteClic). */
+  payTable: z.object({ enabled: z.boolean(), tables: z.number().int().min(1).max(200).default(12) }).optional(),
+  /** Pourboires en ligne pour l'équipe (3 % pour SiteClic). */
+  tips: z.object({ enabled: z.boolean(), text: z.string().max(160).default("") }).optional(),
+  /** Compte Stripe vérifié pour l'addition et les pourboires (rempli par le serveur, jamais par le navigateur). */
+  payAccount: z.string().max(60).optional(),
+  /** « Il reste des tables ce soir » : bandeau affiché seulement le jour indiqué. */
+  tonight: z.object({ date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), text: z.string().max(160).default("") }).nullable().optional(),
+  /** Plats épuisés aujourd'hui (remis automatiquement le lendemain). */
+  soldOut: z.object({ date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), items: z.array(z.string().max(120)).max(80).default([]) }).nullable().optional(),
+  /** Accords mets et vins écrits par l'IA, par nom de plat. */
+  pairings: z.record(z.string().max(120), z.string().max(160)).optional(),
+  /** Commandes des entreprises (plateaux repas, petits-déjeuners, buffets) avec facture. */
+  business: z.object({ enabled: z.boolean(), min: z.number().int().min(1).max(500).default(5), text: z.string().max(300).default(""), delivery: z.boolean().default(true) }).optional(),
+  /** Boîte à idées et petit sondage. */
+  ideas: z.object({ enabled: z.boolean(), question: z.string().max(140).default(""), choices: z.array(z.string().max(60)).max(5).default([]) }).optional(),
+  /** Visite de la salle en photos (entrée, salle, terrasse…). */
+  tour: z.object({ enabled: z.boolean(), rooms: z.array(z.object({ name: z.string().max(40), photo: z.string().max(400) })).max(8).default([]) }).optional(),
   /** Vidéo de présentation : celle du commerçant (url) ou, sans url, un petit film animé fait à partir de ses photos. */
   video: z.object({
     enabled: z.boolean(),
@@ -281,7 +310,8 @@ export type SiteExtras = z.infer<typeof SiteExtrasSchema>;
 /** Garde les réglages du commerçant quand l'IA réécrit le site. */
 export function keepExtras(from: SiteContent, to: SiteContent): SiteContent {
   return { ...to, special: from.special, booking: from.booking, assistant: from.assistant, links: from.links, video: from.video, floor: from.floor, look: from.look, reviews: from.reviews, translations: from.translations, order: from.order, gift: from.gift, notice: from.notice, loyalty: from.loyalty, appointments: from.appointments, waitlist: from.waitlist, shop: from.shop, events: from.events, jobs: from.jobs, newsletter: from.newsletter, allergens: from.allergens, faq: from.faq, team: from.team, beforeAfter: from.beforeAfter, promo: from.promo, practical: from.practical, askReviews: from.askReviews, specialHours: from.specialHours,
-    reminders: from.reminders, cakes: from.cakes, wheel: from.wheel, birthday: from.birthday, winback: from.winback, news: from.news, seoLocal: from.seoLocal, groups: from.groups, happy: from.happy, screen: from.screen, feedback: from.feedback, plans: from.plans, stay: from.stay, quote: from.quote, phoneAi: from.phoneAi, ticketAccount: from.ticketAccount };
+    reminders: from.reminders, cakes: from.cakes, wheel: from.wheel, birthday: from.birthday, winback: from.winback, news: from.news, seoLocal: from.seoLocal, groups: from.groups, happy: from.happy, screen: from.screen, feedback: from.feedback, plans: from.plans, stay: from.stay, quote: from.quote, phoneAi: from.phoneAi, ticketAccount: from.ticketAccount,
+    legal: from.legal, payTable: from.payTable, tips: from.tips, payAccount: from.payAccount, tonight: from.tonight, soldOut: from.soldOut, pairings: from.pairings, business: from.business, ideas: from.ideas, tour: from.tour };
 }
 
 /** Questions fréquentes complètes (question et réponse remplies). */
@@ -379,4 +409,9 @@ export function upcomingSpecialHours(c: SiteContent, today: string, days = 60) {
   return (c.specialHours ?? [])
     .filter((h) => h.date >= today && h.date <= end && h.time.trim())
     .sort((a, b) => a.date.localeCompare(b.date));
+}
+
+/** Plats épuisés aujourd'hui (liste vide si la date est passée). */
+export function soldOutToday(c: SiteContent, today: string) {
+  return c.soldOut && c.soldOut.date === today ? c.soldOut.items : [];
 }

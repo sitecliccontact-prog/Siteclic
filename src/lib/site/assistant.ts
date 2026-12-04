@@ -47,6 +47,8 @@ function facts(c: SiteContent, load: Load[]) {
     horaires_des_fetes_et_jours_exceptionnels: c.specialHours?.length ? c.specialHours : undefined,
     contact: c.contact,
     menu_du_jour: specialIsFresh(c) ? c.special : null,
+    plats_epuises_aujourd_hui: c.soldOut?.date === parisToday().iso && c.soldOut.items.length ? c.soldOut.items : undefined,
+    accords_mets_vins: c.pairings && Object.keys(c.pairings).length ? c.pairings : undefined,
     a_savoir_en_plus: c.assistant?.notes || null,
     fin_de_page: c.closing,
     reseaux: c.links ?? null,

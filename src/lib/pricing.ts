@@ -78,7 +78,27 @@ export const OPTIONS = {
   devis: { name: "Demandes de devis", price: "5 €/mois" },
   employe: { name: "Accès employé", price: "Inclus" },
   telephone: { name: "Standard téléphonique IA", price: "49 €/mois" },
+  // Options du 04/12/2026 (soir)
+  mentions: { name: "Mentions légales automatiques", price: "Inclus" },
+  addition: { name: "Payer l'addition par code", price: "1 % par paiement" },
+  ceSoir: { name: "Tables libres ce soir + plat épuisé", price: "4 €/mois" },
+  emailPro: { name: "Adresse e-mail pro", price: "3 €/mois" },
+  planning: { name: "Planning des employés", price: "5 €/mois" },
+  pourboires: { name: "Pourboires en ligne", price: "3 % par pourboire" },
+  affiches: { name: "Affiches et flyers", price: "5 €/mois" },
+  accords: { name: "Accords mets et vins", price: "3 € une fois" },
+  entreprises: { name: "Commandes des entreprises", price: "5 €/mois" },
+  idees: { name: "Boîte à idées et sondage", price: "Inclus" },
+  concurrents: { name: "Surveiller les concurrents", price: "5 €/mois" },
+  visite: { name: "Visite de la salle en photos", price: "4 €/mois" },
+  messages: { name: "Réponses Instagram et Facebook", price: "9 €/mois" },
+  pub: { name: "Pub Instagram du quartier", price: "10 €/mois + budget" },
 } as const;
+
+/** Addition payée par code à scanner : commission SiteClic. */
+export const TABLE_FEE = 0.01;
+/** Pourboires en ligne : commission SiteClic. */
+export const TIP_FEE = 0.03;
 
 /** Billets payants : commission SiteClic sur chaque billet vendu en ligne. */
 export const TICKET_FEE = 0.05;

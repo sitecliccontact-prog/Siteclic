@@ -5,12 +5,13 @@ import { getPublishedSite } from "@/lib/site/published";
 import { supabaseAnonKey, supabaseUrl } from "@/lib/supabase/config";
 
 /* Demandes envoyées depuis le site d'un commerçant (options du 04/12) :
-   gâteau personnalisé, groupe / privatisation, séjour (gîte), devis (artisan, avec photos), abonnement.
+   gâteau personnalisé, groupe / privatisation, séjour (gîte), devis (artisan, avec photos), abonnement,
+   commande d'entreprise (option du 04/12 soir).
    Tout arrive dans « Réservations ». Les photos de devis vont dans un dossier privé. */
 
-const KINDS = { gateau: "cakes", groupe: "groups", sejour: "stay", devis: "quote", abonnement: "plans" } as const;
+const KINDS = { gateau: "cakes", groupe: "groups", sejour: "stay", devis: "quote", abonnement: "plans", entreprise: "business" } as const;
 type Kind = keyof typeof KINDS;
-const LABEL: Record<Kind, string> = { gateau: "Commande de gâteau", groupe: "Demande de groupe", sejour: "Demande de séjour", devis: "Demande de devis", abonnement: "Nouvel abonnement" };
+const LABEL: Record<Kind, string> = { gateau: "Commande de gâteau", groupe: "Demande de groupe", sejour: "Demande de séjour", devis: "Demande de devis", abonnement: "Nouvel abonnement", entreprise: "Commande d'entreprise" };
 const TYPES: Record<string, string> = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" };
 const str = (f: FormData, k: string, max: number) => String(f.get(k) ?? "").trim().slice(0, max);
 const isDay = (v: string) => /^\d{4}-\d{2}-\d{2}$/.test(v);

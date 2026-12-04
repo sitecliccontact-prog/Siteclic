@@ -1,13 +1,13 @@
 import type { CSSProperties } from "react";
 import { EventDialog, EventSeats, JobDialog, NewsletterForm } from "./SiteOptions";
 import { dateLong } from "@/lib/site/dates";
-import { bookingEnabled, faqItems, priceCents, promoLive, socialUrl, specialIsFresh, upcomingSpecialHours, type SiteContent } from "@/lib/site/schema";
+import { bookingEnabled, faqItems, priceCents, promoLive, socialUrl, soldOutToday, specialIsFresh, upcomingSpecialHours, type SiteContent } from "@/lib/site/schema";
 import { BeforeAfter, PhotoGallery, PromoCode, PromoCountdown, ReviewForm, ShareButton } from "./SiteMore";
 import { AssistantWidget, AutoFilm, BookingDialog, SiteMotion, SiteVideo } from "./SiteClient";
 import { AddToBasket, GiftDialog, OrderDialog, VisitBeacon, type MenuItem } from "./SiteShop";
 import { AppointmentDialog } from "./SiteBook";
 import { OpenBadge } from "./OpenBadge";
-import { BirthdayForm, HappyBanner, RequestDialog, WheelGame } from "./SiteNew";
+import { BirthdayForm, HappyBanner, IdeasBox, RequestDialog, TourViewer, WheelGame } from "./SiteNew";
 import { THEMES } from "./themes";
 import { applyLook, isDark, isHex, reliefCss } from "@/lib/site/colors";
 import { siteFloor } from "@/lib/site/floor";
@@ -107,7 +107,15 @@ export function SiteRenderer({ content, credit = false, slug, siteId, lang = "fr
   const wheel = content.wheel?.enabled && content.wheel.prizes.length >= 2 ? content.wheel.prizes : null;
   const birthday = content.birthday?.enabled ? content.birthday : null;
   const news = (content.news ?? []).slice(0, 6);
-  const asking = Boolean(cakes || groups || plans || stay || quote);
+  // Options du 04/12 (soir).
+  const tonight = content.tonight && content.tonight.date === todayParis ? content.tonight : null;
+  const soldOut = new Set(soldOutToday(content, todayParis));
+  const pairings = content.pairings ?? {};
+  const business = content.business?.enabled ? content.business : null;
+  const ideas = content.ideas?.enabled ? content.ideas : null;
+  const tour = content.tour?.enabled ? content.tour.rooms.filter((r) => r.photo) : [];
+  const payOnline = Boolean(slug && content.payAccount && (content.payTable?.enabled || content.tips?.enabled));
+  const asking = Boolean(cakes || groups || plans || stay || quote || business);
   // Horaires des fêtes : les 60 prochains jours ; celui d'aujourd'hui remplace les horaires habituels dans le bandeau.
   const specialHours = upcomingSpecialHours(content, todayParis);
   const todayHours = specialHours.find((h) => h.date === todayParis);
@@ -153,6 +161,11 @@ export function SiteRenderer({ content, credit = false, slug, siteId, lang = "fr
 
       {notice && (
         <div className="s-notice" role="status"><span className="s-live" aria-hidden />{notice.text}</div>
+      )}
+      {tonight && (
+        <a href={booking ? "#reserver" : phoneHref ?? "#infos"} className="s-notice s-tonight" role="status">
+          <span className="s-live" aria-hidden /><span><b>{T("Ce soir, il reste des tables")}</b>{tonight.text ? ` · ${tonight.text}` : ""}</span><span aria-hidden>→</span>
+        </a>
       )}
       {happy && <HappyBanner happy={happy} label={T("Happy hour")} lang={lang} />}
       {jobs && (
@@ -365,12 +378,14 @@ export function SiteRenderer({ content, credit = false, slug, siteId, lang = "fr
                   <h3 className="s-cat-title">{cat.name}</h3>
                   <ul>
                     {cat.items.map((it, j) => (
-                      <li key={j}>
+                      <li key={j} className={soldOut.has(it.name) ? "is-out" : undefined}>
                         <div className="s-item-row">
                           <span className="s-item-name s-display">{it.name}</span>
+                          {soldOut.has(it.name) && <span className="s-out">{T("Épuisé")}</span>}
                           {it.price && <><span className="s-dots" /><span className="s-price">{it.price}</span></>}
                         </div>
                         {it.description && <p className="s-item-desc">{it.description}</p>}
+                        {pairings[it.name] && <p className="s-pairing"><i aria-hidden>◆</i> {T("Accord")} : {pairings[it.name]}</p>}
                         {allergens[it.name]?.length ? <p className="s-allergens">{T("Allergènes")} : {allergens[it.name].join(", ")}</p> : null}
                       </li>
                     ))}
@@ -384,6 +399,20 @@ export function SiteRenderer({ content, credit = false, slug, siteId, lang = "fr
                 <a href="#commander" className="s-btn">{T("Commander à emporter")}</a>
               </div>
             )}
+          </div>
+        </section>
+      )}
+
+      {/* Visite de la salle */}
+      {tour.length > 0 && (
+        <section id="visite" className="s-section">
+          <div className="s-wrap">
+            <div className="s-head" data-r>
+              {ornament}
+              <p className="s-eyebrow">{T("Comme si vous y étiez")}</p>
+              <h2 className="s-display s-h2">{T("Visitez la maison")}</h2>
+            </div>
+            <div data-r><TourViewer rooms={tour} lang={lang} /></div>
           </div>
         </section>
       )}
@@ -637,9 +666,19 @@ export function SiteRenderer({ content, credit = false, slug, siteId, lang = "fr
       )}
 
       {/* Groupes et devis */}
-      {(groups || quote) && (
+      {(groups || quote || business) && (
         <section className="s-section">
           <div className="s-wrap s-ask-grid">
+            {business && (
+              <div className="s-news-card s-ask-card" id="entreprises" data-r>
+                <div>
+                  <p className="s-eyebrow">{T("Pour les entreprises")}</p>
+                  <h2 className="s-display s-h2">{T("Plateaux repas, buffets, petits-déjeuners")}</h2>
+                  <p className="s-news-text">{business.text || T("Réunions, séminaires, fêtes d'équipe : commandez en ligne, facture au nom de votre entreprise.")}</p>
+                </div>
+                <a href="#demande-entreprise" className="s-btn">{T("Commander pour mon équipe")}</a>
+              </div>
+            )}
             {groups && (
               <div className="s-news-card s-ask-card" id="groupes" data-r>
                 <div>
@@ -690,6 +729,22 @@ export function SiteRenderer({ content, credit = false, slug, siteId, lang = "fr
                 <p className="s-news-text">{birthday.offer ? `${birthday.offer}.` : ""} {lang !== "fr" ? "Leave your birthday (day and month only), we'll take care of the rest." : "Laissez le jour et le mois (jamais l'année), on s'occupe du reste."}</p>
               </div>
               <BirthdayForm slug={slug} brand={brand.name} lang={lang} />
+            </div>
+          </div>
+        </section>
+      )}
+
+      {/* Boîte à idées */}
+      {ideas && (
+        <section id="idees" className="s-section s-news">
+          <div className="s-wrap">
+            <div className="s-news-card" data-r>
+              <div>
+                <p className="s-eyebrow">{T("Votre avis compte")}</p>
+                <h2 className="s-display s-h2">{T("La boîte à idées")}</h2>
+                <p className="s-news-text">{T("Dites-nous ce qui vous ferait plaisir. C'est anonyme, et on lit tout.")}</p>
+              </div>
+              <IdeasBox slug={slug} question={ideas.question} choices={ideas.choices} lang={lang} />
             </div>
           </div>
         </section>
@@ -840,6 +895,12 @@ export function SiteRenderer({ content, credit = false, slug, siteId, lang = "fr
               {instagram && <a href={instagram} target="_blank" rel="noreferrer" className="s-link">Instagram</a>}
               {facebook && <a href={facebook} target="_blank" rel="noreferrer" className="s-link">Facebook</a>}
             </div>
+          )}
+          {slug && (
+            <p className="s-legal-links">
+              {payOnline && <a href={`/s/${slug}/payer`}>{content.payTable?.enabled ? T("Payer l'addition") : T("Laisser un pourboire")}</a>}
+              <a href={`/s/${slug}/mentions-legales`}>{T("Mentions légales")}</a>
+            </p>
           )}
           {credit && (
             <p className="s-credit">
@@ -1226,6 +1287,34 @@ const SITE_CSS = `
 .site .s-news-card{display:grid;grid-template-columns:minmax(0,1fr);gap:24px;padding:clamp(26px,5cqi,48px);border:1px solid var(--line);border-radius:calc(var(--radius) + 8px);background:var(--surface)}
 @container (min-width:820px){.site .s-news-card{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;gap:48px}}
 .site .s-news-card .s-h2{margin:6px 0 0}
+.site .s-tonight{text-decoration:none;gap:8px}
+.site .s-out{flex:none;margin-left:8px;padding:2px 9px;border-radius:999px;border:1px solid var(--line);font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.site li.is-out .s-item-name,.site li.is-out .s-price{opacity:.45;text-decoration:line-through;text-decoration-thickness:1px}
+.site li.is-out .s-item-desc{opacity:.5}
+.site .s-pairing{margin:4px 0 0;font-size:13px;font-style:italic;color:var(--accent)}
+.site .s-pairing i{font-style:normal;font-size:9px;vertical-align:2px;margin-right:2px}
+.site .s-legal-links{display:flex;flex-wrap:wrap;gap:18px;margin:22px 0 0;font-size:13px}
+.site .s-legal-links a{color:var(--muted);text-decoration:underline;text-underline-offset:3px}
+.site .s-ideas{display:grid;gap:14px}
+.site .s-ideas-poll{border:0;margin:0;padding:0;display:grid;gap:8px}
+.site .s-ideas-poll legend{font-size:18px;margin-bottom:8px;padding:0}
+.site .s-ideas-choice{display:flex;align-items:center;gap:10px;padding:12px 16px;border:1px solid var(--line);border-radius:calc(var(--radius) + 4px);cursor:pointer;background:var(--bg)}
+.site .s-ideas-choice.on{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.site .s-ideas-choice input{accent-color:var(--accent)}
+.site .s-tour-stage{position:relative;overflow:hidden;border-radius:calc(var(--radius) + 8px);aspect-ratio:16/9;background:var(--surface)}
+.site .s-tour-stage.is-full{width:min(100vw,1400px);height:100dvh;aspect-ratio:auto;border-radius:0}
+.site .s-tour-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;animation:s-tour-pan 14s ease-in-out infinite alternate}
+@keyframes s-tour-pan{from{transform:scale(1.14) translateX(-4%)}to{transform:scale(1.14) translateX(4%)}}
+@media (prefers-reduced-motion:reduce){.site .s-tour-img{animation:none}}
+.site .s-tour-name{position:absolute;left:20px;bottom:18px;padding:8px 16px;border-radius:999px;background:rgba(0,0,0,.55);color:#fff;font-size:18px;backdrop-filter:blur(6px)}
+.site .s-tour-arrow{position:absolute;top:50%;transform:translateY(-50%);width:46px;height:46px;border-radius:50%;border:0;background:rgba(0,0,0,.45);color:#fff;font-size:28px;line-height:1;cursor:pointer}
+.site .s-tour-arrow.l{left:14px}.site .s-tour-arrow.r{right:14px}
+.site .s-tour-full{position:absolute;right:14px;top:14px;padding:8px 14px;border-radius:999px;border:0;background:rgba(0,0,0,.5);color:#fff;font-size:13px;cursor:pointer}
+.site .s-modal.s-tour-modal{padding:0;background:#000;align-items:center}
+.site .s-tour-tabs{display:flex;gap:10px;margin-top:14px;overflow-x:auto;padding-bottom:4px}
+.site .s-tour-tabs button{flex:none;display:grid;gap:6px;width:120px;padding:0;border:0;background:none;color:var(--muted);font:inherit;font-size:13px;text-align:left;cursor:pointer}
+.site .s-tour-tabs img{width:120px;height:74px;object-fit:cover;border-radius:calc(var(--radius) + 2px);border:2px solid transparent;opacity:.7}
+.site .s-tour-tabs button.on{color:var(--ink)}.site .s-tour-tabs button.on img{border-color:var(--accent);opacity:1}
 .site .s-news-text{margin:10px 0 0;color:var(--muted);line-height:1.6}
 .site .s-happy{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:8px 10px;padding:10px 20px;background:var(--band);color:var(--on-band);font-size:14px;text-align:center;line-height:1.4}
 .site .s-happy b{letter-spacing:.12em;text-transform:uppercase;font-size:12px}

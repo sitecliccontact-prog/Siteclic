@@ -125,12 +125,30 @@ const Body = z.object({
   }).optional(),
   quote: z.object({ enabled: z.boolean(), services: z.array(z.string().trim().min(1).max(60)).max(12), zone: z.string().trim().max(120) }).optional(),
   phoneAi: z.object({ enabled: z.boolean(), greeting: z.string().trim().max(200) }).optional(),
+  // ---------- Options du 04/12/2026 (soir) ----------
+  legal: z.object({
+    company: z.string().trim().max(120), form: z.string().trim().max(60), siret: z.string().trim().max(20).regex(/^[0-9 ]*$/),
+    address: z.string().trim().max(200), director: z.string().trim().max(80), vat: z.string().trim().max(20), capital: z.string().trim().max(30),
+  }).optional(),
+  payTable: z.object({ enabled: z.boolean(), tables: z.number().int().min(1).max(200) }).optional(),
+  tips: z.object({ enabled: z.boolean(), text: z.string().trim().max(160) }).optional(),
+  tonight: z.object({ text: z.string().trim().max(160) }).nullable().optional(),
+  soldOut: z.array(z.string().max(120)).max(80).optional(),
+  pairings: z.record(z.string().max(120), z.string().trim().max(160)).optional(),
+  business: z.object({ enabled: z.boolean(), min: z.number().int().min(1).max(500), text: z.string().trim().max(300), delivery: z.boolean() }).optional(),
+  ideas: z.object({ enabled: z.boolean(), question: z.string().trim().max(140), choices: z.array(z.string().trim().min(1).max(60)).max(5) }).optional(),
+  tour: z.object({
+    enabled: z.boolean(),
+    rooms: z.array(z.object({ name: z.string().trim().min(1).max(40), photo: z.string().max(400).refine(isOwnPhotoUrl) })).max(8),
+  }).optional(),
   video: z.object({
     enabled: z.boolean(),
     url: z.string().max(400).refine((u) => !u || isOwnVideo(u)),
     clips: z.array(z.string().max(400).refine(isOwnVideo)).max(5).default([]),
   }).optional(),
 });
+
+const parisToday = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Paris" }).format(new Date());
 
 /** Photos envoyées par le commerçant (hébergées chez SiteClic). */
 function isOwnPhotoUrl(url: string) {
@@ -206,6 +224,22 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
   if (d.quote) patch.quote = { ...d.quote, services: [...new Set(d.quote.services)] };
   // Le numéro du standard IA est attribué par SiteClic (jamais choisi depuis le navigateur).
   if (d.phoneAi) patch.phoneAi = { enabled: d.phoneAi.enabled, greeting: d.phoneAi.greeting, number: content.phoneAi?.number ?? "" };
+  // Options du 04/12 (soir).
+  if (d.legal) patch.legal = { ...d.legal, siret: d.legal.siret.replace(/\s/g, "") };
+  if (d.tonight !== undefined) patch.tonight = d.tonight ? { date: parisToday(), text: d.tonight.text } : null;
+  if (d.soldOut) patch.soldOut = d.soldOut.length ? { date: parisToday(), items: [...new Set(d.soldOut)] } : null;
+  if (d.pairings) patch.pairings = Object.fromEntries(Object.entries(d.pairings).filter(([, v]) => v));
+  if (d.business) patch.business = d.business;
+  if (d.ideas) patch.ideas = { ...d.ideas, choices: [...new Set(d.ideas.choices)] };
+  if (d.tour) patch.tour = d.tour;
+  if (d.payTable || d.tips) {
+    if (d.payTable) patch.payTable = d.payTable;
+    if (d.tips) patch.tips = d.tips;
+    // Le compte Stripe vient du compte vérifié du commerçant, jamais du navigateur.
+    const on = (d.payTable ?? content.payTable)?.enabled || (d.tips ?? content.tips)?.enabled;
+    const acct = on ? await ownAccount(user).catch(() => null) : null;
+    patch.payAccount = acct?.id;
+  }
   if (parsed.data.jobs) patch.jobs = parsed.data.jobs;
   if (parsed.data.newsletter) patch.newsletter = parsed.data.newsletter;
   if (parsed.data.allergens) patch.allergens = parsed.data.allergens;
@@ -241,7 +275,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
   if (error) return NextResponse.json({ error: "Enregistrement impossible. Réessayez." }, { status: 500 });
   if (row.status === "en_ligne" && row.slug) {
     revalidatePath(publicPath(row.slug));
-    for (const l of ["en", "es", "de", "it", "liens", "ecran"]) revalidatePath(`${publicPath(row.slug)}/${l}`);
+    for (const l of ["en", "es", "de", "it", "liens", "ecran", "mentions-legales", "payer"]) revalidatePath(`${publicPath(row.slug)}/${l}`);
   }
   return NextResponse.json({ content: next });
 }

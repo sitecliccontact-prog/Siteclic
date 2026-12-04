@@ -124,6 +124,8 @@ const boulangerie: SiteContent = {
   ] },
 };
 
+const sampleToday = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Paris" }).format(new Date());
+
 export const SAMPLE_SITES: Record<string, SiteContent> = {
   bistrot: restaurant,
   atelier: coiffeur,
@@ -154,5 +156,19 @@ export const SAMPLE_SITES: Record<string, SiteContent> = {
     hero: { eyebrow: "Chambres d'hôtes · Le Castellet", title: "Le calme des vignes, à dix minutes de la mer", subtitle: "Trois chambres, une piscine, et le petit-déjeuner sous l'olivier.", cta: "Réserver" },
     stay: { enabled: true, rooms: [{ name: "Chambre Lavande", price: "95 €", guests: 2 }, { name: "Chambre Olivier", price: "110 €", guests: 3 }, { name: "La Bergerie", price: "160 €", guests: 5 }], minNights: 2, text: "Petit-déjeuner maison compris. Piscine ouverte de mai à septembre." },
     quote: { enabled: true, services: ["Séminaire", "Mariage"], zone: "" },
+  },
+  // Options du 04/12 soir (aperçus). Les photos de la visite sont des images d'exemple servies en local par les captures.
+  soir: {
+    ...restaurant,
+    tonight: { date: sampleToday, text: "terrasse chauffée, dès 19h" },
+    soldOut: { date: sampleToday, items: [restaurant.offer.categories[0]?.items[1]?.name ?? ""] },
+    pairings: Object.fromEntries(restaurant.offer.categories.slice(0, 2).flatMap((c) => c.items).slice(0, 4).map((it, k) => [it.name, ["Bandol rosé, frais et épicé", "Côtes-de-Provence blanc, minéral", "Bandol rouge, tanins soyeux", "Cassis blanc, iodé et floral"][k]])),
+    business: { enabled: true, min: 5, text: "Plateaux repas, petits-déjeuners et buffets pour vos réunions. Commande la veille avant 16 h.", delivery: true },
+    ideas: { enabled: true, question: "Qu'aimeriez-vous voir à la carte ?", choices: ["Un brunch le dimanche", "Plus de plats végétariens", "Des soirées à thème"] },
+    tour: { enabled: true, rooms: [{ name: "La salle", photo: "https://photos.exemple.test/salle.jpg" }, { name: "La terrasse", photo: "https://photos.exemple.test/terrasse.jpg" }, { name: "Le salon privé", photo: "https://photos.exemple.test/salon.jpg" }] },
+    payTable: { enabled: true, tables: 6 },
+    tips: { enabled: true, text: "Merci ! Le pourboire est partagé entre toute l'équipe." },
+    payAccount: "acct_exemple",
+    legal: { company: "SARL Le Petit Provençal", form: "SARL", siret: "12345678900012", address: "", director: "Camille Martin", vat: "", capital: "5 000 €" },
   },
 };
