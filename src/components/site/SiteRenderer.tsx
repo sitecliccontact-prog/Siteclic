@@ -9,7 +9,7 @@ import { AppointmentDialog } from "./SiteBook";
 import { SessionAgenda } from "./SiteAgenda";
 import { liveSessions } from "@/lib/site/sessions";
 import { OpenBadge } from "./OpenBadge";
-import { FestiveRain, FestiveScene } from "./FestiveDecor";
+import { FestiveBackdrop, FestiveRain, FestiveScene } from "./FestiveDecor";
 import { BirthdayForm, HappyBanner, RequestDialog, WheelGame } from "./SiteNew";
 import { THEMES } from "./themes";
 import { applyLook, isDark, isHex, reliefCss } from "@/lib/site/colors";
@@ -129,6 +129,7 @@ export function SiteRenderer({ content, credit = false, slug, siteId, lang = "fr
     relief !== "aucun" ? `rl rl-${relief}` : "",
     isDark(c.bg) ? "is-dark" : "is-light",
     accent2 ? "has-grad" : "",
+    content.festive && content.festive !== "off" ? "has-fx" : "",
   ].join(" ");
 
   const ornament = t.ornament ? (
@@ -139,6 +140,7 @@ export function SiteRenderer({ content, credit = false, slug, siteId, lang = "fr
     <div className={cls} style={style}>
       <style>{SITE_CSS}</style>
       {relief !== "aucun" && <style>{reliefCss(relief, content.look?.custom)}</style>}
+      {content.festive && content.festive !== "off" && <FestiveBackdrop mode={content.festive} />}
       {content.festive && content.festive !== "off" && <FestiveRain mode={content.festive} />}
 
       {/* Navigation */}
