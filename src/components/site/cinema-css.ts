@@ -230,6 +230,14 @@ export const CINEMA_CSS = `
   .site .s-cine-energie .s-cine-giants span{-webkit-text-stroke:1px color-mix(in srgb,var(--accent) 45%,rgba(255,255,255,.3))!important}
   .site .s-cine-txt.is-open .s-cine-title{font-size:clamp(34px,10cqi,64px)}
 }
+
+/* Ça bouge même sans toucher : la photo respire doucement, le grand mot glisse, comme une vidéo */
+.site .s-cine.is-live .s-cine-layer:not(.is-paper):not(.is-picks)>img{animation:s-cine-breathe 7s ease-in-out infinite alternate}
+@keyframes s-cine-breathe{from{scale:1}to{scale:1.07}}
+.site .s-cine.is-live .s-cine-giants span{animation:s-cine-drift 9s ease-in-out infinite alternate}
+@keyframes s-cine-drift{from{translate:0 0}to{translate:-9% 0}}
+.site .s-cine.is-live .s-cine-txt.is-open.on .s-cine-title{animation:s-cine-float 6s 2s ease-in-out infinite alternate}
+@keyframes s-cine-float{to{translate:0 -6px}}
 @media (prefers-reduced-motion:reduce){.site .s-cine-door{position:absolute;top:-5%;bottom:-5%;left:50%;width:1px;translate:-50% 0;opacity:0;pointer-events:none;background:rgba(255,255,255,.9);
   box-shadow:0 0 24px 6px rgba(255,255,255,.25),0 0 90px 30px rgba(0,0,0,.45)}
 .site .s-cine-grain{animation:none}}
