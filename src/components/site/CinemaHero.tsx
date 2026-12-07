@@ -29,7 +29,7 @@ type Props = {
   picksTitle: string;
   picksPhoto: string;
   cta?: { label: string; href: string } | null;
-  labels: { scroll: string };
+  labels: { scroll: string; skip?: string; more?: string };
   /** Décor de fêtes éventuel, posé au-dessus de la première photo. */
   children?: React.ReactNode;
 };
@@ -270,6 +270,16 @@ export function CinemaHero({ look, transition = "auto", speed = "normale", giant
     };
   }, [mode, last, mag]);
 
+  /** Bouton « Passer l'intro » / « Voir la suite » : saute le film et descend au reste du site. */
+  const skip = () => {
+    const root = ref.current;
+    if (!root) return;
+    const sc = scrollerOf(root);
+    const r = root.getBoundingClientRect();
+    const top = sc ? sc.getBoundingClientRect().top : 0;
+    const by = r.bottom - top - (sc ? 0 : 0) - 1;
+    (sc ?? window).scrollBy({ top: by, behavior: "smooth" });
+  };
   const opening = scenes[0];
   return (
     <section ref={ref} id="top" className={`s-cine s-cine-${look} s-cine-${mode}`} style={{ "--steps": last, "--cine-k": SPEED[speed] ?? 1.05 } as CSSProperties} aria-label={brand}>
@@ -336,7 +346,10 @@ export function CinemaHero({ look, transition = "auto", speed = "normale", giant
                   </li>
                 ))}
               </ul>
-              {cta && <a href={cta.href} className="s-btn s-cine-cta">{cta.label}</a>}
+              <div className="s-cine-end">
+                {cta && <a href={cta.href} className="s-btn s-cine-cta">{cta.label}</a>}
+                <button type="button" className="s-cine-more" onClick={skip}>{labels.more ?? "Voir la suite"} <i aria-hidden>↓</i></button>
+              </div>
             </div>
           )}
         </div>
@@ -353,6 +366,9 @@ export function CinemaHero({ look, transition = "auto", speed = "normale", giant
           <span className="s-cine-ticks">{layers.map((_, i) => <i key={i} data-tick={i} className={i === 0 ? "on" : ""} />)}</span>
         </div>
         <div className="s-cine-bar" aria-hidden><i /></div>
+        <button type="button" className="s-cine-skip" onClick={skip}>
+          {labels.skip ?? "Passer l'intro"} <i aria-hidden>↓</i>
+        </button>
         <div className="s-cine-cue" aria-hidden><span>{labels.scroll}</span><i /></div>
       </div>
       {/* Pour les lecteurs d'écran, le titre d'ouverture suffit ; le reste du site reprend les mêmes textes. */}

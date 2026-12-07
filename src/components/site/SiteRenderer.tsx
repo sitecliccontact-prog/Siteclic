@@ -209,7 +209,7 @@ export function SiteRenderer({ content, credit = false, slug, siteId, lang = "fr
           giant={cinema.giant === "aucun" ? null : cinema.giant === "perso" ? cinema.giantText : ""} brand={brand.name} scenes={cinemaScenes} picks={cinemaPicks}
           picksTitle={offer.title || T("La carte")} picksPhoto={cinemaPicksPhoto}
           cta={ctaLabel ? { label: ctaLabel, href: ctaHref } : null}
-          labels={{ scroll: T("Faites défiler") }}>
+          labels={{ scroll: T("Faites défiler"), skip: T("Passer l'intro"), more: T("Voir la suite") }}>
           {content.festive && content.festive !== "off" && <FestiveScene mode={content.festive} lang={lang} photo />}
         </CinemaHero>
       ) : heroPhoto ? (
