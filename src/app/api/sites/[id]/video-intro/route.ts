@@ -48,7 +48,7 @@ export async function POST(request: Request, { params }: Ctx) {
   const { id } = await params;
   const ctx = await load(id);
   if ("error" in ctx) return ctx.error;
-  if (!videoAiReady()) return NextResponse.json({ error: "La vidéo par l'IA arrive très bientôt (code VIDEO-CLE)." }, { status: 503 });
+  if (!videoAiReady()) return NextResponse.json({ error: "La vidéo faite par l'IA n'est pas encore activée. En attendant, touchez « 📁 Ou mettre ma propre vidéo (gratuit) » juste en dessous. (code VIDEO-CLE)" }, { status: 503 });
   const parsed = Body.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: "Décrivez votre vidéo en quelques mots (300 caractères max)." }, { status: 400 });
   if (ctx.content.cinema?.aiIntro?.status === "pending") return NextResponse.json({ error: "Une vidéo est déjà en préparation. Patientez une minute." }, { status: 409 });
