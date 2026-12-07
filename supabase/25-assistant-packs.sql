@@ -1,5 +1,5 @@
 -- SiteClic : assistant IA de réservation en PACKS de conversations (07/12/2026).
--- Remplace les forfaits au mois (Essentiel / Pro). Tarif dégressif : 100 = 10 €, 300 = 15 €, 1000 = 39 €.
+-- Remplace les forfaits au mois (Essentiel / Pro). Tarif dégressif : 100 = 10 €, 300 = 18 €, 1000 = 49 €.
 -- 10 conversations offertes à chaque site en ligne pour essayer. Les conversations achetées ne périment pas.
 -- Plus de conversations → le site repasse sur le formulaire de réservation (inchangé).
 -- Rejouable sans risque.

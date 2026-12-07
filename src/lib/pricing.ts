@@ -37,7 +37,7 @@ export const HOSTING = { year: "30 €", yearMonthly: "2,50 €", month: "2,50 �
 export type HostingChoice = "an" | "mois" | "moi";
 export type OfferId = (typeof OFFERS)[number]["id"];
 
-/** Option « Assistant IA de réservation » : packs de conversations rechargeables, tarif dégressif (décidé le 07/12,
+/** Option « Assistant IA de réservation » : packs de conversations rechargeables, tarif dégressif (décidé le 07/12 : 10 € / 18 € / 49 €,
     remplace les forfaits Essentiel/Pro au mois). Les conversations achetées ne périment pas.
     Chaque site en ligne a AI_FREE conversations offertes pour essayer.
     Sans conversation restante, le site garde la réservation classique (formulaire + plan de salle).
@@ -45,8 +45,8 @@ export type OfferId = (typeof OFFERS)[number]["id"];
 export const AI_FREE = 10;
 export const AI_PLANS = [
   { id: "p100", name: "100 conversations", price: "10 €", cents: 1000, quota: 100, note: "10 centimes la conversation", highlight: false },
-  { id: "p300", name: "300 conversations", price: "15 €", cents: 1500, quota: 300, note: "5 centimes la conversation", highlight: true },
-  { id: "p1000", name: "1 000 conversations", price: "39 €", cents: 3900, quota: 1000, note: "moins de 4 centimes la conversation", highlight: false },
+  { id: "p300", name: "300 conversations", price: "18 €", cents: 1800, quota: 300, note: "6 centimes la conversation", highlight: true },
+  { id: "p1000", name: "1 000 conversations", price: "49 €", cents: 4900, quota: 1000, note: "moins de 5 centimes la conversation", highlight: false },
 ] as const;
 export type AiPlanId = (typeof AI_PLANS)[number]["id"];
 
