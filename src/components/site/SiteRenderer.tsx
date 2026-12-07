@@ -10,6 +10,7 @@ import { PizzaStudio, PizzaTeaser } from "./PizzaStudio";
 import { SessionAgenda } from "./SiteAgenda";
 import { liveSessions } from "@/lib/site/sessions";
 import { OpenBadge } from "./OpenBadge";
+import { Showcase } from "./Showcase";
 import { FestiveBackdrop, FestiveRain, FestiveScene } from "./FestiveDecor";
 import { CinemaHero, type CinemaPick, type CinemaScene } from "./CinemaHero";
 import { CINEMA_CSS } from "./cinema-css";
@@ -106,6 +107,7 @@ export function SiteRenderer({ content, credit = false, slug, siteId, lang = "fr
   const faq = faqItems(content);
   const promo = promoLive(content, todayParis);
   const team = content.team?.enabled ? content.team.members.filter((m) => m.name.trim()) : [];
+  const showcase = content.showcase?.enabled && content.showcase.items.some((it) => it.title.trim() && it.photos.length) ? content.showcase : null;
   const beforeAfter = content.beforeAfter?.enabled ? content.beforeAfter.items.filter((b) => b.before && b.after) : [];
   const practical = content.practical && (content.practical.items.length || content.practical.access.trim()) ? content.practical : null;
   const askReviews = Boolean(content.askReviews && slug);
@@ -174,6 +176,7 @@ export function SiteRenderer({ content, credit = false, slug, siteId, lang = "fr
         <a href="#top" className="s-brand">{brand.name}</a>
         <nav className="s-links">
           <a href="#maison">{T("La maison")}</a>
+          {showcase && <a href="#vitrine">{showcase.kind === "biens" ? T("Nos biens") : T("Nos réalisations")}</a>}
           {hasOffer && <a href="#offre">{shortTitle(offer.title)}</a>}
           {hasInfos && <a href="#infos">{T("Infos pratiques")}</a>}
         </nav>
@@ -299,6 +302,9 @@ export function SiteRenderer({ content, credit = false, slug, siteId, lang = "fr
           </div>
         </section>
       )}
+
+      {/* Vitrine : réalisations ou biens immobiliers */}
+      {showcase && <Showcase data={showcase} brand={brand.name} phone={contact.phone} email={contact.email} whatsapp={content.links?.whatsapp} lang={lang} />}
 
       {/* La maison */}
       <section id="maison" className="s-section">
