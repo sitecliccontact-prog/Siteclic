@@ -6,6 +6,7 @@ import { stripe } from "@/lib/billing/stripe";
 import { BOOKING_FEE } from "@/lib/pricing";
 import { getPublishedSite } from "@/lib/site/published";
 import { priceCents } from "@/lib/site/schema";
+import { BASE_INFO, PIZZA_BASES, PIZZA_TOPPINGS, TOPPING_INFO } from "@/lib/site/pizza";
 import { createClient } from "@/lib/supabase/server";
 
 /* Commande à emporter depuis le site d'un restaurant. Les prix sont relus sur la carte publiée (jamais ceux du navigateur). */
@@ -16,7 +17,9 @@ const Body = z.object({
   phone: z.string().trim().min(6).max(30),
   pickup: z.string().regex(/^[0-2]\d:[0-5]\d$/),
   note: z.string().trim().max(300).default(""),
-  items: z.array(z.object({ key: z.string().regex(/^(p|\d{1,2})-\d{1,3}$/), qty: z.number().int().min(1).max(20) })).min(1).max(40),
+  items: z.array(z.object({ key: z.string().regex(/^(p|\d{1,2})-\d{1,3}$/), qty: z.number().int().min(1).max(20) })).max(40).default([]),
+  /** Option « Compose ta pizza » : base + ingrédients choisis (prix relus sur les réglages publiés). */
+  pizzas: z.array(z.object({ base: z.enum(PIZZA_BASES), toppings: z.array(z.enum(PIZZA_TOPPINGS)).max(12), qty: z.number().int().min(1).max(10) })).max(8).default([]),
   /** Boutique : retrait ou livraison (avec adresse). */
   delivery: z.boolean().default(false),
   address: z.string().trim().max(200).default(""),
@@ -29,7 +32,11 @@ export async function POST(request: Request) {
   const site = await getPublishedSite(b.slug);
   const shop = site?.content.shop?.enabled ? site.content.shop : null;
   const fromShop = b.items.some((i) => i.key.startsWith("p-"));
-  if (!site?.available || (fromShop ? !shop : !site.content.order?.enabled)) return NextResponse.json({ error: "La commande en ligne n'est pas disponible." }, { status: 404 });
+  const pizza = site?.content.pizza?.enabled ? site.content.pizza : null;
+  const fromPizza = b.pizzas.length > 0;
+  if (!b.items.length && !fromPizza) return NextResponse.json({ error: "Choisissez au moins un plat." }, { status: 400 });
+  if (fromPizza && (b.items.length || !pizza)) return NextResponse.json({ error: "La commande en ligne n'est pas disponible." }, { status: 404 });
+  if (!site?.available || (!fromPizza && (fromShop ? !shop : !site.content.order?.enabled))) return NextResponse.json({ error: "La commande en ligne n'est pas disponible." }, { status: 404 });
   if (b.delivery && (!shop?.delivery || b.address.length < 8)) return NextResponse.json({ error: "Indiquez l'adresse de livraison complète." }, { status: 400 });
 
   const lines: { name: string; qty: number; price: number }[] = [];
@@ -39,6 +46,18 @@ export async function POST(request: Request) {
     const price = it ? priceCents(it.price) : null;
     if (!it || !price) return NextResponse.json({ error: "La carte a changé : rechargez la page." }, { status: 409 });
     lines.push({ name: it.name, qty, price });
+  }
+  if (pizza) {
+    const base = priceCents(pizza.price);
+    const tops = new Map(pizza.toppings.map((t) => [t.id, priceCents(t.price) ?? 0]));
+    for (const p of b.pizzas) {
+      const toppings = [...new Set(p.toppings)];
+      if (!base || !pizza.bases.includes(p.base) || toppings.length > pizza.max || toppings.some((t) => !tops.has(t)))
+        return NextResponse.json({ error: "Les ingrédients ont changé : rechargez la page." }, { status: 409 });
+      const price = base + toppings.reduce((n, t) => n + (tops.get(t) ?? 0), 0);
+      const desc = [BASE_INFO[p.base].label.toLowerCase(), ...toppings.map((t) => TOPPING_INFO[t].label.toLowerCase())].join(", ");
+      lines.push({ name: `Pizza composée : ${desc}`.slice(0, 200), qty: p.qty, price });
+    }
   }
   const total = lines.reduce((s, l) => s + l.qty * l.price, 0);
 
@@ -54,25 +73,26 @@ export async function POST(request: Request) {
   }
 
   after(() => notifyOwner(b.slug, {
-    title: b.delivery ? "Nouvelle commande à livrer" : "Nouvelle commande",
+    title: b.delivery ? "Nouvelle commande à livrer" : fromPizza ? "Nouvelle pizza à préparer 🍕" : "Nouvelle commande",
     body: `${b.name} · ${lines.map((l) => `${l.qty} ${l.name}`).join(", ").slice(0, 120)} · ${(total / 100).toFixed(2).replace(".", ",")} €`,
     url: "/tableau-de-bord/commandes", tag: "commande",
   }));
 
   // Paiement en ligne si le restaurant l'a activé et que son compte Stripe est prêt.
-  const pay = fromShop ? { online: true, account: shop?.account } : site.content.order;
+  const pay = fromShop ? { online: true, account: shop?.account } : fromPizza && !site.content.order?.enabled ? null : site.content.order;
   const acct = pay?.online ? await shopAccount(pay.account, site.ownerId).catch(() => null) : null;
   if (!acct) return NextResponse.json({ ok: true });
   try {
     const back = `${new URL(request.url).origin}/s/${b.slug}`;
+    const hash = fromPizza ? "#composer" : fromShop ? "#boutique" : "#commander";
     const session = await stripe().checkout.sessions.create({
       mode: "payment",
       locale: "fr",
       line_items: lines.map((l) => ({ quantity: l.qty, price_data: { currency: "eur", unit_amount: l.price, product_data: { name: l.name } } })),
       payment_intent_data: { application_fee_amount: Math.round(total * BOOKING_FEE), description: `Commande à emporter · ${b.name} · ${b.pickup}` },
       metadata: { order: orderId, slug: b.slug },
-      success_url: `${back}?commande=ok${fromShop ? "#boutique" : "#commander"}`,
-      cancel_url: `${back}?commande=annule${fromShop ? "#boutique" : "#commander"}`,
+      success_url: `${back}?commande=ok${hash}`,
+      cancel_url: `${back}?commande=annule${hash}`,
     }, { stripeAccount: acct.id });
     await supabase.rpc("attach_order_payment", { p_order: orderId, p_session: session.id });
     return NextResponse.json({ ok: true, payUrl: session.url });
