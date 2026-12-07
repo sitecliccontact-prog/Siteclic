@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
-import { OPTIONS, type OptionId } from "@/lib/pricing";
+import { OPTIONS, planName, type OptionId } from "@/lib/pricing";
 import { ALLERGENS, type SiteContent } from "@/lib/site/schema";
 import { sessionDays, slotTimes, type Sessions } from "@/lib/site/sessions";
 
@@ -37,9 +37,10 @@ export function OptionsPanel(p: Omit<P, "team">) {
 }
 
 export function Badge({ id, team }: { id: OptionId; team: boolean }) {
+  const plan = planName(id); // option comprise dans une formule (Essentiel, Pro, Premium) : on affiche la formule, pas un prix
   return (
     <span className={`inline-block rounded-full px-2.5 py-1 text-[11px] font-medium ${team ? "bg-emerald-400/10 text-emerald-300" : "bg-clic/15 text-clic"}`}>
-      {team ? "Inclus" : `Option · ${OPTIONS[id].price}`}
+      {team ? "Inclus" : plan ? `Formule ${plan}` : `Option · ${OPTIONS[id].price}`}
     </span>
   );
 }

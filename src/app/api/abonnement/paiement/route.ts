@@ -2,17 +2,18 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { billingEnabled, getOrCreateCustomer, safeReturn, stripe } from "@/lib/billing/stripe";
 import { LEGAL } from "@/lib/legal";
-import { HOSTING, OFFERS } from "@/lib/pricing";
+import { HOSTING, OFFERS, PLANS } from "@/lib/pricing";
 import { createClient } from "@/lib/supabase/server";
 
 const Body = z.object({
   retour: z.string().max(300).optional(),
   offer: z.enum(["site", "pack5"]).default("site"),
   hosting: z.enum(["an", "mois", "moi"]).default("an"),
+  plan: z.enum(["essentiel", "pro", "premium"]).default("essentiel"),
   cgv: z.boolean().default(false),
 });
 
-/** Ouvre la page de paiement sécurisée Stripe : le site (paiement unique) + l'hébergement (à l'année ou au mois). */
+/** Ouvre la page de paiement sécurisée Stripe : le site (paiement unique) + la formule (à l'année ou au mois). */
 export async function POST(request: Request) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
@@ -28,6 +29,8 @@ export async function POST(request: Request) {
   const offer = OFFERS.find((o) => o.id === b.offer) ?? OFFERS[0];
   const self = b.hosting === "moi"; // le client héberge lui-même son site (compte Netlify à son nom)
   const yearly = b.hosting !== "mois";
+  const plan = PLANS.find((p) => p.id === b.plan) ?? PLANS[0];
+  if (self && plan.id !== "essentiel") return NextResponse.json({ error: "L'hébergement chez vous existe seulement avec la formule Essentiel." }, { status: 400 });
 
   try {
     const customer = await getOrCreateCustomer(supabase, user);
@@ -50,17 +53,17 @@ export async function POST(request: Request) {
           quantity: 1,
           price_data: {
             currency: "eur",
-            unit_amount: self ? HOSTING.selfCents : yearly ? HOSTING.yearCents : HOSTING.monthCents,
+            unit_amount: self ? HOSTING.selfCents : yearly ? plan.yearCents : plan.monthCents,
             recurring: { interval: yearly ? "year" : "month" },
             product_data: self
               ? { name: "Services SiteClic (site hébergé chez vous)", description: "Mises à jour de votre site sur votre compte Netlify, réservation, assistant, avis et agenda. Sans engagement." }
-              : { name: "Hébergement SiteClic", description: "Votre site en ligne, rapide et sécurisé. Sans engagement." },
+              : { name: `SiteClic · Formule ${plan.name}`, description: `${plan.features.join(" · ")}. Sans engagement.` },
           },
         },
       ],
       custom_text: { submit: { message: `En payant, vous acceptez les conditions générales de vente de SiteClic (version du ${LEGAL.cgvVersion}) : ${origin}/cgv` } },
       metadata: { user_id: user.id, cgv_acceptees: LEGAL.cgvVersion },
-      subscription_data: { metadata: { user_id: user.id, offer: offer.id, hosting: b.hosting, cgv_acceptees: LEGAL.cgvVersion, cgv_acceptees_le: new Date().toISOString() } },
+      subscription_data: { metadata: { user_id: user.id, offer: offer.id, hosting: b.hosting, plan: plan.id, cgv_acceptees: LEGAL.cgvVersion, cgv_acceptees_le: new Date().toISOString() } },
       success_url: `${origin}/abonnement/merci?retour=${encodeURIComponent(retour)}`,
       cancel_url: `${origin}/abonnement?retour=${encodeURIComponent(retour)}`,
     });

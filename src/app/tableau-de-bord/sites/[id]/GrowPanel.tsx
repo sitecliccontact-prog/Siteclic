@@ -398,7 +398,7 @@ function InstagramCard({ id, content, busy }: P) {
       <input value={idea} onChange={(e) => setIdea(e.target.value)} maxLength={300} placeholder="Une idée ? Ex. nouveau dessert, soirée jazz vendredi (facultatif)" className={`${input} mt-3`} />
       <button type="button" disabled={busy || working} onClick={() => go()} className={`${primary} mt-2`}>{working ? "L'IA écrit vos posts…" : posts.length ? "Proposer 3 autres posts" : "Créer 3 posts"}</button>
       <button type="button" disabled={busy || working} onClick={() => go(true)} className="mt-2 w-full rounded-full border border-clic/60 py-2.5 text-sm font-medium text-clic disabled:opacity-40">
-        📅 Mon mois complet : 8 posts avec les dates · option 5 €/mois
+        📅 Mon mois complet : 8 posts avec les dates · formule Premium
       </button>
       {msg && <p className="mt-2 text-xs text-red-400">{msg}</p>}
       <div className="mt-3 space-y-4">
