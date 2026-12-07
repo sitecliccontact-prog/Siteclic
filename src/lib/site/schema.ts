@@ -3,6 +3,12 @@ import { z } from "zod";
 import { RELIEFS } from "./colors";
 import { FESTIVE_MODES } from "./festive";
 
+/** Réglages du Mode cinéma (le haut du site devient un film au défilement). */
+export const CINEMA_LOOKS = ["elegance", "energie", "magazine"] as const;
+export const CINEMA_TRANSITIONS = ["auto", "rond", "rideau", "portes", "zoom", "fondu", "carte"] as const;
+export const CINEMA_SPEEDS = ["lente", "normale", "rapide"] as const;
+export const CINEMA_GIANTS = ["auto", "perso", "aucun"] as const;
+
 /** Les styles visuels disponibles pour les sites des clients. */
 export const THEMES = ["bistrot", "atelier", "terracotta", "minuit", "jardin", "riviera", "galerie", "retro"] as const;
 export type ThemeName = (typeof THEMES)[number];
@@ -236,6 +242,17 @@ export const SiteExtrasSchema = z.object({
   })).max(30).optional(),
   /** Décor de fêtes (Noël, Halloween, Pâques…) : « auto » suit le calendrier, « off » ou absent = aucun. */
   festive: z.enum(FESTIVE_MODES).optional(),
+  /** Mode cinéma : le haut du site devient un film qui avance au défilement (photos en plein écran). */
+  cinema: z.object({
+    enabled: z.boolean(),
+    look: z.enum(CINEMA_LOOKS).default("elegance"),
+    /** Passage d'une photo à l'autre ; « auto » = celui du style (rond pour Élégance, rideau pour Énergie). */
+    transition: z.enum(CINEMA_TRANSITIONS).default("auto"),
+    speed: z.enum(CINEMA_SPEEDS).default("normale"),
+    /** Mot géant en fond : « auto » = le mot le plus long de chaque titre, « perso » = giantText partout. */
+    giant: z.enum(CINEMA_GIANTS).default("auto"),
+    giantText: z.string().max(20).default(""),
+  }).optional(),
   /** Option « Compose ta pizza » (pizzerias) : le visiteur compose sa pizza dans la boîte puis la commande. */
   pizza: PizzaSettingsSchema.optional(),
   /** Les visiteurs peuvent laisser un avis sur le site ; le commerçant le valide avant affichage. */
@@ -309,7 +326,7 @@ export type SiteExtras = z.infer<typeof SiteExtrasSchema>;
 
 /** Garde les réglages du commerçant quand l'IA réécrit le site. */
 export function keepExtras(from: SiteContent, to: SiteContent): SiteContent {
-  return { ...to, special: from.special, booking: from.booking, assistant: from.assistant, links: from.links, video: from.video, floor: from.floor, look: from.look, reviews: from.reviews, translations: from.translations, order: from.order, gift: from.gift, notice: from.notice, loyalty: from.loyalty, appointments: from.appointments, waitlist: from.waitlist, shop: from.shop, events: from.events, sessions: from.sessions, jobs: from.jobs, newsletter: from.newsletter, allergens: from.allergens, faq: from.faq, team: from.team, beforeAfter: from.beforeAfter, promo: from.promo, practical: from.practical, askReviews: from.askReviews, specialHours: from.specialHours, festive: from.festive, pizza: from.pizza,
+  return { ...to, special: from.special, booking: from.booking, assistant: from.assistant, links: from.links, video: from.video, floor: from.floor, look: from.look, reviews: from.reviews, translations: from.translations, order: from.order, gift: from.gift, notice: from.notice, loyalty: from.loyalty, appointments: from.appointments, waitlist: from.waitlist, shop: from.shop, events: from.events, sessions: from.sessions, jobs: from.jobs, newsletter: from.newsletter, allergens: from.allergens, faq: from.faq, team: from.team, beforeAfter: from.beforeAfter, promo: from.promo, practical: from.practical, askReviews: from.askReviews, specialHours: from.specialHours, festive: from.festive, cinema: from.cinema, pizza: from.pizza,
     reminders: from.reminders, cakes: from.cakes, wheel: from.wheel, birthday: from.birthday, winback: from.winback, news: from.news, seoLocal: from.seoLocal, groups: from.groups, happy: from.happy, screen: from.screen, feedback: from.feedback, plans: from.plans, stay: from.stay, quote: from.quote, phoneAi: from.phoneAi, ticketAccount: from.ticketAccount };
 }
 

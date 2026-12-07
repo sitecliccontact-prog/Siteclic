@@ -1,7 +1,7 @@
 import { revalidatePath } from "next/cache";
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { ALLERGENS, bookingEnabled, isOwnVideo, parseStoredContent, type SiteContent } from "@/lib/site/schema";
+import { ALLERGENS, bookingEnabled, CINEMA_GIANTS, CINEMA_LOOKS, CINEMA_SPEEDS, CINEMA_TRANSITIONS, isOwnVideo, parseStoredContent, type SiteContent } from "@/lib/site/schema";
 import { ownAccount } from "@/lib/billing/connect";
 import { SAMPLE_FLOOR } from "@/lib/site/floor";
 import { publicPath } from "@/lib/site/slug";
@@ -105,6 +105,11 @@ const Body = z.object({
   }).optional(),
   askReviews: z.boolean().optional(),
   festive: z.enum(FESTIVE_MODES).optional(),
+  cinema: z.object({
+    enabled: z.boolean(), look: z.enum(CINEMA_LOOKS), transition: z.enum(CINEMA_TRANSITIONS).default("auto"),
+    speed: z.enum(CINEMA_SPEEDS).default("normale"), giant: z.enum(CINEMA_GIANTS).default("auto"),
+    giantText: z.string().trim().max(20).default(""),
+  }).optional(),
   pizza: PizzaSettingsSchema.optional(),
   specialHours: z.array(z.object({
     date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
@@ -245,6 +250,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
   if (parsed.data.practical) patch.practical = { items: [...new Set(parsed.data.practical.items)], access: parsed.data.practical.access };
   if (parsed.data.askReviews !== undefined) patch.askReviews = parsed.data.askReviews;
   if (parsed.data.festive) patch.festive = parsed.data.festive;
+  if (parsed.data.cinema) patch.cinema = parsed.data.cinema;
   if (parsed.data.pizza) {
     const z0 = parsed.data.pizza;
     const seen = new Set<string>();
