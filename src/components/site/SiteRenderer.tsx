@@ -12,6 +12,7 @@ import { liveSessions } from "@/lib/site/sessions";
 import { OpenBadge } from "./OpenBadge";
 import { Showcase } from "./Showcase";
 import { FestiveBackdrop, FestiveRain, FestiveScene } from "./FestiveDecor";
+import { DEFAULT_ZONES } from "@/lib/site/festive";
 import { CinemaHero, type CinemaPick, type CinemaScene } from "./CinemaHero";
 import { CINEMA_CSS } from "./cinema-css";
 import { BirthdayForm, HappyBanner, RequestDialog, WheelGame } from "./SiteNew";
@@ -128,6 +129,10 @@ export function SiteRenderer({ content, credit = false, slug, siteId, lang = "fr
   const holidayLabel = (iso: string) => lang !== "fr"
     ? new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" }).format(new Date(`${iso}T12:00:00Z`))
     : dateLong(iso);
+  // Décor de fêtes : où le commerçant l'a voulu (fond de page, photo du haut, 2e photo, galerie).
+  const festiveOn = Boolean(content.festive && content.festive !== "off");
+  const zones = new Set(festiveOn ? (content.festiveZones?.length ? content.festiveZones : DEFAULT_ZONES) : []);
+  const festiveAll = zones.has("fond");
   // Mode cinéma : il faut au moins 2 photos (une d'ouverture + une scène).
   const cinema = content.cinema?.enabled && photos.length >= 2 ? content.cinema : null;
   const cinemaScenes: CinemaScene[] = [];
@@ -155,7 +160,7 @@ export function SiteRenderer({ content, credit = false, slug, siteId, lang = "fr
     relief !== "aucun" ? `rl rl-${relief}` : "",
     isDark(c.bg) ? "is-dark" : "is-light",
     accent2 ? "has-grad" : "",
-    content.festive && content.festive !== "off" ? "has-fx" : "",
+    festiveAll ? "has-fx" : "",
     cinema?.look === "magazine" ? "is-cine-mag" : "",
   ].join(" ");
 
@@ -168,8 +173,8 @@ export function SiteRenderer({ content, credit = false, slug, siteId, lang = "fr
       <style>{SITE_CSS}</style>
       {relief !== "aucun" && <style>{reliefCss(relief, content.look?.custom)}</style>}
       {cinema && <style>{CINEMA_CSS}</style>}
-      {content.festive && content.festive !== "off" && <FestiveBackdrop mode={content.festive} />}
-      {content.festive && content.festive !== "off" && <FestiveRain mode={content.festive} />}
+      {festiveAll && <FestiveBackdrop mode={content.festive} />}
+      {festiveAll && <FestiveRain mode={content.festive} />}
 
       {/* Navigation */}
       <header className="s-nav">
@@ -212,7 +217,7 @@ export function SiteRenderer({ content, credit = false, slug, siteId, lang = "fr
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={heroPhoto} alt="" referrerPolicy="no-referrer" fetchPriority="high" />
           <div className="s-hero-shade" />
-          {content.festive && content.festive !== "off" && <FestiveScene mode={content.festive} lang={lang} photo />}
+          {zones.has("haut") && <FestiveScene mode={content.festive} lang={lang} photo rain={!festiveAll} />}
           <div className="s-wrap s-hero-photo-inner">
             {hero.eyebrow && <p className="s-eyebrow s-on-photo">{hero.eyebrow}</p>}
             <h1 className="s-display s-h1">{hero.title}</h1>
@@ -224,7 +229,7 @@ export function SiteRenderer({ content, credit = false, slug, siteId, lang = "fr
         </section>
       ) : (
         <section id="top" className="s-hero">
-          {content.festive && content.festive !== "off" && <FestiveScene mode={content.festive} lang={lang} />}
+          {zones.has("haut") && <FestiveScene mode={content.festive} lang={lang} rain={!festiveAll} />}
           <div className="s-wrap">
             {hero.eyebrow && <p className="s-eyebrow s-rise">{hero.eyebrow}</p>}
             {ornament}
@@ -313,8 +318,16 @@ export function SiteRenderer({ content, credit = false, slug, siteId, lang = "fr
             <p className="s-eyebrow">{T("La maison")}</p>
             <h2 className="s-display s-h2">{about.title}</h2>
             {aboutPhoto && (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={aboutPhoto} {...responsive(aboutPhoto)} alt="" loading="lazy" referrerPolicy="no-referrer" className="s-about-img" data-r />
+              zones.has("photo2") ? (
+                <div className="fx-photo-frame" data-r>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={aboutPhoto} {...responsive(aboutPhoto)} alt="" loading="lazy" referrerPolicy="no-referrer" className="s-about-img" />
+                  <FestiveScene mode={content.festive} lang={lang} small rain={!festiveAll} />
+                </div>
+              ) : (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={aboutPhoto} {...responsive(aboutPhoto)} alt="" loading="lazy" referrerPolicy="no-referrer" className="s-about-img" data-r />
+              )
             )}
           </div>
           <div className="s-prose" data-r>
@@ -373,7 +386,8 @@ export function SiteRenderer({ content, credit = false, slug, siteId, lang = "fr
 
       {/* Galerie */}
       {gallery.length > 0 && (
-        <section className="s-gallery" aria-label="Photos">
+        <section className={`s-gallery ${zones.has("galerie") ? "fx-gallery" : ""}`} aria-label="Photos">
+          {zones.has("galerie") && <FestiveScene mode={content.festive} lang={lang} small rain={!festiveAll} />}
           <PhotoGallery photos={gallery.slice(0, 6)} className={`s-gallery-grid n${Math.min(gallery.length, 6)}`} lang={lang} />
         </section>
       )}

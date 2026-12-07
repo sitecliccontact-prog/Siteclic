@@ -6,7 +6,7 @@ import { ownAccount } from "@/lib/billing/connect";
 import { SAMPLE_FLOOR } from "@/lib/site/floor";
 import { publicPath } from "@/lib/site/slug";
 import { createClient } from "@/lib/supabase/server";
-import { FESTIVE_MODES } from "@/lib/site/festive";
+import { FESTIVE_MODES, FESTIVE_ZONES } from "@/lib/site/festive";
 import { PizzaSettingsSchema } from "@/lib/site/pizza";
 
 /* Menu du jour, réservations, assistant, vidéo : visibles tout de suite sur le site en ligne, sans « Publier les modifications ».
@@ -119,6 +119,7 @@ const Body = z.object({
   }).optional(),
   askReviews: z.boolean().optional(),
   festive: z.enum(FESTIVE_MODES).optional(),
+  festiveZones: z.array(z.enum(FESTIVE_ZONES)).min(1).max(4).optional(),
   cinema: z.object({
     enabled: z.boolean(), look: z.enum(CINEMA_LOOKS), transition: z.enum(CINEMA_TRANSITIONS).default("auto"),
     speed: z.enum(CINEMA_SPEEDS).default("normale"), giant: z.enum(CINEMA_GIANTS).default("auto"),
@@ -265,6 +266,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
   if (parsed.data.practical) patch.practical = { items: [...new Set(parsed.data.practical.items)], access: parsed.data.practical.access };
   if (parsed.data.askReviews !== undefined) patch.askReviews = parsed.data.askReviews;
   if (parsed.data.festive) patch.festive = parsed.data.festive;
+  if (parsed.data.festiveZones) patch.festiveZones = [...new Set(parsed.data.festiveZones)];
   if (parsed.data.cinema) patch.cinema = parsed.data.cinema;
   if (parsed.data.pizza) {
     const z0 = parsed.data.pizza;

@@ -6,6 +6,10 @@ export type Festive = (typeof FESTIVE)[number];
 /** Réglage du commerçant : « auto » suit le calendrier, « off » = jamais, sinon un décor choisi à la main. */
 export const FESTIVE_MODES = ["auto", "off", ...FESTIVE] as const;
 export type FestiveMode = (typeof FESTIVE_MODES)[number];
+/** Où le décor s'affiche : fond de toute la page, photo du haut, 2e photo (« La maison »), photos de la galerie. */
+export const FESTIVE_ZONES = ["fond", "haut", "photo2", "galerie"] as const;
+export type FestiveZone = (typeof FESTIVE_ZONES)[number];
+export const DEFAULT_ZONES: FestiveZone[] = ["fond", "haut"];
 
 export const FESTIVE_INFO: Record<Festive, { label: string; when: string; hello: Record<string, string> }> = {
   noel: { label: "Noël", when: "du 1er au 26 décembre", hello: { fr: "Joyeux Noël", en: "Merry Christmas", es: "Feliz Navidad", de: "Frohe Weihnachten", it: "Buon Natale" } },

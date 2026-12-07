@@ -8,7 +8,7 @@ import { applyLook } from "@/lib/site/colors";
 import type { SiteContent } from "@/lib/site/schema";
 import { dateLong } from "@/lib/site/dates";
 import { upcomingHolidays } from "@/lib/site/moments";
-import { FESTIVE, FESTIVE_INFO, festiveOn, nextFestive, type FestiveMode } from "@/lib/site/festive";
+import { DEFAULT_ZONES, FESTIVE, FESTIVE_INFO, festiveOn, nextFestive, type FestiveMode, type FestiveZone } from "@/lib/site/festive";
 
 /* Fermeture exceptionnelle, carte de fidélité, rendez-vous, « complet ce soir », mini-boutique, posts Instagram, fiche Google. */
 
@@ -238,8 +238,16 @@ function CinemaCard({ content, busy, save }: P) {
 
 const FESTIVE_EMOJI: Record<string, string> = { noel: "🎄", "nouvel-an": "🥂", "saint-valentin": "❤️", paques: "🥚", "fete-des-meres": "💐", "14-juillet": "🎆", halloween: "🎃" };
 
+const FESTIVE_PLACES: [FestiveZone, string, string][] = [
+  ["fond", "Le fond du site", "Derrière toutes les parties"],
+  ["haut", "La photo du haut", "La première chose qu'on voit"],
+  ["photo2", "La 2e photo", "Celle de « La maison »"],
+  ["galerie", "Les autres photos", "La galerie de photos"],
+];
+
 function FestiveCard({ content, busy, save }: P) {
   const mode: FestiveMode = content.festive ?? "off";
+  const zones: FestiveZone[] = content.festiveZones?.length ? content.festiveZones : DEFAULT_ZONES;
   const today = parisDay();
   const now = festiveOn(today);
   const next = nextFestive(today);
@@ -267,6 +275,21 @@ function FestiveCard({ content, busy, save }: P) {
                 {FESTIVE_EMOJI[f]} {FESTIVE_INFO[f].label}
               </button>
             ))}
+          </div>
+          <p className="mt-3 text-xs text-muted">Où mettre le décor ? Touchez pour ajouter ou enlever.</p>
+          <div className="mt-1.5 grid grid-cols-2 gap-1.5">
+            {FESTIVE_PLACES.map(([z, label, sub]) => {
+              const on = zones.includes(z);
+              const next = on ? zones.filter((x) => x !== z) : [...zones, z];
+              return (
+                <button key={z} type="button" disabled={busy || (on && zones.length === 1)} aria-pressed={on}
+                  onClick={() => save({ festiveZones: next }, on ? `Décor retiré : ${label.toLowerCase()} ✓` : `Décor ajouté : ${label.toLowerCase()} ✓`)}
+                  className={`rounded-xl px-3 py-2 text-left transition ${on ? "bg-clic text-white" : "border border-line text-muted hover:border-clic/60 hover:text-ink"}`}>
+                  <span className="block text-xs font-medium">{on ? "✓ " : "+ "}{label}</span>
+                  <span className={`block text-[11px] ${on ? "text-white/80" : "text-muted"}`}>{sub}</span>
+                </button>
+              );
+            })}
           </div>
           {mode === "auto" && (
             <p className="mt-2 text-[11px] leading-relaxed text-muted">
