@@ -8,7 +8,7 @@ export const LEGAL = {
   email: "siteclic.contact@gmail.com",
   updated: "2 décembre 2026",
   /** Version des conditions de vente acceptée au paiement (à changer à chaque modification des CGV). */
-  cgvVersion: "2 décembre 2026",
+  cgvVersion: "7 décembre 2026",
   /** Micro-entreprise en franchise de TVA : laisser tel quel. Si l'entreprise passe à la TVA, remplacer par "". */
   vatNote: "TVA non applicable, article 293 B du Code général des impôts.",
   /** Ville du tribunal compétent (celle du siège), ex. « Toulon ». */

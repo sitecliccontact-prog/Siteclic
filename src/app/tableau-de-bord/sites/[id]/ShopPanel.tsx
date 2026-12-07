@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { priceCents, type SiteContent } from "@/lib/site/schema";
+import { BASE_INFO, PIZZA_BASES, PIZZA_TOPPINGS, TOPPING_INFO, defaultPizza, euroText, type PizzaSettings } from "@/lib/site/pizza";
+import { PizzaArt } from "@/components/site/PizzaArt";
 
 /* Statistiques, QR code, avis Google, commande à emporter, cartes cadeaux, site en anglais. */
 
@@ -25,6 +27,7 @@ export function ShopPanel({ id, content, busy, save, onTranslated }: {
       {/* key : la carte se remet à jour quand l'IA ajoute des avis. */}
       <ReviewsCard key={JSON.stringify(content.reviews ?? null)} content={content} busy={busy} save={save} />
       <OrderCard content={content} busy={busy} save={save} stripeReady={stripeReady} />
+      <PizzaCard key={JSON.stringify(content.pizza ?? null)} content={content} busy={busy} save={save} />
       <GiftCard content={content} busy={busy} save={save} stripeReady={stripeReady} />
       <EnglishCard id={id} content={content} busy={busy} onTranslated={onTranslated} />
     </>
@@ -194,6 +197,75 @@ function OrderCard({ content, busy, save, stripeReady }: { content: SiteContent;
           {o.online && <StripeNote ready={stripeReady} />}
           <Link href="/tableau-de-bord/commandes" className="mt-3 inline-block text-sm text-clic underline underline-offset-4">Voir mes commandes →</Link>
         </>
+      )}
+    </Card>
+  );
+}
+
+/** Option « Compose ta pizza » : le visiteur compose sa pizza dans la boîte, puis la commande. */
+function PizzaCard({ content, busy, save }: { content: SiteContent; busy: boolean; save: Save }) {
+  const saved = content.pizza;
+  const [p, setP] = useState<PizzaSettings>(saved ?? { ...defaultPizza(), enabled: false });
+  const on = Boolean(saved?.enabled);
+  const has = new Map(p.toppings.map((t) => [t.id, t.price]));
+  const set = (patch: Partial<PizzaSettings>) => setP((x) => ({ ...x, ...patch }));
+  const flip = (id: (typeof PIZZA_TOPPINGS)[number]) => set({
+    toppings: has.has(id) ? p.toppings.filter((t) => t.id !== id) : [...p.toppings, { id, price: euroText(TOPPING_INFO[id].price) }],
+  });
+  const demo = p.toppings.map((t) => t.id).filter((t) => ["mozzarella", "champignons", "olives", "basilic", "tomates-cerises", "jambon"].includes(t)).slice(0, 5);
+  const input = "w-20 rounded-full border border-line bg-cream px-3 py-1.5 text-right text-sm outline-none focus:border-ink/60";
+  return (
+    <Card title="Compose ta pizza 🍕" text="Pour les pizzerias : sur votre site, le client choisit sa base, pose ses ingrédients sur la pizza, ferme la boîte et commande. Les commandes arrivent dans « Commandes ». Le paiement suit votre réglage « Commande à emporter »."
+      right={<Toggle on={on} label="Compose ta pizza" disabled={busy}
+        onClick={() => save({ pizza: { ...p, enabled: !on } }, on ? "Compose ta pizza retiré." : "Compose ta pizza activé ✓")} />}>
+      {on && (
+        <div className="mt-3 space-y-4">
+          <div className="mx-auto w-40"><PizzaArt base={p.bases[0] ?? "tomate"} toppings={demo} /></div>
+          <label className="flex items-center justify-between gap-3 text-sm">
+            <span>Prix de la pizza de base<br /><span className="text-xs text-muted">pâte + sauce, avant les ingrédients</span></span>
+            <input value={p.price} onChange={(e) => set({ price: e.target.value })} maxLength={20} className={input} />
+          </label>
+          <div>
+            <p className="text-sm">Bases proposées</p>
+            <div className="mt-2 flex flex-wrap gap-2">
+              {PIZZA_BASES.map((b) => {
+                const sel = p.bases.includes(b);
+                return (
+                  <button key={b} type="button" onClick={() => set({ bases: sel ? (p.bases.length > 1 ? p.bases.filter((x) => x !== b) : p.bases) : [...p.bases, b] })}
+                    className={`rounded-full border px-3 py-1.5 text-sm ${sel ? "border-clic bg-clic/15" : "border-line text-muted"}`}>{sel ? "✓ " : ""}{BASE_INFO[b].label}</button>
+                );
+              })}
+            </div>
+          </div>
+          <div>
+            <p className="text-sm">Ingrédients et prix <span className="text-xs text-muted">({p.toppings.length} choisis)</span></p>
+            <ul className="mt-2 divide-y divide-line rounded-xl border border-line">
+              {PIZZA_TOPPINGS.map((id) => {
+                const sel = has.has(id);
+                return (
+                  <li key={id} className="flex items-center justify-between gap-3 px-3 py-2">
+                    <button type="button" onClick={() => flip(id)} className={`flex flex-1 items-center gap-2 text-left text-sm ${sel ? "" : "text-muted"}`}>
+                      <span className={`grid h-5 w-5 place-items-center rounded-md border text-[11px] ${sel ? "border-clic bg-clic text-white" : "border-line"}`}>{sel ? "✓" : ""}</span>
+                      {TOPPING_INFO[id].label}
+                    </button>
+                    {sel && <input aria-label={`Prix ${TOPPING_INFO[id].label}`} value={has.get(id) ?? ""} maxLength={20} className={input}
+                      onChange={(e) => set({ toppings: p.toppings.map((t) => (t.id === id ? { ...t, price: e.target.value } : t)) })} />}
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+          <label className="flex items-center justify-between gap-3 text-sm">
+            <span>Ingrédients maximum par pizza</span>
+            <select value={p.max} onChange={(e) => set({ max: Number(e.target.value) })} className="rounded-full border border-line bg-cream px-3 py-1.5 text-sm">
+              {[4, 5, 6, 7, 8, 10, 12].map((n) => <option key={n} value={n}>{n}</option>)}
+            </select>
+          </label>
+          {!priceCents(p.price) && <p className="rounded-lg bg-amber-400/10 px-3 py-2 text-xs text-amber-200">Indiquez le prix de la pizza de base (ex. « 9 € »).</p>}
+          <button type="button" disabled={busy || !priceCents(p.price) || !p.toppings.length} onClick={() => save({ pizza: { ...p, enabled: true } }, "Pizzas enregistrées ✓")}
+            className="w-full rounded-full bg-clic py-2.5 text-sm font-medium text-white disabled:opacity-40">Enregistrer</button>
+          <p className="text-xs leading-relaxed text-muted">Pour que le client paie en ligne, allumez « Commande à emporter » et choisissez « Payé en ligne ». Sinon il paie sur place.</p>
+        </div>
       )}
     </Card>
   );

@@ -247,7 +247,7 @@ function Pricing() {
       <div className="mx-auto max-w-6xl px-5 py-24">
         <div className="max-w-2xl">
           <p className="text-sm font-medium uppercase tracking-[0.18em] text-clic">Tarifs</p>
-          <h2 className="mt-3 font-display text-4xl font-semibold tracking-tight sm:text-5xl">Payez votre site une fois. C&apos;est tout.</h2>
+          <h2 className="mt-3 font-display text-4xl font-semibold tracking-tight sm:text-5xl">Un site. Une formule. Tout est clair.</h2>
           <p className="mt-5 max-w-md text-lg leading-relaxed text-muted">
             Créez votre site et regardez-le gratuitement. Vous ne payez que le jour où vous décidez de le mettre en ligne.
           </p>
@@ -267,11 +267,11 @@ function Pricing() {
 function Faq() {
   const qs = [
     ["Faut-il savoir utiliser un ordinateur ?", "Non. Si vous savez envoyer un message sur votre téléphone, vous savez utiliser SiteClic."],
-    ["Qu'est-ce qui est gratuit ?", "Créer votre site et le voir en aperçu. Vous payez seulement quand vous le mettez en ligne : 20 € le site, puis 30 € par an d'hébergement."],
+    ["Qu'est-ce qui est gratuit ?", "Créer votre site et le voir en aperçu. Vous payez seulement quand vous le mettez en ligne : 20 € le site, puis votre formule (dès 2,50 € par mois, toutes les options comprises dans les formules Pro et Premium)."],
     ["Mon site actuel peut-il être repris ?", "Oui. Donnez son adresse, l'IA récupère vos textes et vos photos et les met en valeur dans un nouveau design."],
     ["Je n'ai pas de belles photos, c'est grave ?", "Non. Votre site est déjà élégant sans photo, et vous pouvez en ajouter plus tard, directement depuis votre téléphone."],
     ["Mes clients peuvent-ils réserver ou commander ?", "Oui. Réservation de table avec plan de salle, prise de rendez-vous, commande à emporter, cartes cadeaux : vous activez ce dont vous avez besoin."],
-    ["Puis-je arrêter quand je veux ?", "Oui, l'hébergement est sans engagement. Vous l'arrêtez en un clic depuis votre espace."],
+    ["Puis-je arrêter quand je veux ?", "Oui, les formules sont sans engagement. Vous arrêtez ou changez de formule en un clic depuis votre espace."],
   ];
   return (
     <section id="questions" className="mx-auto max-w-3xl scroll-mt-20 px-5 py-24">

@@ -6,7 +6,7 @@ import { Logo } from "@/components/Logo";
 import { PriceCards } from "@/components/PriceCards";
 import { billingEnabled, getSubscription, safeReturn } from "@/lib/billing/stripe";
 import { createClient } from "@/lib/supabase/server";
-import { OPTIONS } from "@/lib/pricing";
+import { OPTIONS, PLAN_OF, PLANS } from "@/lib/pricing";
 
 export const metadata: Metadata = { title: "Tarifs · SiteClic", robots: { index: false } };
 
@@ -51,7 +51,7 @@ export default async function SubscriptionPage({ searchParams }: { searchParams:
           </div>
         ) : (
           <>
-            <p className="mt-4 text-muted">L&apos;aperçu est gratuit. Vous payez votre site une seule fois, puis un petit hébergement pour le garder en ligne.</p>
+            <p className="mt-4 text-muted">L&apos;aperçu est gratuit. Vous payez votre site une seule fois, puis une formule claire pour le garder en ligne, toutes les options comprises.</p>
             <div className="mt-8">
               <PriceCards compact />
             </div>
@@ -66,11 +66,27 @@ export default async function SubscriptionPage({ searchParams }: { searchParams:
           </>
         )}
         <div className="mt-10 rounded-3xl border border-line bg-card p-6">
-          <p className="font-display text-xl font-semibold">Options en plus</p>
-          <p className="mt-1 text-sm text-muted">À activer seulement si vous en avez besoin, dans « Modifier moi-même ».</p>
-          <ul className="mt-4 divide-y divide-line text-sm">
-            {Object.values(OPTIONS).map((o) => (
-              <li key={o.name} className="flex justify-between gap-3 py-2.5"><span>{o.name}</span><span className={o.price === "Inclus" ? "text-emerald-300" : "font-semibold"}>{o.price}</span></li>
+          <p className="font-display text-xl font-semibold">Ce que contient chaque formule</p>
+          <p className="mt-1 text-sm text-muted">Toutes les options sont comprises dans une formule. Vous les allumez seulement si vous en avez besoin, dans « Modifier moi-même ».</p>
+          {PLANS.map((p) => (
+            <div key={p.id} className="mt-5">
+              <p className="flex items-baseline justify-between gap-3 text-sm font-semibold">
+                <span>{p.name}{p.id !== "essentiel" && <span className="font-normal text-muted"> · tout {p.id === "pro" ? "l'Essentiel" : "le Pro"}, plus :</span>}</span>
+                <span className="shrink-0 text-clic">{p.month}/mois</span>
+              </p>
+              <ul className="mt-2 divide-y divide-line text-sm">
+                {Object.entries(OPTIONS).filter(([id]) => PLAN_OF[id] === p.id).map(([id, o]) => (
+                  <li key={id} className="py-2">{o.name}</li>
+                ))}
+                {p.id === "pro" && ["Décor de fêtes", "Vitrine de réalisations", "Compose ta pizza"].map((n) => <li key={n} className="py-2">{n}</li>)}
+                {p.id === "premium" && <li className="py-2">Mode cinéma</li>}
+              </ul>
+            </div>
+          ))}
+          <p className="mt-6 text-sm font-semibold">À part, seulement si vous l&apos;utilisez</p>
+          <ul className="mt-2 divide-y divide-line text-sm">
+            {Object.entries(OPTIONS).filter(([id]) => !PLAN_OF[id]).map(([id, o]) => (
+              <li key={id} className="flex justify-between gap-3 py-2"><span>{o.name}</span><span className="font-semibold">{o.price}</span></li>
             ))}
           </ul>
         </div>

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { LegalPage, Section } from "@/components/LegalPage";
 import { LEGAL, LEGAL_PENDING } from "@/lib/legal";
-import { AI_FREE, AI_PLANS, BOOKING_FEE, EDITS_PER_SITE, HOSTING, OFFERS, OPTIONS } from "@/lib/pricing";
+import { AI_FREE, AI_PLANS, BOOKING_FEE, EDITS_PER_SITE, HOSTING, OFFERS, OPTIONS, PLAN_OF, PLANS } from "@/lib/pricing";
 
 export const metadata: Metadata = { title: "Conditions générales de vente · SiteClic" };
 
@@ -13,7 +13,7 @@ const pct = `${Math.round(BOOKING_FEE * 100)} %`;
 const mail = <a href={`mailto:${LEGAL.email}`} className="text-clic">{LEGAL.email}</a>;
 
 export default function Page() {
-  const paidOptions = Object.values(OPTIONS).filter((o) => o.price !== "Inclus");
+  const paidOptions = Object.entries(OPTIONS).filter(([id, o]) => !PLAN_OF[id] && o.price !== "Inclus").map(([, o]) => o);
   return (
     <LegalPage eyebrow="Conditions" title="Conditions générales de vente">
       <Section title="1. Qui vend" id="vendeur">
@@ -41,9 +41,9 @@ export default function Page() {
         {OFFERS.map((o) => (
           <p key={o.id}><strong>{o.name} :</strong> {o.price}, {o.unit}, avec environ {EDITS_PER_SITE} modifications par l&apos;IA incluses par site.</p>
         ))}
-        <p><strong>Hébergement (garder le site en ligne) :</strong> {HOSTING.year} par an, ou {HOSTING.month} par mois sans engagement. Si le Client héberge lui-même son site (article 10 bis) : {HOSTING.selfYear} par an pour les services SiteClic.</p>
+        <p><strong>Formules (garder le site en ligne, avec les options comprises) :</strong> {PLANS.map((p) => `${p.name} ${p.month} par mois ou ${p.year} par an`).join(", ")}, sans engagement. Chaque formule comprend l&apos;hébergement et les options décrites dans l&apos;application pour cette formule (la formule Pro comprend tout l&apos;Essentiel, la formule Premium tout le Pro). Le Client peut changer de formule à tout moment. Si le Client héberge lui-même son site (article 10 bis) : {HOSTING.selfYear} par an pour les services SiteClic de la formule Essentiel.</p>
         <p><strong>Assistant IA de réservation (packs de conversations, sans abonnement) :</strong> {AI_PLANS.map((a) => `${a.name} pour ${a.price}`).join(", ")}, payés une fois. {AI_FREE} conversations sont offertes à chaque site pour essayer. Les conversations achetées ne périment pas et restent attachées au site. Quand il n&apos;en reste plus, le site repasse automatiquement sur le formulaire de réservation classique, sans frais supplémentaires.</p>
-        <p><strong>Autres options :</strong> {paidOptions.map((o) => `${o.name} (${o.price})`).join(", ")}, et toute autre option affichée dans l&apos;application au moment de son activation (par exemple l&apos;agenda en ligne).</p>
+        <p><strong>Options à part (payées seulement à l&apos;usage) :</strong> {paidOptions.map((o) => `${o.name} (${o.price})`).join(", ")}, et toute autre option affichée dans l&apos;application au moment de son activation (par exemple l&apos;agenda en ligne).</p>
         <p>Les prix sont en euros. {LEGAL.vatNote || "Ils sont indiqués toutes taxes comprises."} Le prix payé est celui affiché au moment de la commande. SiteClic peut changer ses prix pour l&apos;avenir : un changement du prix d&apos;un hébergement ou d&apos;une option en cours est annoncé par e-mail au moins 1 mois avant, et le Client peut arrêter avant qu&apos;il s&apos;applique.</p>
       </Section>
 
@@ -53,11 +53,11 @@ export default function Page() {
 
       <Section title="7. Paiement" id="paiement">
         <p>Le paiement se fait par carte bancaire, Apple Pay ou Google Pay, par l&apos;intermédiaire de <strong>Stripe</strong>, prestataire de paiement sécurisé. SiteClic ne voit ni ne conserve jamais les numéros de carte.</p>
-        <p>L&apos;hébergement et les options au mois ou à l&apos;année se renouvellent automatiquement à chaque période, jusqu&apos;à ce que le Client les arrête. Si un paiement échoue, le Client est prévenu et a 15 jours pour mettre sa carte à jour ; passé ce délai, le site peut être retiré d&apos;Internet (il reste dans son espace et peut être remis en ligne).</p>
+        <p>La formule (hébergement et options comprises) et les options à part au mois ou à l&apos;année se renouvellent automatiquement à chaque période, jusqu&apos;à ce que le Client les arrête. Si un paiement échoue, le Client est prévenu et a 15 jours pour mettre sa carte à jour ; passé ce délai, le site peut être retiré d&apos;Internet (il reste dans son espace et peut être remis en ligne).</p>
       </Section>
 
       <Section title="8. Durée et arrêt par le Client" id="arret-client">
-        <p>Le site payé appartient au Client sans limite de durée. L&apos;hébergement et les options sont sans engagement : le Client peut les arrêter à tout moment depuis son espace (« Gérer mon hébergement »), en un clic.</p>
+        <p>Le site payé appartient au Client sans limite de durée. L&apos;hébergement et les options sont sans engagement : le Client peut les arrêter à tout moment depuis son espace (« Gérer ma formule »), en un clic.</p>
         <p>L&apos;arrêt prend effet à la fin de la période déjà payée : le site reste en ligne jusque-là, puis il est retiré d&apos;Internet. Il reste dans l&apos;espace du Client, peut être téléchargé (article 11) et remis en ligne plus tard. Le Client peut aussi supprimer son compte et toutes ses données depuis « Mon compte ».</p>
       </Section>
 
