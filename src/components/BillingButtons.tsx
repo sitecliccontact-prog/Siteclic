@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { HOSTING, OFFERS, type HostingChoice, type OfferId } from "@/lib/pricing";
+import { HOSTING, OFFERS, PLANS, type HostingChoice, type OfferId, type PlanId } from "@/lib/pricing";
 
 function useRedirect(endpoint: string, body?: object) {
   const [busy, setBusy] = useState(false);
@@ -30,6 +30,10 @@ function useRedirect(endpoint: string, body?: object) {
 export function PlanPicker({ retour }: { retour?: string }) {
   const [offer, setOffer] = useState<OfferId>("site");
   const [hosting, setHosting] = useState<HostingChoice>("an");
+  const [plan, setPlanRaw] = useState<PlanId>("pro");
+  const chosen = PLANS.find((p) => p.id === plan) ?? PLANS[0];
+  // « Je l'héberge moi-même » n'existe qu'avec la formule Essentiel.
+  const setPlan = (id: PlanId) => { setPlanRaw(id); if (id !== "essentiel" && hosting === "moi") setHosting("an"); };
   const [cgv, setCgv] = useState(false);
   const total = OFFERS.find((o) => o.id === offer)?.price ?? "";
   const pill = (on: boolean) =>
@@ -48,26 +52,40 @@ export function PlanPicker({ retour }: { retour?: string }) {
         </div>
       </fieldset>
       <fieldset>
-        <legend className="mb-2 text-sm font-medium">Hébergement</legend>
+        <legend className="mb-2 text-sm font-medium">Votre formule</legend>
+        <div className="flex gap-2">
+          {PLANS.map((p) => (
+            <button key={p.id} type="button" aria-pressed={plan === p.id} onClick={() => setPlan(p.id)} className={pill(plan === p.id)}>
+              <span className="block text-sm font-medium">{p.name}</span>
+              <span className="font-display text-xl font-semibold">{p.month}</span>
+              <span className="block text-xs text-muted">par mois</span>
+            </button>
+          ))}
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend className="mb-2 text-sm font-medium">Paiement de la formule</legend>
         <div className="flex gap-2">
           <button type="button" aria-pressed={hosting === "an"} onClick={() => setHosting("an")} className={pill(hosting === "an")}>
             <span className="block text-sm font-medium">À l&apos;année</span>
-            <span className="font-display text-xl font-semibold">{HOSTING.year}</span>
-            <span className="block text-xs text-muted">une fois par an</span>
+            <span className="font-display text-xl font-semibold">{chosen.year}</span>
+            <span className="block text-xs text-muted">2 mois offerts</span>
           </button>
           <button type="button" aria-pressed={hosting === "mois"} onClick={() => setHosting("mois")} className={pill(hosting === "mois")}>
             <span className="block text-sm font-medium">Au mois</span>
-            <span className="font-display text-xl font-semibold">{HOSTING.month}</span>
+            <span className="font-display text-xl font-semibold">{chosen.month}</span>
             <span className="block text-xs text-muted">sans engagement</span>
           </button>
         </div>
-        <button type="button" aria-pressed={hosting === "moi"} onClick={() => setHosting("moi")} className={`${pill(hosting === "moi")} mt-2 w-full`}>
-          <span className="flex items-baseline justify-between gap-3">
-            <span className="text-sm font-medium">Je l&apos;héberge moi-même</span>
-            <span className="font-display text-xl font-semibold">{HOSTING.selfYear}<span className="text-sm font-normal text-muted"> / an</span></span>
-          </span>
-          <span className="block text-xs text-muted">Sur votre compte Netlify gratuit, à votre nom. On vous guide pas à pas.</span>
-        </button>
+        {plan === "essentiel" && (
+          <button type="button" aria-pressed={hosting === "moi"} onClick={() => setHosting("moi")} className={`${pill(hosting === "moi")} mt-2 w-full`}>
+            <span className="flex items-baseline justify-between gap-3">
+              <span className="text-sm font-medium">Je l&apos;héberge moi-même</span>
+              <span className="font-display text-xl font-semibold">{HOSTING.selfYear}<span className="text-sm font-normal text-muted"> / an</span></span>
+            </span>
+            <span className="block text-xs text-muted">Sur votre compte Netlify gratuit, à votre nom. On vous guide pas à pas.</span>
+          </button>
+        )}
       </fieldset>
       <label className="flex cursor-pointer items-start gap-3 rounded-2xl border border-line bg-card px-4 py-3 text-sm leading-snug">
         <input type="checkbox" checked={cgv} onChange={(e) => setCgv(e.target.checked)} className="mt-0.5 h-5 w-5 shrink-0 accent-[#ff5b1f]" />
@@ -76,15 +94,15 @@ export function PlanPicker({ retour }: { retour?: string }) {
           <Link href="/cgv" target="_blank" className="text-clic underline underline-offset-2">conditions générales de vente</Link>.
         </span>
       </label>
-      <SubscribeButton retour={retour} offer={offer} hosting={hosting} accepted={cgv}
-        label={`Payer ${total} + hébergement`} />
+      <SubscribeButton retour={retour} offer={offer} hosting={hosting} plan={plan} accepted={cgv}
+        label={`Payer ${total} + formule ${chosen.name}`} />
     </div>
   );
 }
 
-/** Ouvre le paiement Stripe (site + hébergement). */
-export function SubscribeButton({ retour, offer = "site", hosting = "an", label = "Payer et mettre en ligne", accepted = false }: { retour?: string; offer?: OfferId; hosting?: HostingChoice; label?: string; accepted?: boolean }) {
-  const { busy, error, go } = useRedirect("/api/abonnement/paiement", { retour, offer, hosting, cgv: accepted });
+/** Ouvre le paiement Stripe (site + formule). */
+export function SubscribeButton({ retour, offer = "site", hosting = "an", plan = "essentiel", label = "Payer et mettre en ligne", accepted = false }: { retour?: string; offer?: OfferId; hosting?: HostingChoice; plan?: PlanId; label?: string; accepted?: boolean }) {
+  const { busy, error, go } = useRedirect("/api/abonnement/paiement", { retour, offer, hosting, plan, cgv: accepted });
   return (
     <div>
       <button onClick={go} disabled={busy || !accepted}
@@ -103,7 +121,7 @@ export function ManageButton({ className = "" }: { className?: string }) {
   return (
     <>
       <button onClick={go} disabled={busy} className={className || "underline underline-offset-4"}>
-        {busy ? "Ouverture…" : "Gérer mon hébergement"}
+        {busy ? "Ouverture…" : "Gérer ma formule"}
       </button>
       {error && <span role="alert" className="ml-2 text-sm text-red-400">{error}</span>}
     </>
