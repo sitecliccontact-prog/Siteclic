@@ -9,6 +9,7 @@ import { AppointmentDialog } from "./SiteBook";
 import { SessionAgenda } from "./SiteAgenda";
 import { liveSessions } from "@/lib/site/sessions";
 import { OpenBadge } from "./OpenBadge";
+import { FestiveBackdrop, FestiveRain, FestiveScene } from "./FestiveDecor";
 import { BirthdayForm, HappyBanner, RequestDialog, WheelGame } from "./SiteNew";
 import { THEMES } from "./themes";
 import { applyLook, isDark, isHex, reliefCss } from "@/lib/site/colors";
@@ -128,6 +129,7 @@ export function SiteRenderer({ content, credit = false, slug, siteId, lang = "fr
     relief !== "aucun" ? `rl rl-${relief}` : "",
     isDark(c.bg) ? "is-dark" : "is-light",
     accent2 ? "has-grad" : "",
+    content.festive && content.festive !== "off" ? "has-fx" : "",
   ].join(" ");
 
   const ornament = t.ornament ? (
@@ -138,6 +140,8 @@ export function SiteRenderer({ content, credit = false, slug, siteId, lang = "fr
     <div className={cls} style={style}>
       <style>{SITE_CSS}</style>
       {relief !== "aucun" && <style>{reliefCss(relief, content.look?.custom)}</style>}
+      {content.festive && content.festive !== "off" && <FestiveBackdrop mode={content.festive} />}
+      {content.festive && content.festive !== "off" && <FestiveRain mode={content.festive} />}
 
       {/* Navigation */}
       <header className="s-nav">
@@ -171,6 +175,7 @@ export function SiteRenderer({ content, credit = false, slug, siteId, lang = "fr
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={heroPhoto} alt="" referrerPolicy="no-referrer" fetchPriority="high" />
           <div className="s-hero-shade" />
+          {content.festive && content.festive !== "off" && <FestiveScene mode={content.festive} lang={lang} photo />}
           <div className="s-wrap s-hero-photo-inner">
             {hero.eyebrow && <p className="s-eyebrow s-on-photo">{hero.eyebrow}</p>}
             <h1 className="s-display s-h1">{hero.title}</h1>
@@ -182,6 +187,7 @@ export function SiteRenderer({ content, credit = false, slug, siteId, lang = "fr
         </section>
       ) : (
         <section id="top" className="s-hero">
+          {content.festive && content.festive !== "off" && <FestiveScene mode={content.festive} lang={lang} />}
           <div className="s-wrap">
             {hero.eyebrow && <p className="s-eyebrow s-rise">{hero.eyebrow}</p>}
             {ornament}

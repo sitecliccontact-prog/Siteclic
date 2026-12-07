@@ -8,6 +8,7 @@ import { applyLook } from "@/lib/site/colors";
 import type { SiteContent } from "@/lib/site/schema";
 import { dateLong } from "@/lib/site/dates";
 import { upcomingHolidays } from "@/lib/site/moments";
+import { FESTIVE, FESTIVE_INFO, festiveOn, nextFestive, type FestiveMode } from "@/lib/site/festive";
 
 /* Fermeture exceptionnelle, carte de fidélité, rendez-vous, « complet ce soir », mini-boutique, posts Instagram, fiche Google. */
 
@@ -23,6 +24,7 @@ export function GrowPanel(p: P) {
     <>
       <NoticeCard key={JSON.stringify(p.content.notice ?? null)} {...p} />
       <HolidayHoursCard key={JSON.stringify(p.content.specialHours ?? null)} {...p} />
+      <FestiveCard {...p} />
       <WaitlistCard {...p} />
       <AppointmentsCard {...p} />
       <LoyaltyCardOwner {...p} />
@@ -150,6 +152,51 @@ function HolidayHoursCard({ content, busy, save }: P) {
           className={`${primary} mt-3`}>
           {dirty ? "Enregistrer ces horaires" : "Horaires à jour"}
         </button>
+      )}
+    </Card>
+  );
+}
+
+/* ---------- Décor de fêtes ---------- */
+
+const FESTIVE_EMOJI: Record<string, string> = { noel: "🎄", "nouvel-an": "🥂", "saint-valentin": "❤️", paques: "🥚", "fete-des-meres": "💐", "14-juillet": "🎆", halloween: "🎃" };
+
+function FestiveCard({ content, busy, save }: P) {
+  const mode: FestiveMode = content.festive ?? "off";
+  const today = parisDay();
+  const now = festiveOn(today);
+  const next = nextFestive(today);
+  const status = mode === "off"
+    ? "Aucun décor pour l'instant."
+    : mode === "auto"
+      ? now ? `En ce moment : décor ${FESTIVE_INFO[now].label}.` : next ? `Prochain décor : ${FESTIVE_INFO[next.festive].label}, à partir du ${dateLong(next.date)}.` : ""
+      : `Décor ${FESTIVE_INFO[mode].label} affiché tous les jours, jusqu'à ce que vous le changiez.`;
+  const pick = (m: FestiveMode, ok: string) => save({ festive: m }, ok);
+  const chip = (on: boolean) => `rounded-full px-3 py-1.5 text-xs transition ${on ? "bg-clic text-white" : "border border-line text-muted hover:border-clic/60 hover:text-ink"}`;
+  return (
+    <Card hot={mode !== "off"} title="Décor de fêtes"
+      text="Votre site se met aux couleurs des fêtes : neige et traîneau du Père Noël, citrouilles d'Halloween, œufs de Pâques, cœurs de la Saint-Valentin… Discret, il ne cache jamais vos textes."
+      right={<Toggle on={mode !== "off"} label="Décor de fêtes" disabled={busy}
+        onClick={() => pick(mode === "off" ? "auto" : "off", mode === "off" ? "Décor de fêtes activé ✓" : "Décor de fêtes retiré.")} />}>
+      {mode !== "off" && (
+        <>
+          <p className="mt-3 text-xs text-muted">{status}</p>
+          <div className="mt-2 flex flex-wrap gap-1.5">
+            <button type="button" disabled={busy} onClick={() => pick("auto", "Décor automatique : il change tout seul selon la fête ✓")} className={chip(mode === "auto")}>
+              ✨ Automatique (conseillé)
+            </button>
+            {FESTIVE.map((f) => (
+              <button key={f} type="button" disabled={busy} onClick={() => pick(f, `Décor ${FESTIVE_INFO[f].label} en ligne ✓`)} className={chip(mode === f)}>
+                {FESTIVE_EMOJI[f]} {FESTIVE_INFO[f].label}
+              </button>
+            ))}
+          </div>
+          {mode === "auto" && (
+            <p className="mt-2 text-[11px] leading-relaxed text-muted">
+              Automatique : {FESTIVE.map((f) => `${FESTIVE_INFO[f].label} ${FESTIVE_INFO[f].when}`).join(" · ")}. Le reste de l&apos;année, aucun décor.
+            </p>
+          )}
+        </>
       )}
     </Card>
   );
