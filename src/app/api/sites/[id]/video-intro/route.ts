@@ -98,7 +98,26 @@ export async function GET(_request: Request, { params }: Ctx) {
   }
 }
 
-const Own = z.object({ src: z.string().max(500) });
+const Own = z.object({ src: z.string().max(500), slot: z.number().int().min(1).max(4).optional() });
+
+/** Vidéos des scènes (une par photo après l'ouverture), rangées dans le brouillon et le site en ligne. */
+async function saveClips({ supabase, row, content }: Loaded, id: string, slot: number, src: string) {
+  const cine = content.cinema ?? { enabled: true, look: "energie" as const, transition: "auto" as const, speed: "normale" as const, giant: "auto" as const, giantText: "", intro: "auto" as const };
+  const put = (list: string[] | undefined) => {
+    const next = Array.from({ length: 4 }, (_, k) => list?.[k] ?? "");
+    next[slot - 1] = src;
+    return next;
+  };
+  const clips = put(cine.clips);
+  const next = { ...content, cinema: { ...cine, clips } };
+  const update: Record<string, unknown> = { content: next };
+  const published = parseStoredContent(row.published_content);
+  if (published?.cinema) update.published_content = { ...published, cinema: { ...published.cinema, clips: put(published.cinema.clips) } };
+  const { error } = await supabase.from("sites").update(update).eq("id", id);
+  if (error) throw error;
+  if (row.status === "en_ligne" && row.slug) revalidatePath(publicPath(row.slug));
+  return next;
+}
 
 export async function PUT(request: Request, { params }: Ctx) {
   const { id } = await params;
@@ -109,9 +128,25 @@ export async function PUT(request: Request, { params }: Ctx) {
   // Seulement une vidéo rangée dans le dossier de ce commerçant.
   if (!isOwnVideo(src) || !src.includes(`/public/videos/${ctx.user.id}/intro/`)) return NextResponse.json({ error: "Vidéo non reconnue. Réessayez." }, { status: 400 });
   try {
+    if (parsed.data?.slot) return NextResponse.json({ content: await saveClips(ctx, id, parsed.data.slot, src) });
     return NextResponse.json({ content: await saveAi(ctx, id, { status: "ready", src, job: "", prompt: "", at: new Date().toISOString() }, "ia") });
   } catch (err) {
     console.error("Vidéo d'intro perso", err);
+    return NextResponse.json({ error: "Enregistrement impossible. Réessayez." }, { status: 500 });
+  }
+}
+
+/** Retire la vidéo d'une scène (?slot=1 à 4) : la photo revient. */
+export async function DELETE(request: Request, { params }: Ctx) {
+  const { id } = await params;
+  const ctx = await load(id);
+  if ("error" in ctx) return ctx.error;
+  const slot = Number(new URL(request.url).searchParams.get("slot"));
+  if (!Number.isInteger(slot) || slot < 1 || slot > 4) return NextResponse.json({ error: "Scène inconnue." }, { status: 400 });
+  try {
+    return NextResponse.json({ content: await saveClips(ctx, id, slot, "") });
+  } catch (err) {
+    console.error("Vidéo de scène", err);
     return NextResponse.json({ error: "Enregistrement impossible. Réessayez." }, { status: 500 });
   }
 }

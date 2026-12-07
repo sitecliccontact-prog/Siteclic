@@ -6,7 +6,7 @@ import { CINEMA_INTRO_IDS } from "./cinema-intros";
 
 /** Réglages du Mode cinéma (le haut du site devient un film au défilement). */
 export const CINEMA_LOOKS = ["elegance", "energie", "magazine"] as const;
-export const CINEMA_TRANSITIONS = ["auto", "rond", "rideau", "portes", "zoom", "fondu", "carte"] as const;
+export const CINEMA_TRANSITIONS = ["auto", "rond", "rideau", "portes", "zoom", "fondu", "carte", "decoupage"] as const;
 export const CINEMA_SPEEDS = ["lente", "normale", "rapide"] as const;
 export const CINEMA_GIANTS = ["auto", "perso", "aucun"] as const;
 
@@ -285,6 +285,8 @@ export const SiteExtrasSchema = z.object({
       prompt: z.string().max(300).default(""),
       at: z.string().max(40).default(""),
     }).optional(),
+    /** Une vidéo par scène (2e, 3e, 4e, 5e photo) qui avance au défilement. Écrites seulement par le serveur. */
+    clips: z.array(z.string().max(500)).max(4).optional(),
   }).optional(),
   /** Option « Compose ta pizza » (pizzerias) : le visiteur compose sa pizza dans la boîte puis la commande. */
   pizza: PizzaSettingsSchema.optional(),

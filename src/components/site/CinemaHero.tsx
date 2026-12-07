@@ -11,10 +11,13 @@ import { responsive } from "@/lib/site/photo-sizes";
    on garde simplement la première photo en grand avec le titre. */
 
 export type CinemaLook = "elegance" | "energie" | "magazine";
-export type CinemaTransition = "auto" | "rond" | "rideau" | "portes" | "zoom" | "fondu" | "carte";
+export type CinemaTransition = "auto" | "rond" | "rideau" | "portes" | "zoom" | "fondu" | "carte" | "decoupage";
 export type CinemaSpeed = "lente" | "normale" | "rapide";
 const SPEED: Record<CinemaSpeed, number> = { lente: 1.6, normale: 1.05, rapide: 0.7 };
-export type CinemaScene = { photo: string; kicker: string; title: string; text: string };
+/** clip : vidéo de la scène (caisse qui s'ouvre, vin versé…) qui avance image par image au défilement. */
+export type CinemaScene = { photo: string; kicker: string; title: string; text: string; clip?: string };
+/** Découpage : la photo arrive en bandes verticales, du centre vers les bords. */
+const STRIPS = 7;
 export type CinemaPick = { name: string; text: string; price: string };
 
 type Props = {
@@ -104,6 +107,8 @@ function MagLede({ text, chips }: { text: string; chips: string[] }) {
 export function CinemaHero({ look, transition = "auto", speed = "normale", giant = "", intro = null, brand, scenes, picks, picksTitle, picksPhoto, cta, labels, children }: Props) {
   const ref = useRef<HTMLElement>(null);
   const layers = [...scenes.map((s) => s.photo), ...(picks.length ? [picksPhoto] : [])];
+  const layerClips = scenes.map((s) => s.clip ?? "");
+  const clipKey = layerClips.join("|");
   const total = layers.length;
   const last = total - 1;
   const mode = transition === "auto" ? (look === "energie" ? "rideau" : look === "magazine" ? "carte" : "rond") : transition;
@@ -120,7 +125,14 @@ export function CinemaHero({ look, transition = "auto", speed = "normale", giant
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const stage = root.querySelector<HTMLElement>(".s-cine-stage")!;
     const els = Array.from(root.querySelectorAll<HTMLElement>(".s-cine-layer"));
-    const imgs = els.map((l) => l.querySelector<HTMLElement>("img"));
+    const imgs = els.map((l) => l.querySelector<HTMLElement>(":scope > video") ?? l.querySelector<HTMLElement>("img"));
+    const clips = els.map((l) => l.querySelector<HTMLVideoElement>(":scope > video"));
+    const cuts = els.map((l) => Array.from(l.querySelectorAll<HTMLElement>(".s-cine-cut")));
+    clips.forEach((v) => {
+      if (!v) return;
+      const prime = () => { v.play().then(() => v.pause()).catch(() => {}); };
+      if (v.readyState >= 2) prime(); else v.addEventListener("loadeddata", prime, { once: true });
+    });
     const rings = els.map((l) => l.querySelector<HTMLElement>(".s-cine-ring"));
     const streaks = els.map((l) => l.querySelector<HTMLElement>(".s-cine-streak"));
     const doors = els.map((l) => Array.from(l.querySelectorAll<HTMLElement>(".s-cine-door")));
@@ -194,6 +206,15 @@ export function CinemaHero({ look, transition = "auto", speed = "normale", giant
         if (e <= 0 || x >= 1 || !img) return;
         const ee = easeInOut(e);
         const shown = i === 0 || e >= 1;
+        // Vidéo de la scène : elle avance pendant toute sa vie à l'écran, et recule si on remonte.
+        const clip = clips[i];
+        if (clip) {
+          const d = clip.duration;
+          if (d && Number.isFinite(d)) {
+            const want = Math.min(d - 0.04, clamp((t - (i - 1) - 0.25) / 1.55) * d);
+            if (Math.abs(clip.currentTime - want) > 0.015) clip.currentTime = want;
+          }
+        }
         // Mouvement de la photo : zoom lent pendant toute sa vie, petit recul quand la suivante arrive.
         const pan = (i % 2 ? -1 : 1) * 2.2 * (life - 0.5);
         if (mode === "rond") {
@@ -237,6 +258,25 @@ export function CinemaHero({ look, transition = "auto", speed = "normale", giant
           el.style.opacity = shown ? "1" : Math.min(1, e * 6).toFixed(3);
           const sc = (1.16 - 0.12 * easeOut(e)) * (1.05 - 0.05 * life) * (1 - 0.06 * easeInOut(x));
           img.style.transform = `translate3d(0, ${(-4 * easeInOut(x)).toFixed(2)}%, 0) scale(${sc.toFixed(4)})`;
+        } else if (mode === "decoupage") {
+          // Bandes verticales qui tombent l'une après l'autre, du centre vers les bords (avec un liseré de lumière).
+          const pts: string[] = ["0% 0%"];
+          const mid = (STRIPS - 1) / 2;
+          for (let j = 0; j < STRIPS; j++) {
+            const delay = (Math.abs(j - mid) / mid) * 0.45;
+            const hj = shown ? 100 : easeInOut(clamp((e - delay) / 0.55)) * 100;
+            const x0 = (j * 100) / STRIPS, x1 = ((j + 1) * 100) / STRIPS + (j < STRIPS - 1 ? 0.05 : 0);
+            pts.push(`${x0.toFixed(2)}% 0%`, `${x0.toFixed(2)}% ${hj.toFixed(2)}%`, `${x1.toFixed(2)}% ${hj.toFixed(2)}%`, `${x1.toFixed(2)}% 0%`);
+            const c = cuts[i][j];
+            if (c) {
+              c.style.top = `${hj.toFixed(2)}%`;
+              c.style.opacity = shown || hj <= 0 || hj >= 100 ? "0" : "1";
+            }
+          }
+          el.style.clipPath = shown ? "none" : `polygon(${pts.join(",")})`;
+          el.style.opacity = "1";
+          const sc = (1.2 - 0.14 * easeOut(e)) * (1.05 - 0.05 * life) * (1 + 0.08 * easeInOut(x));
+          img.style.transform = `translate3d(0, ${(-5 * easeInOut(x) + 3 * (1 - ee)).toFixed(2)}%, 0) scale(${sc.toFixed(4)})`;
         } else if (mode === "zoom") {
           // On « plonge » dans la photo : elle grossit et s'efface, la suivante apparaît derrière.
           el.style.clipPath = "none";
@@ -299,7 +339,7 @@ export function CinemaHero({ look, transition = "auto", speed = "normale", giant
       cancelAnimationFrame(frame);
       root.classList.remove("is-live");
     };
-  }, [mode, last, mag, I]);
+  }, [mode, last, mag, I, clipKey]);
 
   /** Bouton « Passer l'intro » / « Voir la suite » : saute le film et descend au reste du site. */
   const skip = () => {
@@ -322,7 +362,13 @@ export function CinemaHero({ look, transition = "auto", speed = "normale", giant
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={src} {...responsive(src, "100vw")} alt="" referrerPolicy="no-referrer" decoding="async"
                 fetchPriority={i === 0 ? "high" : "low"} draggable={false} />
+              {layerClips[i] && (
+                <video src={layerClips[i]} poster={src} muted playsInline preload="auto" disablePictureInPicture aria-hidden />
+              )}
               <span className="s-cine-shade" aria-hidden />
+              {i > 0 && mode === "decoupage" && Array.from({ length: STRIPS }, (_, j) => (
+                <span key={j} className="s-cine-cut" style={{ left: `${(j * 100) / STRIPS}%`, width: `${100 / STRIPS}%` }} aria-hidden />
+              ))}
               {i > 0 && mode === "rond" && <span className="s-cine-ring" aria-hidden />}
               {i > 0 && mode === "rideau" && <span className="s-cine-streak" aria-hidden />}
               {i > 0 && mode === "portes" && <><span className="s-cine-door" aria-hidden /><span className="s-cine-door" aria-hidden /></>}
