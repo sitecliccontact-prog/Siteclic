@@ -87,10 +87,14 @@ const RAIN: Record<Festive, { count: number; kinds: Kind[] }> = {
 export function FestiveRain({ mode }: { mode?: FestiveMode }) {
   const f = useFestive(mode);
   if (!f) return null;
+  return <RainDrops f={f} />;
+}
+
+function RainDrops({ f, hero = false }: { f: Festive; hero?: boolean }) {
   const { count, kinds } = RAIN[f];
   return (
-    <div className={`fx-rain fx-${f}`} aria-hidden>
-      <style>{FX_CSS}</style>
+    <div className={`fx-rain ${hero ? "fx-rain-hero" : ""} fx-${f}`} aria-hidden>
+      {!hero && <style>{FX_CSS}</style>}
       {Array.from({ length: count }, (_, i) => {
         const k = kinds[i % kinds.length];
         const size = `${(k.size[0] + rnd(i, 2) * (k.size[1] - k.size[0])).toFixed(1)}px`;
@@ -214,16 +218,18 @@ function Firework({ x, y, c, d, s = 1 }: { x: string; y: string; c: string; d: n
 }
 
 /** Décor de l'accroche (en haut du site) : lune, traîneau, citrouilles, œufs, guirlande… + un mot de fête. */
-export function FestiveScene({ mode, lang = "fr", photo = false }: { mode?: FestiveMode; lang?: string; photo?: boolean }) {
+export function FestiveScene({ mode, lang = "fr", photo = false, rain = false, small = false }: { mode?: FestiveMode; lang?: string; photo?: boolean; rain?: boolean; small?: boolean }) {
   const f = useFestive(mode);
   if (!f) return null;
   const hello = FESTIVE_INFO[f].hello[lang] ?? FESTIVE_INFO[f].hello.en;
   const now = new Date();
   const year = now.getMonth() === 11 ? now.getFullYear() + 1 : now.getFullYear();
   return (
-    <div className={`fx-scene fx-${f} ${photo ? "fx-on-photo" : ""}`} aria-hidden>
+    <div className={`fx-scene fx-${f} ${photo ? "fx-on-photo" : ""} ${small ? "fx-small" : ""}`} aria-hidden>
       <style>{FX_CSS}</style>
       {f === "halloween" && <div className="fx-dusk" />}
+      <HeroLand f={f} small={small} />
+      {rain && <RainDrops f={f} hero />}
       {f === "noel" && <Garland kind="lights" />}
       {f === "saint-valentin" && <Garland kind="hearts" />}
       {f === "fete-des-meres" && <Garland kind="flowers" />}
@@ -236,7 +242,7 @@ export function FestiveScene({ mode, lang = "fr", photo = false }: { mode?: Fest
       {f === "paques" && (
         <span className="fx-butterfly"><svg viewBox="0 0 24 24"><g className="fx-wing"><path d="M12 12C8 4 2 4 2 9c0 4 5 5 10 3zM12 12c-4 2-8 6-5 8 3 2 5-3 5-8z" fill="#f2a5c0" /><path d="M12 12c4-8 10-8 10-3 0 4-5 5-10 3zM12 12c4 2 8 6 5 8-3 2-5-3-5-8z" fill="#f2a5c0" /></g><rect x="11.4" y="7" width="1.2" height="11" rx=".6" fill="#5b3a24" /></svg></span>
       )}
-      <p className="fx-hello"><span>{hello}{f === "nouvel-an" ? ` ${year}` : ""}</span></p>
+      {!small && <p className="fx-hello"><span>{hello}{f === "nouvel-an" ? ` ${year}` : ""}</span></p>}
     </div>
   );
 }
@@ -343,30 +349,22 @@ function Ground({ f }: { f: Festive }) {
   return null;
 }
 
-export function FestiveBackdrop({ mode }: { mode?: FestiveMode }) {
-  const f = useFestive(mode);
-  if (!f) return null;
+/** Lune et paysage du bas : dans l'accroche (en haut), pour ne jamais passer sur les textes du reste du site. */
+function HeroLand({ f, small = false }: { f: Festive; small?: boolean }) {
   return (
-    <div className={`fx-back fx-${f}`} aria-hidden>
-      <style>{FX_CSS}</style>
-      <div className="fx-wash" />
-      <div className="fx-tile" style={{ WebkitMaskImage: tileUrl(f), maskImage: tileUrl(f) }} />
-      {(f === "noel" || f === "halloween") && (
+    <>
+      {!small && (f === "noel" || f === "halloween") && (
         <div className="fx-moon-wrap">
           <span className="fx-moon" />
           {f === "halloween" && [0, 1, 2].map((i) => <span key={i} className={`fx-orbit fx-orbit-${i}`}>{BAT}</span>)}
         </div>
       )}
-      {f === "noel" && <div className="fx-sky-sleigh">{SLEIGH}</div>}
-      {(f === "nouvel-an" || f === "14-juillet") && (
+      {!small && (f === "nouvel-an" || f === "14-juillet") && (
         <div className="fx-sky-fw">
           {(f === "nouvel-an" ? ["#f1d27a", "#fff3c4", "#e8c46a", "#f3dfa2"] : ["#2b5bea", "#e0293b", "#f4f4f4", "#2b5bea"]).map((c, i) => (
-            <Firework key={i} x={["14%", "82%", "60%", "32%"][i]} y={["22%", "18%", "40%", "46%"][i]} c={c} d={i * 0.9} s={1.6 - i * 0.2} />
+            <Firework key={i} x={["14%", "84%", "62%", "34%"][i]} y={["24%", "20%", "42%", "48%"][i]} c={c} d={i * 0.9} s={1.5 - i * 0.2} />
           ))}
         </div>
-      )}
-      {f === "saint-valentin" && (
-        <div className="fx-bokeh">{[0, 1, 2, 3, 4].map((i) => <span key={i}>{HEART}</span>)}</div>
       )}
       <div className="fx-bottom">
         <Ground f={f} />
@@ -397,12 +395,44 @@ export function FestiveBackdrop({ mode }: { mode?: FestiveMode }) {
           </>
         )}
       </div>
-    </div>
+    </>
+  );
+}
+
+/** Fond de toute la page : motifs sur toute la hauteur du site + lumière, traîneau, cœurs qui restent à l'écran. */
+export function FestiveBackdrop({ mode }: { mode?: FestiveMode }) {
+  const f = useFestive(mode);
+  if (!f) return null;
+  return (
+    <>
+      <div className={`fx-tile-all fx-${f}`} aria-hidden>
+        <div className="fx-tile" style={{ WebkitMaskImage: tileUrl(f), maskImage: tileUrl(f) }} />
+      </div>
+      <div className={`fx-back fx-${f}`} aria-hidden>
+        <style>{FX_CSS}</style>
+        <div className="fx-wash" />
+        {f === "noel" && <div className="fx-sky-sleigh">{SLEIGH}</div>}
+        {f === "saint-valentin" && (
+          <div className="fx-bokeh">{[0, 1, 2, 3, 4].map((i) => <span key={i}>{HEART}</span>)}</div>
+        )}
+      </div>
+    </>
   );
 }
 
 const FX_CSS = `
 .fx-rain{position:sticky;top:0;height:100vh;margin-bottom:-100vh;z-index:25;pointer-events:none;overflow:hidden}
+.fx-photo-frame{position:relative;margin-top:40px;border-radius:var(--radius);overflow:hidden;isolation:isolate}
+.site .fx-photo-frame .s-about-img{margin-top:0;display:block}
+.fx-gallery{position:relative;isolation:isolate}
+.fx-small .fx-bottom{height:clamp(44px,6cqi,84px)}
+.fx-small .fx-bottom .fx-props{scale:.5;transform-origin:100% 100%}
+.fx-small .fx-bottom .fx-bunny-wrap{width:40px}
+.fx-small .fx-garland{height:44px}
+.fx-small .fx-spider{display:none}
+.fx-gallery .fx-garland{top:-8px}
+.fx-rain.fx-rain-hero{position:absolute;inset:0;height:auto;margin:0;z-index:3}
+.fx-tile-all{position:absolute;inset:0;z-index:-1;pointer-events:none;overflow:hidden}
 .site.is-dark{--fx-snow:#ffffff;--fx-bat:#050307}
 .site.is-dark .fx-halloween .fx-fly,.site.is-dark .fx-orbit,.site.is-dark .fx-spider,.site.is-dark .fx-tree-wrap{filter:drop-shadow(0 0 2px rgba(255,150,60,.75)) drop-shadow(0 0 10px rgba(240,110,30,.35))}
 .site.is-light{--fx-snow:#c3d3e2;--fx-bat:#24182c}
@@ -483,7 +513,8 @@ const FX_CSS = `
 .fx-14-juillet{--fx-tile:#2b5bea;--fx-city:#1c2540}
 .site.is-dark .fx-14-juillet{--fx-city:#05070f}
 .fx-14-juillet .fx-wash{background:linear-gradient(90deg,rgba(43,91,234,.12),transparent 30%,transparent 70%,rgba(224,41,59,.12))}
-.fx-back .fx-moon-wrap{position:absolute;right:max(24px,6cqi);top:clamp(90px,14vh,150px);width:clamp(110px,16cqi,220px);aspect-ratio:1}
+.fx-moon-wrap{position:absolute;right:max(24px,6cqi);top:clamp(80px,9cqi,130px);width:clamp(100px,14cqi,190px);aspect-ratio:1}
+.fx-on-photo .fx-moon-wrap{top:clamp(130px,13cqi,170px)}
 .fx-moon{position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle at 38% 36%,#fffdf3 0%,#f6efd6 55%,#e9dfbc 100%);box-shadow:0 0 80px 24px rgba(255,244,214,.3)}
 .site.is-light .fx-noel .fx-moon{background:radial-gradient(circle at 38% 36%,#ffffff 0%,#eaf0f7 60%,#d5e0ec 100%);box-shadow:0 0 60px 14px rgba(170,195,225,.5)}
 .fx-halloween .fx-moon{background:radial-gradient(circle at 40% 38%,#ffd27a 0%,#f39a3c 55%,#d4621c 100%);box-shadow:0 0 110px 34px rgba(240,130,40,.4)}
@@ -491,7 +522,7 @@ const FX_CSS = `
 .fx-sky-sleigh .fx-sleigh{position:absolute;left:0;top:0;width:clamp(220px,30cqi,380px);color:#16192b;animation:fx-fly-sleigh 22s linear infinite}
 .site.is-dark .fx-sky-sleigh .fx-sleigh{color:#e9eef6;filter:drop-shadow(0 0 6px rgba(255,255,255,.3))}
 @keyframes fx-fly-sleigh{0%{transform:translate(-40cqi,60px) rotate(-6deg)}55%{transform:translate(110cqi,-30px) rotate(-6deg)}100%{transform:translate(110cqi,-30px) rotate(-6deg)}}
-.fx-sky-fw{position:absolute;inset:0 0 30% 0}
+.fx-sky-fw{position:absolute;inset:0 0 25% 0}
 .fx-sky-fw .fx-fw i::after{animation-duration:4.2s}
 .fx-bokeh span{position:absolute;color:#e0435a;opacity:.14;filter:blur(1px);animation:fx-float 12s ease-in-out infinite alternate}
 .fx-bokeh span svg{width:100%;height:100%}
@@ -501,7 +532,7 @@ const FX_CSS = `
 .fx-bokeh span:nth-child(4){right:24%;top:2%;width:10cqi;max-width:120px;aspect-ratio:1;opacity:.2}
 .fx-bokeh span:nth-child(5){left:12%;bottom:24%;width:8cqi;max-width:90px;aspect-ratio:1;opacity:.22}
 @keyframes fx-float{from{transform:translateY(0) rotate(-6deg)}to{transform:translateY(-30px) rotate(6deg)}}
-.fx-bottom{position:absolute;left:0;right:0;bottom:0;height:clamp(110px,22vh,230px)}
+.fx-bottom{position:absolute;left:0;right:0;bottom:0;height:clamp(70px,11cqi,150px)}
 .fx-land{position:absolute;inset:0;width:100%;height:100%}
 .site.is-dark .fx-halloween .fx-land{filter:drop-shadow(0 -3px 14px rgba(240,120,40,.4))}
 .fx-window{animation:fx-twinkle 4s ease-in-out infinite}
@@ -558,15 +589,16 @@ const FX_CSS = `
 /* Petits écrans : décor plus discret pour laisser le texte respirer. */
 .site .s-hero:has(> .fx-scene){padding-top:calc(clamp(72px,12cqi,168px) + 40px)}
 @container (max-width:640px){
-  .fx-back .fx-moon-wrap{width:84px;top:96px;right:14px;opacity:.85}
+  .fx-moon-wrap{width:56px;top:62px;right:var(--pad)}
+  .fx-on-photo .fx-moon-wrap{top:124px}
   .fx-hero-fw .fx-fw:nth-of-type(n+3){display:none}
   .fx-orbit{scale:.7}
   .fx-hello,.fx-garland ~ .fx-hello{top:74px}
   .fx-on-photo .fx-hello,.fx-on-photo .fx-garland ~ .fx-hello{top:128px}
   .fx-bottom .fx-props{scale:.62;right:8px}
-  .fx-bottom{height:190px}
-  .fx-bottom .fx-props{bottom:72px}
-  .fx-bottom .fx-bunny-wrap{width:52px;left:10px;bottom:76px}
+  .fx-bottom{height:64px}
+  .fx-bottom .fx-props{bottom:2px}
+  .fx-bottom .fx-bunny-wrap{width:40px;left:10px;bottom:6px}
   .fx-hello{left:var(--pad);right:auto}
   .fx-hello span{font-size:13px;padding:5px 12px}
   .fx-tile{-webkit-mask-size:170px;mask-size:170px}
