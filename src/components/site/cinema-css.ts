@@ -6,7 +6,9 @@ export const CINEMA_CSS = `
 .site .s-cine.is-live .s-cine-stage{position:sticky;top:0;height:var(--cine-h);min-height:0}
 .site .s-cine-layer{position:absolute;inset:0;overflow:hidden;background:#060606}
 .site .s-cine:not(.is-live) .s-cine-layer:not(:first-child){display:none}
-.site .s-cine-layer img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scale(1.06);transform-origin:50% 50%;will-change:transform;user-select:none;-webkit-user-drag:none}
+.site .s-cine-layer img,.site .s-cine-layer>video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scale(1.06);transform-origin:50% 50%;will-change:transform;user-select:none;-webkit-user-drag:none}
+.site .s-cine:not(.is-live) .s-cine-layer>video{display:none}
+.site .s-cine-cut{position:absolute;top:0;height:2px;margin-top:-1px;z-index:3;opacity:0;pointer-events:none;background:linear-gradient(90deg,transparent,rgba(255,255,255,.95),transparent);box-shadow:0 0 18px 4px color-mix(in srgb,var(--accent,#fff) 70%,transparent)}
 .site .s-cine:not(.is-live) .s-cine-layer img{animation:s-cine-in 2.4s cubic-bezier(.2,.7,.2,1) both}
 @keyframes s-cine-in{from{transform:scale(1.16);opacity:.4}to{transform:scale(1.04);opacity:1}}
 .site .s-cine.is-live .s-cine-layer:first-child{animation:s-cine-open 2s cubic-bezier(.2,.7,.2,1) both}

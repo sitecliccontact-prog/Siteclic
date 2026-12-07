@@ -170,7 +170,7 @@ const CINEMA_LOOKS = [
 ] as const;
 
 const CINEMA_TRANSITION_LABELS = [
-  ["auto", "Selon le style"], ["rond", "◯ En rond"], ["rideau", "▤ Rideau de lumière"], ["portes", "▥ Portes"], ["zoom", "⊕ Plongée"], ["fondu", "◐ Fondu"], ["carte", "▢ Photo qui grandit"],
+  ["auto", "Selon le style"], ["rond", "◯ En rond"], ["rideau", "▤ Rideau de lumière"], ["portes", "▥ Portes"], ["zoom", "⊕ Plongée"], ["fondu", "◐ Fondu"], ["carte", "▢ Photo qui grandit"], ["decoupage", "▦ Découpage"],
 ] as const;
 const CINEMA_SPEED_LABELS = [["lente", "Lente"], ["normale", "Normale"], ["rapide", "Rapide"]] as const;
 
@@ -274,6 +274,72 @@ function AiVideoBox({ id, content, busy, onContent }: P) {
   );
 }
 
+/** Une vidéo par scène : la caisse s'ouvre, puis le vin est versé… chaque vidéo avance au défilement. */
+function SceneClips({ id, content, busy, onContent }: P) {
+  const urls = content.photos.filter((u) => /^https?:\/\//.test(u));
+  const chapters = content.highlights.filter((h) => h.title.trim()).length || 1;
+  const room = Math.max(0, Math.min(3, urls.length - 1, chapters));
+  const clips = content.cinema?.clips ?? [];
+  const [sending, setSending] = useState(0);
+  const [msg, setMsg] = useState("");
+  if (!room) return null;
+
+  async function send(slot: number, file: File | undefined) {
+    if (!file) return;
+    setSending(slot);
+    setMsg("Envoi de la vidéo…");
+    try {
+      const src = await uploadVideo(file, "intro");
+      const res = await fetch(`/api/sites/${id}/video-intro`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ src, slot }) });
+      const data = (await res.json().catch(() => null)) as { content?: SiteContent; error?: string } | null;
+      if (!res.ok || !data?.content) throw new Error(data?.error || "La vidéo n'a pas pu être enregistrée.");
+      onContent?.(data.content);
+      setMsg(`Vidéo de la scène ${slot + 1} en place ✓ Faites défiler l'aperçu.`);
+    } catch (e) {
+      setMsg(e instanceof Error ? e.message : "La vidéo n'a pas pu être envoyée.");
+    } finally {
+      setSending(0);
+    }
+  }
+  async function remove(slot: number) {
+    setSending(slot);
+    const res = await fetch(`/api/sites/${id}/video-intro?slot=${slot}`, { method: "DELETE" }).catch(() => null);
+    const data = (await res?.json().catch(() => null)) as { content?: SiteContent } | null;
+    if (data?.content) onContent?.(data.content);
+    setMsg(data?.content ? "Vidéo retirée : la photo revient." : "Réessayez.");
+    setSending(0);
+  }
+
+  return (
+    <div className="mt-3 rounded-2xl border border-line p-3">
+      <p className="text-sm font-medium">🎞️ Une vidéo à chaque scène (gratuit)</p>
+      <p className="mt-1 text-[11px] leading-relaxed text-muted">Remplacez une photo par une vidéo : elle avance quand le visiteur descend, et recule s&apos;il remonte. Ex. : la caisse s&apos;ouvre, puis le vin est versé, puis la planche arrive.</p>
+      <div className="mt-2 space-y-2">
+        {Array.from({ length: room }, (_, k) => {
+          const slot = k + 1;
+          const has = Boolean(clips[k]);
+          return (
+            <div key={slot} className="flex items-center gap-2">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={urls[slot]} alt="" className="h-12 w-9 shrink-0 rounded-md object-cover" />
+              <span className="flex-1 text-xs">Scène {slot + 1}{has ? " · vidéo ✓" : " · photo"}</span>
+              {has && (
+                <button type="button" disabled={busy || sending > 0} onClick={() => remove(slot)} className="rounded-full border border-line px-3 py-1.5 text-xs disabled:opacity-40">Retirer</button>
+              )}
+              <label className={`cursor-pointer rounded-full border border-line px-3 py-1.5 text-xs font-medium ${busy || sending > 0 ? "pointer-events-none opacity-40" : ""}`}>
+                {sending === slot ? "Envoi…" : has ? "Changer" : "📁 Vidéo"}
+                <input type="file" accept="video/mp4,video/webm,video/quicktime" className="hidden"
+                  onChange={(e) => { send(slot, e.target.files?.[0]); e.target.value = ""; }} />
+              </label>
+            </div>
+          );
+        })}
+      </div>
+      {msg && <p className="mt-2 text-xs text-muted">{msg}</p>}
+    </div>
+  );
+}
+
 function CinemaCard(p: P) {
   const { content, busy, save } = p;
   const c = content.cinema ?? { enabled: false, look: "elegance" as const, transition: "auto" as const, speed: "normale" as const, giant: "auto" as const, giantText: "", intro: "auto" as const };
@@ -308,6 +374,7 @@ function CinemaCard(p: P) {
             ))}
           </div>
           <AiVideoBox {...p} />
+          <SceneClips {...p} />
           {CINEMA_INTROS.some((i) => i.ready) && (
             <>
               <p className={label}>Vidéo d&apos;ouverture</p>

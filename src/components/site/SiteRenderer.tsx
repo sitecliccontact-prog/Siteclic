@@ -15,7 +15,7 @@ import { FestiveBackdrop, FestiveRain, FestiveScene } from "./FestiveDecor";
 import { DEFAULT_ZONES } from "@/lib/site/festive";
 import { CinemaHero, type CinemaPick, type CinemaScene } from "./CinemaHero";
 import { CINEMA_CSS } from "./cinema-css";
-import { pickIntro } from "@/lib/site/cinema-intros";
+import { isOwnVideo, pickIntro } from "@/lib/site/cinema-intros";
 import { BirthdayForm, HappyBanner, RequestDialog, WheelGame } from "./SiteNew";
 import { THEMES } from "./themes";
 import { applyLook, isDark, isHex, reliefCss } from "@/lib/site/colors";
@@ -147,7 +147,8 @@ export function SiteRenderer({ content, credit = false, slug, siteId, lang = "fr
       : [{ title: about.title, text: about.paragraphs[0] ?? "" }];
     const room = Math.min(3, photos.length - 1, chapters.length);
     for (let i = 0; i < room; i++) {
-      cinemaScenes.push({ photo: photos[i + 1], kicker: brand.name, title: chapters[i].title, text: chapters[i].text });
+      const clip = cinema.clips?.[i];
+      cinemaScenes.push({ photo: photos[i + 1], kicker: brand.name, title: chapters[i].title, text: chapters[i].text, clip: isOwnVideo(clip) ? clip : undefined });
     }
     cinemaPicks = cats.flatMap((cat) => cat.items).filter((it) => it.name.trim())
       .sort((a, b) => Number(Boolean(b.price.trim())) - Number(Boolean(a.price.trim())))

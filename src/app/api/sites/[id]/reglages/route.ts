@@ -270,7 +270,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
   if (parsed.data.festive) patch.festive = parsed.data.festive;
   if (parsed.data.festiveZones) patch.festiveZones = [...new Set(parsed.data.festiveZones)];
   // La vidéo faite par l'IA est écrite seulement par le serveur : on la garde telle quelle.
-  if (parsed.data.cinema) patch.cinema = { ...parsed.data.cinema, aiIntro: content.cinema?.aiIntro };
+  if (parsed.data.cinema) patch.cinema = { ...parsed.data.cinema, aiIntro: content.cinema?.aiIntro, clips: content.cinema?.clips };
   if (parsed.data.pizza) {
     const z0 = parsed.data.pizza;
     const seen = new Set<string>();
