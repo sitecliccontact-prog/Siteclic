@@ -206,6 +206,30 @@ export const CINEMA_CSS = `
   .site .s-cine-magazine .s-cine-picks li{background:#fff;border-color:rgba(0,0,0,.08);backdrop-filter:none;-webkit-backdrop-filter:none;box-shadow:0 20px 40px -24px rgba(0,0,0,.25)}
   .site .s-cine-magazine .s-cine-txt.is-open{left:var(--pad);right:auto;bottom:calc(var(--cine-b) - 10px)}
 }
+
+/* Clarté (07/12) : une seule invitation bien visible à faire défiler, moins de décor sur téléphone */
+.site .s-cine-cue{flex-direction:row;gap:10px;padding:11px 18px 11px 14px;border-radius:99px;background:rgba(0,0,0,.55);border:1px solid rgba(255,255,255,.3);
+  backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);font-size:12px;font-weight:600;letter-spacing:.12em;color:#fff;box-shadow:0 10px 30px -10px rgba(0,0,0,.6);
+  animation:s-cine-cue-in .8s 1.6s cubic-bezier(.2,.75,.15,1) backwards}
+@keyframes s-cine-cue-in{from{opacity:0;translate:-50% 12px}to{opacity:1;translate:-50% 0}}
+.site .s-cine-cue b{font-size:16px;line-height:1;animation:s-cine-bob 1.2s ease-in-out infinite}
+.site .s-cine-cue .s-cine-hand{width:16px;height:24px;border:2px solid #fff;border-radius:10px;position:relative;background:none;animation:none;transform:none}
+.site .s-cine-cue .s-cine-hand::after{content:"";position:absolute;left:50%;top:4px;width:3px;height:6px;margin-left:-1.5px;border-radius:2px;background:#fff;animation:s-cine-wheel 1.4s ease-in-out infinite}
+@keyframes s-cine-wheel{0%{opacity:0;transform:translateY(-2px)}30%{opacity:1}100%{opacity:0;transform:translateY(8px)}}
+.site .s-cine-skip{font-size:10px;padding:7px 12px;letter-spacing:.12em;background:rgba(0,0,0,.3);border-color:rgba(255,255,255,.22);opacity:.85}
+.site .s-cine-skip i{animation:none}
+.site .s-cine-magazine .s-cine-cue{mix-blend-mode:normal;color:var(--pink);background:rgba(255,255,255,.75);border-color:rgba(0,0,0,.12)}
+.site .s-cine-magazine .s-cine-cue .s-cine-hand{border-color:var(--pink)}.site .s-cine-magazine .s-cine-cue .s-cine-hand::after{background:var(--pink)}
+@container (max-width:859px){
+  .site .s-cine-cue{bottom:calc(var(--cine-b) - 74px)}
+  .site .s-cine{--cine-b:calc(150px + 3svh)}
+  .site .s-cine-txt.is-picks{bottom:calc(96px + 4svh)}
+  .site .s-cine-text{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;font-size:14px}
+  .site .s-cine-energie .s-cine-text{font-size:12.5px;line-height:1.6}
+  .site .s-cine-giants span{-webkit-text-stroke-color:rgba(255,255,255,.28)!important;font-size:clamp(80px,24cqi,200px)}
+  .site .s-cine-energie .s-cine-giants span{-webkit-text-stroke:1px color-mix(in srgb,var(--accent) 45%,rgba(255,255,255,.3))!important}
+  .site .s-cine-txt.is-open .s-cine-title{font-size:clamp(34px,10cqi,64px)}
+}
 @media (prefers-reduced-motion:reduce){.site .s-cine-door{position:absolute;top:-5%;bottom:-5%;left:50%;width:1px;translate:-50% 0;opacity:0;pointer-events:none;background:rgba(255,255,255,.9);
   box-shadow:0 0 24px 6px rgba(255,255,255,.25),0 0 90px 30px rgba(0,0,0,.45)}
 .site .s-cine-grain{animation:none}}

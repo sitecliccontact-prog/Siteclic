@@ -367,9 +367,9 @@ export function CinemaHero({ look, transition = "auto", speed = "normale", giant
         </div>
         <div className="s-cine-bar" aria-hidden><i /></div>
         <button type="button" className="s-cine-skip" onClick={skip}>
-          {labels.skip ?? "Passer l'intro"} <i aria-hidden>↓</i>
+          {labels.skip ?? "Passer l'intro"} <i aria-hidden>»</i>
         </button>
-        <div className="s-cine-cue" aria-hidden><span>{labels.scroll}</span><i /></div>
+        <div className="s-cine-cue" aria-hidden><i className="s-cine-hand" /><span>{labels.scroll}</span><b>↓</b></div>
       </div>
       {/* Pour les lecteurs d'écran, le titre d'ouverture suffit ; le reste du site reprend les mêmes textes. */}
       <span hidden>{opening?.title}</span>
