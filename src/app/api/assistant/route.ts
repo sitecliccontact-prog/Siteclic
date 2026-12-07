@@ -62,7 +62,7 @@ export async function POST(request: Request) {
     const ip = (request.headers.get("x-forwarded-for") ?? "").split(",")[0].trim() || "inconnu";
     const visitor = createHash("sha256").update(`${ip}|${request.headers.get("user-agent") ?? ""}`).digest("hex").slice(0, 32);
     if (liveSlug) {
-      // Site en ligne : option payante du commerçant (Essentiel 300 / Pro 1000 conversations par mois).
+      // Site en ligne : option payante du commerçant (packs de conversations rechargeables, 10 offertes).
       const { data: state, error } = await supabase.rpc("assistant_conv", { p_slug: liveSlug, p_conv: conv ?? "", p_visitor: visitor, p_kind: "msg" });
       const missing = error && /assistant_conv|PGRST202|42883/.test(`${error.code} ${error.message}`);
       if (missing) {

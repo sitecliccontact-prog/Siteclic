@@ -1,4 +1,4 @@
-import { AI_PLANS, HOSTING, OFFERS } from "@/lib/pricing";
+import { AI_FREE, AI_PLANS, HOSTING, OFFERS } from "@/lib/pricing";
 
 /** Les deux offres + l'hébergement. Utilisé sur l'accueil et la page des tarifs. */
 export function PriceCards({ compact }: { compact?: boolean }) {
@@ -51,21 +51,19 @@ export function PriceCards({ compact }: { compact?: boolean }) {
         <p className="mt-2 font-medium">Assistant IA de réservation</p>
         <p className="mt-1 text-sm leading-relaxed text-muted">
           Vos clients réservent en parlant à un assistant qui connaît votre carte, vos horaires et vos tables, de jour comme de nuit.
+          Vous payez seulement les conversations, par pack, sans abonnement. Plus le pack est grand, moins c&apos;est cher.
           Sans l&apos;option, la réservation par formulaire et plan de salle reste incluse.
         </p>
-        <div className="mt-5 grid gap-3 sm:grid-cols-2">
+        <div className="mt-5 grid gap-3 sm:grid-cols-3">
           {AI_PLANS.map((p) => (
-            <div key={p.id} className="rounded-2xl border border-line bg-card p-5">
+            <div key={p.id} className={`rounded-2xl border bg-card p-5 ${p.highlight ? "border-clic/60" : "border-line"}`}>
               <p className="font-medium">{p.name}</p>
-              <p className="mt-2 flex items-baseline gap-2">
-                <span className="font-display text-3xl font-semibold tracking-tight">{p.price}</span>
-                <span className="text-muted">/ mois</span>
-              </p>
-              <p className="mt-1 text-sm text-muted">{p.quota.toLocaleString("fr-FR")} conversations par mois · {p.note}</p>
+              <p className="mt-2 font-display text-3xl font-semibold tracking-tight">{p.price}</p>
+              <p className="mt-1 text-sm text-muted">{p.note}</p>
             </div>
           ))}
         </div>
-        <p className="mt-3 text-xs text-muted">Limite atteinte ? Le formulaire de réservation prend le relais automatiquement, sans frais en plus.</p>
+        <p className="mt-3 text-xs text-muted">{AI_FREE} conversations offertes pour essayer. Les conversations ne périment pas. Plus de conversations ? Le formulaire de réservation prend le relais automatiquement, sans frais en plus.</p>
       </div>
     </div>
   );

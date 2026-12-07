@@ -157,7 +157,7 @@ export function DailyPanel({ id, content, onSaved, beforeSave }: Props) {
         text="Un bouton « Réserver » sur votre site. Les demandes arrivent dans votre tableau des réservations."
         onToggle={() => run("booking", { booking: { enabled: !booking } }, booking ? "Réservation désactivée." : "Réservation activée ✓")} />
       <Switch title="Assistant IA pour vos clients" on={assistant} disabled={busy !== null}
-        text="Un bouton « Une question ? » sur votre site : l'IA répond à l'écrit ou à l'oral (horaires, carte) et prend les réservations. Avec l'option Essentiel ou Pro ci-dessous."
+        text="Un bouton « Une question ? » sur votre site : l'IA répond à l'écrit ou à l'oral (horaires, carte) et prend les réservations. 10 conversations offertes, puis des packs à partir de 10 € (ci-dessous)."
         onToggle={() => run("assistant", { assistant: { enabled: !assistant } }, assistant ? "Assistant désactivé." : "Assistant activé ✓ Essayez-le dans « Voir ».")} />
       {(assistant || booking) && <AiOfferCard id={id} />}
       {(assistant || booking) && (
