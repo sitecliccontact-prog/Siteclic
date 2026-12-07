@@ -4,6 +4,7 @@ import { friendlyError } from "@/lib/errors";
 import { useEffect, useState } from "react";
 import { uploadPhoto } from "@/lib/site/photos";
 import { PRACTICAL, type SiteContent } from "@/lib/site/schema";
+import { ShowcaseCard } from "./ShowcaseCard";
 
 /* Offre du moment, notre équipe, avant/après, services et accès, avis laissés par les visiteurs. */
 
@@ -20,6 +21,7 @@ export function MorePanel(p: P) {
       <PromoCard key={`promo-${JSON.stringify(p.content.promo ?? null)}`} {...p} />
       <VisitorReviewsCard {...p} />
       <TeamCard key={`team-${JSON.stringify(p.content.team ?? null)}`} {...p} />
+      <ShowcaseCard key={`sc-${JSON.stringify(p.content.showcase ?? null)}`} {...p} />
       <BeforeAfterCard key={`ba-${JSON.stringify(p.content.beforeAfter ?? null)}`} {...p} />
       <PracticalCard key={`pr-${JSON.stringify(p.content.practical ?? null)}`} {...p} />
     </>

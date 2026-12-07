@@ -229,8 +229,8 @@ const SETTINGS_ASK = /avis|t[ée]moign|parlent de nous|en parlent|questions?|\bf
 
 /** Ce que l'IA du contenu voit : sans les réglages (gérés à part) ni les grosses données techniques. */
 function forAi(c: SiteContent) {
-  const { translations: _t, floor: _f, look: _l, allergens: _a, faq: _q, reviews: _r, ...rest } = c;
-  void _t; void _f; void _l; void _a; void _q; void _r;
+  const { translations: _t, floor: _f, look: _l, allergens: _a, faq: _q, reviews: _r, showcase: _s, ...rest } = c;
+  void _t; void _f; void _l; void _a; void _q; void _r; void _s;
   return rest;
 }
 

@@ -28,6 +28,7 @@ const SYNONYMS: [RegExp, string[]][] = [
   [/^commande|^emporter|^livr|^click/, ["commande", "emporter", "livraison", "boutique"]],
   [/^fidel|^tampon/, ["fidelite", "tampons"]],
   [/^rdv|^rendez/, ["rendez vous", "prestations"]],
+  [/^immo|^maison|^appart|^villa|^bien|^vente|^chantier|^projet|^realis|^portfolio|^paysag|^vitrine|^catalogue/, ["vitrine", "realisations", "biens"]],
   [/^stat|^visite/, ["statistiques", "visites"]],
   [/^supprim|^effacer/, ["supprimer"]],
   [/^promo|^reduc|^offre/, ["offre", "promo", "happy hour"]],

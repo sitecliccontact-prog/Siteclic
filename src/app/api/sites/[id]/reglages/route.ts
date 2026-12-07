@@ -93,6 +93,20 @@ const Body = z.object({
       caption: z.string().trim().max(80),
     })).max(6),
   }).optional(),
+  showcase: z.object({
+    enabled: z.boolean(),
+    kind: z.enum(["realisations", "biens"]),
+    title: z.string().trim().max(80),
+    intro: z.string().trim().max(240),
+    stats: z.array(z.object({ value: z.string().trim().min(1).max(12), label: z.string().trim().max(40) })).max(4),
+    items: z.array(z.object({
+      title: z.string().trim().min(1).max(70),
+      cat: z.string().trim().max(30), place: z.string().trim().max(60),
+      photos: z.array(z.string().max(400).refine(isOwnPhotoUrl)).min(1).max(8),
+      price: z.string().trim().max(24), area: z.string().trim().max(24),
+      detail: z.string().trim().max(80), text: z.string().trim().max(600), tag: z.string().trim().max(24),
+    })).max(24),
+  }).optional(),
   promo: z.object({
     title: z.string().trim().min(1).max(80), text: z.string().trim().max(240),
     code: z.string().trim().toUpperCase().max(24).regex(/^[A-Z0-9-]*$/),
@@ -239,6 +253,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
   if (parsed.data.allergens) patch.allergens = parsed.data.allergens;
   if (parsed.data.team) patch.team = parsed.data.team;
   if (parsed.data.beforeAfter) patch.beforeAfter = parsed.data.beforeAfter;
+  if (parsed.data.showcase) patch.showcase = parsed.data.showcase;
   if (parsed.data.promo !== undefined) patch.promo = parsed.data.promo;
   if (parsed.data.practical) patch.practical = { items: [...new Set(parsed.data.practical.items)], access: parsed.data.practical.access };
   if (parsed.data.askReviews !== undefined) patch.askReviews = parsed.data.askReviews;

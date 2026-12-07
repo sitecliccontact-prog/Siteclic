@@ -215,6 +215,26 @@ export const SiteExtrasSchema = z.object({
     enabled: z.boolean(),
     items: z.array(z.object({ before: z.string().max(400), after: z.string().max(400), caption: z.string().max(80).default("") })).max(6).default([]),
   }).optional(),
+  /** Vitrine (07/12/2026) : réalisations d'un artisan / paysagiste, ou biens d'une agence immobilière.
+      Grandes cartes photo qui défilent de côté, filtres par catégorie, chiffres clés, fiche détaillée. Aucun coût IA. */
+  showcase: z.object({
+    enabled: z.boolean(),
+    kind: z.enum(["realisations", "biens"]).default("realisations"),
+    title: z.string().max(80).default(""),
+    intro: z.string().max(240).default(""),
+    stats: z.array(z.object({ value: z.string().max(12), label: z.string().max(40) })).max(4).default([]),
+    items: z.array(z.object({
+      title: z.string().max(70),
+      cat: z.string().max(30).default(""),
+      place: z.string().max(60).default(""),
+      photos: z.array(z.string().max(400)).max(8).default([]),
+      price: z.string().max(24).default(""),
+      area: z.string().max(24).default(""),
+      detail: z.string().max(80).default(""),
+      text: z.string().max(600).default(""),
+      tag: z.string().max(24).default(""),
+    })).max(24).default([]),
+  }).optional(),
   /** Offre du moment : carte mise en avant avec compte à rebours et code promo facultatif. */
   promo: z.object({
     title: z.string().max(80),
@@ -306,7 +326,7 @@ export type SiteExtras = z.infer<typeof SiteExtrasSchema>;
 
 /** Garde les réglages du commerçant quand l'IA réécrit le site. */
 export function keepExtras(from: SiteContent, to: SiteContent): SiteContent {
-  return { ...to, special: from.special, booking: from.booking, assistant: from.assistant, links: from.links, video: from.video, floor: from.floor, look: from.look, reviews: from.reviews, translations: from.translations, order: from.order, gift: from.gift, notice: from.notice, loyalty: from.loyalty, appointments: from.appointments, waitlist: from.waitlist, shop: from.shop, events: from.events, sessions: from.sessions, jobs: from.jobs, newsletter: from.newsletter, allergens: from.allergens, faq: from.faq, team: from.team, beforeAfter: from.beforeAfter, promo: from.promo, practical: from.practical, askReviews: from.askReviews, specialHours: from.specialHours, festive: from.festive,
+  return { ...to, special: from.special, booking: from.booking, assistant: from.assistant, links: from.links, video: from.video, floor: from.floor, look: from.look, reviews: from.reviews, translations: from.translations, order: from.order, gift: from.gift, notice: from.notice, loyalty: from.loyalty, appointments: from.appointments, waitlist: from.waitlist, shop: from.shop, events: from.events, sessions: from.sessions, jobs: from.jobs, newsletter: from.newsletter, allergens: from.allergens, faq: from.faq, team: from.team, beforeAfter: from.beforeAfter, showcase: from.showcase, promo: from.promo, practical: from.practical, askReviews: from.askReviews, specialHours: from.specialHours, festive: from.festive,
     reminders: from.reminders, cakes: from.cakes, wheel: from.wheel, birthday: from.birthday, winback: from.winback, news: from.news, seoLocal: from.seoLocal, groups: from.groups, happy: from.happy, screen: from.screen, feedback: from.feedback, plans: from.plans, stay: from.stay, quote: from.quote, phoneAi: from.phoneAi, ticketAccount: from.ticketAccount };
 }
 
