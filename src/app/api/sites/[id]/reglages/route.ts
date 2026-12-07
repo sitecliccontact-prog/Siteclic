@@ -8,6 +8,7 @@ import { publicPath } from "@/lib/site/slug";
 import { createClient } from "@/lib/supabase/server";
 import { FESTIVE_MODES, FESTIVE_ZONES } from "@/lib/site/festive";
 import { PizzaSettingsSchema } from "@/lib/site/pizza";
+import { CINEMA_INTRO_IDS } from "@/lib/site/cinema-intros";
 
 /* Menu du jour, réservations, assistant, vidéo : visibles tout de suite sur le site en ligne, sans « Publier les modifications ».
    Gratuit (pas d'IA). */
@@ -124,6 +125,7 @@ const Body = z.object({
     enabled: z.boolean(), look: z.enum(CINEMA_LOOKS), transition: z.enum(CINEMA_TRANSITIONS).default("auto"),
     speed: z.enum(CINEMA_SPEEDS).default("normale"), giant: z.enum(CINEMA_GIANTS).default("auto"),
     giantText: z.string().trim().max(20).default(""),
+    intro: z.enum(CINEMA_INTRO_IDS).default("auto"),
   }).optional(),
   pizza: PizzaSettingsSchema.optional(),
   specialHours: z.array(z.object({
@@ -267,7 +269,8 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
   if (parsed.data.askReviews !== undefined) patch.askReviews = parsed.data.askReviews;
   if (parsed.data.festive) patch.festive = parsed.data.festive;
   if (parsed.data.festiveZones) patch.festiveZones = [...new Set(parsed.data.festiveZones)];
-  if (parsed.data.cinema) patch.cinema = parsed.data.cinema;
+  // La vidéo faite par l'IA est écrite seulement par le serveur : on la garde telle quelle.
+  if (parsed.data.cinema) patch.cinema = { ...parsed.data.cinema, aiIntro: content.cinema?.aiIntro };
   if (parsed.data.pizza) {
     const z0 = parsed.data.pizza;
     const seen = new Set<string>();

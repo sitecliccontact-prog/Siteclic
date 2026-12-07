@@ -30,6 +30,8 @@ type Props = {
   picksPhoto: string;
   cta?: { label: string; href: string } | null;
   labels: { scroll: string; skip?: string; more?: string };
+  /** Intro vidéo du métier (burger qui s'assemble…) : le défilement la fait avancer image par image, avant les photos. */
+  intro?: { src: string; poster: string } | null;
   /** Décor de fêtes éventuel, posé au-dessus de la première photo. */
   children?: React.ReactNode;
 };
@@ -99,13 +101,15 @@ function MagLede({ text, chips }: { text: string; chips: string[] }) {
   );
 }
 
-export function CinemaHero({ look, transition = "auto", speed = "normale", giant = "", brand, scenes, picks, picksTitle, picksPhoto, cta, labels, children }: Props) {
+export function CinemaHero({ look, transition = "auto", speed = "normale", giant = "", intro = null, brand, scenes, picks, picksTitle, picksPhoto, cta, labels, children }: Props) {
   const ref = useRef<HTMLElement>(null);
   const layers = [...scenes.map((s) => s.photo), ...(picks.length ? [picksPhoto] : [])];
   const total = layers.length;
   const last = total - 1;
   const mode = transition === "auto" ? (look === "energie" ? "rideau" : look === "magazine" ? "carte" : "rond") : transition;
   const mag = look === "magazine";
+  /** Longueur de l'intro vidéo, en « écrans » de défilement. */
+  const I = intro ? 1.5 : 0;
   // En Magazine, le grand mot vit dans la page d'ouverture (la photo glissée entre ses lettres).
   const giants = giant === null || mag ? [] : scenes.map((sc) => (giant ? giant.toUpperCase() : giantWord(sc.title)));
   const magWord = !mag || giant === null ? "" : (giant || brandWord(brand)).toUpperCase();
@@ -129,6 +133,13 @@ export function CinemaHero({ look, transition = "auto", speed = "normale", giant
     const card = root.querySelector<HTMLElement>(".s-mag-card");
     // Point de départ de « la photo qui grandit » : la carte d'ouverture en Magazine, sinon une carte au centre.
     let from = { t: 26, r: 22, b: 30, l: 22, rad: 18 };
+    const video = root.querySelector<HTMLVideoElement>(".s-cine-video video");
+    const introTitle = root.querySelector<HTMLElement>(".s-cine-introtitle");
+    if (video) {
+      // Certains téléphones n'autorisent l'avance image par image qu'après une première lecture (muette).
+      const prime = () => { video.play().then(() => video.pause()).catch(() => {}); };
+      if (video.readyState >= 2) prime(); else video.addEventListener("loadeddata", prime, { once: true });
+    }
     let scroller: HTMLElement | null = null;
     let active = -1;
     let frame = 0;
@@ -155,7 +166,21 @@ export function CinemaHero({ look, transition = "auto", speed = "normale", giant
       const top = scroller ? scroller.getBoundingClientRect().top : 0;
       const run = Math.max(1, r.height - vh);
       const p = clamp((top - r.top) / run);
-      const t = p * last;
+      const T = p * (last + I); // position dans tout le film (intro comprise)
+      const t = Math.max(0, T - I); // position dans les photos
+      const u = I ? clamp(T / I) : 1; // avancement de l'intro vidéo
+      if (video) {
+        const d = video.duration;
+        if (d && Number.isFinite(d)) {
+          const want = Math.min(d - 0.04, u * d);
+          if (Math.abs(video.currentTime - want) > 0.015) video.currentTime = want;
+        }
+        const wrap = video.parentElement!;
+        wrap.style.opacity = u < 0.78 ? "1" : String(clamp(1 - (u - 0.78) / 0.22));
+        wrap.style.visibility = u >= 1 ? "hidden" : "visible";
+      }
+      if (introTitle) introTitle.style.opacity = String(clamp(1 - u * 2.2));
+      root.classList.toggle("is-intro", I > 0 && u < 0.9);
       const w = stage.clientWidth, h = stage.clientHeight;
       const ref = Math.hypot(w, h) / Math.SQRT2; // base des pourcentages de circle()
 
@@ -232,14 +257,20 @@ export function CinemaHero({ look, transition = "auto", speed = "normale", giant
         g.style.transform = `translate3d(${(-u * 22).toFixed(2)}%, 0, 0)`;
       });
 
-      const now = Math.min(last, Math.round(t - 0.12 < 0 ? 0 : t + 0.12 > last ? last : t));
-      if (now !== active) {
+      const inIntro = I > 0 && u < 0.9;
+      if (inIntro && active !== -1) {
+        // Pendant la vidéo, les textes se retirent ; ils remonteront mot par mot à la sortie.
+        active = -1;
+        texts.forEach((el) => el.classList.remove("on"));
+      }
+      const now = inIntro ? -1 : Math.min(last, Math.round(t - 0.12 < 0 ? 0 : t + 0.12 > last ? last : t));
+      if (!inIntro && now !== active) {
         active = now;
         texts.forEach((el) => el.classList.toggle("on", Number(el.dataset.scene) === now));
         ticks.forEach((el) => el.classList.toggle("on", Number(el.dataset.tick) === now));
         if (count) count.textContent = two(now + 1);
       }
-      root.classList.toggle("is-moving", t > 0.08);
+      root.classList.toggle("is-moving", T > 0.08);
       root.classList.toggle("is-end", t > last - 0.02);
       if (bar) bar.style.transform = `scaleX(${p.toFixed(4)})`;
       if (clock) {
@@ -268,7 +299,7 @@ export function CinemaHero({ look, transition = "auto", speed = "normale", giant
       cancelAnimationFrame(frame);
       root.classList.remove("is-live");
     };
-  }, [mode, last, mag]);
+  }, [mode, last, mag, I]);
 
   /** Bouton « Passer l'intro » / « Voir la suite » : saute le film et descend au reste du site. */
   const skip = () => {
@@ -282,7 +313,7 @@ export function CinemaHero({ look, transition = "auto", speed = "normale", giant
   };
   const opening = scenes[0];
   return (
-    <section ref={ref} id="top" className={`s-cine s-cine-${look} s-cine-${mode}`} style={{ "--steps": last, "--cine-k": SPEED[speed] ?? 1.05 } as CSSProperties} aria-label={brand}>
+    <section ref={ref} id="top" className={`s-cine s-cine-${look} s-cine-${mode}`} style={{ "--steps": last + I, "--cine-k": SPEED[speed] ?? 1.05 } as CSSProperties} aria-label={brand}>
       <div className="s-cine-stage">
         {layers.map((src, i) => {
           const isPicks = picks.length > 0 && i === last;
@@ -309,6 +340,13 @@ export function CinemaHero({ look, transition = "auto", speed = "normale", giant
           );
         })}
         {children}
+        {intro && (
+          <div className="s-cine-video" aria-hidden>
+            <video src={intro.src} poster={intro.poster} muted playsInline preload="auto" disablePictureInPicture />
+            <span className="s-cine-shade" />
+            <p className="s-display s-cine-introtitle">{brand}</p>
+          </div>
+        )}
         <div className="s-cine-giants" aria-hidden>
           {giants.map((w, i) => w && <span key={i} data-giant={i} className="s-display">{w}</span>)}
         </div>

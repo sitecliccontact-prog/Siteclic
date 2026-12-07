@@ -238,6 +238,17 @@ export const CINEMA_CSS = `
 @keyframes s-cine-drift{from{translate:0 0}to{translate:-9% 0}}
 .site .s-cine.is-live .s-cine-txt.is-open.on .s-cine-title{animation:s-cine-float 6s 2s ease-in-out infinite alternate}
 @keyframes s-cine-float{to{translate:0 -6px}}
+
+/* Intro vidéo du métier : avance image par image au défilement, puis laisse place aux photos */
+.site .s-cine-video{position:absolute;inset:0;z-index:30;background:#000;will-change:opacity}
+.site .s-cine-video video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.site .s-cine-video .s-cine-shade{background:linear-gradient(180deg,rgba(0,0,0,.45) 0%,rgba(0,0,0,0) 30%,rgba(0,0,0,0) 62%,rgba(0,0,0,.7) 100%)}
+.site .s-cine-introtitle{position:absolute;left:var(--pad);right:var(--pad);bottom:calc(var(--cine-b) + 10px);margin:0;text-align:center;color:#fff;
+  font-size:clamp(40px,11cqi,120px);line-height:.95;letter-spacing:-.02em;text-shadow:0 4px 40px rgba(0,0,0,.4);animation:s-cine-open 1.6s cubic-bezier(.2,.7,.2,1) both}
+.site .s-cine-energie .s-cine-introtitle{text-transform:uppercase;font-weight:800}
+.site .s-cine-texts,.site .s-cine-giants{transition:opacity .5s ease}
+.site .s-cine.is-intro .s-cine-texts,.site .s-cine.is-intro .s-cine-giants{opacity:0;pointer-events:none}
+.site .s-cine:not(.is-live) .s-cine-video{display:none}
 @media (prefers-reduced-motion:reduce){.site .s-cine-door{position:absolute;top:-5%;bottom:-5%;left:50%;width:1px;translate:-50% 0;opacity:0;pointer-events:none;background:rgba(255,255,255,.9);
   box-shadow:0 0 24px 6px rgba(255,255,255,.25),0 0 90px 30px rgba(0,0,0,.45)}
 .site .s-cine-grain{animation:none}}

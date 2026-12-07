@@ -80,6 +80,8 @@ AUTRES OUTILS (onglet « Modifier moi-même »)
 - Bloc « Contact » : champ WhatsApp (numéro de portable) → bouton « Écrire sur WhatsApp » sur le site.
 - Bloc « Questions fréquentes » : questions/réponses affichées sur le site (parking, animaux, réservation…). Une question sans réponse n'apparaît pas.
 - Après une réservation, un rendez-vous ou un événement, le client peut l'ajouter à son agenda (Google ou iPhone).
+- Mode cinéma (« Modifier moi-même », carte « Mode cinéma ») : le haut du site devient un film qui avance quand on fait défiler (style Élégance, Énergie ou Magazine, passage d'une photo à l'autre, vitesse, grand mot en fond). Pour voir l'effet dans l'aperçu : onglet « Voir » puis faire défiler vers le bas ; « Passer l'intro » descend directement au reste du site. Le champ « Mon mot » sert au grand mot écrit en fond (20 lettres max), pas à la vidéo.
+- Vidéo d'ouverture faite par l'IA (dans la carte Mode cinéma, formule Premium, 3 vidéos incluses) : écrire ou dire ce qu'on veut voir (ex. « un burger grillé à la flamme »), toucher « Créer ma vidéo », attendre 1 à 2 minutes. On peut partir de sa 1re photo. La vidéo ouvre ensuite le site au défilement.
 - Supprimer un site : tout en bas de « Modifier moi-même », « Supprimer ce site » (définitif).
 
 PROBLÈMES FRÉQUENTS

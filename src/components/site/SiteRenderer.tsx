@@ -15,6 +15,7 @@ import { FestiveBackdrop, FestiveRain, FestiveScene } from "./FestiveDecor";
 import { DEFAULT_ZONES } from "@/lib/site/festive";
 import { CinemaHero, type CinemaPick, type CinemaScene } from "./CinemaHero";
 import { CINEMA_CSS } from "./cinema-css";
+import { pickIntro } from "@/lib/site/cinema-intros";
 import { BirthdayForm, HappyBanner, RequestDialog, WheelGame } from "./SiteNew";
 import { THEMES } from "./themes";
 import { applyLook, isDark, isHex, reliefCss } from "@/lib/site/colors";
@@ -138,6 +139,7 @@ export function SiteRenderer({ content, credit = false, slug, siteId, lang = "fr
   const cinemaScenes: CinemaScene[] = [];
   let cinemaPicks: CinemaPick[] = [];
   let cinemaPicksPhoto = "";
+  const cinemaIntro = cinema ? pickIntro(cinema.intro, [brand.name, brand.tagline, hero.eyebrow, hero.title, offer.title].join(" "), cinema.aiIntro) : null;
   if (cinema) {
     cinemaScenes.push({ photo: photos[0], kicker: hero.eyebrow || brand.name, title: hero.title, text: hero.subtitle });
     const chapters = highlights.filter((h) => h.title.trim()).length
@@ -205,7 +207,7 @@ export function SiteRenderer({ content, credit = false, slug, siteId, lang = "fr
 
       {/* Accroche */}
       {cinema ? (
-        <CinemaHero look={cinema.look} transition={cinema.transition} speed={cinema.speed}
+        <CinemaHero look={cinema.look} transition={cinema.transition} speed={cinema.speed} intro={cinemaIntro}
           giant={cinema.giant === "aucun" ? null : cinema.giant === "perso" ? cinema.giantText : ""} brand={brand.name} scenes={cinemaScenes} picks={cinemaPicks}
           picksTitle={offer.title || T("La carte")} picksPhoto={cinemaPicksPhoto}
           cta={ctaLabel ? { label: ctaLabel, href: ctaHref } : null}
