@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { isTeam } from "@/lib/team";
 
-/** Option « Assistant IA » du site : formule active et conversations utilisées ce mois-ci. */
+/** Option « Assistant IA » du site : conversations disponibles (offertes + packs) et utilisées. */
 export async function GET(_request: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const supabase = await createClient();
