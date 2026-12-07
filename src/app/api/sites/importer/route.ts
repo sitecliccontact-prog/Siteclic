@@ -34,6 +34,7 @@ export async function POST(request: Request) {
     if (used) return NextResponse.json({ error: used.message, needsSubscription: used.subscribe }, { status: used.subscribe ? 402 : 429 });
     const content = await generateFromImport(imported, photos);
     content.photos = await rehost(supabase, user.id, content.photos, photos);
+    content.booking = { enabled: false }; // toutes les options démarrent éteintes : c'est le commerçant qui les allume
     const { data, error } = await supabase
       .from("sites")
       .insert({

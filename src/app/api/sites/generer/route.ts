@@ -28,6 +28,7 @@ export async function POST(request: Request) {
     const content = {
       ...generated,
       theme: moodTheme(brief.mood) ?? generated.theme, // l'ambiance choisie décide du style
+      booking: { enabled: false }, // toutes les options démarrent éteintes : c'est le commerçant qui les allume
       ...(brief.instagram || brief.facebook ? { links } : {}),
       ...(brief.video !== "non" ? { video: { enabled: true, url: videoUrl, clips: brief.video === "auto" ? brief.videoClips.filter(isOwnVideo) : [] } } : {}),
     };

@@ -25,6 +25,7 @@ export async function POST(request: Request) {
 
   try {
     const content = await generateFromPhotos(parsed.data.photos, parsed.data.note);
+    content.booking = { enabled: false }; // toutes les options démarrent éteintes : c'est le commerçant qui les allume
     const name = content.brand.name || "Mon site";
     const { data, error } = await supabase.from("sites").insert({ name, trade: content.hero.eyebrow.split("·")[0]?.trim() || "", content }).select("id").single();
     if (error) throw error;

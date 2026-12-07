@@ -11,6 +11,7 @@ import { DailyPanel } from "./DailyPanel";
 import { DownloadSite } from "./DownloadSite";
 import { SelfHostCard } from "./SelfHostCard";
 import { SiteScore } from "./SiteScore";
+import { OptionSearch } from "./OptionSearch";
 import { celebrate } from "@/components/Celebration";
 import { friendlyError } from "@/lib/errors";
 import { SiteRenderer } from "@/components/site/SiteRenderer";
@@ -496,6 +497,7 @@ type ManualProps = {
 function ManualPanel({ id, content: c, edit, addPhotos, daily, score }: ManualProps) {
   const [upload, setUpload] = useState<{ done: number; total: number } | null>(null);
   const [photoError, setPhotoError] = useState("");
+  const panel = useRef<HTMLDivElement>(null);
 
   async function addFiles(files: FileList | null, asCover = false) {
     if (!files?.length || upload) return;
@@ -520,7 +522,8 @@ function ManualPanel({ id, content: c, edit, addPhotos, daily, score }: ManualPr
   }
 
   return (
-    <div className="flex-1 space-y-2 overflow-y-auto p-4 pb-16">
+    <div ref={panel} className="flex-1 space-y-2 overflow-y-auto p-4 pb-16">
+      <OptionSearch root={panel} />
       {score}
       {daily}
       <Block title="Style" open>
