@@ -34,7 +34,16 @@ Answer with the prompt only, in English, 60 to 110 words.`,
 
 /** Lance le tournage ; renvoie l'adresse pour suivre la vidéo. */
 export async function startVideo(prompt: string, imageUrl?: string) {
-  const endpoint = imageUrl ? I2V : T2V;
+  // À partir d'une photo : Veo 3.1 Fast si disponible, sinon Veo 3.1 Lite (même réglages).
+  const endpoints = imageUrl ? [I2V, "fal-ai/veo3.1/lite/image-to-video"] : [T2V];
+  let lastError: unknown;
+  for (const endpoint of endpoints) {
+    try { return await submit(endpoint, prompt, imageUrl); } catch (err) { lastError = err; }
+  }
+  throw lastError;
+}
+
+async function submit(endpoint: string, prompt: string, imageUrl?: string) {
   const res = await fetch(`https://queue.fal.run/${endpoint}`, {
     method: "POST",
     headers: auth(),
