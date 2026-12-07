@@ -8,6 +8,7 @@ import { applyLook } from "@/lib/site/colors";
 import type { SiteContent } from "@/lib/site/schema";
 import { dateLong } from "@/lib/site/dates";
 import { CINEMA_INTROS } from "@/lib/site/cinema-intros";
+import { uploadVideo } from "@/lib/site/videos";
 import { useDictation } from "@/lib/hooks/useDictation";
 import { upcomingHolidays } from "@/lib/site/moments";
 import { DEFAULT_ZONES, FESTIVE, FESTIVE_INFO, festiveOn, nextFestive, type FestiveMode, type FestiveZone } from "@/lib/site/festive";
@@ -199,6 +200,24 @@ function AiVideoBox({ id, content, busy, onContent }: P) {
     return () => clearInterval(t);
   }, [pending, id, onContent]);
 
+  async function own(file: File | undefined) {
+    if (!file) return;
+    setSending(true);
+    setMsg("Envoi de votre vidéo…");
+    try {
+      const src = await uploadVideo(file, "intro");
+      const res = await fetch(`/api/sites/${id}/video-intro`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ src }) });
+      const data = (await res.json().catch(() => null)) as { content?: SiteContent; error?: string } | null;
+      if (!res.ok || !data?.content) throw new Error(data?.error || "La vidéo n'a pas pu être enregistrée.");
+      onContent?.(data.content);
+      setMsg("Votre vidéo ouvre maintenant votre site ✓ Faites défiler l'aperçu pour la voir.");
+    } catch (e) {
+      setMsg(e instanceof Error ? e.message : "La vidéo n'a pas pu être envoyée.");
+    } finally {
+      setSending(false);
+    }
+  }
+
   async function create() {
     setSending(true);
     setMsg("");
@@ -217,7 +236,7 @@ function AiVideoBox({ id, content, busy, onContent }: P) {
 
   return (
     <div className="mt-4 rounded-2xl border border-clic/40 bg-clic/5 p-3">
-      <p className="text-sm font-medium">🎬 Votre vidéo d&apos;ouverture, faite par l&apos;IA</p>
+      <p className="text-sm font-medium">🎬 Votre vidéo d&apos;ouverture</p>
       <p className="mt-1 text-[11px] leading-relaxed text-muted">Dites ce que vous voulez voir, l&apos;IA tourne une vraie vidéo de 6 secondes qui ouvre votre site. 3 vidéos incluses dans la formule Premium.</p>
       <div className="relative mt-2">
         <textarea value={wish} onChange={(e) => setWish(e.target.value.slice(0, 300))} rows={3} disabled={pending}
@@ -241,6 +260,12 @@ function AiVideoBox({ id, content, busy, onContent }: P) {
         className="mt-2 w-full rounded-full bg-clic py-2.5 text-sm font-medium text-white disabled:opacity-40">
         {pending ? "⏳ L'IA tourne votre vidéo…" : sending ? "Envoi…" : ai?.status === "ready" ? "Refaire une vidéo" : "Créer ma vidéo"}
       </button>
+      <label className={`mt-2 block w-full cursor-pointer rounded-full border border-line py-2.5 text-center text-sm font-medium ${sending || pending ? "pointer-events-none opacity-40" : ""}`}>
+        📁 Ou mettre ma propre vidéo (gratuit)
+        <input type="file" accept="video/mp4,video/webm,video/quicktime" className="hidden"
+          onChange={(e) => { own(e.target.files?.[0]); e.target.value = ""; }} />
+      </label>
+      <p className="mt-1 text-[11px] leading-relaxed text-muted">Une vidéo de votre galerie, en hauteur, 5 à 10 secondes, sans texte (50 Mo max).</p>
       {msg && <p className="mt-2 text-xs text-muted">{msg}</p>}
       {ai?.status === "ready" && ai.src && (
         <video src={ai.src} muted loop autoPlay playsInline className="mt-3 aspect-[9/16] w-32 rounded-xl object-cover" />

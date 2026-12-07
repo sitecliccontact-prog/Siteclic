@@ -4,11 +4,13 @@ import { z } from "zod";
 import { parseStoredContent, type SiteContent } from "@/lib/site/schema";
 import { publicPath } from "@/lib/site/slug";
 import { consumeVideo } from "@/lib/site/limits";
+import { isOwnVideo } from "@/lib/site/cinema-intros";
 import { checkVideo, startVideo, videoAiReady, videoPrompt, VIDEOS_PER_SITE } from "@/lib/site/video-ai";
 import { createClient } from "@/lib/supabase/server";
 
 /* Vidéo d'intro du Mode cinéma faite par l'IA.
    POST : le commerçant décrit sa vidéo (ou la dicte) → on lance le tournage (environ 1 à 2 minutes).
+   PUT  : le commerçant envoie SA propre vidéo (gratuit, aucune IA).
    GET  : où en est la vidéo ; quand elle est prête, on la range dans notre stockage et elle passe en intro du site. */
 
 export const maxDuration = 60;
@@ -93,5 +95,23 @@ export async function GET(_request: Request, { params }: Ctx) {
   } catch (err) {
     console.error("Vidéo IA : récupération impossible", err);
     return NextResponse.json({ error: "Récupération de la vidéo impossible pour le moment (code VIDEO-STOCKAGE).", content: ctx.content, pending: true }, { status: 502 });
+  }
+}
+
+const Own = z.object({ src: z.string().max(500) });
+
+export async function PUT(request: Request, { params }: Ctx) {
+  const { id } = await params;
+  const ctx = await load(id);
+  if ("error" in ctx) return ctx.error;
+  const parsed = Own.safeParse(await request.json().catch(() => null));
+  const src = parsed.success ? parsed.data.src : "";
+  // Seulement une vidéo rangée dans le dossier de ce commerçant.
+  if (!isOwnVideo(src) || !src.includes(`/public/videos/${ctx.user.id}/intro/`)) return NextResponse.json({ error: "Vidéo non reconnue. Réessayez." }, { status: 400 });
+  try {
+    return NextResponse.json({ content: await saveAi(ctx, id, { status: "ready", src, job: "", prompt: "", at: new Date().toISOString() }, "ia") });
+  } catch (err) {
+    console.error("Vidéo d'intro perso", err);
+    return NextResponse.json({ error: "Enregistrement impossible. Réessayez." }, { status: 500 });
   }
 }

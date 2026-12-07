@@ -24,7 +24,10 @@ export const CINEMA_INTRO_IDS = ["auto", "aucune", "ia", "burger", "pizza", "bou
 export type CinemaIntroId = (typeof CINEMA_INTRO_IDS)[number];
 
 /** Une vidéo faite par l'IA n'est lue que si elle vient de notre stockage (jamais d'adresse quelconque). */
-export const isOwnVideo = (src: string | undefined) => !!src && /^https:\/\/[a-z0-9]+\.supabase\.co\/storage\/v1\/object\/public\/photos\/[\w-]+\/[\w.-]+\.mp4$/.test(src);
+export const isOwnVideo = (src: string | undefined) => !!src && (
+  /^https:\/\/[a-z0-9]+\.supabase\.co\/storage\/v1\/object\/public\/photos\/[\w-]+\/[\w.-]+\.mp4$/.test(src)
+  // Vidéo envoyée par le commerçant lui-même (faite avec son téléphone, Higgsfield, CapCut…).
+  || /^https:\/\/[a-z0-9]+\.supabase\.co\/storage\/v1\/object\/public\/videos\/[\w-]+\/intro\/[\w.-]+\.(mp4|webm|mov)$/.test(src));
 
 /** L'intro à montrer : celle choisie par le commerçant, sinon devinée d'après son métier (« auto »). */
 export function pickIntro(choice: string | undefined, text: string, ai?: { status: string; src: string }): { src: string; poster: string } | null {
