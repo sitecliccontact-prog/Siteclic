@@ -10,8 +10,11 @@ import { PizzaStudio, PizzaTeaser } from "./PizzaStudio";
 import { SessionAgenda } from "./SiteAgenda";
 import { liveSessions } from "@/lib/site/sessions";
 import { OpenBadge } from "./OpenBadge";
+import { Showcase } from "./Showcase";
 import { FestiveBackdrop, FestiveRain, FestiveScene } from "./FestiveDecor";
 import { DEFAULT_ZONES } from "@/lib/site/festive";
+import { CinemaHero, type CinemaPick, type CinemaScene } from "./CinemaHero";
+import { CINEMA_CSS } from "./cinema-css";
 import { BirthdayForm, HappyBanner, RequestDialog, WheelGame } from "./SiteNew";
 import { THEMES } from "./themes";
 import { applyLook, isDark, isHex, reliefCss } from "@/lib/site/colors";
@@ -105,6 +108,7 @@ export function SiteRenderer({ content, credit = false, slug, siteId, lang = "fr
   const faq = faqItems(content);
   const promo = promoLive(content, todayParis);
   const team = content.team?.enabled ? content.team.members.filter((m) => m.name.trim()) : [];
+  const showcase = content.showcase?.enabled && content.showcase.items.some((it) => it.title.trim() && it.photos.length) ? content.showcase : null;
   const beforeAfter = content.beforeAfter?.enabled ? content.beforeAfter.items.filter((b) => b.before && b.after) : [];
   const practical = content.practical && (content.practical.items.length || content.practical.access.trim()) ? content.practical : null;
   const askReviews = Boolean(content.askReviews && slug);
@@ -129,6 +133,25 @@ export function SiteRenderer({ content, credit = false, slug, siteId, lang = "fr
   const festiveOn = Boolean(content.festive && content.festive !== "off");
   const zones = new Set(festiveOn ? (content.festiveZones?.length ? content.festiveZones : DEFAULT_ZONES) : []);
   const festiveAll = zones.has("fond");
+  // Mode cinéma : il faut au moins 2 photos (une d'ouverture + une scène).
+  const cinema = content.cinema?.enabled && photos.length >= 2 ? content.cinema : null;
+  const cinemaScenes: CinemaScene[] = [];
+  let cinemaPicks: CinemaPick[] = [];
+  let cinemaPicksPhoto = "";
+  if (cinema) {
+    cinemaScenes.push({ photo: photos[0], kicker: hero.eyebrow || brand.name, title: hero.title, text: hero.subtitle });
+    const chapters = highlights.filter((h) => h.title.trim()).length
+      ? highlights.filter((h) => h.title.trim()).map((h) => ({ title: h.title, text: h.text }))
+      : [{ title: about.title, text: about.paragraphs[0] ?? "" }];
+    const room = Math.min(3, photos.length - 1, chapters.length);
+    for (let i = 0; i < room; i++) {
+      cinemaScenes.push({ photo: photos[i + 1], kicker: brand.name, title: chapters[i].title, text: chapters[i].text });
+    }
+    cinemaPicks = cats.flatMap((cat) => cat.items).filter((it) => it.name.trim())
+      .sort((a, b) => Number(Boolean(b.price.trim())) - Number(Boolean(a.price.trim())))
+      .slice(0, 4).map((it) => ({ name: it.name, text: it.description, price: it.price }));
+    cinemaPicksPhoto = photos[room + 1] ?? photos[photos.length - 1];
+  }
   const cls = [
     "site", t.fontClasses,
     t.btnCaps ? "is-caps" : "", t.ornament ? "is-orn" : "",
@@ -138,6 +161,7 @@ export function SiteRenderer({ content, credit = false, slug, siteId, lang = "fr
     isDark(c.bg) ? "is-dark" : "is-light",
     accent2 ? "has-grad" : "",
     festiveAll ? "has-fx" : "",
+    cinema?.look === "magazine" ? "is-cine-mag" : "",
   ].join(" ");
 
   const ornament = t.ornament ? (
@@ -148,6 +172,7 @@ export function SiteRenderer({ content, credit = false, slug, siteId, lang = "fr
     <div className={cls} style={style}>
       <style>{SITE_CSS}</style>
       {relief !== "aucun" && <style>{reliefCss(relief, content.look?.custom)}</style>}
+      {cinema && <style>{CINEMA_CSS}</style>}
       {festiveAll && <FestiveBackdrop mode={content.festive} />}
       {festiveAll && <FestiveRain mode={content.festive} />}
 
@@ -156,6 +181,7 @@ export function SiteRenderer({ content, credit = false, slug, siteId, lang = "fr
         <a href="#top" className="s-brand">{brand.name}</a>
         <nav className="s-links">
           <a href="#maison">{T("La maison")}</a>
+          {showcase && <a href="#vitrine">{showcase.kind === "biens" ? T("Nos biens") : T("Nos réalisations")}</a>}
           {hasOffer && <a href="#offre">{shortTitle(offer.title)}</a>}
           {hasInfos && <a href="#infos">{T("Infos pratiques")}</a>}
         </nav>
@@ -178,7 +204,15 @@ export function SiteRenderer({ content, credit = false, slug, siteId, lang = "fr
       )}
 
       {/* Accroche */}
-      {heroPhoto ? (
+      {cinema ? (
+        <CinemaHero look={cinema.look} transition={cinema.transition} speed={cinema.speed}
+          giant={cinema.giant === "aucun" ? null : cinema.giant === "perso" ? cinema.giantText : ""} brand={brand.name} scenes={cinemaScenes} picks={cinemaPicks}
+          picksTitle={offer.title || T("La carte")} picksPhoto={cinemaPicksPhoto}
+          cta={ctaLabel ? { label: ctaLabel, href: ctaHref } : null}
+          labels={{ scroll: T("Faites défiler") }}>
+          {content.festive && content.festive !== "off" && <FestiveScene mode={content.festive} lang={lang} photo />}
+        </CinemaHero>
+      ) : heroPhoto ? (
         <section id="top" className="s-hero-photo">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={heroPhoto} alt="" referrerPolicy="no-referrer" fetchPriority="high" />
@@ -273,6 +307,9 @@ export function SiteRenderer({ content, credit = false, slug, siteId, lang = "fr
           </div>
         </section>
       )}
+
+      {/* Vitrine : réalisations ou biens immobiliers */}
+      {showcase && <Showcase data={showcase} brand={brand.name} phone={contact.phone} email={contact.email} whatsapp={content.links?.whatsapp} lang={lang} />}
 
       {/* La maison */}
       <section id="maison" className="s-section">

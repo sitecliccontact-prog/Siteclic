@@ -24,6 +24,7 @@ export function GrowPanel(p: P) {
     <>
       <NoticeCard key={JSON.stringify(p.content.notice ?? null)} {...p} />
       <HolidayHoursCard key={JSON.stringify(p.content.specialHours ?? null)} {...p} />
+      <CinemaCard {...p} />
       <FestiveCard {...p} />
       <WaitlistCard {...p} />
       <AppointmentsCard {...p} />
@@ -152,6 +153,82 @@ function HolidayHoursCard({ content, busy, save }: P) {
           className={`${primary} mt-3`}>
           {dirty ? "Enregistrer ces horaires" : "Horaires à jour"}
         </button>
+      )}
+    </Card>
+  );
+}
+
+/* ---------- Mode cinéma ---------- */
+
+const CINEMA_LOOKS = [
+  { id: "elegance", label: "✨ Élégance", hint: "Les photos s'ouvrent en rond, comme une loupe, avec des titres qui montent doucement. Idéal pour un restaurant, une cave, une boutique, un institut." },
+  { id: "energie", label: "⚡ Énergie", hint: "Repères d'écran, gros titres en capitales et rideau de lumière entre les photos. Idéal pour un burger, un bar, un karting, une salle de sport." },
+  { id: "magazine", label: "📰 Magazine", hint: "Page claire comme un beau magazine : un grand mot avec votre photo glissée entre les lettres, des petites photos dans la phrase, puis chaque photo grandit jusqu'à remplir l'écran. Idéal pour une boutique, un fleuriste, un salon, un gîte." },
+] as const;
+
+const CINEMA_TRANSITION_LABELS = [
+  ["auto", "Selon le style"], ["rond", "◯ En rond"], ["rideau", "▤ Rideau de lumière"], ["portes", "▥ Portes"], ["zoom", "⊕ Plongée"], ["fondu", "◐ Fondu"], ["carte", "▢ Photo qui grandit"],
+] as const;
+const CINEMA_SPEED_LABELS = [["lente", "Lente"], ["normale", "Normale"], ["rapide", "Rapide"]] as const;
+
+function CinemaCard({ content, busy, save }: P) {
+  const c = content.cinema ?? { enabled: false, look: "elegance" as const, transition: "auto" as const, speed: "normale" as const, giant: "auto" as const, giantText: "" };
+  const [word, setWord] = useState(c.giantText);
+  const photos = content.photos.filter((u) => /^https?:\/\//.test(u)).length;
+  const scenes = Math.min(photos, 4) + (photos >= 2 && content.offer.categories.some((cat) => cat.items.length) ? 1 : 0);
+  const chip = (on: boolean) => `rounded-full px-3 py-1.5 text-xs transition ${on ? "bg-clic text-white" : "border border-line text-muted hover:border-clic/60 hover:text-ink"}`;
+  const look = CINEMA_LOOKS.find((l) => l.id === c.look) ?? CINEMA_LOOKS[0];
+  const put = (patch: Partial<typeof c>, ok: string) => save({ cinema: { ...c, ...patch } }, ok);
+  const label = "mt-3 text-[11px] font-medium uppercase tracking-wider text-muted";
+  return (
+    <Card hot={c.enabled} title="Mode cinéma"
+      text="Le haut de votre site devient un petit film : vos photos passent en plein écran l'une après l'autre quand on fait défiler, avec vos phrases par-dessus, puis votre carte. Effet « grande agence », sans rien à faire."
+      right={<Toggle on={c.enabled} label="Mode cinéma" disabled={busy}
+        onClick={() => put({ enabled: !c.enabled }, c.enabled ? "Mode cinéma retiré." : "Mode cinéma activé ✓ Faites défiler l'aperçu pour le voir.")} />}>
+      {c.enabled && (
+        <>
+          <p className={label}>Style</p>
+          <div className="mt-1.5 flex flex-wrap gap-1.5">
+            {CINEMA_LOOKS.map((l) => (
+              <button key={l.id} type="button" disabled={busy} className={chip(c.look === l.id)}
+                onClick={() => put({ look: l.id }, `Style ${l.label.slice(2)} choisi ✓`)}>
+                {l.label}
+              </button>
+            ))}
+          </div>
+          <p className="mt-2 text-[11px] leading-relaxed text-muted">{look.hint}</p>
+          <p className={label}>Passage d&apos;une photo à l&apos;autre</p>
+          <div className="mt-1.5 flex flex-wrap gap-1.5">
+            {CINEMA_TRANSITION_LABELS.map(([id, txt]) => (
+              <button key={id} type="button" disabled={busy} className={chip(c.transition === id)} onClick={() => put({ transition: id }, "Passage changé ✓")}>{txt}</button>
+            ))}
+          </div>
+          <p className={label}>Vitesse du film</p>
+          <div className="mt-1.5 flex flex-wrap gap-1.5">
+            {CINEMA_SPEED_LABELS.map(([id, txt]) => (
+              <button key={id} type="button" disabled={busy} className={chip(c.speed === id)} onClick={() => put({ speed: id }, `Vitesse ${txt.toLowerCase()} ✓`)}>{txt}</button>
+            ))}
+          </div>
+          <p className={label}>Grand mot en fond</p>
+          <div className="mt-1.5 flex flex-wrap gap-1.5">
+            <button type="button" disabled={busy} className={chip(c.giant === "auto")} onClick={() => put({ giant: "auto" }, "Grand mot automatique ✓")}>Automatique</button>
+            <button type="button" disabled={busy} className={chip(c.giant === "perso")} onClick={() => put({ giant: word.trim() ? "perso" : "auto", giantText: word.trim() }, word.trim() ? "Votre mot est en place ✓" : "Écrivez d'abord votre mot.")}>Mon mot</button>
+            <button type="button" disabled={busy} className={chip(c.giant === "aucun")} onClick={() => put({ giant: "aucun" }, "Grand mot retiré.")}>Aucun</button>
+          </div>
+          {c.giant !== "aucun" && (
+            <div className="mt-2 flex gap-2">
+              <input value={word} maxLength={20} onChange={(e) => setWord(e.target.value)} placeholder="Ex. BURGER, SAVEURS, BANDOL" className={input} />
+              <button type="button" disabled={busy || !word.trim() || word.trim() === c.giantText} onClick={() => put({ giant: "perso", giantText: word.trim() }, "Votre mot est en place ✓")}
+                className="shrink-0 rounded-full bg-clic px-4 text-sm font-medium text-white disabled:opacity-40">OK</button>
+            </div>
+          )}
+          <p className={`mt-3 text-xs ${photos < 2 ? "text-clic" : "text-muted"}`}>
+            {photos < 2
+              ? "Ajoutez au moins 2 photos (4 ou 5, c'est encore mieux) : le film se met en route tout seul."
+              : `Votre film : ${scenes} scènes avec vos ${photos} photos.${photos < 4 ? " Ajoutez des photos pour un film plus long." : ""} Les plus belles photos en premier !`}
+          </p>
+          <p className="mt-2 text-[11px] leading-relaxed text-muted">💬 Vous pouvez aussi le dire à l&apos;IA : « passage en portes », « plus lent », « mets le mot BURGER en géant ».</p>
+        </>
       )}
     </Card>
   );

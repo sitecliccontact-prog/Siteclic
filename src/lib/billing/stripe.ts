@@ -18,6 +18,8 @@ export function stripe() {
 
 export type Subscription = {
   active: boolean;
+  /** Nombre de sites payés (1 pour « Un site », 5 pour le pack), lu sur l'abonnement Stripe. */
+  sites?: number;
   status: string | null;
   /** Date de fin de la période payée (ou de fin si résilié). */
   periodEnd: string | null;
@@ -83,6 +85,7 @@ async function readSubscription(customerId: string | null): Promise<Subscription
   const end = sub.items.data[0]?.current_period_end;
   return {
     active: ACTIVE.includes(sub.status),
+    sites: sub.metadata?.offer === "pack5" ? 5 : 1,
     status: sub.status,
     periodEnd: end ? new Date(end * 1000).toISOString() : null,
     cancelAtPeriodEnd: Boolean(sub.cancel_at_period_end || sub.cancel_at),
