@@ -6,6 +6,7 @@ import { BeforeAfter, PhotoGallery, PromoCode, PromoCountdown, ReviewForm, Share
 import { AssistantWidget, AutoFilm, BookingDialog, SiteMotion, SiteVideo } from "./SiteClient";
 import { AddToBasket, GiftDialog, OrderDialog, VisitBeacon, type MenuItem } from "./SiteShop";
 import { AppointmentDialog } from "./SiteBook";
+import { PizzaStudio, PizzaTeaser } from "./PizzaStudio";
 import { SessionAgenda } from "./SiteAgenda";
 import { liveSessions } from "@/lib/site/sessions";
 import { OpenBadge } from "./OpenBadge";
@@ -94,6 +95,8 @@ export function SiteRenderer({ content, credit = false, slug, siteId, lang = "fr
   }));
   const ordering = Boolean(content.order?.enabled && menuItems.length);
   const orderOnline = Boolean(content.order?.online && content.order?.account);
+  // Option « Compose ta pizza » : paiement réglé comme la commande à emporter.
+  const pizza = content.pizza?.enabled && content.pizza.toppings.length && content.pizza.bases.length ? content.pizza : null;
   const gift = content.gift?.enabled && content.gift.account ? content.gift : null;
   const reviewsRaw = content.reviews && (content.reviews.items.length || content.reviews.googleUrl) ? content.reviews : null;
   const reviews = reviewsRaw ?? (content.askReviews && slug ? { title: undefined, googleUrl: "", items: [] } : null);
@@ -405,14 +408,18 @@ export function SiteRenderer({ content, credit = false, slug, siteId, lang = "fr
               ))}
             </div>
             {Object.keys(allergens).length > 0 && <p className="s-allergen-note">{T("Allergènes indiqués à titre d'information. En cas d'allergie, parlez-en à notre équipe.")}</p>}
-            {ordering && (
+            {(ordering || pizza) && (
               <div className="s-order-cta" data-r>
-                <a href="#commander" className="s-btn">{T("Commander à emporter")}</a>
+                {ordering && <a href="#commander" className="s-btn">{T("Commander à emporter")}</a>}
+                {pizza && <a href="#composer" className={ordering ? "s-btn s-btn-line" : "s-btn"}>{lang !== "fr" ? "Build my pizza" : "Composer ma pizza"}</a>}
               </div>
             )}
           </div>
         </section>
       )}
+
+      {/* Compose ta pizza */}
+      {pizza && <PizzaTeaser settings={pizza} lang={lang} ornament={ornament} />}
 
       {/* Avis clients */}
       {reviews && (
@@ -901,6 +908,7 @@ export function SiteRenderer({ content, credit = false, slug, siteId, lang = "fr
       <SiteMotion />
       <VisitBeacon slug={slug} />
       {ordering && <OrderDialog slug={slug} brand={brand.name} items={menuItems} online={orderOnline} lang={lang} />}
+      {pizza && <PizzaStudio slug={slug} brand={brand.name} settings={pizza} online={Boolean(ordering && orderOnline)} lang={lang} />}
       {shop && shopItems.length > 0 && <OrderDialog slug={slug} brand={brand.name} items={shopItems} online={Boolean(shop.account)} lang={lang} shop={{ delivery: shop.delivery, deliveryNote: shop.deliveryNote }} />}
       {events.length > 0 && <><EventSeats slug={slug} events={events} lang={lang} /><EventDialog slug={slug} brand={brand.name} events={events} lang={lang} /></>}
       {jobs && <JobDialog slug={slug} brand={brand.name} jobs={jobs} lang={lang} />}
@@ -1242,7 +1250,7 @@ const SITE_CSS = `
 .site .s-guarantee b{color:var(--ink)}
 .site .s-langs{display:flex;gap:6px;margin-left:auto;margin-right:10px}
 .site .s-lang{font-size:12px;letter-spacing:.14em;font-weight:600;padding:6px 10px;border:1px solid var(--line);border-radius:999px}
-.site .s-order-cta{display:flex;justify-content:center;margin-top:clamp(32px,5cqi,56px)}
+.site .s-order-cta{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;margin-top:clamp(32px,5cqi,56px)}
 .site .s-reviews .s-review-grid{display:grid;gap:18px;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));margin-top:clamp(32px,5cqi,56px)}
 .site .s-hiring{display:flex;align-items:center;justify-content:center;gap:8px;padding:9px 20px;border-bottom:1px solid var(--line);background:var(--surface);color:var(--ink);font-size:13px;text-decoration:none;text-align:center}
 .site .s-hiring b{white-space:nowrap;color:var(--accent);text-transform:uppercase;letter-spacing:.12em;font-size:11px}

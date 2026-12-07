@@ -1,6 +1,6 @@
-import { AI_FREE, AI_PLANS, HOSTING, OFFERS } from "@/lib/pricing";
+import { AI_FREE, AI_PLANS, APART, HOSTING, OFFERS, PLANS } from "@/lib/pricing";
 
-/** Les deux offres + l'hébergement. Utilisé sur l'accueil et la page des tarifs. */
+/** Le site (paiement unique), les 3 formules, puis ce qui reste à part. Utilisé sur l'accueil et la page des tarifs. */
 export function PriceCards({ compact }: { compact?: boolean }) {
   return (
     <div>
@@ -31,23 +31,46 @@ export function PriceCards({ compact }: { compact?: boolean }) {
         ))}
       </div>
 
-      <div className="mt-4 flex flex-col gap-4 rounded-[2rem] border border-line bg-card/60 p-7 sm:flex-row sm:items-center sm:justify-between sm:p-8">
-        <div>
-          <p className="font-medium">Hébergement</p>
-          <p className="mt-1 text-sm leading-relaxed text-muted">Pour garder votre site en ligne, rapide et sécurisé. Sans engagement.</p>
-        </div>
-        <div className="shrink-0 sm:text-right">
-          <p className="flex items-baseline gap-2 sm:justify-end">
-            <span className="font-display text-3xl font-semibold tracking-tight">{HOSTING.year}</span>
-            <span className="text-muted">/ an</span>
-          </p>
-          <p className="text-sm text-muted">ou {HOSTING.month} par mois, au choix</p>
-          <p className="mt-1 text-sm text-muted">ou {HOSTING.selfYear} / an si vous l&apos;hébergez vous-même</p>
+      <div className="mt-10">
+        <p className="text-xs font-medium uppercase tracking-[.2em] text-clic">Puis votre formule</p>
+        <p className="mt-2 max-w-xl text-sm leading-relaxed text-muted">
+          Un seul prix par mois, toutes les options comprises. Sans engagement, vous changez de formule quand vous voulez.
+          À l&apos;année, 2 mois sont offerts.
+        </p>
+        <div className={`mt-5 grid gap-4 ${compact ? "" : "md:grid-cols-3"}`}>
+          {PLANS.map((p) => (
+            <div key={p.id}
+              className={`flex flex-col rounded-[2rem] border p-7 ${p.highlight
+                ? "border-clic/60 bg-card shadow-[0_40px_80px_-40px_rgba(255,91,31,.45)]"
+                : "border-line bg-card"}`}>
+              {p.highlight && (
+                <span className="mb-4 self-start rounded-full bg-clic px-3 py-1 text-xs font-medium text-white">Le plus choisi</span>
+              )}
+              <p className="font-medium">{p.name}</p>
+              <p className="mt-1 text-sm text-muted">{p.tagline}</p>
+              <p className="mt-4 flex flex-wrap items-baseline gap-x-2">
+                <span className="font-display text-5xl font-semibold tracking-tight">{p.month}</span>
+                <span className="text-muted">/ mois</span>
+              </p>
+              <p className="mt-1 text-sm font-medium text-clic">ou {p.year} par an</p>
+              <ul className="mt-6 space-y-3">
+                {p.features.map((f) => (
+                  <li key={f} className="flex gap-3 text-[15px]">
+                    <span className="mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full bg-clic/15 text-[11px] text-clic">✓</span>
+                    {f}
+                  </li>
+                ))}
+              </ul>
+              {p.id === "essentiel" && (
+                <p className="mt-5 text-xs leading-relaxed text-muted">Vous préférez héberger le site vous-même ? {HOSTING.selfYear} / an.</p>
+              )}
+            </div>
+          ))}
         </div>
       </div>
 
       <div className="mt-4 rounded-[2rem] border border-line bg-card/60 p-7 sm:p-8">
-        <p className="text-xs font-medium uppercase tracking-[.2em] text-clic">En option</p>
+        <p className="text-xs font-medium uppercase tracking-[.2em] text-clic">À part, seulement si vous l&apos;utilisez</p>
         <p className="mt-2 font-medium">Assistant IA de réservation</p>
         <p className="mt-1 text-sm leading-relaxed text-muted">
           Vos clients réservent en parlant à un assistant qui connaît votre carte, vos horaires et vos tables, de jour comme de nuit.
@@ -64,6 +87,11 @@ export function PriceCards({ compact }: { compact?: boolean }) {
           ))}
         </div>
         <p className="mt-3 text-xs text-muted">{AI_FREE} conversations offertes pour essayer. Les conversations ne périment pas. Plus de conversations ? Le formulaire de réservation prend le relais automatiquement, sans frais en plus.</p>
+        <ul className="mt-6 divide-y divide-line border-t border-line text-sm">
+          {APART.slice(1).map((a) => (
+            <li key={a.name} className="flex justify-between gap-4 py-3"><span>{a.name}</span><span className="max-w-[45%] text-right text-muted">{a.price}</span></li>
+          ))}
+        </ul>
       </div>
     </div>
   );

@@ -7,6 +7,7 @@ import { SAMPLE_FLOOR } from "@/lib/site/floor";
 import { publicPath } from "@/lib/site/slug";
 import { createClient } from "@/lib/supabase/server";
 import { FESTIVE_MODES, FESTIVE_ZONES } from "@/lib/site/festive";
+import { PizzaSettingsSchema } from "@/lib/site/pizza";
 
 /* Menu du jour, réservations, assistant, vidéo : visibles tout de suite sur le site en ligne, sans « Publier les modifications ».
    Gratuit (pas d'IA). */
@@ -105,6 +106,7 @@ const Body = z.object({
   askReviews: z.boolean().optional(),
   festive: z.enum(FESTIVE_MODES).optional(),
   festiveZones: z.array(z.enum(FESTIVE_ZONES)).min(1).max(4).optional(),
+  pizza: PizzaSettingsSchema.optional(),
   specialHours: z.array(z.object({
     date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
     time: z.string().trim().min(1).max(60),
@@ -245,6 +247,12 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
   if (parsed.data.askReviews !== undefined) patch.askReviews = parsed.data.askReviews;
   if (parsed.data.festive) patch.festive = parsed.data.festive;
   if (parsed.data.festiveZones) patch.festiveZones = [...new Set(parsed.data.festiveZones)];
+  if (parsed.data.pizza) {
+    const z0 = parsed.data.pizza;
+    const seen = new Set<string>();
+    patch.pizza = { ...z0, price: z0.price.trim(), bases: [...new Set(z0.bases)],
+      toppings: z0.toppings.filter((t) => !seen.has(t.id) && seen.add(t.id)).map((t) => ({ id: t.id, price: t.price.trim() })) };
+  }
   if (parsed.data.specialHours) {
     // Un seul horaire par jour ; les jours passés sont retirés.
     const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Paris" }).format(new Date());

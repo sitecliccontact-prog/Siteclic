@@ -86,6 +86,57 @@ export const OPTIONS = {
   telephone: { name: "Standard téléphonique IA", price: "49 €/mois" },
 } as const;
 
+/** FORMULES (décidées le 07/12) : toutes les options sont regroupées en 3 formules claires, pour que le client voie UN prix
+    et ne se sente pas noyé sous les petits paiements. Essentiel = l'ancien hébergement (même prix).
+    À part, seulement ce qui coûte vraiment à l'usage (assistant IA en packs, standard téléphonique IA, budget pub)
+    et les petites commissions prises seulement quand le commerçant encaisse de l'argent en ligne. */
+export const PLANS = [
+  {
+    id: "essentiel", name: "Essentiel", month: "2,50 €", year: "30 €", monthCents: 250, yearCents: 3000,
+    tagline: "Votre site en ligne, et tout le nécessaire.",
+    features: ["Hébergement rapide et sécurisé", "Réservation par formulaire et plan de salle", "Menu du jour, avis, horaires", "Rapport du lundi, notifications, parrainage", "Mentions légales, accès employé, lien en bio"],
+    highlight: false,
+  },
+  {
+    id: "pro", name: "Pro", month: "15 €", year: "150 €", monthCents: 1500, yearCents: 15000,
+    tagline: "Tous les outils pour remplir votre commerce.",
+    features: ["Tout l'Essentiel", "Agenda en ligne, événements, groupes", "Commandes de gâteaux, devis, roue de la chance", "Décor de fêtes, vitrine de réalisations, compose ta pizza", "Site en espagnol, allemand, italien", "Relance des clients absents, écran en vitrine"],
+    highlight: true,
+  },
+  {
+    id: "premium", name: "Premium", month: "29 €", year: "290 €", monthCents: 2900, yearCents: 29000,
+    tagline: "Le grand luxe, et l'IA travaille pour vous.",
+    features: ["Tout le Pro", "Mode cinéma : le site animé grand luxe", "Votre nom de domaine et votre adresse e-mail pro", "Rappels et lettres d'info par message (100 par mois)", "8 posts Instagram par mois et actualités écrites par l'IA", "Bien sortir sur Google, réponses Instagram et Facebook"],
+    highlight: false,
+  },
+] as const;
+export type PlanId = (typeof PLANS)[number]["id"];
+
+/** Dans quelle formule se trouve chaque option. Les options absentes de cette liste restent « à part » (prix affiché).
+    Écrit en texte simple pour couvrir aussi les options pas encore fusionnées. */
+export const PLAN_OF: Record<string, PlanId> = {
+  // Essentiel
+  rapport: "essentiel", parrainage: "essentiel", notifications: "essentiel", ardoise: "essentiel", reponsesAvis: "essentiel",
+  anniversaire: "essentiel", lienBio: "essentiel", happy: "essentiel", satisfaction: "essentiel", employe: "essentiel",
+  mentions: "essentiel", idees: "essentiel",
+  // Pro
+  evenements: "pro", agenda: "pro", emploi: "pro", langues: "pro", gateaux: "pro", roue: "pro", relance: "pro",
+  groupes: "pro", ecran: "pro", gite: "pro", devis: "pro", ceSoir: "pro", planning: "pro", visite: "pro", entreprises: "pro",
+  decor: "pro", vitrine: "pro", pizza: "pro",
+  // Premium
+  domaine: "premium", newsletter: "premium", rappels: "premium", allergenes: "premium", actualites: "premium", google: "premium",
+  postsMois: "premium", emailPro: "premium", affiches: "premium", accords: "premium", concurrents: "premium", messages: "premium",
+  cinema: "premium",
+};
+export const planName = (id: string) => PLANS.find((p) => p.id === PLAN_OF[id])?.name;
+/** Ce qui reste à part : payé seulement à l'usage. */
+export const APART = [
+  { name: "Assistant IA de réservation", price: "packs dès 10 €" },
+  { name: "Standard téléphonique IA", price: "49 €/mois" },
+  { name: "Pub Instagram du quartier", price: "10 €/mois + votre budget" },
+  { name: "Paiements reçus en ligne (acompte, billets, addition, pourboires)", price: "1 à 5 %, seulement si vous encaissez" },
+] as const;
+
 /** Billets payants : commission SiteClic sur chaque billet vendu en ligne. */
 export const TICKET_FEE = 0.05;
 /** Rappels par SMS : nombre de SMS compris par mois dans l'option. */
