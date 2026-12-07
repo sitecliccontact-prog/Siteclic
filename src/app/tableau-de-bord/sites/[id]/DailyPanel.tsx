@@ -277,7 +277,7 @@ export function DailyPanel({ id, content, onSaved, beforeSave }: Props) {
         <input ref={clipRef} type="file" accept="video/*" multiple hidden onChange={(e) => { void sendClips(e.target.files); e.target.value = ""; }} />
       </div>
       <MorePanel id={id} content={content} busy={busy !== null} onSaved={onSaved} save={(body, ok) => run("notes", body, ok)} />
-      <GrowPanel id={id} content={content} busy={busy !== null} save={(body, ok) => run("notes", body, ok)} />
+      <GrowPanel id={id} content={content} busy={busy !== null} save={(body, ok) => run("notes", body, ok)} onContent={onSaved} />
       <OptionsPanel id={id} content={content} busy={busy !== null} save={(body, ok) => run("notes", body, ok)} />
       <NewOptionsPanel id={id} content={content} busy={busy !== null} onSaved={onSaved} save={(body, ok) => run("notes", body, ok)} />
       <ShopPanel id={id} content={content} busy={busy !== null} onTranslated={onSaved}

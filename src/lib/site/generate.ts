@@ -6,6 +6,7 @@ import { CINEMA_GIANTS, CINEMA_LOOKS, CINEMA_SPEEDS, CINEMA_TRANSITIONS, SiteCon
 import type { ImportedSite } from "./importer";
 import type { PreparedPhoto } from "./import-photos";
 import { FESTIVE_MODES } from "./festive";
+import { CINEMA_INTRO_IDS } from "./cinema-intros";
 
 const WRITING_RULES = `Le site doit ressembler au travail d'une vraie agence, jamais à un texte généré par une machine :
 - Ton concret, chaleureux, précis. Phrases courtes. Pas de superlatifs creux (« exceptionnel », « inoubliable », « passion », « savoir-faire unique », « au cœur de »), pas d'emojis, pas de points d'exclamation en série.
@@ -217,6 +218,7 @@ const SettingsSchema = z.object({
     speed: z.enum(CINEMA_SPEEDS),
     giant: z.enum(CINEMA_GIANTS),
     giantText: z.string().describe("Le mot géant choisi (giant « perso »), sinon \"\""),
+    intro: z.enum(CINEMA_INTRO_IDS).describe("Intro vidéo selon le métier : \"auto\" (devinée), \"aucune\", ou burger, pizza, boulangerie, patisserie, cafe, vin, fleuriste, restaurant"),
   }), "Mode cinéma (le haut du site devient un film : photos en plein écran qui défilent avec effets). null si la demande n'en parle pas ; sinon TOUS les réglages, en recopiant ceux qui ne changent pas."),
 });
 
@@ -233,7 +235,7 @@ const SettingsEditSchema = SettingsSchema.extend({
 });
 
 /** La demande parle-t-elle d'une section réglable ? (sinon on n'appelle pas l'IA des réglages : pas de coût en plus) */
-const SETTINGS_ASK = /lent|rapide|passage|transition|mot g[ée]ant|en g[ée]ant|effet|avis|t[ée]moign|parlent de nous|en parlent|questions?|\bfaq\b|instagram|facebook|whatsapp|r[ée]seaux|r[ée]serv|plat du jour|menu du jour|ferm[ée]|fermeture|cong[ée]s|vacances|annonce|bandeau|f[êe]tes|f[ée]ri[ée]|no[ëe]l|r[ée]veillon|nouvel an|jour de l'an|exceptionnel|d[ée]cor|halloween|citrouille|p[âa]ques|valentin|p[èe]re no[ëe]l|neige|f[êe]te des m[èe]res|14 juillet|feux? d'artifice|cin[ée]ma|anim[ée]|film|grande agence|luxe|magazine|grandi/i;
+const SETTINGS_ASK = /intro|vid[ée]o|lent|rapide|passage|transition|mot g[ée]ant|en g[ée]ant|effet|avis|t[ée]moign|parlent de nous|en parlent|questions?|\bfaq\b|instagram|facebook|whatsapp|r[ée]seaux|r[ée]serv|plat du jour|menu du jour|ferm[ée]|fermeture|cong[ée]s|vacances|annonce|bandeau|f[êe]tes|f[ée]ri[ée]|no[ëe]l|r[ée]veillon|nouvel an|jour de l'an|exceptionnel|d[ée]cor|halloween|citrouille|p[âa]ques|valentin|p[èe]re no[ëe]l|neige|f[êe]te des m[èe]res|14 juillet|feux? d'artifice|cin[ée]ma|anim[ée]|film|grande agence|luxe|magazine|grandi/i;
 
 /** Ce que l'IA du contenu voit : sans les réglages (gérés à part) ni les grosses données techniques. */
 function forAi(c: SiteContent) {
@@ -284,7 +286,7 @@ function settingsPatch(current: SiteContent, s: z.infer<typeof SettingsSchema>):
   if (s.festive && (FESTIVE_MODES as readonly string[]).includes(s.festive)) patch.festive = s.festive;
   if (s.cinema) {
     const word = clip(s.cinema.giantText.replace(/\s+/g, " ").trim(), 20);
-    patch.cinema = { ...s.cinema, giant: s.cinema.giant === "perso" && !word ? "auto" : s.cinema.giant, giantText: word };
+    patch.cinema = { ...s.cinema, giant: s.cinema.giant === "perso" && !word ? "auto" : s.cinema.giant, giantText: word, aiIntro: current.cinema?.aiIntro };
   }
   return patch;
 }
@@ -304,7 +306,7 @@ async function editSettings(current: SiteContent, instruction: string, shot: Ant
     notice: current.notice ?? null,
     specialHours: current.specialHours ?? [],
     festive: current.festive ?? "off",
-    cinema: current.cinema ?? { enabled: false, look: "elegance", transition: "auto", speed: "normale", giant: "auto", giantText: "" },
+    cinema: current.cinema ?? { enabled: false, look: "elegance", transition: "auto", speed: "normale", giant: "auto", giantText: "", intro: "auto" },
   };
   const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Paris" }).format(new Date());
   return ask(
@@ -317,7 +319,7 @@ async function editSettings(current: SiteContent, instruction: string, shot: Ant
 - special : plat ou menu du jour, valable aujourd'hui seulement (text "" pour le retirer).
 - notice : bandeau en haut du site (fermeture exceptionnelle, congés, annonce) ; until = date de fin AAAA-MM-JJ si donnée, sinon "" ; text "" pour le retirer.
 - specialHours : horaires d'un jour précis (Noël, jour férié, réveillon, fermeture un jour donné). Aujourd'hui = ${today} : une date sans année = la prochaine à venir. Pour une période de congés de plusieurs jours, utilise plutôt notice.
-- cinema : mode cinéma, effet « site de grande agence » où les photos passent en plein écran au défilement. « Fais un site animé comme une pub », « mode cinéma » → enabled true ; « enlève l'effet cinéma » → enabled false. look : "elegance" (doux, chic), "energie" (repères d'écran, capitales : burger, bar, sport) ou "magazine" (page claire façon magazine, photo glissée dans un grand mot, petites photos dans la phrase). transition : "rond" (la photo s'ouvre en rond, comme une loupe), "rideau" (rideau de lumière), "portes" (deux panneaux qui s'écartent), "zoom" (on plonge dans la photo), "fondu", "carte" (la photo part d'une petite carte et grandit jusqu'à remplir l'écran), ou "auto". speed : « plus lent » → "lente", « plus rapide » → "rapide". giant : le grand mot en contour derrière les titres ; « mets BURGER en géant » → "perso" + giantText "BURGER" ; « enlève le grand mot » → "aucun".
+- cinema : mode cinéma, effet « site de grande agence » où les photos passent en plein écran au défilement. « Fais un site animé comme une pub », « mode cinéma » → enabled true ; « enlève l'effet cinéma » → enabled false. look : "elegance" (doux, chic), "energie" (repères d'écran, capitales : burger, bar, sport) ou "magazine" (page claire façon magazine, photo glissée dans un grand mot, petites photos dans la phrase). transition : "rond" (la photo s'ouvre en rond, comme une loupe), "rideau" (rideau de lumière), "portes" (deux panneaux qui s'écartent), "zoom" (on plonge dans la photo), "fondu", "carte" (la photo part d'une petite carte et grandit jusqu'à remplir l'écran), ou "auto". speed : « plus lent » → "lente", « plus rapide » → "rapide". giant : le grand mot en contour derrière les titres ; « mets BURGER en géant » → "perso" + giantText "BURGER" ; « enlève le grand mot » → "aucun". intro : la petite vidéo d'ouverture selon le métier ; « enlève la vidéo d'intro » → "aucune".
 - festive : décor de fêtes (Noël, Nouvel An, Saint-Valentin, Pâques, fête des mères, 14 juillet, Halloween). « Mets un décor de Noël » → "noel" ; « décore mon site selon les fêtes » → "auto" ; « enlève le décor » → "off".
 Pour reviews, faq et specialHours, renvoie la liste COMPLÈTE (existant + ajouts − retraits). N'invente jamais d'avis, de nom, de note, de prix ni de date.`,
     [...shot, { type: "text", text: `<sections_actuelles>\n${JSON.stringify(existing)}\n</sections_actuelles>\n\n<demande>\n${instruction}\n</demande>` }],

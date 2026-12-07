@@ -2,6 +2,7 @@ import { PizzaSettingsSchema } from "./pizza";
 import { z } from "zod";
 import { RELIEFS } from "./colors";
 import { FESTIVE_MODES, FESTIVE_ZONES } from "./festive";
+import { CINEMA_INTRO_IDS } from "./cinema-intros";
 
 /** Réglages du Mode cinéma (le haut du site devient un film au défilement). */
 export const CINEMA_LOOKS = ["elegance", "energie", "magazine"] as const;
@@ -274,6 +275,16 @@ export const SiteExtrasSchema = z.object({
     /** Mot géant en fond : « auto » = le mot le plus long de chaque titre, « perso » = giantText partout. */
     giant: z.enum(CINEMA_GIANTS).default("auto"),
     giantText: z.string().max(20).default(""),
+    /** Intro vidéo selon le métier (burger qui s'assemble…) : « auto » = devinée, « aucune », ou une intro précise. */
+    intro: z.enum(CINEMA_INTRO_IDS).default("auto"),
+    /** Vidéo d'intro faite par l'IA à partir de la phrase du commerçant. Écrite seulement par le serveur. */
+    aiIntro: z.object({
+      status: z.enum(["pending", "ready", "error"]),
+      src: z.string().max(500).default(""),
+      job: z.string().max(300).default(""),
+      prompt: z.string().max(300).default(""),
+      at: z.string().max(40).default(""),
+    }).optional(),
   }).optional(),
   /** Option « Compose ta pizza » (pizzerias) : le visiteur compose sa pizza dans la boîte puis la commande. */
   pizza: PizzaSettingsSchema.optional(),

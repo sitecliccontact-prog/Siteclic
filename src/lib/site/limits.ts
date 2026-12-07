@@ -124,3 +124,15 @@ async function freeGate(supabase: SupabaseClient, kind: Kind): Promise<Blocked |
   }
   return verdict(kind, false, data);
 }
+
+/** Vidéos d'intro faites par l'IA : réservées aux clients payants (aucun essai gratuit), 3 par site payé.
+    Tant que le paiement n'est pas branché, seule l'équipe SiteClic peut en créer (rien ne doit coûter sans être payé). */
+export async function consumeVideo(supabase: SupabaseClient, user: User, perSite: number): Promise<Blocked | null> {
+  if (isTeam(user)) return null;
+  const sites = await paidSites(user);
+  if (sites <= 0) return { message: "La vidéo faite par l'IA est incluse dans la formule Premium. Choisissez-la pour créer la vôtre.", subscribe: true };
+  const { data, error } = await supabase.rpc("record_ai_use", { p_kind: "video" }).single<Counts>();
+  if (error || !data) { console.error("Compteur vidéo indisponible", error); return NOT_READY; }
+  if (data.total > perSite * sites) return { message: `Vous avez utilisé vos ${perSite * sites} vidéos incluses. Écrivez-nous pour en ajouter.`, subscribe: false };
+  return null;
+}

@@ -1,0 +1,42 @@
+/* Intros vidéo du Mode cinéma, une par métier (burger qui s'assemble, pain qui se découpe…).
+   Les vidéos sont faites une seule fois (IA vidéo) et servent à tous les commerçants du même métier :
+   aucun coût par client. Le défilement fait avancer la vidéo image par image.
+   Une intro n'est proposée que si son fichier existe (ready: true) dans public/intros/. */
+
+export type CinemaIntro = { id: string; label: string; src: string; poster: string; ready: boolean; match: RegExp };
+
+const intro = (id: string, label: string, ready: boolean, match: RegExp): CinemaIntro =>
+  ({ id, label, src: `/intros/${id}.mp4`, poster: `/intros/${id}.jpg`, ready, match });
+
+/** L'ordre compte : le premier métier reconnu l'emporte (« pizzeria » avant « restaurant »). */
+export const CINEMA_INTROS: CinemaIntro[] = [
+  intro("burger", "🍔 Burger qui s'assemble", false, /burger|smash|snack|fast.?food/i),
+  intro("pizza", "🍕 Pizza qui se garnit", false, /pizz/i),
+  intro("boulangerie", "🥖 Pain qui se découpe", false, /boulang|pain|baguette|fournil|levain/i),
+  intro("patisserie", "🍰 Gâteau qui se monte", false, /p[âa]tiss|g[âa]teau|chocolat|confiser/i),
+  intro("cafe", "☕ Café latte", false, /caf[ée]|coffee|torr[ée]f|salon de th[ée]|brunch/i),
+  intro("vin", "🍷 Vin versé", false, /\bvins?\b|cave|bar [àa] vin|caviste|domaine|cuv[ée]e/i),
+  intro("fleuriste", "💐 Bouquet qui se compose", false, /fleur|florist|bouquet/i),
+  intro("restaurant", "🍽️ Assiette dressée", false, /restaurant|bistrot|brasserie|cuisine|traiteur|table/i),
+];
+
+export const CINEMA_INTRO_IDS = ["auto", "aucune", "ia", "burger", "pizza", "boulangerie", "patisserie", "cafe", "vin", "fleuriste", "restaurant"] as const;
+export type CinemaIntroId = (typeof CINEMA_INTRO_IDS)[number];
+
+/** Une vidéo faite par l'IA n'est lue que si elle vient de notre stockage (jamais d'adresse quelconque). */
+export const isOwnVideo = (src: string | undefined) => !!src && (
+  /^https:\/\/[a-z0-9]+\.supabase\.co\/storage\/v1\/object\/public\/photos\/[\w-]+\/[\w.-]+\.mp4$/.test(src)
+  // Vidéo envoyée par le commerçant lui-même (faite avec son téléphone, Higgsfield, CapCut…).
+  || /^https:\/\/[a-z0-9]+\.supabase\.co\/storage\/v1\/object\/public\/videos\/[\w-]+\/intro\/[\w.-]+\.(mp4|webm|mov)$/.test(src));
+
+/** L'intro à montrer : celle choisie par le commerçant, sinon devinée d'après son métier (« auto »). */
+export function pickIntro(choice: string | undefined, text: string, ai?: { status: string; src: string }): { src: string; poster: string } | null {
+  if (choice === "aucune") return null;
+  // La vidéo faite par l'IA pour ce commerce passe avant les vidéos de métier.
+  if ((choice === "ia" || choice === "auto" || !choice) && ai?.status === "ready" && isOwnVideo(ai.src)) return { src: ai.src, poster: "" };
+  if (choice === "ia") return null;
+  const ready = CINEMA_INTROS.filter((i) => i.ready);
+  const hit = choice && choice !== "auto" ? ready.find((i) => i.id === choice) : ready.find((i) => i.match.test(text));
+  // Seulement l'adresse et l'image : l'objet complet (avec son RegExp) ne passe pas vers le navigateur.
+  return hit ? { src: hit.src, poster: hit.poster } : null;
+}

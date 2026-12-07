@@ -7,13 +7,16 @@ import { THEMES } from "@/components/site/themes";
 import { applyLook } from "@/lib/site/colors";
 import type { SiteContent } from "@/lib/site/schema";
 import { dateLong } from "@/lib/site/dates";
+import { CINEMA_INTROS } from "@/lib/site/cinema-intros";
+import { uploadVideo } from "@/lib/site/videos";
+import { useDictation } from "@/lib/hooks/useDictation";
 import { upcomingHolidays } from "@/lib/site/moments";
 import { DEFAULT_ZONES, FESTIVE, FESTIVE_INFO, festiveOn, nextFestive, type FestiveMode, type FestiveZone } from "@/lib/site/festive";
 
 /* Fermeture exceptionnelle, carte de fidélité, rendez-vous, « complet ce soir », mini-boutique, posts Instagram, fiche Google. */
 
 type Save = (body: object, ok: string) => Promise<void>;
-type P = { id: string; content: SiteContent; busy: boolean; save: Save };
+type P = { id: string; content: SiteContent; busy: boolean; save: Save; onContent?: (c: SiteContent) => void };
 
 const parisDay = (offset = 0) => new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Paris" }).format(new Date(Date.now() + offset * 86400000));
 const input = "w-full rounded-xl border border-line bg-cream px-3 py-2.5 text-[15px] outline-none focus:border-ink/60";
@@ -171,8 +174,109 @@ const CINEMA_TRANSITION_LABELS = [
 ] as const;
 const CINEMA_SPEED_LABELS = [["lente", "Lente"], ["normale", "Normale"], ["rapide", "Rapide"]] as const;
 
-function CinemaCard({ content, busy, save }: P) {
-  const c = content.cinema ?? { enabled: false, look: "elegance" as const, transition: "auto" as const, speed: "normale" as const, giant: "auto" as const, giantText: "" };
+/** La vidéo d'ouverture faite par l'IA : le commerçant décrit (ou dit) ce qu'il veut voir. */
+function AiVideoBox({ id, content, busy, onContent }: P) {
+  const ai = content.cinema?.aiIntro;
+  const [wish, setWish] = useState(ai?.prompt ?? "");
+  const [fromPhoto, setFromPhoto] = useState(false);
+  const [msg, setMsg] = useState("");
+  const [sending, setSending] = useState(false);
+  const voice = useDictation(setWish);
+  const pending = ai?.status === "pending";
+  const hasPhoto = content.photos.some((u) => /^https:\/\//.test(u));
+
+  // Pendant le tournage, on regarde toutes les 8 secondes si la vidéo est prête.
+  useEffect(() => {
+    if (!pending) return;
+    const t = setInterval(async () => {
+      const res = await fetch(`/api/sites/${id}/video-intro`).catch(() => null);
+      const data = (await res?.json().catch(() => null)) as { content?: SiteContent; pending?: boolean } | null;
+      if (data?.content && !data.pending) {
+        onContent?.(data.content);
+        const st = data.content.cinema?.aiIntro?.status;
+        setMsg(st === "ready" ? "Votre vidéo est prête ✓ Faites défiler l'aperçu pour la voir." : "L'IA n'a pas réussi cette vidéo. Essayez une autre phrase.");
+      }
+    }, 8000);
+    return () => clearInterval(t);
+  }, [pending, id, onContent]);
+
+  async function own(file: File | undefined) {
+    if (!file) return;
+    setSending(true);
+    setMsg("Envoi de votre vidéo…");
+    try {
+      const src = await uploadVideo(file, "intro");
+      const res = await fetch(`/api/sites/${id}/video-intro`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ src }) });
+      const data = (await res.json().catch(() => null)) as { content?: SiteContent; error?: string } | null;
+      if (!res.ok || !data?.content) throw new Error(data?.error || "La vidéo n'a pas pu être enregistrée.");
+      onContent?.(data.content);
+      setMsg("Votre vidéo ouvre maintenant votre site ✓ Faites défiler l'aperçu pour la voir.");
+    } catch (e) {
+      setMsg(e instanceof Error ? e.message : "La vidéo n'a pas pu être envoyée.");
+    } finally {
+      setSending(false);
+    }
+  }
+
+  async function create() {
+    setSending(true);
+    setMsg("");
+    try {
+      const res = await fetch(`/api/sites/${id}/video-intro`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ wish: wish.trim(), fromPhoto }) });
+      const data = (await res.json().catch(() => null)) as { content?: SiteContent; error?: string } | null;
+      if (!res.ok || !data?.content) throw new Error(data?.error || "La vidéo n'a pas pu être lancée.");
+      onContent?.(data.content);
+      setMsg("L'IA tourne votre vidéo… environ 1 à 2 minutes. Vous pouvez continuer pendant ce temps.");
+    } catch (e) {
+      setMsg(e instanceof Error ? e.message : "La vidéo n'a pas pu être lancée.");
+    } finally {
+      setSending(false);
+    }
+  }
+
+  return (
+    <div className="mt-4 rounded-2xl border border-clic/40 bg-clic/5 p-3">
+      <p className="text-sm font-medium">🎬 Votre vidéo d&apos;ouverture</p>
+      <p className="mt-1 text-[11px] leading-relaxed text-muted">Dites ce que vous voulez voir, l&apos;IA tourne une vraie vidéo de 6 secondes qui ouvre votre site. 3 vidéos incluses dans la formule Premium.</p>
+      <div className="relative mt-2">
+        <textarea value={wish} onChange={(e) => setWish(e.target.value.slice(0, 300))} rows={3} disabled={pending}
+          placeholder={voice.listening ? "Je vous écoute…" : "Ex. : un burger grillé à la flamme, le fromage qui fond, des étincelles"}
+          className="w-full resize-none rounded-xl border border-line bg-cream px-3 py-2.5 pr-12 text-[15px] outline-none focus:border-ink/60" />
+        {voice.supported && !pending && (
+          <button type="button" onClick={() => (voice.listening ? voice.stop() : voice.start(wish, "long"))}
+            aria-label={voice.listening ? "Arrêter la dictée" : "Dire ma vidéo"}
+            className={`absolute right-2 top-2 grid h-9 w-9 place-items-center rounded-full border transition ${voice.listening ? "border-clic bg-clic text-white" : "border-line text-muted hover:text-ink"}`}>
+            {voice.listening ? "■" : "🎤"}
+          </button>
+        )}
+      </div>
+      {hasPhoto && !pending && (
+        <label className="mt-2 flex items-center gap-2 text-xs text-muted">
+          <input type="checkbox" checked={fromPhoto} onChange={(e) => setFromPhoto(e.target.checked)} />
+          Partir de ma 1re photo (l&apos;IA la fait bouger)
+        </label>
+      )}
+      <button type="button" disabled={busy || sending || pending || wish.trim().length < 3} onClick={create}
+        className="mt-2 w-full rounded-full bg-clic py-2.5 text-sm font-medium text-white disabled:opacity-40">
+        {pending ? "⏳ L'IA tourne votre vidéo…" : sending ? "Envoi…" : ai?.status === "ready" ? "Refaire une vidéo" : "Créer ma vidéo"}
+      </button>
+      <label className={`mt-2 block w-full cursor-pointer rounded-full border border-line py-2.5 text-center text-sm font-medium ${sending || pending ? "pointer-events-none opacity-40" : ""}`}>
+        📁 Ou mettre ma propre vidéo (gratuit)
+        <input type="file" accept="video/mp4,video/webm,video/quicktime" className="hidden"
+          onChange={(e) => { own(e.target.files?.[0]); e.target.value = ""; }} />
+      </label>
+      <p className="mt-1 text-[11px] leading-relaxed text-muted">Une vidéo de votre galerie, en hauteur, 5 à 10 secondes, sans texte (50 Mo max).</p>
+      {msg && <p className="mt-2 text-xs text-muted">{msg}</p>}
+      {ai?.status === "ready" && ai.src && (
+        <video src={ai.src} muted loop autoPlay playsInline className="mt-3 aspect-[9/16] w-32 rounded-xl object-cover" />
+      )}
+    </div>
+  );
+}
+
+function CinemaCard(p: P) {
+  const { content, busy, save } = p;
+  const c = content.cinema ?? { enabled: false, look: "elegance" as const, transition: "auto" as const, speed: "normale" as const, giant: "auto" as const, giantText: "", intro: "auto" as const };
   const [word, setWord] = useState(c.giantText);
   const photos = content.photos.filter((u) => /^https?:\/\//.test(u)).length;
   const scenes = Math.min(photos, 4) + (photos >= 2 && content.offer.categories.some((cat) => cat.items.length) ? 1 : 0);
@@ -203,6 +307,19 @@ function CinemaCard({ content, busy, save }: P) {
               <button key={id} type="button" disabled={busy} className={chip(c.transition === id)} onClick={() => put({ transition: id }, "Passage changé ✓")}>{txt}</button>
             ))}
           </div>
+          <AiVideoBox {...p} />
+          {CINEMA_INTROS.some((i) => i.ready) && (
+            <>
+              <p className={label}>Vidéo d&apos;ouverture</p>
+              <div className="mt-1.5 flex flex-wrap gap-1.5">
+                <button type="button" disabled={busy} className={chip((c.intro ?? "auto") === "auto")} onClick={() => put({ intro: "auto" }, "Vidéo choisie selon votre métier ✓")}>Selon mon métier</button>
+                {CINEMA_INTROS.filter((i) => i.ready).map((i) => (
+                  <button key={i.id} type="button" disabled={busy} className={chip(c.intro === i.id)} onClick={() => put({ intro: i.id as typeof c.intro }, "Vidéo d'ouverture changée ✓")}>{i.label}</button>
+                ))}
+                <button type="button" disabled={busy} className={chip(c.intro === "aucune")} onClick={() => put({ intro: "aucune" }, "Vidéo d'ouverture retirée.")}>Aucune</button>
+              </div>
+            </>
+          )}
           <p className={label}>Vitesse du film</p>
           <div className="mt-1.5 flex flex-wrap gap-1.5">
             {CINEMA_SPEED_LABELS.map(([id, txt]) => (
