@@ -3,6 +3,7 @@ import type { SupabaseClient, User } from "@supabase/supabase-js";
 import { cookies, headers } from "next/headers";
 import { billingEnabled, getSubscription } from "@/lib/billing/stripe";
 import { isDisposable } from "@/lib/disposable";
+import { EDITS_PER_SITE } from "@/lib/pricing";
 
 /* Limites d'utilisation de l'IA, pour protéger le crédit IA.
    Le compteur est dans la table ai_usage (supabase/05-limites-ia.sql) : les clients ne peuvent pas l'effacer. */
@@ -11,15 +12,19 @@ import { isDisposable } from "@/lib/disposable";
 export const FREE_SITES = 2;
 /** Compte non abonné : modifications par l'IA, au total. */
 export const FREE_EDITS = 10;
-/* Abonnés : pas de limite pour l'instant (choix du 23/11, la formule de prix peut changer). */
+/* Clients payants : JAMAIS d'illimité (décidé le 07/12). Chaque site payé donne EDITS_PER_SITE modifications par l'IA
+   (50), et le nombre de sites créés par l'IA est celui acheté (1 ou 5), en plus de l'essai gratuit.
+   Les modifications faites soi-même (« Modifier moi-même ») restent illimitées : elles ne coûtent rien. */
 
 /** Comptes de l'équipe SiteClic : jamais bloqués. */
 export { isTeam } from "@/lib/team";
 import { isTeam } from "@/lib/team";
 
-async function isPaying(user: User) {
-  if (!billingEnabled()) return false;
-  return (await getSubscription(user).catch(() => null))?.active ?? false;
+/** Nombre de sites payés (0 = compte gratuit). */
+async function paidSites(user: User) {
+  if (!billingEnabled()) return 0;
+  const sub = await getSubscription(user).catch(() => null);
+  return sub?.active ? sub.sites ?? 1 : 0;
 }
 
 type Kind = "creation" | "import" | "modification";
@@ -30,6 +35,18 @@ const NOT_READY: Blocked = {
   message: "L'IA est momentanément indisponible (compteur d'utilisation non activé, code BDD-LIMITES). Réessayez plus tard.",
   subscribe: false,
 };
+
+function paidVerdict(kind: Kind, sites: number, c: Counts): Blocked | null {
+  if (kind === "modification") {
+    const max = sites * EDITS_PER_SITE + FREE_EDITS;
+    return c.total > max
+      ? { message: `Vous avez utilisé vos ${sites * EDITS_PER_SITE} modifications par l'IA (${EDITS_PER_SITE} par site payé). Vous pouvez toujours modifier votre site vous-même, sans limite (onglet « Modifier moi-même »). Contactez-nous pour en ajouter.`, subscribe: false }
+      : null;
+  }
+  return c.total > sites + FREE_SITES
+    ? { message: `Vous avez créé tous les sites de votre offre. Pour en créer d'autres, choisissez un site en plus ou le pack 5 sites.`, subscribe: true }
+    : null;
+}
 
 function verdict(kind: Kind, paying: boolean, c: Counts): Blocked | null {
   if (paying) return null;
@@ -46,10 +63,11 @@ function verdict(kind: Kind, paying: boolean, c: Counts): Blocked | null {
 /** Pour l'affichage : le compte peut-il encore créer un site ? (sans rien compter) */
 export async function creationBlocked(supabase: SupabaseClient, user: User): Promise<Blocked | null> {
   if (isTeam(user)) return null;
-  const paying = await isPaying(user);
-  if (paying) return null;
+  const sites = await paidSites(user);
+  const paying = sites > 0;
   const { data, error } = await supabase.rpc("ai_use_counts", { p_kind: "creation" }).single<Counts>();
-  if (error || !data) return NOT_READY;
+  if (error || !data) return paying ? null : NOT_READY;
+  if (paying) return paidVerdict("creation", sites, { ...data, total: data.total + 1 });
   // +1 : on regarde si une création de plus serait acceptée.
   const next = { total: data.total + 1, last_day: data.last_day + 1, last_month: data.last_month + 1 };
   // Les sites créés avant la mise en place du compteur comptent aussi.
@@ -61,8 +79,12 @@ export async function creationBlocked(supabase: SupabaseClient, user: User): Pro
 /** À appeler juste avant d'utiliser l'IA : note l'utilisation, ou renvoie pourquoi c'est refusé. */
 export async function consumeAi(supabase: SupabaseClient, user: User, kind: Kind): Promise<Blocked | null> {
   if (isTeam(user)) return null;
-  const paying = await isPaying(user);
-  if (paying) return null;
+  const sites = await paidSites(user);
+  if (sites > 0) {
+    const { data, error } = await supabase.rpc("record_ai_use", { p_kind: kind }).single<Counts>();
+    if (error || !data) { console.error("Compteur IA indisponible", error); return NOT_READY; }
+    return paidVerdict(kind, sites, data);
+  }
   if (kind !== "modification") {
     const { count } = await supabase.from("sites").select("id", { count: "exact", head: true });
     if ((count ?? 0) >= FREE_SITES) return verdict(kind, false, { total: FREE_SITES + 1, last_day: 0, last_month: 0 });
