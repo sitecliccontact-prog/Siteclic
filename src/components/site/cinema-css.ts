@@ -106,6 +106,7 @@ export const CINEMA_CSS = `
 .site .s-cine-elegance .s-cine-txt.on .s-cine-kicker{letter-spacing:.32em}
 .site .s-cine-elegance .s-cine-kicker{letter-spacing:.6em;transition:opacity 1s ease,transform 1s ease,letter-spacing 1.6s cubic-bezier(.2,.75,.15,1)}
 
+.site .s-cw.is-it{padding-right:.14em;margin-right:-.14em}
 .site .s-cine-elegance .s-cw.is-it>span{font-style:italic;color:color-mix(in srgb,var(--accent) 55%,#fff)}
 .site .s-cine-roman{font-family:var(--display),Georgia,serif;font-size:15px;letter-spacing:.08em;color:color-mix(in srgb,var(--accent) 70%,#fff);margin-right:4px}
 
@@ -133,6 +134,61 @@ export const CINEMA_CSS = `
 .site .s-cine-energie .s-cine-pick-no{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:var(--accent);opacity:1}
 .site .s-cine-energie .s-cine-cue{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
 @container (max-width:859px){.site .s-cine-energie .s-cine-clock,.site .s-cine-energie .s-cine-hud .bl,.site .s-cine-energie .s-cine-hud .br{display:none}}
+
+/* Style Magazine : page claire, grand mot avec la photo glissée entre les lettres, petites photos dans la phrase */
+.site .s-cine-magazine{--paper:#f2eee6;--pink:#17140f;--mag-hl:color-mix(in srgb,color-mix(in srgb,var(--accent) 35%,#ffd23f) 70%,transparent)}
+.site .s-cine-magazine .s-cine-txt.is-open{transition:opacity .45s ease}
+.site .s-cine-magazine.is-moving .s-cine-txt.is-open{opacity:0}
+.site.is-cine-mag .s-nav{color:var(--pink);border-bottom-color:rgba(0,0,0,.1)}
+.site.is-cine-mag .s-nav .s-links{color:rgba(0,0,0,.62)}
+.site.is-cine-mag .s-nav .s-btn-line{color:var(--pink);border-color:rgba(0,0,0,.3)}
+.site .s-cine-magazine .s-cine-layer.is-paper,.site .s-cine-magazine .s-cine-layer.is-picks{background:var(--paper)}
+.site .s-cine-magazine .s-cine-layer.is-paper>img,.site .s-cine-magazine .s-cine-layer.is-paper>.s-cine-shade,
+.site .s-cine-magazine .s-cine-layer.is-picks>img,.site .s-cine-magazine .s-cine-layer.is-picks>.s-cine-shade{display:none}
+.site .s-cine-magazine .s-cine-layer.is-paper::after{content:"";position:absolute;inset:0;pointer-events:none;background:rgba(10,8,6,calc(var(--x,0) * .55))}
+.site .s-cine.is-live.s-cine-magazine .s-cine-layer:first-child{animation:none}
+.site .s-cine-magazine .s-cine-vignette{opacity:.45}
+.site .s-cine-magazine .s-cine-grain{opacity:.07;mix-blend-mode:multiply}
+.site .s-mag-mast{position:absolute;left:0;right:0;top:calc(72px + 5svh);display:flex;flex-direction:column;align-items:center;
+  font-size:min(calc(122cqi / max(var(--len,6),4)),19svh,240px)}
+.site .s-mag-word{display:block;font-size:1em;line-height:.86;letter-spacing:-.045em;color:var(--pink);white-space:nowrap;font-weight:var(--dw);
+  animation:s-mag-word 1.4s cubic-bezier(.2,.75,.15,1) both}
+@keyframes s-mag-word{from{opacity:0;letter-spacing:.06em;filter:blur(8px)}to{opacity:1;letter-spacing:-.045em;filter:none}}
+.site .s-mag-card{position:relative;z-index:2;margin:-.56em 0 0;width:min(40cqi,27svh,300px);aspect-ratio:4/5;border-radius:14px;overflow:hidden;rotate:-4deg;
+  box-shadow:0 30px 60px -18px rgba(30,20,10,.45),0 2px 6px rgba(0,0,0,.12);animation:s-mag-card 1.5s .25s cubic-bezier(.2,.75,.15,1) both}
+.site .s-mag-card img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scale(1.04)}
+@keyframes s-mag-card{from{opacity:0;translate:0 40px;rotate:-14deg;scale:.86}to{opacity:1;translate:0 0;rotate:-4deg;scale:1}}
+.site .s-mag-mast.no-word{top:calc(80px + 6svh)}
+.site .s-mag-mast.no-word .s-mag-card{margin:0;width:min(52cqi,34svh,380px)}
+.site .s-mag-star{position:absolute;left:9%;top:1.2em;font-size:clamp(30px,7cqi,56px);line-height:1;color:var(--pink);opacity:.85;animation:s-mag-spin 14s linear infinite}
+.site .s-mag-star::before{content:"✳";font-style:normal}
+@keyframes s-mag-spin{to{rotate:360deg}}
+.site .s-cine-magazine .s-cine-txt.is-open{color:var(--pink);max-width:min(100%,720px)}
+.site .s-cine-magazine .s-cine-txt.is-open .s-cine-title{color:var(--pink);text-shadow:none;font-size:clamp(26px,6.9cqi,58px);line-height:1.14;max-width:21ch;letter-spacing:-.015em;text-wrap:pretty}
+.site .s-cine-magazine .s-cine-txt.is-open .s-cine-kicker{color:rgba(0,0,0,.55)}
+.site .s-cine-magazine .s-cine-txt.is-open .s-cine-text{color:var(--pink)}
+.site .s-cine-magazine .s-cine-txt.on .s-cine-text{opacity:.72}
+.site .s-cine-magazine .s-cine-kicker{display:inline-flex;align-items:center;gap:12px;letter-spacing:.22em}
+.site .s-cine-magazine .s-cine-roman{font-family:inherit;font-size:11.5px;letter-spacing:.12em;color:inherit;padding:4px 8px;border:1px solid currentColor;border-radius:99px}
+.site .s-cine-magazine .s-cw.is-it>span{font-style:italic}
+.site .s-mag-chip{display:inline-block;width:1.55em;height:.92em;border-radius:99px;overflow:hidden;vertical-align:-.06em;position:relative;
+  box-shadow:0 0 0 2px var(--paper),0 6px 14px -6px rgba(0,0,0,.35);transform:scale(0);transition:transform .8s cubic-bezier(.3,1.5,.4,1);transition-delay:calc(var(--w) * 70ms + 450ms)}
+.site .s-mag-chip img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.site .s-cine-txt.on .s-mag-chip{transform:none}
+.site .s-cine:not(.is-live) .s-mag-chip{transform:none}
+.site .s-cine-magazine .s-cw.is-hl>span{background:linear-gradient(var(--mag-hl),var(--mag-hl)) no-repeat 0 86%/0% 42%;padding:0 .06em;margin:0 -.06em}
+.site .s-cine-magazine .s-cine-txt.on .s-cw.is-hl>span{background-size:100% 42%;transition:transform .9s cubic-bezier(.2,.75,.15,1) calc(var(--w) * 70ms + 80ms),background-size 1.1s cubic-bezier(.6,0,.2,1) 1.3s}
+.site .s-cine:not(.is-live).s-cine-magazine .s-cw.is-hl>span{background-size:100% 42%}
+.site .s-cine-magazine .s-cine-rail,.site .s-cine-magazine .s-cine-cue,.site .s-cine-magazine .s-cine-bar{mix-blend-mode:difference}
+.site .s-cine-magazine .s-cine-txt.is-picks{color:var(--pink)}
+.site .s-cine-magazine .s-cine-txt.is-picks .s-cine-kicker{color:rgba(0,0,0,.55)}
+.site .s-cine-magazine .s-cine-picks li{border-bottom-color:rgba(0,0,0,.14)}
+.site .s-cine-magazine .s-cine-picks em{color:var(--pink);font-style:italic}
+@container (min-width:860px){
+  .site .s-mag-mast{top:calc(84px + 4svh)}
+  .site .s-cine-magazine .s-cine-picks li{background:#fff;border-color:rgba(0,0,0,.08);backdrop-filter:none;-webkit-backdrop-filter:none;box-shadow:0 20px 40px -24px rgba(0,0,0,.25)}
+  .site .s-cine-magazine .s-cine-txt.is-open{left:var(--pad);right:auto;bottom:calc(var(--cine-b) - 10px)}
+}
 @media (prefers-reduced-motion:reduce){.site .s-cine-door{position:absolute;top:-5%;bottom:-5%;left:50%;width:1px;translate:-50% 0;opacity:0;pointer-events:none;background:rgba(255,255,255,.9);
   box-shadow:0 0 24px 6px rgba(255,255,255,.25),0 0 90px 30px rgba(0,0,0,.45)}
 .site .s-cine-grain{animation:none}}

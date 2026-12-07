@@ -151,6 +151,7 @@ export function SiteRenderer({ content, credit = false, slug, siteId, lang = "fr
     isDark(c.bg) ? "is-dark" : "is-light",
     accent2 ? "has-grad" : "",
     content.festive && content.festive !== "off" ? "has-fx" : "",
+    cinema?.look === "magazine" ? "is-cine-mag" : "",
   ].join(" ");
 
   const ornament = t.ornament ? (

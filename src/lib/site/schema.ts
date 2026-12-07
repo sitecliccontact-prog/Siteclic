@@ -3,8 +3,8 @@ import { RELIEFS } from "./colors";
 import { FESTIVE_MODES } from "./festive";
 
 /** Réglages du Mode cinéma (le haut du site devient un film au défilement). */
-export const CINEMA_LOOKS = ["elegance", "energie"] as const;
-export const CINEMA_TRANSITIONS = ["auto", "rond", "rideau", "portes", "zoom", "fondu"] as const;
+export const CINEMA_LOOKS = ["elegance", "energie", "magazine"] as const;
+export const CINEMA_TRANSITIONS = ["auto", "rond", "rideau", "portes", "zoom", "fondu", "carte"] as const;
 export const CINEMA_SPEEDS = ["lente", "normale", "rapide"] as const;
 export const CINEMA_GIANTS = ["auto", "perso", "aucun"] as const;
 

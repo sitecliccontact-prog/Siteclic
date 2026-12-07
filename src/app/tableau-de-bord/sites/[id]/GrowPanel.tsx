@@ -163,10 +163,11 @@ function HolidayHoursCard({ content, busy, save }: P) {
 const CINEMA_LOOKS = [
   { id: "elegance", label: "✨ Élégance", hint: "Les photos s'ouvrent en rond, comme une loupe, avec des titres qui montent doucement. Idéal pour un restaurant, une cave, une boutique, un institut." },
   { id: "energie", label: "⚡ Énergie", hint: "Repères d'écran, gros titres en capitales et rideau de lumière entre les photos. Idéal pour un burger, un bar, un karting, une salle de sport." },
+  { id: "magazine", label: "📰 Magazine", hint: "Page claire comme un beau magazine : un grand mot avec votre photo glissée entre les lettres, des petites photos dans la phrase, puis chaque photo grandit jusqu'à remplir l'écran. Idéal pour une boutique, un fleuriste, un salon, un gîte." },
 ] as const;
 
 const CINEMA_TRANSITION_LABELS = [
-  ["auto", "Selon le style"], ["rond", "◯ En rond"], ["rideau", "▤ Rideau de lumière"], ["portes", "▥ Portes"], ["zoom", "⊕ Plongée"], ["fondu", "◐ Fondu"],
+  ["auto", "Selon le style"], ["rond", "◯ En rond"], ["rideau", "▤ Rideau de lumière"], ["portes", "▥ Portes"], ["zoom", "⊕ Plongée"], ["fondu", "◐ Fondu"], ["carte", "▢ Photo qui grandit"],
 ] as const;
 const CINEMA_SPEED_LABELS = [["lente", "Lente"], ["normale", "Normale"], ["rapide", "Rapide"]] as const;
 

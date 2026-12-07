@@ -10,8 +10,8 @@ import { responsive } from "@/lib/site/photo-sizes";
    Sans programme (site téléchargé) ou si le visiteur a demandé « moins d'animations » :
    on garde simplement la première photo en grand avec le titre. */
 
-export type CinemaLook = "elegance" | "energie";
-export type CinemaTransition = "auto" | "rond" | "rideau" | "portes" | "zoom" | "fondu";
+export type CinemaLook = "elegance" | "energie" | "magazine";
+export type CinemaTransition = "auto" | "rond" | "rideau" | "portes" | "zoom" | "fondu" | "carte";
 export type CinemaSpeed = "lente" | "normale" | "rapide";
 const SPEED: Record<CinemaSpeed, number> = { lente: 1.6, normale: 1.05, rapide: 0.7 };
 export type CinemaScene = { photo: string; kicker: string; title: string; text: string };
@@ -40,6 +40,12 @@ const easeOut = (x: number) => 1 - Math.pow(1 - x, 3);
 const two = (n: number) => String(n).padStart(2, "0");
 const ROMAN = ["I", "II", "III", "IV", "V", "VI"];
 /** Le mot géant en fond (idée « affiche ») : le mot le plus long du titre. */
+const GENERIC = /^(maison|chez|les?|la|du|des|restaurant|boulangerie|p[âa]tisserie|bar|caf[ée]|salon|institut|atelier|bistrot|brasserie|boutique|cave|garage|studio|domaine|ch[âa]teau|h[ôo]tel|pizzeria|snack|the|and)$/i;
+/** Le grand mot du style Magazine : le mot qui distingue le nom (« Maison Sauvan » → SAUVAN). */
+const brandWord = (brand: string) => {
+  const words = brand.split(/[\s,.;:!?«»"'’&-]+/).filter((w) => w.length >= 3);
+  return (words.filter((w) => !GENERIC.test(w)).pop() ?? words.pop() ?? "").toUpperCase();
+};
 const giantWord = (title: string) => (title.split(/[\s,.;:!?«»"'’-]+/).filter((w) => w.length >= 4).sort((a, b) => b.length - a.length)[0] ?? "").toUpperCase();
 
 /** Le conteneur qui défile (la fenêtre sur le vrai site, la colonne d'aperçu dans l'éditeur). */
@@ -67,13 +73,42 @@ function Words({ text, italicLast = 0 }: { text: string; italicLast?: number }) 
   );
 }
 
+/** Style « Magazine » : la grande phrase d'ouverture, avec de petites photos rondes posées entre les mots
+   et les derniers mots surlignés au feutre. */
+function MagLede({ text, chips }: { text: string; chips: string[] }) {
+  const words = text.split(/\s+/).filter(Boolean);
+  const n = words.length;
+  const at = new Map<number, string>();
+  if (n >= 4 && chips[0]) at.set(Math.max(0, Math.round(n * 0.25) - 1), chips[0]);
+  if (n >= 7 && chips[1]) at.set(Math.round(n * 0.6) - 1, chips[1]);
+  const hl = n > 3 ? n - 2 : n;
+  return (
+    <>
+      {words.map((w, i) => (
+        <Fragment key={i}>
+          <span className={`s-cw ${i >= hl ? "is-hl" : ""}`}><span style={{ "--w": i } as CSSProperties}>{w}</span></span>{" "}
+          {at.has(i) && (
+            <><span className="s-mag-chip" style={{ "--w": i } as CSSProperties} aria-hidden>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={at.get(i)} {...responsive(at.get(i)!, "64px")} alt="" referrerPolicy="no-referrer" decoding="async" draggable={false} />
+            </span>{" "}</>
+          )}
+        </Fragment>
+      ))}
+    </>
+  );
+}
+
 export function CinemaHero({ look, transition = "auto", speed = "normale", giant = "", brand, scenes, picks, picksTitle, picksPhoto, cta, labels, children }: Props) {
   const ref = useRef<HTMLElement>(null);
   const layers = [...scenes.map((s) => s.photo), ...(picks.length ? [picksPhoto] : [])];
   const total = layers.length;
   const last = total - 1;
-  const mode = transition === "auto" ? (look === "energie" ? "rideau" : "rond") : transition;
-  const giants = giant === null ? [] : scenes.map((sc) => (giant ? giant.toUpperCase() : giantWord(sc.title)));
+  const mode = transition === "auto" ? (look === "energie" ? "rideau" : look === "magazine" ? "carte" : "rond") : transition;
+  const mag = look === "magazine";
+  // En Magazine, le grand mot vit dans la page d'ouverture (la photo glissée entre ses lettres).
+  const giants = giant === null || mag ? [] : scenes.map((sc) => (giant ? giant.toUpperCase() : giantWord(sc.title)));
+  const magWord = !mag || giant === null ? "" : (giant || brandWord(brand)).toUpperCase();
 
   useEffect(() => {
     const root = ref.current;
@@ -91,6 +126,9 @@ export function CinemaHero({ look, transition = "auto", speed = "normale", giant
     const count = root.querySelector<HTMLElement>(".s-cine-count b");
     const clock = root.querySelector<HTMLElement>(".s-cine-clock");
     const bar = root.querySelector<HTMLElement>(".s-cine-bar i");
+    const card = root.querySelector<HTMLElement>(".s-mag-card");
+    // Point de départ de « la photo qui grandit » : la carte d'ouverture en Magazine, sinon une carte au centre.
+    let from = { t: 26, r: 22, b: 30, l: 22, rad: 18 };
     let scroller: HTMLElement | null = null;
     let active = -1;
     let frame = 0;
@@ -101,6 +139,13 @@ export function CinemaHero({ look, transition = "auto", speed = "normale", giant
       // Dans l'éditeur, la « fenêtre » est la colonne d'aperçu : la scène prend sa hauteur.
       if (scroller) root.style.setProperty("--cine-vh", `${scroller.clientHeight}px`);
       else root.style.removeProperty("--cine-vh");
+      if (card) {
+        const s = stage.getBoundingClientRect(), c = card.getBoundingClientRect();
+        if (s.width && s.height && c.width) {
+          const pc = (v: number, d: number) => clamp((v / d) * 100, 0, 48);
+          from = { t: pc(c.top - s.top, s.height), r: pc(s.right - c.right, s.width), b: pc(s.bottom - c.bottom, s.height), l: pc(c.left - s.left, s.width), rad: 14 };
+        }
+      }
     };
 
     const paint = () => {
@@ -159,6 +204,14 @@ export function CinemaHero({ look, transition = "auto", speed = "normale", giant
             d.style.left = `${(k ? 100 - half : half).toFixed(2)}%`;
             d.style.opacity = shown ? "0" : String(Math.sin(Math.PI * e));
           });
+        } else if (mode === "carte") {
+          // La photo part d'une petite carte posée sur la page et grandit jusqu'à remplir l'écran.
+          const k = 1 - ee;
+          el.style.clipPath = shown ? "none"
+            : `inset(${(from.t * k).toFixed(2)}% ${(from.r * k).toFixed(2)}% ${(from.b * k).toFixed(2)}% ${(from.l * k).toFixed(2)}% round ${(from.rad * k).toFixed(1)}px)`;
+          el.style.opacity = shown ? "1" : Math.min(1, e * 6).toFixed(3);
+          const sc = (1.16 - 0.12 * easeOut(e)) * (1.05 - 0.05 * life) * (1 - 0.06 * easeInOut(x));
+          img.style.transform = `translate3d(0, ${(-4 * easeInOut(x)).toFixed(2)}%, 0) scale(${sc.toFixed(4)})`;
         } else if (mode === "zoom") {
           // On « plonge » dans la photo : elle grossit et s'efface, la suivante apparaît derrière.
           el.style.clipPath = "none";
@@ -215,7 +268,7 @@ export function CinemaHero({ look, transition = "auto", speed = "normale", giant
       cancelAnimationFrame(frame);
       root.classList.remove("is-live");
     };
-  }, [mode, last]);
+  }, [mode, last, mag]);
 
   const opening = scenes[0];
   return (
@@ -224,7 +277,7 @@ export function CinemaHero({ look, transition = "auto", speed = "normale", giant
         {layers.map((src, i) => {
           const isPicks = picks.length > 0 && i === last;
           return (
-            <div key={i} className={`s-cine-layer ${isPicks ? "is-picks" : ""}`} style={{ zIndex: i + 1 }}>
+            <div key={i} className={`s-cine-layer ${isPicks ? "is-picks" : ""} ${mag && i === 0 ? "is-paper" : ""}`} style={{ zIndex: i + 1 }}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={src} {...responsive(src, "100vw")} alt="" referrerPolicy="no-referrer" decoding="async"
                 fetchPriority={i === 0 ? "high" : "low"} draggable={false} />
@@ -232,6 +285,16 @@ export function CinemaHero({ look, transition = "auto", speed = "normale", giant
               {i > 0 && mode === "rond" && <span className="s-cine-ring" aria-hidden />}
               {i > 0 && mode === "rideau" && <span className="s-cine-streak" aria-hidden />}
               {i > 0 && mode === "portes" && <><span className="s-cine-door" aria-hidden /><span className="s-cine-door" aria-hidden /></>}
+              {mag && i === 0 && (
+                <div className={`s-mag-mast ${magWord ? "" : "no-word"}`} style={{ "--len": magWord.length } as CSSProperties} aria-hidden>
+                  {magWord && <span className="s-display s-mag-word">{magWord}</span>}
+                  <figure className="s-mag-card">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={src} {...responsive(src, "50vw")} alt="" referrerPolicy="no-referrer" decoding="async" fetchPriority="high" draggable={false} />
+                  </figure>
+                  <i className="s-mag-star" />
+                </div>
+              )}
             </div>
           );
         })}
@@ -249,11 +312,11 @@ export function CinemaHero({ look, transition = "auto", speed = "normale", giant
               {look === "energie" ? (
                 <p className="s-cine-label"><i>{"//"}</i> {two(i + 1)}. {s.kicker}</p>
               ) : (
-                s.kicker && <p className="s-cine-kicker">{i > 0 && <span className="s-cine-roman">{ROMAN[i - 1]}</span>}{s.kicker}</p>
+                s.kicker && <p className="s-cine-kicker">{i > 0 && (mag ? <span className="s-cine-roman">N°{two(i + 1)}</span> : <span className="s-cine-roman">{ROMAN[i - 1]}</span>)}{s.kicker}</p>
               )}
               {i === 0
-                ? <h1 className="s-display s-cine-title"><Words text={s.title} italicLast={look === "elegance" ? 2 : 0} /></h1>
-                : <h2 className="s-display s-cine-title"><Words text={s.title} italicLast={look === "elegance" ? 2 : 0} /></h2>}
+                ? <h1 className="s-display s-cine-title">{mag ? <MagLede text={s.title} chips={layers.slice(1, 3)} /> : <Words text={s.title} italicLast={look === "elegance" ? 2 : 0} />}</h1>
+                : <h2 className="s-display s-cine-title"><Words text={s.title} italicLast={look === "energie" ? 0 : 2} /></h2>}
               {s.text && <p className="s-cine-text">{s.text}</p>}
               {i === 0 && cta && <a href={cta.href} className="s-btn s-cine-cta">{cta.label}</a>}
             </div>
