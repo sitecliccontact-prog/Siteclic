@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { RELIEFS } from "./colors";
+import { FESTIVE_MODES } from "./festive";
 
 /** Les styles visuels disponibles pour les sites des clients. */
 export const THEMES = ["bistrot", "atelier", "terracotta", "minuit", "jardin", "riviera", "galerie", "retro"] as const;
@@ -232,6 +233,8 @@ export const SiteExtrasSchema = z.object({
     time: z.string().max(60),
     label: z.string().max(40).default(""),
   })).max(30).optional(),
+  /** Décor de fêtes (Noël, Halloween, Pâques…) : « auto » suit le calendrier, « off » ou absent = aucun. */
+  festive: z.enum(FESTIVE_MODES).optional(),
   /** Les visiteurs peuvent laisser un avis sur le site ; le commerçant le valide avant affichage. */
   askReviews: z.boolean().optional(),
   /* ---------- Nouvelles options du 04/12/2026 ---------- */
@@ -303,7 +306,7 @@ export type SiteExtras = z.infer<typeof SiteExtrasSchema>;
 
 /** Garde les réglages du commerçant quand l'IA réécrit le site. */
 export function keepExtras(from: SiteContent, to: SiteContent): SiteContent {
-  return { ...to, special: from.special, booking: from.booking, assistant: from.assistant, links: from.links, video: from.video, floor: from.floor, look: from.look, reviews: from.reviews, translations: from.translations, order: from.order, gift: from.gift, notice: from.notice, loyalty: from.loyalty, appointments: from.appointments, waitlist: from.waitlist, shop: from.shop, events: from.events, sessions: from.sessions, jobs: from.jobs, newsletter: from.newsletter, allergens: from.allergens, faq: from.faq, team: from.team, beforeAfter: from.beforeAfter, promo: from.promo, practical: from.practical, askReviews: from.askReviews, specialHours: from.specialHours,
+  return { ...to, special: from.special, booking: from.booking, assistant: from.assistant, links: from.links, video: from.video, floor: from.floor, look: from.look, reviews: from.reviews, translations: from.translations, order: from.order, gift: from.gift, notice: from.notice, loyalty: from.loyalty, appointments: from.appointments, waitlist: from.waitlist, shop: from.shop, events: from.events, sessions: from.sessions, jobs: from.jobs, newsletter: from.newsletter, allergens: from.allergens, faq: from.faq, team: from.team, beforeAfter: from.beforeAfter, promo: from.promo, practical: from.practical, askReviews: from.askReviews, specialHours: from.specialHours, festive: from.festive,
     reminders: from.reminders, cakes: from.cakes, wheel: from.wheel, birthday: from.birthday, winback: from.winback, news: from.news, seoLocal: from.seoLocal, groups: from.groups, happy: from.happy, screen: from.screen, feedback: from.feedback, plans: from.plans, stay: from.stay, quote: from.quote, phoneAi: from.phoneAi, ticketAccount: from.ticketAccount };
 }
 

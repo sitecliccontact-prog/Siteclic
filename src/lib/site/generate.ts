@@ -5,6 +5,7 @@ import { z } from "zod";
 import { SiteContentSchema, bookingEnabled, type Brief, type SiteContent } from "./schema";
 import type { ImportedSite } from "./importer";
 import type { PreparedPhoto } from "./import-photos";
+import { FESTIVE_MODES } from "./festive";
 
 const WRITING_RULES = `Le site doit ressembler au travail d'une vraie agence, jamais à un texte généré par une machine :
 - Ton concret, chaleureux, précis. Phrases courtes. Pas de superlatifs creux (« exceptionnel », « inoubliable », « passion », « savoir-faire unique », « au cœur de »), pas d'emojis, pas de points d'exclamation en série.
@@ -208,6 +209,7 @@ const SettingsSchema = z.object({
     time: z.string().describe("« Fermé » ou les heures, ex. « 9h – 16h »"),
     label: z.string().describe("Nom du jour s'il y en a un, ex. « Noël », « Jour de l'an », sinon \"\""),
   })), "Horaires des fêtes et jours exceptionnels (un jour précis). null si la demande n'en parle pas. Sinon la liste COMPLÈTE après la modification (jours déjà présents + ajoutés − retirés)."),
+  festive: n(z.enum(FESTIVE_MODES), "Décor de fêtes sur le site (neige et Père Noël, citrouilles d'Halloween, œufs de Pâques, cœurs, feux d'artifice…). « auto » = change tout seul selon la fête du moment ; « off » = aucun décor ; sinon le décor demandé. null si la demande ne parle pas de décor."),
 });
 
 /* Deux appels séparés (un seul schéma géant dépasse la limite de l'API) :
@@ -223,7 +225,7 @@ const SettingsEditSchema = SettingsSchema.extend({
 });
 
 /** La demande parle-t-elle d'une section réglable ? (sinon on n'appelle pas l'IA des réglages : pas de coût en plus) */
-const SETTINGS_ASK = /avis|t[ée]moign|parlent de nous|en parlent|questions?|\bfaq\b|instagram|facebook|whatsapp|r[ée]seaux|r[ée]serv|plat du jour|menu du jour|ferm[ée]|fermeture|cong[ée]s|vacances|annonce|bandeau|f[êe]tes|f[ée]ri[ée]|no[ëe]l|r[ée]veillon|nouvel an|jour de l'an|exceptionnel/i;
+const SETTINGS_ASK = /avis|t[ée]moign|parlent de nous|en parlent|questions?|\bfaq\b|instagram|facebook|whatsapp|r[ée]seaux|r[ée]serv|plat du jour|menu du jour|ferm[ée]|fermeture|cong[ée]s|vacances|annonce|bandeau|f[êe]tes|f[ée]ri[ée]|no[ëe]l|r[ée]veillon|nouvel an|jour de l'an|exceptionnel|d[ée]cor|halloween|citrouille|p[âa]ques|valentin|p[èe]re no[ëe]l|neige|f[êe]te des m[èe]res|14 juillet|feux? d'artifice/i;
 
 /** Ce que l'IA du contenu voit : sans les réglages (gérés à part) ni les grosses données techniques. */
 function forAi(c: SiteContent) {
@@ -271,6 +273,7 @@ function settingsPatch(current: SiteContent, s: z.infer<typeof SettingsSchema>):
       .sort((a, b) => a.date.localeCompare(b.date))
       .slice(0, 30);
   }
+  if (s.festive && (FESTIVE_MODES as readonly string[]).includes(s.festive)) patch.festive = s.festive;
   return patch;
 }
 
@@ -288,6 +291,7 @@ async function editSettings(current: SiteContent, instruction: string, shot: Ant
     special: current.special ?? null,
     notice: current.notice ?? null,
     specialHours: current.specialHours ?? [],
+    festive: current.festive ?? "off",
   };
   const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Paris" }).format(new Date());
   return ask(
@@ -300,6 +304,7 @@ async function editSettings(current: SiteContent, instruction: string, shot: Ant
 - special : plat ou menu du jour, valable aujourd'hui seulement (text "" pour le retirer).
 - notice : bandeau en haut du site (fermeture exceptionnelle, congés, annonce) ; until = date de fin AAAA-MM-JJ si donnée, sinon "" ; text "" pour le retirer.
 - specialHours : horaires d'un jour précis (Noël, jour férié, réveillon, fermeture un jour donné). Aujourd'hui = ${today} : une date sans année = la prochaine à venir. Pour une période de congés de plusieurs jours, utilise plutôt notice.
+- festive : décor de fêtes (Noël, Nouvel An, Saint-Valentin, Pâques, fête des mères, 14 juillet, Halloween). « Mets un décor de Noël » → "noel" ; « décore mon site selon les fêtes » → "auto" ; « enlève le décor » → "off".
 Pour reviews, faq et specialHours, renvoie la liste COMPLÈTE (existant + ajouts − retraits). N'invente jamais d'avis, de nom, de note, de prix ni de date.`,
     [...shot, { type: "text", text: `<sections_actuelles>\n${JSON.stringify(existing)}\n</sections_actuelles>\n\n<demande>\n${instruction}\n</demande>` }],
     "low",
