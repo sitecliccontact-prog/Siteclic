@@ -14,15 +14,19 @@ type Item = Data["items"][number];
 const pick = (lang?: string) => (fr: string, en: string) => ((lang ?? "fr") !== "fr" ? en : fr);
 const two = (n: number) => String(n).padStart(2, "0");
 
-/** Titre avec un mot en italique : entre *étoiles*, sinon le dernier mot. */
+/** Titre avec un mot en italique : entre *étoiles*, sinon le dernier mot.
+    Chaque mot est dans un petit cache : il monte à sa place quand le titre arrive à l'écran. */
 export function italicTitle(title: string): ReactNode {
   const t = title.trim();
-  if (/\*[^*]+\*/.test(t)) {
-    return t.split(/(\*[^*]+\*)/).map((part, i) => (part.startsWith("*") && part.endsWith("*") ? <em key={i}>{part.slice(1, -1)}</em> : <Fragment key={i}>{part}</Fragment>));
-  }
-  const cut = t.lastIndexOf(" ");
-  if (cut < 0) return <em>{t}</em>;
-  return <>{t.slice(0, cut)} <em>{t.slice(cut + 1)}</em></>;
+  const parts: { text: string; em: boolean }[] = /\*[^*]+\*/.test(t)
+    ? t.split(/(\*[^*]+\*)/).filter(Boolean).map((x) => (x.startsWith("*") && x.endsWith("*") ? { text: x.slice(1, -1), em: true } : { text: x, em: false }))
+    : t.lastIndexOf(" ") < 0 ? [{ text: t, em: true }] : [{ text: t.slice(0, t.lastIndexOf(" ")), em: false }, { text: t.slice(t.lastIndexOf(" ") + 1), em: true }];
+  let k = 0;
+  return parts.flatMap((p, i) => p.text.split(/(\s+)/).filter(Boolean).map((w, j) => {
+    if (/^\s+$/.test(w)) return <Fragment key={`${i}-${j}`}> </Fragment>;
+    const n = k++;
+    return <span key={`${i}-${j}`} className="sc-w"><span style={{ "--i": n } as CSSProperties}>{p.em ? <em>{w}</em> : w}</span></span>;
+  }));
 }
 
 export const SHOWCASE_DEFAULT_TITLE = { realisations: "Des projets qui *nous ressemblent*", biens: "Des lieux où l'on *se voit vivre*" } as const;
@@ -79,11 +83,75 @@ export function Showcase({ data, brand, phone, email, whatsapp, lang }: { data: 
   const [at, setAt] = useState(0);
   const [progress, setProgress] = useState(0);
   const track = useRef<HTMLDivElement>(null);
+  const root = useRef<HTMLElement>(null);
+  const cursor = useRef<HTMLDivElement>(null);
+  const drag = useRef<{ x: number; left: number; moved: boolean } | null>(null);
+  const [live, setLive] = useState(false);
+  const [seen, setSeen] = useState(false);
   const shown = items.map((it, i) => ({ it, i })).filter((x) => !cat || x.it.cat.trim() === cat);
+
+  // Les cartes montent à leur place quand la vitrine arrive à l'écran (sans programme : tout est visible tout de suite).
+  useEffect(() => {
+    setLive(true);
+    const el = track.current;
+    if (!el || !("IntersectionObserver" in window) || window.matchMedia("(prefers-reduced-motion: reduce)").matches) { setSeen(true); return; }
+    const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { setSeen(true); io.disconnect(); } }, { threshold: 0.15 });
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+
+  /** Parallaxe : dans chaque carte, la photo glisse un peu moins vite que la carte. */
+  const parallax = () => {
+    const el = track.current;
+    if (!el) return;
+    const box = el.getBoundingClientRect();
+    el.querySelectorAll<HTMLElement>(".sc-card").forEach((c) => {
+      const r = c.getBoundingClientRect();
+      const k = (r.left + r.width / 2 - (box.left + box.width / 2)) / box.width;
+      c.style.setProperty("--px", Math.max(-1, Math.min(1, k)).toFixed(3));
+    });
+  };
+  useEffect(() => {
+    parallax();
+    window.addEventListener("resize", parallax);
+    return () => window.removeEventListener("resize", parallax);
+  });
+
+  // Ordinateur : on attrape la rangée à la souris, et un rond « Voir » suit le pointeur.
+  const onDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (e.pointerType !== "mouse" || !track.current) return;
+    drag.current = { x: e.clientX, left: track.current.scrollLeft, moved: false };
+  };
+  const onMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    const c = cursor.current, el = track.current;
+    if (c && el) {
+      const r = el.getBoundingClientRect();
+      c.style.transform = `translate(${e.clientX - r.left}px, ${e.clientY - r.top}px)`;
+    }
+    const d = drag.current;
+    if (!d || !el) return;
+    const dx = e.clientX - d.x;
+    if (Math.abs(dx) > 6) { d.moved = true; el.classList.add("is-drag"); }
+    if (d.moved) el.scrollLeft = d.left - dx;
+  };
+  const onUp = () => {
+    const el = track.current;
+    if (el?.classList.contains("is-drag")) {
+      el.classList.remove("is-drag");
+      // On se cale sur la carte la plus proche.
+      const first = el.querySelector<HTMLElement>(".sc-card");
+      if (first) {
+        const w = first.offsetWidth + parseFloat(getComputedStyle(el).columnGap || "0");
+        el.scrollTo({ left: Math.round(el.scrollLeft / w) * w, behavior: "smooth" });
+      }
+    }
+    setTimeout(() => { drag.current = null; }, 0);
+  };
 
   const onScroll = () => {
     const el = track.current;
     if (!el) return;
+    parallax();
     const max = el.scrollWidth - el.clientWidth;
     setProgress(max > 0 ? el.scrollLeft / max : 1);
     const first = el.querySelector<HTMLElement>(".sc-card");
@@ -107,7 +175,7 @@ export function Showcase({ data, brand, phone, email, whatsapp, lang }: { data: 
   const title = data.title.trim() || SHOWCASE_DEFAULT_TITLE[data.kind];
   const count = (c: string) => items.filter((it) => !c || it.cat.trim() === c).length;
   return (
-    <section id="vitrine" className={`s-section sc ${homes ? "sc-homes" : "sc-works"}`}>
+    <section id="vitrine" ref={root} className={`s-section sc ${homes ? "sc-homes" : "sc-works"}${live ? " sc-live" : ""}${seen ? " sc-seen" : ""}`}>
       <style>{SHOWCASE_CSS}</style>
       <div className="s-wrap">
         <div className="sc-head" data-r>
@@ -145,8 +213,15 @@ export function Showcase({ data, brand, phone, email, whatsapp, lang }: { data: 
         </div>
       </div>
 
-      <div className="sc-track" ref={track} onScroll={onScroll} key={cat}>
-        {shown.map(({ it, i }, k) => <Card key={i} it={it} n={i + 1} delay={k} L={L} onOpen={() => setOpen(i)} />)}
+      <div className="sc-stage">
+        <div className="sc-track" ref={track} onScroll={onScroll} key={cat}
+          onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerLeave={onUp}>
+          {shown.map(({ it, i }, k) => (
+            <Card key={i} it={it} n={i + 1} delay={k} big={k === 0 && shown.length > 2} L={L}
+              onOpen={() => { if (!drag.current?.moved) setOpen(i); }} />
+          ))}
+        </div>
+        <div className="sc-cursor" ref={cursor} aria-hidden><span>{L("Voir", "View")}</span></div>
       </div>
       <div className="s-wrap">
         <div className="sc-progress" aria-hidden><i style={{ transform: `scaleX(${Math.max(0.06, progress)})` }} /></div>
@@ -160,15 +235,15 @@ export function Showcase({ data, brand, phone, email, whatsapp, lang }: { data: 
   );
 }
 
-function Card({ it, n, delay, L, onOpen }: { it: Item; n: number; delay: number; L: (fr: string, en: string) => string; onOpen: () => void }) {
+function Card({ it, n, delay, big, L, onOpen }: { it: Item; n: number; delay: number; big: boolean; L: (fr: string, en: string) => string; onOpen: () => void }) {
   const photos = it.photos.filter((p) => /^https?:\/\//.test(p));
   const sold = /vendu|lou[ée]|sold|let\b/i.test(it.tag);
   return (
-    <article className={`sc-card${sold ? " is-sold" : ""}`} style={{ "--d": `${Math.min(delay, 4) * 90}ms` } as CSSProperties}>
-      <a href={`#vitrine-${n}`} className="sc-hit" onClick={(e) => { e.preventDefault(); onOpen(); }} aria-label={`${it.title}${it.place ? `, ${it.place}` : ""} : ${L("voir la fiche", "see details")}`}>
+    <article className={`sc-card${sold ? " is-sold" : ""}${big ? " is-big" : ""}`} style={{ "--d": `${Math.min(delay, 5) * 110}ms` } as CSSProperties}>
+      <a href={`#vitrine-${n}`} className="sc-hit" draggable={false} onClick={(e) => { e.preventDefault(); onOpen(); }} aria-label={`${it.title}${it.place ? `, ${it.place}` : ""} : ${L("voir la fiche", "see details")}`}>
         <span className="sc-img">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={photos[0]} {...responsive(photos[0], "(max-width: 700px) 85vw, 34vw")} alt="" loading={n > 3 ? "lazy" : undefined} referrerPolicy="no-referrer" />
+          <img src={photos[0]} {...responsive(photos[0], "(max-width: 700px) 85vw, 52vw")} alt="" draggable={false} loading={n > 3 ? "lazy" : undefined} referrerPolicy="no-referrer" />
         </span>
         <span className="sc-shade" />
         <span className="sc-top">
@@ -251,6 +326,7 @@ function Sheet({ it, n, total, homes, brand, phone, email, whatsapp, L, onClose,
             </>
           )}
           <span className="sc-count">{two(pic + 1)} — {two(photos.length)}</span>
+          <button type="button" onClick={onClose} aria-label={L("Fermer", "Close")} className="sc-x-photo">×</button>
         </div>
         <div className="sc-info">
           <div className="sc-info-top">
