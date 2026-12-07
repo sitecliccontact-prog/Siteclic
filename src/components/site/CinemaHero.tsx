@@ -1,0 +1,255 @@
+"use client";
+
+import { Fragment, useEffect, useRef, type CSSProperties } from "react";
+import { responsive } from "@/lib/site/photo-sizes";
+
+/* « Mode cinéma » : le haut du site devient un petit film qui avance quand on fait défiler.
+   Les photos du commerçant passent en plein écran l'une après l'autre (zoom lent, passage en rond
+   ou rideau de lumière), ses phrases apparaissent par-dessus, puis une sélection de sa carte.
+   Aucun appel à l'IA : tout est fait par le navigateur (transformations et découpes CSS).
+   Sans programme (site téléchargé) ou si le visiteur a demandé « moins d'animations » :
+   on garde simplement la première photo en grand avec le titre. */
+
+export type CinemaLook = "elegance" | "energie";
+export type CinemaScene = { photo: string; kicker: string; title: string; text: string };
+export type CinemaPick = { name: string; text: string; price: string };
+
+type Props = {
+  look: CinemaLook;
+  brand: string;
+  scenes: CinemaScene[];
+  picks: CinemaPick[];
+  picksTitle: string;
+  picksPhoto: string;
+  cta?: { label: string; href: string } | null;
+  labels: { scroll: string };
+  /** Décor de fêtes éventuel, posé au-dessus de la première photo. */
+  children?: React.ReactNode;
+};
+
+const clamp = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+const easeInOut = (x: number) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
+const easeOut = (x: number) => 1 - Math.pow(1 - x, 3);
+const two = (n: number) => String(n).padStart(2, "0");
+/** Le mot géant en fond (idée « affiche ») : le mot le plus long du titre. */
+const giantWord = (title: string) => (title.split(/[\s,.;:!?«»"'’-]+/).filter((w) => w.length >= 4).sort((a, b) => b.length - a.length)[0] ?? "").toUpperCase();
+
+/** Le conteneur qui défile (la fenêtre sur le vrai site, la colonne d'aperçu dans l'éditeur). */
+function scrollerOf(el: HTMLElement): HTMLElement | null {
+  let p = el.parentElement;
+  while (p && p !== document.body) {
+    const oy = getComputedStyle(p).overflowY;
+    if ((oy === "auto" || oy === "scroll") && p.scrollHeight > p.clientHeight + 1) return p;
+    p = p.parentElement;
+  }
+  return null;
+}
+
+/** Les mots d'un titre, chacun dans un cache, pour les faire monter l'un après l'autre. */
+function Words({ text, from = 0 }: { text: string; from?: number }) {
+  return (
+    <>
+      {text.split(/\s+/).filter(Boolean).map((w, i) => (
+        <Fragment key={i}><span className="s-cw"><span style={{ "--w": from + i } as CSSProperties}>{w}</span></span>{" "}</Fragment>
+      ))}
+    </>
+  );
+}
+
+export function CinemaHero({ look, brand, scenes, picks, picksTitle, picksPhoto, cta, labels, children }: Props) {
+  const ref = useRef<HTMLElement>(null);
+  const layers = [...scenes.map((s) => s.photo), ...(picks.length ? [picksPhoto] : [])];
+  const total = layers.length;
+  const last = total - 1;
+
+  useEffect(() => {
+    const root = ref.current;
+    if (!root || last < 1) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const stage = root.querySelector<HTMLElement>(".s-cine-stage")!;
+    const els = Array.from(root.querySelectorAll<HTMLElement>(".s-cine-layer"));
+    const imgs = els.map((l) => l.querySelector<HTMLElement>("img"));
+    const rings = els.map((l) => l.querySelector<HTMLElement>(".s-cine-ring"));
+    const streaks = els.map((l) => l.querySelector<HTMLElement>(".s-cine-streak"));
+    const texts = Array.from(root.querySelectorAll<HTMLElement>("[data-scene]"));
+    const ticks = Array.from(root.querySelectorAll<HTMLElement>("[data-tick]"));
+    const giants = Array.from(root.querySelectorAll<HTMLElement>("[data-giant]"));
+    const count = root.querySelector<HTMLElement>(".s-cine-count b");
+    const clock = root.querySelector<HTMLElement>(".s-cine-clock");
+    const bar = root.querySelector<HTMLElement>(".s-cine-bar i");
+    let scroller: HTMLElement | null = null;
+    let active = -1;
+    let frame = 0;
+
+    root.classList.add("is-live");
+    const measure = () => {
+      scroller = scrollerOf(root);
+      // Dans l'éditeur, la « fenêtre » est la colonne d'aperçu : la scène prend sa hauteur.
+      if (scroller) root.style.setProperty("--cine-vh", `${scroller.clientHeight}px`);
+      else root.style.removeProperty("--cine-vh");
+    };
+
+    const paint = () => {
+      frame = 0;
+      const vh = stage.offsetHeight;
+      const r = root.getBoundingClientRect();
+      const top = scroller ? scroller.getBoundingClientRect().top : 0;
+      const run = Math.max(1, r.height - vh);
+      const p = clamp((top - r.top) / run);
+      const t = p * last;
+      const w = stage.clientWidth, h = stage.clientHeight;
+      const ref = Math.hypot(w, h) / Math.SQRT2; // base des pourcentages de circle()
+
+      els.forEach((el, i) => {
+        const e = i === 0 ? 1 : clamp(t - (i - 1)); // arrivée de la photo
+        const x = clamp(t - i); // départ (recouverte par la suivante)
+        const life = clamp((t - (i - 1)) / 2); // toute sa vie à l'écran
+        const img = imgs[i];
+        el.style.visibility = e <= 0 || x >= 1 ? "hidden" : "visible";
+        el.style.setProperty("--x", x.toFixed(3));
+        if (e <= 0 || x >= 1 || !img) return;
+        const ee = easeInOut(e);
+        if (look === "elegance") {
+          const radius = ee * 76;
+          el.style.clipPath = i === 0 || e >= 1 ? "none" : `circle(${radius.toFixed(2)}% at 50% 50%)`;
+          const s = (1.34 - 0.26 * easeOut(e)) * (1.06 - 0.06 * life) * (1 + 0.14 * easeInOut(x));
+          const pan = (i % 2 ? -1 : 1) * 2.2 * (life - 0.5);
+          img.style.transform = `translate3d(${pan.toFixed(2)}%, ${(-3 * x).toFixed(2)}%, 0) scale(${s.toFixed(4)})`;
+          const ring = rings[i];
+          if (ring) {
+            const px = (radius / 100) * ref * 2;
+            ring.style.width = ring.style.height = `${px.toFixed(1)}px`;
+            ring.style.opacity = i === 0 || e >= 1 ? "0" : String(Math.min(1, e * 6) * Math.pow(1 - e, 0.6));
+          }
+        } else {
+          const cut = (1 - ee) * 100;
+          el.style.clipPath = i === 0 || e >= 1 ? "none" : `inset(${cut.toFixed(2)}% 0 0 0)`;
+          const s = (1.22 - 0.16 * easeOut(e)) * (1.05 - 0.05 * life) * (1 + 0.08 * easeInOut(x));
+          img.style.transform = `translate3d(0, ${(-7 * easeInOut(x) + 4 * (1 - ee)).toFixed(2)}%, 0) scale(${s.toFixed(4)})`;
+          const st = streaks[i];
+          if (st) {
+            st.style.top = `${cut.toFixed(2)}%`;
+            st.style.opacity = i === 0 || e >= 1 ? "0" : String(Math.sin(Math.PI * e));
+          }
+        }
+      });
+
+      giants.forEach((g) => {
+        const u = t - Number(g.dataset.giant);
+        g.style.opacity = String(clamp(1 - Math.abs(u) * 1.8));
+        g.style.transform = `translate3d(${(-u * 22).toFixed(2)}%, 0, 0)`;
+      });
+
+      const now = Math.min(last, Math.round(t - 0.12 < 0 ? 0 : t + 0.12 > last ? last : t));
+      if (now !== active) {
+        active = now;
+        texts.forEach((el) => el.classList.toggle("on", Number(el.dataset.scene) === now));
+        ticks.forEach((el) => el.classList.toggle("on", Number(el.dataset.tick) === now));
+        if (count) count.textContent = two(now + 1);
+      }
+      root.classList.toggle("is-moving", t > 0.08);
+      root.classList.toggle("is-end", t > last - 0.02);
+      if (bar) bar.style.transform = `scaleX(${p.toFixed(4)})`;
+      if (clock) {
+        const sec = Math.round(p * 42);
+        clock.textContent = `00:${two(sec)}:${two(Math.round((p * 42 * 24) % 24))}`;
+      }
+    };
+    const onScroll = () => { if (!frame) frame = requestAnimationFrame(paint); };
+    const onResize = () => { measure(); onScroll(); };
+
+    measure();
+    paint();
+    const target: HTMLElement | Window = scroller ?? window;
+    target.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onResize);
+    // L'aperçu de l'éditeur peut changer de taille (onglets, rotation) : on remesure.
+    const ro = "ResizeObserver" in window ? new ResizeObserver(onResize) : null;
+    ro?.observe(stage);
+    return () => {
+      target.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onResize);
+      ro?.disconnect();
+      cancelAnimationFrame(frame);
+      root.classList.remove("is-live");
+    };
+  }, [look, last]);
+
+  const opening = scenes[0];
+  return (
+    <section ref={ref} id="top" className={`s-cine s-cine-${look}`} style={{ "--steps": last } as CSSProperties} aria-label={brand}>
+      <div className="s-cine-stage">
+        {layers.map((src, i) => {
+          const isPicks = picks.length > 0 && i === last;
+          return (
+            <div key={i} className={`s-cine-layer ${isPicks ? "is-picks" : ""}`} style={{ zIndex: i + 1 }}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={src} {...responsive(src, "100vw")} alt="" referrerPolicy="no-referrer" decoding="async"
+                fetchPriority={i === 0 ? "high" : "low"} draggable={false} />
+              <span className="s-cine-shade" aria-hidden />
+              {i > 0 && (look === "elegance" ? <span className="s-cine-ring" aria-hidden /> : <span className="s-cine-streak" aria-hidden />)}
+            </div>
+          );
+        })}
+        {children}
+        <div className="s-cine-giants" aria-hidden>
+          {scenes.map((sc, i) => giantWord(sc.title) && <span key={i} data-giant={i} className="s-display">{giantWord(sc.title)}</span>)}
+        </div>
+        <span className="s-cine-grain" aria-hidden />
+        <span className="s-cine-vignette" aria-hidden />
+
+        {/* Textes de chaque scène */}
+        <div className="s-cine-texts">
+          {scenes.map((s, i) => (
+            <div key={i} data-scene={i} className={`s-cine-txt ${i === 0 ? "is-open on" : i % 2 ? "is-right" : "is-left"}`}>
+              {look === "energie" ? (
+                <p className="s-cine-label"><i>{"//"}</i> {two(i + 1)}. {s.kicker}</p>
+              ) : (
+                s.kicker && <p className="s-cine-kicker">{s.kicker}</p>
+              )}
+              {i === 0
+                ? <h1 className="s-display s-cine-title"><Words text={s.title} /></h1>
+                : <h2 className="s-display s-cine-title"><Words text={s.title} /></h2>}
+              {s.text && <p className="s-cine-text">{s.text}</p>}
+              {i === 0 && cta && <a href={cta.href} className="s-btn s-cine-cta">{cta.label}</a>}
+            </div>
+          ))}
+          {picks.length > 0 && (
+            <div data-scene={last} className="s-cine-txt is-picks">
+              {look === "energie"
+                ? <p className="s-cine-label"><i>{"//"}</i> {two(last + 1)}. {picksTitle}</p>
+                : <p className="s-cine-kicker">{picksTitle}</p>}
+              <ul className="s-cine-picks" style={{ "--cols": Math.min(4, picks.length) } as CSSProperties}>
+                {picks.map((p, k) => (
+                  <li key={k} style={{ "--k": k } as CSSProperties}>
+                    <span className="s-cine-pick-no">{two(k + 1)}</span>
+                    <b className="s-display">{p.name}</b>
+                    {p.text && <small>{p.text}</small>}
+                    {p.price && <em>{p.price}</em>}
+                  </li>
+                ))}
+              </ul>
+              {cta && <a href={cta.href} className="s-btn s-cine-cta">{cta.label}</a>}
+            </div>
+          )}
+        </div>
+
+        {/* Habillage : repères, compteur, barre de progression */}
+        {look === "energie" && (
+          <div className="s-cine-hud" aria-hidden>
+            <i className="tl" /><i className="tr" /><i className="bl" /><i className="br" />
+            <span className="s-cine-clock">00:00:00</span>
+          </div>
+        )}
+        <div className="s-cine-rail" aria-hidden>
+          <span className="s-cine-count"><b>01</b>/{two(total)}</span>
+          <span className="s-cine-ticks">{layers.map((_, i) => <i key={i} data-tick={i} className={i === 0 ? "on" : ""} />)}</span>
+        </div>
+        <div className="s-cine-bar" aria-hidden><i /></div>
+        <div className="s-cine-cue" aria-hidden><span>{labels.scroll}</span><i /></div>
+      </div>
+      {/* Pour les lecteurs d'écran, le titre d'ouverture suffit ; le reste du site reprend les mêmes textes. */}
+      <span hidden>{opening?.title}</span>
+    </section>
+  );
+}

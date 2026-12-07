@@ -24,6 +24,7 @@ export function GrowPanel(p: P) {
     <>
       <NoticeCard key={JSON.stringify(p.content.notice ?? null)} {...p} />
       <HolidayHoursCard key={JSON.stringify(p.content.specialHours ?? null)} {...p} />
+      <CinemaCard {...p} />
       <FestiveCard {...p} />
       <WaitlistCard {...p} />
       <AppointmentsCard {...p} />
@@ -152,6 +153,46 @@ function HolidayHoursCard({ content, busy, save }: P) {
           className={`${primary} mt-3`}>
           {dirty ? "Enregistrer ces horaires" : "Horaires à jour"}
         </button>
+      )}
+    </Card>
+  );
+}
+
+/* ---------- Mode cinéma ---------- */
+
+const CINEMA_LOOKS = [
+  { id: "elegance", label: "✨ Élégance", hint: "Les photos s'ouvrent en rond, comme une loupe, avec des titres qui montent doucement. Idéal pour un restaurant, une cave, une boutique, un institut." },
+  { id: "energie", label: "⚡ Énergie", hint: "Repères d'écran, gros titres en capitales et rideau de lumière entre les photos. Idéal pour un burger, un bar, un karting, une salle de sport." },
+] as const;
+
+function CinemaCard({ content, busy, save }: P) {
+  const c = content.cinema ?? { enabled: false, look: "elegance" as const };
+  const photos = content.photos.filter((u) => /^https?:\/\//.test(u)).length;
+  const scenes = Math.min(photos, 4) + (photos >= 2 && content.offer.categories.some((cat) => cat.items.length) ? 1 : 0);
+  const chip = (on: boolean) => `rounded-full px-3 py-1.5 text-xs transition ${on ? "bg-clic text-white" : "border border-line text-muted hover:border-clic/60 hover:text-ink"}`;
+  const look = CINEMA_LOOKS.find((l) => l.id === c.look) ?? CINEMA_LOOKS[0];
+  return (
+    <Card hot={c.enabled} title="Mode cinéma"
+      text="Le haut de votre site devient un petit film : vos photos passent en plein écran l'une après l'autre quand on fait défiler, avec vos phrases par-dessus, puis votre carte. Effet « grande agence », sans rien à faire."
+      right={<Toggle on={c.enabled} label="Mode cinéma" disabled={busy}
+        onClick={() => save({ cinema: { enabled: !c.enabled, look: c.look } }, c.enabled ? "Mode cinéma retiré." : "Mode cinéma activé ✓ Faites défiler l'aperçu pour le voir.")} />}>
+      {c.enabled && (
+        <>
+          <div className="mt-3 flex flex-wrap gap-1.5">
+            {CINEMA_LOOKS.map((l) => (
+              <button key={l.id} type="button" disabled={busy} className={chip(c.look === l.id)}
+                onClick={() => save({ cinema: { enabled: true, look: l.id } }, `Style ${l.label.slice(2)} choisi ✓`)}>
+                {l.label}
+              </button>
+            ))}
+          </div>
+          <p className="mt-2 text-[11px] leading-relaxed text-muted">{look.hint}</p>
+          <p className={`mt-2 text-xs ${photos < 2 ? "text-clic" : "text-muted"}`}>
+            {photos < 2
+              ? "Ajoutez au moins 2 photos (4 ou 5, c'est encore mieux) : le film se met en route tout seul."
+              : `Votre film : ${scenes} scènes avec vos ${photos} photos.${photos < 4 ? " Ajoutez des photos pour un film plus long." : ""} Les plus belles photos en premier !`}
+          </p>
+        </>
       )}
     </Card>
   );

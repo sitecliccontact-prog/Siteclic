@@ -195,7 +195,7 @@ export function Editor({ id, initial, publish, tab: firstTab }: { id: string; in
         {/* Aperçu en direct */}
         <section className={`${tab === "apercu" ? "block" : "hidden"} min-w-0 flex-1 overflow-y-auto bg-sand lg:block`}>
           <div className="lg:p-6">
-            <div className="overflow-hidden lg:rounded-2xl lg:border lg:border-line lg:shadow-2xl">
+            <div className="overflow-clip lg:rounded-2xl lg:border lg:border-line lg:shadow-2xl">
               <SiteRenderer content={content} siteId={id} />
             </div>
           </div>

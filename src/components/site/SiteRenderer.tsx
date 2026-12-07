@@ -10,6 +10,8 @@ import { SessionAgenda } from "./SiteAgenda";
 import { liveSessions } from "@/lib/site/sessions";
 import { OpenBadge } from "./OpenBadge";
 import { FestiveBackdrop, FestiveRain, FestiveScene } from "./FestiveDecor";
+import { CinemaHero, type CinemaPick, type CinemaScene } from "./CinemaHero";
+import { CINEMA_CSS } from "./cinema-css";
 import { BirthdayForm, HappyBanner, RequestDialog, WheelGame } from "./SiteNew";
 import { THEMES } from "./themes";
 import { applyLook, isDark, isHex, reliefCss } from "@/lib/site/colors";
@@ -121,6 +123,25 @@ export function SiteRenderer({ content, credit = false, slug, siteId, lang = "fr
   const holidayLabel = (iso: string) => lang !== "fr"
     ? new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" }).format(new Date(`${iso}T12:00:00Z`))
     : dateLong(iso);
+  // Mode cinéma : il faut au moins 2 photos (une d'ouverture + une scène).
+  const cinema = content.cinema?.enabled && photos.length >= 2 ? content.cinema : null;
+  const cinemaScenes: CinemaScene[] = [];
+  let cinemaPicks: CinemaPick[] = [];
+  let cinemaPicksPhoto = "";
+  if (cinema) {
+    cinemaScenes.push({ photo: photos[0], kicker: hero.eyebrow || brand.name, title: hero.title, text: hero.subtitle });
+    const chapters = highlights.filter((h) => h.title.trim()).length
+      ? highlights.filter((h) => h.title.trim()).map((h) => ({ title: h.title, text: h.text }))
+      : [{ title: about.title, text: about.paragraphs[0] ?? "" }];
+    const room = Math.min(3, photos.length - 1, chapters.length);
+    for (let i = 0; i < room; i++) {
+      cinemaScenes.push({ photo: photos[i + 1], kicker: brand.name, title: chapters[i].title, text: chapters[i].text });
+    }
+    cinemaPicks = cats.flatMap((cat) => cat.items).filter((it) => it.name.trim())
+      .sort((a, b) => Number(Boolean(b.price.trim())) - Number(Boolean(a.price.trim())))
+      .slice(0, 4).map((it) => ({ name: it.name, text: it.description, price: it.price }));
+    cinemaPicksPhoto = photos[room + 1] ?? photos[photos.length - 1];
+  }
   const cls = [
     "site", t.fontClasses,
     t.btnCaps ? "is-caps" : "", t.ornament ? "is-orn" : "",
@@ -140,6 +161,7 @@ export function SiteRenderer({ content, credit = false, slug, siteId, lang = "fr
     <div className={cls} style={style}>
       <style>{SITE_CSS}</style>
       {relief !== "aucun" && <style>{reliefCss(relief, content.look?.custom)}</style>}
+      {cinema && <style>{CINEMA_CSS}</style>}
       {content.festive && content.festive !== "off" && <FestiveBackdrop mode={content.festive} />}
       {content.festive && content.festive !== "off" && <FestiveRain mode={content.festive} />}
 
@@ -170,7 +192,14 @@ export function SiteRenderer({ content, credit = false, slug, siteId, lang = "fr
       )}
 
       {/* Accroche */}
-      {heroPhoto ? (
+      {cinema ? (
+        <CinemaHero look={cinema.look} brand={brand.name} scenes={cinemaScenes} picks={cinemaPicks}
+          picksTitle={offer.title || T("La carte")} picksPhoto={cinemaPicksPhoto}
+          cta={ctaLabel ? { label: ctaLabel, href: ctaHref } : null}
+          labels={{ scroll: T("Faites défiler") }}>
+          {content.festive && content.festive !== "off" && <FestiveScene mode={content.festive} lang={lang} photo />}
+        </CinemaHero>
+      ) : heroPhoto ? (
         <section id="top" className="s-hero-photo">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={heroPhoto} alt="" referrerPolicy="no-referrer" fetchPriority="high" />

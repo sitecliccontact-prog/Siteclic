@@ -210,6 +210,7 @@ const SettingsSchema = z.object({
     label: z.string().describe("Nom du jour s'il y en a un, ex. « Noël », « Jour de l'an », sinon \"\""),
   })), "Horaires des fêtes et jours exceptionnels (un jour précis). null si la demande n'en parle pas. Sinon la liste COMPLÈTE après la modification (jours déjà présents + ajoutés − retirés)."),
   festive: n(z.enum(FESTIVE_MODES), "Décor de fêtes sur le site (neige et Père Noël, citrouilles d'Halloween, œufs de Pâques, cœurs, feux d'artifice…). « auto » = change tout seul selon la fête du moment ; « off » = aucun décor ; sinon le décor demandé. null si la demande ne parle pas de décor."),
+  cinema: n(z.enum(["off", "elegance", "energie"]), "Mode cinéma (le haut du site devient un film : photos en plein écran qui défilent avec effets). « elegance » = doux et chic, « energie » = repères d'écran et capitales, « off » = le retirer. null si la demande n'en parle pas."),
 });
 
 /* Deux appels séparés (un seul schéma géant dépasse la limite de l'API) :
@@ -225,7 +226,7 @@ const SettingsEditSchema = SettingsSchema.extend({
 });
 
 /** La demande parle-t-elle d'une section réglable ? (sinon on n'appelle pas l'IA des réglages : pas de coût en plus) */
-const SETTINGS_ASK = /avis|t[ée]moign|parlent de nous|en parlent|questions?|\bfaq\b|instagram|facebook|whatsapp|r[ée]seaux|r[ée]serv|plat du jour|menu du jour|ferm[ée]|fermeture|cong[ée]s|vacances|annonce|bandeau|f[êe]tes|f[ée]ri[ée]|no[ëe]l|r[ée]veillon|nouvel an|jour de l'an|exceptionnel|d[ée]cor|halloween|citrouille|p[âa]ques|valentin|p[èe]re no[ëe]l|neige|f[êe]te des m[èe]res|14 juillet|feux? d'artifice/i;
+const SETTINGS_ASK = /avis|t[ée]moign|parlent de nous|en parlent|questions?|\bfaq\b|instagram|facebook|whatsapp|r[ée]seaux|r[ée]serv|plat du jour|menu du jour|ferm[ée]|fermeture|cong[ée]s|vacances|annonce|bandeau|f[êe]tes|f[ée]ri[ée]|no[ëe]l|r[ée]veillon|nouvel an|jour de l'an|exceptionnel|d[ée]cor|halloween|citrouille|p[âa]ques|valentin|p[èe]re no[ëe]l|neige|f[êe]te des m[èe]res|14 juillet|feux? d'artifice|cin[ée]ma|anim[ée]|film|grande agence|luxe/i;
 
 /** Ce que l'IA du contenu voit : sans les réglages (gérés à part) ni les grosses données techniques. */
 function forAi(c: SiteContent) {
@@ -274,6 +275,8 @@ function settingsPatch(current: SiteContent, s: z.infer<typeof SettingsSchema>):
       .slice(0, 30);
   }
   if (s.festive && (FESTIVE_MODES as readonly string[]).includes(s.festive)) patch.festive = s.festive;
+  if (s.cinema === "off") patch.cinema = { enabled: false, look: current.cinema?.look ?? "elegance" };
+  else if (s.cinema === "elegance" || s.cinema === "energie") patch.cinema = { enabled: true, look: s.cinema };
   return patch;
 }
 
@@ -292,6 +295,7 @@ async function editSettings(current: SiteContent, instruction: string, shot: Ant
     notice: current.notice ?? null,
     specialHours: current.specialHours ?? [],
     festive: current.festive ?? "off",
+    cinema: current.cinema?.enabled ? current.cinema.look : "off",
   };
   const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Paris" }).format(new Date());
   return ask(
@@ -304,6 +308,7 @@ async function editSettings(current: SiteContent, instruction: string, shot: Ant
 - special : plat ou menu du jour, valable aujourd'hui seulement (text "" pour le retirer).
 - notice : bandeau en haut du site (fermeture exceptionnelle, congés, annonce) ; until = date de fin AAAA-MM-JJ si donnée, sinon "" ; text "" pour le retirer.
 - specialHours : horaires d'un jour précis (Noël, jour férié, réveillon, fermeture un jour donné). Aujourd'hui = ${today} : une date sans année = la prochaine à venir. Pour une période de congés de plusieurs jours, utilise plutôt notice.
+- cinema : mode cinéma, effet « site de grande agence » où les photos passent en plein écran au défilement. « Fais un site animé comme une pub », « mode cinéma » → "elegance" (ou "energie" pour un style plus nerveux : burger, bar, sport) ; « enlève l'effet cinéma » → "off".
 - festive : décor de fêtes (Noël, Nouvel An, Saint-Valentin, Pâques, fête des mères, 14 juillet, Halloween). « Mets un décor de Noël » → "noel" ; « décore mon site selon les fêtes » → "auto" ; « enlève le décor » → "off".
 Pour reviews, faq et specialHours, renvoie la liste COMPLÈTE (existant + ajouts − retraits). N'invente jamais d'avis, de nom, de note, de prix ni de date.`,
     [...shot, { type: "text", text: `<sections_actuelles>\n${JSON.stringify(existing)}\n</sections_actuelles>\n\n<demande>\n${instruction}\n</demande>` }],

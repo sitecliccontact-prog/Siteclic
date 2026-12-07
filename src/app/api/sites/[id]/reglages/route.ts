@@ -104,6 +104,7 @@ const Body = z.object({
   }).optional(),
   askReviews: z.boolean().optional(),
   festive: z.enum(FESTIVE_MODES).optional(),
+  cinema: z.object({ enabled: z.boolean(), look: z.enum(["elegance", "energie"]) }).optional(),
   specialHours: z.array(z.object({
     date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
     time: z.string().trim().min(1).max(60),
@@ -243,6 +244,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
   if (parsed.data.practical) patch.practical = { items: [...new Set(parsed.data.practical.items)], access: parsed.data.practical.access };
   if (parsed.data.askReviews !== undefined) patch.askReviews = parsed.data.askReviews;
   if (parsed.data.festive) patch.festive = parsed.data.festive;
+  if (parsed.data.cinema) patch.cinema = parsed.data.cinema;
   if (parsed.data.specialHours) {
     // Un seul horaire par jour ; les jours passés sont retirés.
     const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Paris" }).format(new Date());
