@@ -4,7 +4,8 @@ import { useId, type ReactElement } from "react";
 import { TOPPING_INFO, type PizzaBase, type PizzaTopping } from "@/lib/site/pizza";
 
 /* Dessins de la pizza et des ingrédients (SVG pur : aucune image, aucun coût IA).
-   Tout est tiré d'un hasard « fixe » : la même pizza se dessine toujours pareil. */
+   Textures (pâte, sauce, fromage fondu) faites par des filtres SVG ; ombres portées sous chaque ingrédient.
+   Tout est tiré d'un hasard « fixe » : la même pizza se dessine toujours pareil (serveur et téléphone). */
 
 const r2 = (v: number) => Math.round(v * 100) / 100;
 
@@ -40,105 +41,164 @@ function blob(rng: () => number, rx: number, ry: number, n = 9, wobble = 0.22) {
   return `${d}Z`;
 }
 
+/** Spirale de la louche : la sauce s'étale en tournant depuis le centre. */
+const LADLE = (() => {
+  const turns = 5.2, steps = 220;
+  let d = "";
+  for (let i = 0; i <= steps; i++) {
+    const t = i / steps, a = t * turns * Math.PI * 2, r = 2 + t * 160;
+    d += `${i ? "L" : "M"}${(200 + Math.cos(a) * r).toFixed(1)},${(200 + Math.sin(a) * r).toFixed(1)}`;
+  }
+  return d;
+})();
+
+/** Dégradés partagés par les ingrédients (préfixés : plusieurs dessins peuvent cohabiter sur la page). */
+function PieceDefs({ u }: { u: string }) {
+  return (
+    <>
+      <radialGradient id={`${u}pep`} cx="42%" cy="38%" r="62%"><stop offset="0%" stopColor="#d8553a" /><stop offset="55%" stopColor="#b8341f" /><stop offset="88%" stopColor="#8a1d10" /><stop offset="100%" stopColor="#5e1309" /></radialGradient>
+      <radialGradient id={`${u}moz`} cx="40%" cy="35%" r="70%"><stop offset="0%" stopColor="#ffffff" /><stop offset="60%" stopColor="#fbf4e2" /><stop offset="100%" stopColor="#efdcb2" /></radialGradient>
+      <radialGradient id={`${u}gold`} cx="50%" cy="50%" r="50%"><stop offset="0%" stopColor="#d9a24c" stopOpacity=".75" /><stop offset="100%" stopColor="#d9a24c" stopOpacity="0" /></radialGradient>
+      <linearGradient id={`${u}cap`} x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#d9bf98" /><stop offset="100%" stopColor="#f3e6cf" /></linearGradient>
+      <linearGradient id={`${u}leaf`} x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stopColor="#4fae4f" /><stop offset="55%" stopColor="#2e7d32" /><stop offset="100%" stopColor="#1d5a20" /></linearGradient>
+      <linearGradient id={`${u}ham`} x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stopColor="#f2b0aa" /><stop offset="100%" stopColor="#d98583" /></linearGradient>
+      <radialGradient id={`${u}tom`} cx="45%" cy="40%" r="60%"><stop offset="0%" stopColor="#ff7a5c" /><stop offset="70%" stopColor="#e8432f" /><stop offset="100%" stopColor="#b9251a" /></radialGradient>
+      <radialGradient id={`${u}yolk`} cx="40%" cy="35%" r="65%"><stop offset="0%" stopColor="#ffd25c" /><stop offset="60%" stopColor="#f5a31d" /><stop offset="100%" stopColor="#d97f0b" /></radialGradient>
+      <linearGradient id={`${u}chk`} x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stopColor="#f0d3a2" /><stop offset="100%" stopColor="#cf9f62" /></linearGradient>
+      <linearGradient id={`${u}sal`} x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stopColor="#ff9d6e" /><stop offset="100%" stopColor="#e86f43" /></linearGradient>
+      <radialGradient id={`${u}oliv`} cx="35%" cy="30%" r="70%"><stop offset="0%" stopColor="#4a4040" /><stop offset="100%" stopColor="#141010" /></radialGradient>
+    </>
+  );
+}
+
 /** Un morceau d'ingrédient, centré sur 0,0 (taille pensée pour une pizza de 400). */
-export function Piece({ id, seed }: { id: PizzaTopping; seed: string }): ReactElement {
+export function Piece({ id, seed, u }: { id: PizzaTopping; seed: string; u: string }): ReactElement {
   const rng = rngOf(seed);
+  const g = (n: string) => `url(#${u}${n})`;
   switch (id) {
     case "mozzarella": return (
-      <g><path d={blob(rng, 19, 16, 10, 0.35)} fill="#fbf6e9" /><path d={blob(rng, 11, 8, 7)} fill="#fff" opacity=".9" transform="translate(-3,-3)" />
-        <ellipse cx={4} cy={5} rx={5} ry={3} fill="#e6bf7c" opacity=".45" /></g>);
+      <g><path d={blob(rng, 21, 18, 11, 0.42)} fill={g("moz")} /><ellipse cx={r2(3 + rng() * 6)} cy={r2(3 + rng() * 6)} rx={7} ry={5} fill={g("gold")} />
+        <path d={blob(rng, 8, 5, 7)} fill="#fff" opacity=".85" transform="translate(-6,-6)" /></g>);
     case "chevre": return (
-      <g><circle r={17} fill="#efe9db" /><circle r={13.5} fill="#fbf9f2" /><ellipse cx={3} cy={2} rx={6} ry={4} fill="#e2b066" opacity=".55" /><circle cx={-5} cy={-5} r={3} fill="#fff" /></g>);
+      <g><circle r={17} fill="#e9e1cd" /><circle r={14} fill={g("moz")} /><ellipse cx={4} cy={3} rx={8} ry={6} fill={g("gold")} /><circle cx={-5} cy={-5} r={3} fill="#fff" opacity=".9" />
+        <circle r={16.5} fill="none" stroke="#cfc4a8" strokeWidth={1.2} strokeDasharray="1.5 2.5" /></g>);
     case "gorgonzola": return (
-      <g><path d={blob(rng, 8, 7, 7, 0.4)} fill="#f2ead0" /><path d="M-4,-2 q2,2 5,1 M-1,3 q2,-1 4,1" stroke="#6f8fae" strokeWidth={1.3} fill="none" /></g>);
+      <g><path d={blob(rng, 9, 8, 7, 0.45)} fill="#f3ead0" /><path d="M-5,-2 q2,3 6,1 M-1,3 q2,-1 5,1.5 M-4,4 l1,-2" stroke="#5f80a3" strokeWidth={1.3} fill="none" strokeLinecap="round" />
+        <circle cx={-3} cy={-4} r={1.6} fill="#fff" opacity=".8" /></g>);
     case "parmesan": return (
-      <path d="M-11,-3 L12,-6 L10,2 L-9,6Z" fill="#f3e0a0" stroke="#d6b763" strokeWidth={0.8} opacity=".96" />);
-    case "jambon": return (
-      <g><path d={blob(rng, 21, 14, 9, 0.25)} fill="#e89b9b" stroke="#f7d5cd" strokeWidth={2.5} /><path d="M-10,-3 q8,-4 16,2" stroke="#f4bcb8" strokeWidth={2} fill="none" opacity=".8" /></g>);
+      <g><path d="M-12,-3 L12,-7 L11,1 L-10,6Z" fill="#f6e5a8" /><path d="M-10,-1 L10,-5" stroke="#fff6d0" strokeWidth={1.4} /><path d="M-10,6 L11,1" stroke="#d2b261" strokeWidth={1} /></g>);
+    case "jambon": {
+      const d = blob(rng, 22, 15, 10, 0.28);
+      return (
+        <g><path d={d} fill={g("ham")} /><path d={d} fill="none" stroke="#fbe1da" strokeWidth={3} opacity=".9" />
+          <path d="M-12,-2 q8,-5 18,1 M-8,5 q7,-3 14,0" stroke="#f9cdc6" strokeWidth={1.6} fill="none" opacity=".8" strokeLinecap="round" /></g>);
+    }
     case "chorizo": return (
-      <g><circle r={13} fill="#b8341f" /><circle r={13} fill="none" stroke="#7f1f12" strokeWidth={2.2} />
-        <circle cx={-4} cy={-3} r={1.8} fill="#eaa57e" /><circle cx={5} cy={2} r={1.5} fill="#eaa57e" /><circle cx={-1} cy={6} r={1.4} fill="#eaa57e" /><circle cx={4} cy={-6} r={1.2} fill="#eaa57e" />
-        <path d="M-8,-7 q4,-3 9,-3" stroke="#e8604a" strokeWidth={1.5} fill="none" opacity=".7" /></g>);
+      <g><circle r={13.5} fill={g("pep")} /><circle r={13.5} fill="none" stroke="#6e170c" strokeWidth={1.6} />
+        {Array.from({ length: 5 }, (_, i) => <ellipse key={i} cx={r2((rng() - 0.5) * 16)} cy={r2((rng() - 0.5) * 16)} rx={1.8} ry={1.3} fill="#f0b08c" opacity=".9" />)}
+        <path d="M-9,-6 q5,-4 11,-3" stroke="#ff9a7a" strokeWidth={2} fill="none" opacity=".55" strokeLinecap="round" />
+        <ellipse cx={-3} cy={-4} rx={4} ry={2} fill="#fff" opacity=".18" /></g>);
     case "lardons": return (
-      <g><rect x={-7} y={-4} width={14} height={8} rx={2.5} fill="#c86e5a" /><rect x={-7} y={-4} width={14} height={3} rx={1.5} fill="#f2cdb6" /></g>);
+      <g><rect x={-7.5} y={-4.5} width={15} height={9} rx={3} fill="#c4684f" /><rect x={-7.5} y={-4.5} width={15} height={3.4} rx={1.7} fill="#f4d2bb" /><rect x={-6} y={1.5} width={9} height={1.4} rx={0.7} fill="#8f3f2c" opacity=".5" /></g>);
     case "boeuf": return (
-      <g><path d={blob(rng, 6, 5, 7, 0.5)} fill="#6b3820" /><circle cx={-1.5} cy={-1.5} r={1.6} fill="#94573a" /></g>);
+      <g><path d={blob(rng, 6.5, 5.5, 8, 0.55)} fill="#5c2e19" /><circle cx={-1.6} cy={-1.8} r={1.8} fill="#8f5536" /><circle cx={2} cy={1.5} r={1} fill="#3c1c0e" /></g>);
     case "poulet": return (
-      <g><path d={blob(rng, 15, 10, 8, 0.3)} fill="#e7c38c" /><path d="M-9,-4 L7,4 M-5,-8 L10,0" stroke="#8b5a2b" strokeWidth={2.2} strokeLinecap="round" opacity=".75" /></g>);
+      <g><path d={blob(rng, 16, 11, 9, 0.3)} fill={g("chk")} /><path d="M-10,-4 L8,5 M-5,-9 L11,0" stroke="#6f4218" strokeWidth={2.4} strokeLinecap="round" opacity=".7" />
+        <ellipse cx={-4} cy={-3} rx={5} ry={2.4} fill="#fff" opacity=".2" /></g>);
     case "anchois": return (
-      <g><path d="M-19,0 C-10,-5 10,-5 19,0 C10,5 -10,5 -19,0Z" fill="#7a5848" /><path d="M-15,0 L15,0" stroke="#d6c7b8" strokeWidth={1.1} /><path d="M-15,-1.5 C-6,-3.5 6,-3.5 15,-1.5" stroke="#a7826e" strokeWidth={0.8} fill="none" /></g>);
+      <g><path d="M-20,0 C-10,-5.5 10,-5.5 20,0 C10,5.5 -10,5.5 -20,0Z" fill="#6e4b3c" /><path d="M-20,0 C-10,-5.5 10,-5.5 20,0" fill="none" stroke="#b9a39a" strokeWidth={1.5} opacity=".8" />
+        <path d="M-16,0.5 L16,0.5" stroke="#e2d5cb" strokeWidth={0.9} /></g>);
     case "thon": return (
-      <g><path d={blob(rng, 9, 7, 8, 0.45)} fill="#d8b49e" /><path d="M-5,-2 l7,3 M-3,3 l6,1" stroke="#b28a73" strokeWidth={1.2} /></g>);
+      <g><path d={blob(rng, 10, 7.5, 8, 0.45)} fill="#dcb9a3" /><path d="M-6,-2 l8,3 M-4,3 l7,1 M-2,-5 l6,2" stroke="#b08670" strokeWidth={1.2} strokeLinecap="round" /></g>);
     case "saumon": return (
-      <g><path d="M-16,-6 C-6,-12 6,0 16,-6 L14,6 C4,12 -6,0 -16,6Z" fill="#f2875a" /><path d="M-12,-3 C-4,-7 4,1 12,-3 M-12,2 C-4,-2 4,6 12,2" stroke="#ffd2bd" strokeWidth={1.4} fill="none" /></g>);
+      <g><path d="M-17,-6 C-6,-13 6,0 17,-7 L15,6 C4,13 -6,0 -17,7Z" fill={g("sal")} /><path d="M-13,-3 C-4,-8 4,1 13,-4 M-13,2 C-4,-3 4,6 13,1" stroke="#ffe0d0" strokeWidth={1.5} fill="none" opacity=".9" /></g>);
     case "champignons": return (
-      <g><path d="M-15,3 C-15,-14 15,-14 15,3 C11,5 8,4 6,4 L6,11 C6,15 -6,15 -6,11 L-6,4 C-8,4 -11,5 -15,3Z" fill="#ead8b8" stroke="#9c7650" strokeWidth={1.6} />
-        <path d="M-9,2 Q-6,-6 -1,-9 M0,2 L0,-9 M9,2 Q6,-6 1,-9" stroke="#c4a37c" strokeWidth={0.9} fill="none" /></g>);
+      <g><path d="M-16,3 C-16,-15 16,-15 16,3 C11,5 8,4 6,4 L6,11 C6,15.5 -6,15.5 -6,11 L-6,4 C-8,4 -11,5 -16,3Z" fill={g("cap")} />
+        <path d="M-16,3 C-16,-15 16,-15 16,3" fill="none" stroke="#8a6440" strokeWidth={2.4} strokeLinecap="round" />
+        <path d="M-10,2 Q-7,-6 -2,-9 M0,2 L0,-9.5 M10,2 Q7,-6 2,-9 M-5,2 Q-4,-5 -1,-9 M5,2 Q4,-5 1,-9" stroke="#c9ab84" strokeWidth={0.8} fill="none" /></g>);
     case "olives": return (
-      <g><circle r={6.5} fill="none" stroke="#211c1c" strokeWidth={5} /><path d="M-6,-3 a7,7 0 0 1 5,-5" stroke="#6a5f5f" strokeWidth={1.4} fill="none" /></g>);
+      <g><circle r={6.8} fill="none" stroke={g("oliv")} strokeWidth={5.4} /><path d="M-6,-3 a7,7 0 0 1 5,-5" stroke="#8d8080" strokeWidth={1.4} fill="none" strokeLinecap="round" /></g>);
     case "olives-vertes": return (
-      <g><circle r={6.5} fill="#9aa24a" stroke="#6b7428" strokeWidth={4} /><circle r={2.8} fill="#c8372a" /><path d="M-6,-3 a7,7 0 0 1 5,-5" stroke="#c4cc7a" strokeWidth={1.4} fill="none" /></g>);
+      <g><circle r={7} fill="#a2a851" /><circle r={7} fill="none" stroke="#6b7428" strokeWidth={1.4} /><circle r={3} fill="#cf3a2b" /><path d="M-5.5,-3 a7,7 0 0 1 5,-5" stroke="#dfe39a" strokeWidth={1.5} fill="none" strokeLinecap="round" /></g>);
     case "poivrons": return (
-      <g><path d="M-15,5 Q0,-13 15,5" stroke="#2f8a3a" strokeWidth={5.5} strokeLinecap="round" fill="none" /><path d="M-11,2 Q0,-9 11,2" stroke="#7cc77a" strokeWidth={1.4} strokeLinecap="round" fill="none" /></g>);
+      <g fill="none" strokeLinecap="round"><path d="M-16,5 Q0,-14 16,5" stroke="#1f6e2a" strokeWidth={6.5} /><path d="M-15,4 Q0,-12 15,4" stroke="#3a9a40" strokeWidth={4} /><path d="M-11,1 Q0,-9 11,1" stroke="#9be39a" strokeWidth={1.2} /></g>);
     case "poivrons-rouges": return (
-      <g><path d="M-15,5 Q0,-13 15,5" stroke="#d3322a" strokeWidth={5.5} strokeLinecap="round" fill="none" /><path d="M-11,2 Q0,-9 11,2" stroke="#ff8b74" strokeWidth={1.4} strokeLinecap="round" fill="none" /></g>);
+      <g fill="none" strokeLinecap="round"><path d="M-16,5 Q0,-14 16,5" stroke="#a8201a" strokeWidth={6.5} /><path d="M-15,4 Q0,-12 15,4" stroke="#e23b2e" strokeWidth={4} /><path d="M-11,1 Q0,-9 11,1" stroke="#ffb0a0" strokeWidth={1.2} /></g>);
     case "oignons": return (
-      <g fill="none" strokeLinecap="round"><path d="M-14,6 A15,15 0 0 1 14,6" stroke="#93407f" strokeWidth={3} /><path d="M-9,7 A10,10 0 0 1 9,7" stroke="#c98bbd" strokeWidth={2.2} /></g>);
+      <g fill="none" strokeLinecap="round"><path d="M-15,6 A16,16 0 0 1 15,6" stroke="#7d2f6d" strokeWidth={3.4} /><path d="M-15,6 A16,16 0 0 1 15,6" stroke="#b56aa6" strokeWidth={1.4} /><path d="M-9,7 A10,10 0 0 1 9,7" stroke="#e7c4df" strokeWidth={2.4} opacity=".9" /></g>);
     case "tomates-cerises": return (
-      <g><circle r={10.5} fill="#d42f27" /><circle r={7.5} fill="#ef5b43" /><circle r={2.6} fill="#f7a58b" />
-        <ellipse cx={-4} cy={-2} rx={1.4} ry={2.2} fill="#f8d56d" /><ellipse cx={4} cy={-2} rx={1.4} ry={2.2} fill="#f8d56d" /><ellipse cx={0} cy={4.5} rx={2.2} ry={1.4} fill="#f8d56d" /></g>);
+      <g><circle r={11} fill="#b9251a" /><circle r={9.6} fill={g("tom")} /><circle r={3} fill="#ffb59c" />
+        {[0, 1, 2].map((i) => {
+          const a = (i / 3) * Math.PI * 2 + 0.5, x = r2(Math.cos(a) * 5.2), y = r2(Math.sin(a) * 5.2);
+          return <ellipse key={i} cx={x} cy={y} rx={1.5} ry={2.3} fill="#ffd877" transform={`rotate(${r2((a * 180) / Math.PI + 90)} ${x} ${y})`} />;
+        })}
+        <ellipse cx={-4} cy={-5} rx={3.5} ry={1.6} fill="#fff" opacity=".35" /></g>);
     case "artichauts": return (
-      <g><path d="M0,-14 C11,-10 13,6 0,14 C-13,6 -11,-10 0,-14Z" fill="#a3ad62" /><path d="M0,-10 L0,11 M0,-4 L-7,-8 M0,-4 L7,-8 M0,3 L-8,-1 M0,3 L8,-1" stroke="#6e7738" strokeWidth={1.3} fill="none" /></g>);
+      <g><path d="M0,-15 C12,-10 13,7 0,15 C-13,7 -12,-10 0,-15Z" fill="#a9b067" /><path d="M0,-11 C7,-7 8,5 0,10 C-8,5 -7,-7 0,-11Z" fill="#d3d394" />
+        <path d="M0,-10 L0,11 M0,-3 L-8,-8 M0,-3 L8,-8 M0,4 L-9,0 M0,4 L9,0" stroke="#717b36" strokeWidth={1.1} fill="none" /></g>);
     case "ananas": return (
-      <g><path d="M-9,-10 L9,-10 L5,10 L-5,10Z" fill="#f4cb4f" stroke="#d6a520" strokeWidth={1.2} strokeLinejoin="round" /><path d="M-5,-6 L5,-6 M-3,0 L3,0" stroke="#e2ae2c" strokeWidth={1.1} /></g>);
+      <g><path d="M-9,-11 L9,-11 L5.5,11 L-5.5,11Z" fill="#f6cf55" stroke="#d9a41f" strokeWidth={1.4} strokeLinejoin="round" /><path d="M-7,-11 L7,-11" stroke="#fbe9a8" strokeWidth={2} /><path d="M-5,-4 L5,-4 M-3.5,3 L3.5,3" stroke="#e5b23b" strokeWidth={1} /></g>);
     case "piment": return (
-      <g><circle r={5} fill="none" stroke="#c4261b" strokeWidth={3.2} /><circle cx={-1} cy={0} r={1} fill="#f6d47a" /><circle cx={1.5} cy={1} r={0.9} fill="#f6d47a" /></g>);
+      <g><circle r={5.4} fill="none" stroke="#b81f15" strokeWidth={3.4} /><circle r={5.4} fill="none" stroke="#ff6b56" strokeWidth={0.8} opacity=".6" /><circle cx={-1} cy={0} r={1.1} fill="#f8dc8a" /><circle cx={1.6} cy={1} r={1} fill="#f8dc8a" /></g>);
     case "roquette": return (
-      <g><path d="M0,-16 L4,-11 L2,-9 L7,-5 L3,-3 L7,2 L2,3 L5,8 L0,16 L-5,8 L-2,3 L-7,2 L-3,-3 L-7,-5 L-2,-9 L-4,-11Z" fill="#3c7a2e" /><path d="M0,-13 L0,14" stroke="#6aa34f" strokeWidth={1.1} /></g>);
+      <g><path d="M0,-17 L4,-12 L2,-10 L8,-6 L3,-3.5 L8,2 L2.5,3 L6,9 L0,17 L-6,9 L-2.5,3 L-8,2 L-3,-3.5 L-8,-6 L-2,-10 L-4,-12Z" fill="#336b27" />
+        <path d="M0,-17 L4,-12 L2,-10 L8,-6 L3,-3.5 L8,2 L2.5,3 L6,9 L0,17Z" fill="#4c8a39" opacity=".7" /><path d="M0,-14 L0,15" stroke="#7fb766" strokeWidth={1} /></g>);
     case "basilic": return (
-      <g><path d="M0,-16 C12,-8 11,9 0,16 C-11,9 -12,-8 0,-16Z" fill="#2f7d33" /><path d="M0,-16 C12,-8 11,9 0,16Z" fill="#43a148" opacity=".6" /><path d="M0,-13 L0,13 M0,-4 l5,-4 M0,3 l-5,-4 M0,7 l5,-3" stroke="#1e5a22" strokeWidth={1} fill="none" /></g>);
-    case "oeuf": return (
-      <g><path d={blob(rng, 44, 40, 11, 0.28)} fill="#fffcf3" /><circle r={17} fill="#f2a01c" /><circle r={17} fill="none" stroke="#d98a10" strokeWidth={1.5} /><ellipse cx={-5} cy={-6} rx={6} ry={4} fill="#ffd56e" /></g>);
+      <g><path d="M0,-17 C13,-9 12,10 0,17 C-12,10 -13,-9 0,-17Z" fill={g("leaf")} /><path d="M0,-17 C13,-9 12,10 0,17Z" fill="#6cc26c" opacity=".25" />
+        <path d="M0,-14 L0,14 M0,-5 l6,-4 M0,2 l-6,-4 M0,7 l6,-3 M0,-9 l-4,-3" stroke="#1a4f1d" strokeWidth={0.9} fill="none" strokeLinecap="round" />
+        <ellipse cx={-4} cy={-6} rx={3} ry={6} fill="#fff" opacity=".16" transform="rotate(20 -4 -6)" /></g>);
+    case "oeuf": {
+      const d = blob(rng, 46, 41, 12, 0.3);
+      return (
+        <g><path d={d} fill="#fffcf3" /><path d={d} fill="none" stroke="#f0dfc0" strokeWidth={2} />
+          <circle r={17} fill={g("yolk")} /><ellipse cx={-6} cy={-7} rx={6} ry={3.6} fill="#fff" opacity=".45" /></g>);
+    }
   }
 }
 
 /** Où se posent les morceaux : répartis comme les graines d'un tournesol, un peu de hasard en plus. */
-export function placements(id: PizzaTopping, radius = 128) {
+export function placements(id: PizzaTopping, radius = 126) {
   const rng = rngOf(`pz-${id}`);
   const n = TOPPING_INFO[id].pieces;
-  if (id === "oeuf") return [{ x: 200, y: 200, r: 0 }];
+  if (id === "oeuf") return [{ x: 200, y: 200, r: 0, d: 0 }];
   const turn = rng() * Math.PI * 2;
   return Array.from({ length: n }, (_, j) => {
     const t = Math.min(0.98, (j + 0.5 + (rng() - 0.5) * 0.6) / n);
     const rr = radius * Math.sqrt(t);
     const a = turn + j * 2.39996 + (rng() - 0.5) * 0.5;
-    return { x: 200 + Math.cos(a) * rr, y: 200 + Math.sin(a) * rr, r: rng() * 360 };
+    return { x: r2(200 + Math.cos(a) * rr), y: r2(200 + Math.sin(a) * rr), r: Math.round(rng() * 360), d: Math.round(rng() * 380) };
   });
 }
 
 const SAUCE: Record<PizzaBase, [string, string, string]> = {
-  tomate: ["#dd3d2c", "#b3241b", "#8f1a14"],
-  creme: ["#fbf3e1", "#efe2c4", "#dcc79c"],
-  barbecue: ["#8a3420", "#6a2314", "#4b170c"],
-  pesto: ["#6f9c35", "#4f7d26", "#3a5e1b"],
+  tomate: ["#e0442f", "#b8281c", "#8a1912"],
+  creme: ["#fffaf0", "#f2e6cb", "#dcc79c"],
+  barbecue: ["#8f3a22", "#6a2314", "#45140a"],
+  pesto: ["#79a83c", "#517f27", "#36591a"],
 };
 
 /** La pizza entière. `leaving` : ingrédients qui s'envolent (retirés), `fresh` : ceux qui viennent d'être posés. */
-export function PizzaArt({ base, toppings, className, animate = false, leaving = [], fresh = [] }: {
+export function PizzaArt({ base, toppings, className, animate = false, leaving = [], fresh = [], rich = true }: {
   base: PizzaBase; toppings: PizzaTopping[]; className?: string; animate?: boolean; leaving?: PizzaTopping[]; fresh?: PizzaTopping[];
+  /** Textures et ombres (désactivées pour les toutes petites vignettes). */
+  rich?: boolean;
 }) {
-  const uid = useId().replace(/:/g, "");
+  const u = useId().replace(/[^a-zA-Z0-9_-]/g, "");
   const rng = rngOf("pz-croute");
-  const blisters = Array.from({ length: 34 }, () => {
-    const a = rng() * Math.PI * 2, r = 158 + rng() * 16;
-    return { x: r2(200 + Math.cos(a) * r), y: r2(200 + Math.sin(a) * r), rx: r2(3 + rng() * 7), ry: r2(2 + rng() * 4), o: r2(0.25 + rng() * 0.4), rot: r2((a * 180) / Math.PI) };
+  const char = Array.from({ length: 48 }, () => {
+    const a = rng() * Math.PI * 2, r = 156 + rng() * 21;
+    return { x: r2(200 + Math.cos(a) * r), y: r2(200 + Math.sin(a) * r), rx: r2(2.2 + rng() * 6), ry: r2(1.6 + rng() * 3.4), o: r2(0.3 + rng() * 0.45), rot: r2((a * 180) / Math.PI) };
   });
-  const sauceRng = rngOf(`pz-sauce-${base}`);
-  const sauce = blob(sauceRng, 150, 150, 44, 0.06);
-  const specks = Array.from({ length: 40 }, () => {
-    const a = sauceRng() * Math.PI * 2, r = Math.sqrt(sauceRng()) * 138;
-    return { x: r2(200 + Math.cos(a) * r), y: r2(200 + Math.sin(a) * r), s: r2(1 + sauceRng() * 2.4), l: sauceRng() > 0.5 };
+  const flour = Array.from({ length: 30 }, () => {
+    const a = rng() * Math.PI * 2, r = 160 + rng() * 22;
+    return { x: r2(200 + Math.cos(a) * r), y: r2(200 + Math.sin(a) * r), s: r2(0.6 + rng() * 1.6) };
   });
+  const sheenRng = rngOf("pz-huile");
+  const sheen = Array.from({ length: 16 }, () => {
+    const a = sheenRng() * Math.PI * 2, r = Math.sqrt(sheenRng()) * 130;
+    return { x: r2(200 + Math.cos(a) * r), y: r2(200 + Math.sin(a) * r), r: r2(2 + sheenRng() * 4), o: r2(0.12 + sheenRng() * 0.18) };
+  });
+  const sauce = blob(rngOf(`pz-sauce-${base}`), 150, 150, 46, 0.07);
   const s = SAUCE[base];
   // Fromages d'abord, herbes à la fin (comme un pizzaïolo).
   const order: Record<string, number> = { fromage: 0, viande: 1, poisson: 1, legume: 2, herbe: 3 };
@@ -147,52 +207,113 @@ export function PizzaArt({ base, toppings, className, animate = false, leaving =
   return (
     <svg viewBox="0 0 400 400" className={className} aria-hidden>
       <defs>
-        <radialGradient id={`${uid}c`} cx="50%" cy="46%" r="52%">
-          <stop offset="0%" stopColor="#f5d9a2" /><stop offset="76%" stopColor="#ecbd77" /><stop offset="88%" stopColor="#d18d46" /><stop offset="97%" stopColor="#a8622b" /><stop offset="100%" stopColor="#8a4d20" />
+        <radialGradient id={`${u}c`} cx="50%" cy="47%" r="51%">
+          <stop offset="0%" stopColor="#f7d394" /><stop offset="76%" stopColor="#f3c47a" /><stop offset="84%" stopColor="#eaa95b" /><stop offset="91%" stopColor="#d68b40" /><stop offset="97%" stopColor="#ad6024" /><stop offset="100%" stopColor="#7e4116" />
         </radialGradient>
-        <radialGradient id={`${uid}s`} cx="45%" cy="40%" r="60%">
-          <stop offset="0%" stopColor={s[0]} /><stop offset="75%" stopColor={s[1]} /><stop offset="100%" stopColor={s[2]} />
+        <radialGradient id={`${u}s`} cx="44%" cy="38%" r="62%">
+          <stop offset="0%" stopColor={s[0]} /><stop offset="72%" stopColor={s[1]} /><stop offset="100%" stopColor={s[2]} />
         </radialGradient>
-        <radialGradient id={`${uid}l`} cx="38%" cy="30%" r="70%">
-          <stop offset="0%" stopColor="#fff" stopOpacity=".22" /><stop offset="55%" stopColor="#fff" stopOpacity="0" />
+        <radialGradient id={`${u}l`} cx="34%" cy="26%" r="72%">
+          <stop offset="0%" stopColor="#fff6e0" stopOpacity=".26" /><stop offset="45%" stopColor="#fff" stopOpacity="0" /><stop offset="100%" stopColor="#2a1205" stopOpacity=".22" />
         </radialGradient>
+        <PieceDefs u={u} />
+        {rich && (
+          <>
+            {/* Relief de la pâte : bruit éclairé par une lumière rasante. */}
+            <filter id={`${u}fc`} x="-5%" y="-5%" width="110%" height="110%" colorInterpolationFilters="sRGB">
+              <feTurbulence type="fractalNoise" baseFrequency="0.045" numOctaves="4" seed="7" result="n" />
+              <feDiffuseLighting in="n" surfaceScale="3.2" lightingColor="#fff" result="l"><feDistantLight azimuth="225" elevation="48" /></feDiffuseLighting>
+              <feComposite in="l" in2="SourceGraphic" operator="arithmetic" k1=".48" k2="0" k3=".66" k4="0" result="m" />
+              <feComposite in="m" in2="SourceAlpha" operator="in" />
+            </filter>
+            {/* Sauce : bord organique + grain de la tomate. */}
+            <filter id={`${u}fs`} x="-6%" y="-6%" width="112%" height="112%" colorInterpolationFilters="sRGB">
+              <feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="2" seed="3" result="w" />
+              <feDisplacementMap in="SourceGraphic" in2="w" scale="11" xChannelSelector="R" yChannelSelector="G" result="d" />
+              <feTurbulence type="fractalNoise" baseFrequency="0.16" numOctaves="3" seed="11" result="n" />
+              <feDiffuseLighting in="n" surfaceScale="1.3" lightingColor="#fff" result="l"><feDistantLight azimuth="225" elevation="62" /></feDiffuseLighting>
+              <feComposite in="l" in2="d" operator="arithmetic" k1=".6" k2="0" k3=".5" k4="0" result="m" />
+              <feComposite in="m" in2="d" operator="in" />
+            </filter>
+            {/* Fromage fondu : bords coulants. */}
+            <filter id={`${u}fm`} x="-20%" y="-20%" width="140%" height="140%">
+              <feTurbulence type="fractalNoise" baseFrequency="0.06" numOctaves="2" seed="5" result="w" />
+              <feDisplacementMap in="SourceGraphic" in2="w" scale="10" xChannelSelector="R" yChannelSelector="G" />
+            </filter>
+            {/* Ombre portée sous les ingrédients. */}
+            <filter id={`${u}sh`} x="-30%" y="-30%" width="160%" height="160%">
+              <feDropShadow dx="1.4" dy="2.4" stdDeviation="1.5" floodColor="#2a0c02" floodOpacity=".45" />
+            </filter>
+            <filter id={`${u}blur`}><feGaussianBlur stdDeviation="1.4" /></filter>
+            <filter id={`${u}soft`} x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="7" /></filter>
+          </>
+        )}
+        {animate && (
+          <mask id={`${u}ladle`} maskUnits="userSpaceOnUse" x="0" y="0" width="400" height="400">
+            <path key={base} className="pz-ladle" d={LADLE} pathLength={1} fill="none" stroke="#fff" strokeWidth={42} strokeLinecap="round" />
+          </mask>
+        )}
       </defs>
-      <ellipse cx={204} cy={212} rx={182} ry={180} fill="rgba(40,20,5,.35)" style={{ filter: "blur(6px)" }} />
-      <circle cx={200} cy={200} r={180} fill={`url(#${uid}c)`} />
-      {blisters.map((b, i) => <ellipse key={i} cx={b.x} cy={b.y} rx={b.rx} ry={b.ry} fill="#5e2c0d" opacity={b.o} transform={`rotate(${b.rot} ${b.x} ${b.y})`} />)}
-      <g key={base} className={animate ? "pz-sauce" : undefined}>
-        <path d={sauce} transform="translate(200 200)" fill={`url(#${uid}s)`} />
-        {specks.map((p, i) => <circle key={i} cx={p.x} cy={p.y} r={p.s} fill={p.l ? "#fff" : "#000"} opacity={p.l ? 0.12 : 0.1} />)}
+      <ellipse cx={205} cy={214} rx={183} ry={181} fill="#1c0a02" opacity=".42" filter={rich ? `url(#${u}soft)` : undefined} />
+      <g filter={rich ? `url(#${u}fc)` : undefined}>
+        <circle cx={200} cy={200} r={181} fill={`url(#${u}c)`} />
       </g>
-      {all.map((id) => {
-        const out = leaving.includes(id) && !toppings.includes(id);
-        const isNew = animate && fresh.includes(id);
-        return (
-          <g key={id}>
-            {placements(id).map((p, j) => (
-              <g key={j} transform={`translate(${p.x.toFixed(1)} ${p.y.toFixed(1)}) rotate(${p.r.toFixed(0)})`}>
-                <g className={out ? "pz-out" : isNew ? "pz-in" : undefined} style={isNew || out ? { animationDelay: `${out ? j * 12 : j * 45}ms` } : undefined}>
-                  <Piece id={id} seed={`${id}-${j}`} />
+      {rich && (
+        <g filter={`url(#${u}blur)`}>
+          <circle cx={200} cy={200} r={166} fill="none" stroke="#fff6e0" strokeWidth={9} opacity=".32" />
+          {char.map((b, i) => <ellipse key={i} cx={b.x} cy={b.y} rx={b.rx} ry={b.ry} fill={i % 3 ? "#5a2a0c" : "#2b1004"} opacity={b.o} transform={`rotate(${b.rot} ${b.x} ${b.y})`} />)}
+        </g>
+      )}
+      {!rich && char.map((b, i) => <ellipse key={i} cx={b.x} cy={b.y} rx={b.rx} ry={b.ry} fill="#5a2a0c" opacity={b.o} transform={`rotate(${b.rot} ${b.x} ${b.y})`} />)}
+      {flour.map((f, i) => <circle key={i} cx={f.x} cy={f.y} r={f.s} fill="#fffaf0" opacity=".55" />)}
+      <g mask={animate ? `url(#${u}ladle)` : undefined}>
+        <g filter={rich ? `url(#${u}fs)` : undefined}>
+          <path d={sauce} transform="translate(200 200)" fill={`url(#${u}s)`} />
+        </g>
+        {rich && <circle cx={200} cy={200} r={150} fill="none" stroke="#3a1206" strokeWidth={5} opacity=".25" filter={`url(#${u}blur)`} />}
+        {rich && base !== "creme" && sheen.map((o, i) => <ellipse key={i} cx={o.x} cy={o.y} rx={o.r} ry={r2(o.r * 0.6)} fill="#fff4d8" opacity={o.o} filter={`url(#${u}blur)`} />)}
+      </g>
+      <g filter={rich ? `url(#${u}sh)` : undefined}>
+        {all.map((id) => {
+          const out = leaving.includes(id) && !toppings.includes(id);
+          const isNew = animate && fresh.includes(id);
+          const melt = rich && TOPPING_INFO[id].kind === "fromage" && id !== "parmesan";
+          return (
+            <g key={id} filter={melt ? `url(#${u}fm)` : undefined}>
+              {placements(id).map((p, j) => (
+                <g key={j} transform={`translate(${p.x} ${p.y}) rotate(${p.r})`}>
+                  <g className={out ? "pz-out" : isNew ? (melt ? "pz-in pz-melt" : "pz-in") : undefined} style={isNew || out ? { animationDelay: `${out ? j * 10 : p.d}ms` } : undefined}>
+                    <Piece id={id} seed={`${id}-${j}`} u={u} />
+                  </g>
                 </g>
-              </g>
-            ))}
-          </g>
-        );
-      })}
-      <circle cx={200} cy={200} r={180} fill={`url(#${uid}l)`} pointerEvents="none" />
+              ))}
+            </g>
+          );
+        })}
+      </g>
+      <circle cx={200} cy={200} r={181} fill={`url(#${u}l)`} pointerEvents="none" />
     </svg>
   );
 }
 
-/** Quelques morceaux dans un petit bol (le choix des ingrédients). */
+/** Un petit tas de l'ingrédient dans un bol (le choix des ingrédients). */
 export function PieceBowl({ id }: { id: PizzaTopping }) {
-  const spots = id === "oeuf" ? [{ x: 50, y: 50, r: 0 }] : [{ x: 36, y: 40, r: 20 }, { x: 62, y: 38, r: 140 }, { x: 48, y: 63, r: 260 }, { x: 66, y: 62, r: 80 }];
-  const scale = id === "oeuf" ? 0.72 : TOPPING_INFO[id].kind === "fromage" || id === "jambon" || id === "poulet" || id === "saumon" ? 1.25 : 1.5;
+  const u = useId().replace(/[^a-zA-Z0-9_-]/g, "");
+  const spots = id === "oeuf" ? [{ x: 50, y: 50, r: 0 }]
+    : [{ x: 34, y: 42, r: 20 }, { x: 60, y: 34, r: 140 }, { x: 46, y: 62, r: 260 }, { x: 68, y: 58, r: 80 }, { x: 50, y: 46, r: 200 }, { x: 30, y: 62, r: 320 }];
+  const big = TOPPING_INFO[id].kind === "fromage" || id === "jambon" || id === "poulet" || id === "saumon";
+  const scale = id === "oeuf" ? 0.74 : big ? 1.15 : 1.4;
   return (
     <svg viewBox="0 0 100 100" aria-hidden>
-      {spots.map((p, i) => (
-        <g key={i} transform={`translate(${p.x} ${p.y}) rotate(${p.r}) scale(${scale})`}><Piece id={id} seed={`bol-${id}-${i}`} /></g>
-      ))}
+      <defs>
+        <PieceDefs u={u} />
+        <filter id={`${u}sh`} x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0.8" dy="1.6" stdDeviation="1.1" floodColor="#000" floodOpacity=".55" /></filter>
+      </defs>
+      <g filter={`url(#${u}sh)`}>
+        {spots.map((p, i) => (
+          <g key={i} transform={`translate(${p.x} ${p.y}) rotate(${p.r}) scale(${scale})`}><Piece id={id} seed={`bol-${id}-${i}`} u={u} /></g>
+        ))}
+      </g>
     </svg>
   );
 }
@@ -200,11 +321,13 @@ export function PieceBowl({ id }: { id: PizzaTopping }) {
 /** Un peu de sauce dans un bol (le choix de la base). */
 export function SauceBowl({ base }: { base: PizzaBase }) {
   const s = SAUCE[base];
+  const u = useId().replace(/[^a-zA-Z0-9_-]/g, "");
   return (
     <svg viewBox="0 0 100 100" aria-hidden>
-      <path d={blob(rngOf(`bol-${base}`), 34, 34, 14, 0.12)} transform="translate(50 50)" fill={s[1]} />
-      <path d={blob(rngOf(`bol2-${base}`), 22, 18, 10, 0.2)} transform="translate(44 44)" fill={s[0]} opacity=".9" />
-      <ellipse cx={38} cy={36} rx={8} ry={4} fill="#fff" opacity=".25" />
+      <defs><radialGradient id={`${u}b`} cx="40%" cy="35%" r="65%"><stop offset="0%" stopColor={s[0]} /><stop offset="75%" stopColor={s[1]} /><stop offset="100%" stopColor={s[2]} /></radialGradient></defs>
+      <path d={blob(rngOf(`bol-${base}`), 38, 38, 16, 0.08)} transform="translate(50 50)" fill={`url(#${u}b)`} />
+      <path d="M30,40 q8,-10 22,-8" stroke="#fff" strokeWidth={3} fill="none" opacity=".35" strokeLinecap="round" />
+      <ellipse cx={58} cy={60} rx={10} ry={6} fill={s[2]} opacity=".35" />
     </svg>
   );
 }

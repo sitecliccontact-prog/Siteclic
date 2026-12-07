@@ -5,7 +5,7 @@ import { friendlyError } from "@/lib/errors";
 import { tr, type Lang } from "@/lib/site/i18n";
 import { BASE_INFO, TOPPING_INFO, type PizzaBase, type PizzaSettings, type PizzaTopping } from "@/lib/site/pizza";
 import { priceCents } from "@/lib/site/schema";
-import { PieceBowl, PizzaArt, SauceBowl } from "./PizzaArt";
+import { Piece, PieceBowl, PizzaArt, SauceBowl } from "./PizzaArt";
 
 /* Option « Compose ta pizza » : le visiteur choisit sa base, pose ses ingrédients sur la pizza,
    ferme la boîte, puis commande (même circuit que la commande à emporter). */
@@ -47,7 +47,7 @@ export function PizzaTeaser({ settings, lang, ornament }: { settings: PizzaSetti
           </div>
         </div>
         <a href="#composer" className="pz-teaser-art" aria-label={en ? "Build my pizza" : "Je compose ma pizza"} data-r>
-          <div className="pz-box pz-box-sm"><div className="pz-floor"><PizzaArt base={settings.bases[0]} toppings={shown} className="pz-pie pz-spin" /></div></div>
+          <div className="pz-table"><Decor /><div className="pz-box pz-box-sm"><div className="pz-paper" /><div className="pz-floor"><PizzaArt base={settings.bases[0]} toppings={shown} className="pz-pie pz-spin" /></div></div></div>
         </a>
       </div>
     </section>
@@ -119,6 +119,7 @@ export function PizzaStudio({ slug, brand, settings, online, lang }: { slug?: st
     setLeaving((l) => l.filter((x) => x !== id));
     setTops((t) => [...t, id]);
     setFresh([id]);
+    try { navigator.vibrate?.(12); } catch { /* pas de vibration : tant pis */ }
   }
 
   function closeBox() {
@@ -191,7 +192,10 @@ export function PizzaStudio({ slug, brand, settings, online, lang }: { slug?: st
 
         <div className="pz-main">
           <div className={`pz-stage${closed ? " is-closed" : ""}${phase === "order" || phase === "done" ? " is-ready" : ""}`}>
+            <div className="pz-table">
+            <Decor />
             <div className="pz-box">
+              <div className="pz-paper" />
               <div className="pz-floor">
                 <PizzaArt base={shownBase} toppings={shownTops} className="pz-pie" animate={phase === "compose"} fresh={fresh} leaving={leaving} />
               </div>
@@ -199,9 +203,11 @@ export function PizzaStudio({ slug, brand, settings, online, lang }: { slug?: st
                 <div className="pz-lid-face pz-lid-in" />
                 <div className="pz-lid-face pz-lid-out">
                   <LidPrint brand={brand} en={en} />
+                  <span className="pz-seal"><b>{en ? "Made" : "Faite"}</b>{en ? "for you" : "pour vous"}</span>
                 </div>
               </div>
               <div className="pz-steam" aria-hidden><i /><i /><i /></div>
+            </div>
             </div>
             {phase === "order" && <p className="pz-added">✓ {en ? "Added to your order" : "Ajoutée à votre commande"}</p>}
           </div>
@@ -249,7 +255,7 @@ export function PizzaStudio({ slug, brand, settings, online, lang }: { slug?: st
                 <ul className="pz-lines">
                   {basket.map((l, i) => (
                     <li key={i}>
-                      <PizzaArt base={l.base} toppings={l.toppings} className="pz-thumb" />
+                      <PizzaArt base={l.base} toppings={l.toppings} className="pz-thumb" rich={false} />
                       <span className="pz-line-txt">
                         <b>{en ? `Pizza ${i + 1}` : `Pizza n°${i + 1}`} · {euro(P.of(l))}</b>
                         <small>{baseLabel(l.base, en)}{l.toppings.length ? `, ${l.toppings.map((t) => label(t, en).toLowerCase()).join(", ")}` : ""}</small>
@@ -293,13 +299,34 @@ export function PizzaStudio({ slug, brand, settings, online, lang }: { slug?: st
           <div className="pz-bar">
             <div className="pz-bar-price">
               <small>{tops.length ? tops.map((t) => label(t, en)).slice(0, 4).join(" · ") + (tops.length > 4 ? "…" : "") : baseLabel(base, en)}</small>
-              <b className="s-display">{euro(current)}</b>
+              <b key={current} className="s-display pz-price">{euro(current)}</b>
             </div>
             <button type="button" className="s-btn" onClick={closeBox}>{en ? "Close the box" : "Fermer la boîte"}</button>
           </div>
         )}
       </div>
     </div>
+  );
+}
+
+/** Mise en scène autour de la boîte : farine, basilic, tomates cerises (comme sur un plan de travail). */
+function Decor() {
+  const u = "pzdecor";
+  return (
+    <svg className="pz-decor" viewBox="0 0 128 128" aria-hidden>
+      <defs>
+        <radialGradient id={`${u}tom`} cx="45%" cy="40%" r="60%"><stop offset="0%" stopColor="#ff7a5c" /><stop offset="70%" stopColor="#e8432f" /><stop offset="100%" stopColor="#b9251a" /></radialGradient>
+        <linearGradient id={`${u}leaf`} x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stopColor="#4fae4f" /><stop offset="55%" stopColor="#2e7d32" /><stop offset="100%" stopColor="#1d5a20" /></linearGradient>
+        <filter id={`${u}sh`} x="-40%" y="-40%" width="180%" height="180%"><feDropShadow dx=".4" dy=".9" stdDeviation=".7" floodColor="#000" floodOpacity=".6" /></filter>
+      </defs>
+      <g filter={`url(#${u}sh)`}>
+        <g transform="translate(116 12) rotate(35) scale(.42)"><Piece id="basilic" seed="decor-1" u={u} /></g>
+        <g transform="translate(122 22) rotate(-20) scale(.34)"><Piece id="basilic" seed="decor-2" u={u} /></g>
+        <g transform="translate(9 14) rotate(-40) scale(.36)"><Piece id="basilic" seed="decor-3" u={u} /></g>
+        <g transform="translate(118 112) scale(.42)"><circle r={11} fill={`url(#${u}tom)`} /><path d="M-3,-10 l3,3 l3,-3 M0,-7 l0,-4" stroke="#2f6b2a" strokeWidth={1.6} fill="none" strokeLinecap="round" /><ellipse cx={-4} cy={-3} rx={3.2} ry={1.6} fill="#fff" opacity=".35" /></g>
+        <g transform="translate(108 120) scale(.36)"><circle r={11} fill={`url(#${u}tom)`} /><ellipse cx={-4} cy={-3} rx={3.2} ry={1.6} fill="#fff" opacity=".35" /></g>
+      </g>
+    </svg>
   );
 }
 
@@ -328,6 +355,13 @@ function LidPrint({ brand, en }: { brand: string; en: boolean }) {
   );
 }
 
+const svgUrl = (svg: string) => `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
+/** Grain de pierre (plan de travail) et fibres du carton : bruit SVG, aucune image à charger. */
+const GRAIN = svgUrl(`<svg xmlns='http://www.w3.org/2000/svg' width='240' height='240'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.75' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .09 0'/></filter><rect width='100%' height='100%' filter='url(#n)'/></svg>`);
+const STONE = svgUrl(`<svg xmlns='http://www.w3.org/2000/svg' width='600' height='600'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.012 .02' numOctaves='4' seed='4'/><feColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .1 -.02'/></filter><rect width='100%' height='100%' filter='url(#n)'/></svg>`);
+const FIBRE = svgUrl(`<svg xmlns='http://www.w3.org/2000/svg' width='300' height='300'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9 .045' numOctaves='2' seed='9' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .32 0 0 0 0 .2 0 0 0 0 .08 0 0 0 .5 -.12'/></filter><rect width='100%' height='100%' filter='url(#n)'/></svg>`);
+const PAPER = svgUrl(`<svg xmlns='http://www.w3.org/2000/svg' width='400' height='400'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.018' numOctaves='3' seed='2'/><feDiffuseLighting surfaceScale='2.2' lighting-color='#fbf7ee'><feDistantLight azimuth='225' elevation='60'/></feDiffuseLighting></filter><rect width='100%' height='100%' filter='url(#n)'/></svg>`);
+
 const PZ_CSS = `
 @keyframes pz-drop{0%{opacity:0;transform:translateY(-46px) scale(1.7) rotate(-25deg)}55%{opacity:1}78%{transform:translateY(2px) scale(.94)}100%{opacity:1;transform:none}}
 @keyframes pz-lift{to{opacity:0;transform:translateY(-30px) scale(1.4)}}
@@ -339,19 +373,41 @@ const PZ_CSS = `
 .pz-in{transform-box:fill-box;transform-origin:center;animation:pz-drop .6s cubic-bezier(.2,.9,.3,1.2) both}
 .pz-out{transform-box:fill-box;transform-origin:center;animation:pz-lift .32s ease-in forwards}
 .pz-sauce{transform-origin:200px 200px;animation:pz-spread .8s cubic-bezier(.2,.8,.2,1) both}
+@keyframes pz-ladle{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+.pz-ladle{stroke-dasharray:1 1;animation:pz-ladle 1.15s cubic-bezier(.45,.1,.3,1) both}
+@keyframes pz-melt{0%{opacity:0;transform:translateY(-40px) scale(1.5) rotate(-20deg)}55%{opacity:1;transform:translateY(2px) scale(.78)}100%{opacity:1;transform:none}}
+.pz-melt{animation:pz-melt .8s cubic-bezier(.2,.85,.3,1) both}
+@keyframes pz-thump{0%{transform:none}35%{transform:scale(.985) translateY(2px)}70%{transform:scale(1.004)}100%{transform:none}}
+@keyframes pz-seal{0%{opacity:0;transform:rotate(-14deg) scale(1.8)}60%{opacity:1;transform:rotate(-14deg) scale(.92)}100%{opacity:1;transform:rotate(-14deg) scale(1)}}
+@keyframes pz-tick{0%{transform:translateY(6px);opacity:.3}100%{transform:none;opacity:1}}
 .pz-spin{animation:pz-turn 60s linear infinite}
-@media (prefers-reduced-motion:reduce){.pz-in,.pz-out,.pz-sauce,.pz-spin{animation:none}}
+@media (prefers-reduced-motion:reduce){.pz-in,.pz-out,.pz-sauce,.pz-spin,.pz-ladle,.pz-melt{animation:none}.pz-ladle{stroke-dasharray:none}}
 
-.pz-box{position:relative;aspect-ratio:1;width:100%;border-radius:6px;background:
-  linear-gradient(135deg,rgba(255,255,255,.08),transparent 40%),
-  repeating-linear-gradient(90deg,rgba(90,55,20,.05) 0 2px,transparent 2px 7px),
-  #c69a62;
-  box-shadow:inset 0 0 0 9px #b5864d,inset 0 0 0 10px rgba(90,55,20,.55),inset 0 18px 28px -6px rgba(60,30,5,.55),inset 0 -6px 14px rgba(60,30,5,.25),0 30px 60px -20px rgba(0,0,0,.65),0 8px 18px rgba(0,0,0,.35);
+.pz-box{position:relative;z-index:1;aspect-ratio:1;width:100%;border-radius:5px;background:
+  ${FIBRE},
+  linear-gradient(135deg,rgba(255,240,210,.16),transparent 45%,rgba(60,30,5,.12)),
+  #c89d64;
+  box-shadow:
+    inset 0 0 0 2px #d9b47c,
+    inset 0 0 0 10px #b98a50,
+    inset 0 0 0 11px rgba(80,48,15,.6),
+    inset 0 22px 26px -8px rgba(50,24,4,.6),
+    inset 14px 0 22px -12px rgba(50,24,4,.4),
+    inset -10px 0 18px -12px rgba(50,24,4,.3),
+    0 2px 0 #9c7240,
+    0 40px 70px -24px rgba(0,0,0,.8),0 14px 26px -8px rgba(0,0,0,.5);
   transform-style:preserve-3d}
-.pz-box::before,.pz-box::after{content:"";position:absolute;width:24px;height:24px;border:1px solid rgba(90,55,20,.35);pointer-events:none}
-.pz-box::before{top:10px;left:10px;border-width:0 1px 1px 0;transform:skew(0)}
-.pz-box::after{right:10px;bottom:10px;border-width:1px 0 0 1px}
-.pz-floor{position:absolute;inset:7%;display:grid;place-items:center}
+.pz-box::before,.pz-box::after{content:"";position:absolute;width:26px;height:26px;pointer-events:none;background:linear-gradient(135deg,transparent 48%,rgba(80,48,15,.4) 50%,transparent 53%)}
+.pz-box::before{top:11px;left:11px}
+.pz-box::after{right:11px;top:11px;transform:scaleX(-1)}
+.pz-paper{position:absolute;inset:6%;border-radius:2px;transform:rotate(-2.2deg);background:${PAPER},#efe3cb;background-size:cover;opacity:.78;mix-blend-mode:multiply;
+  box-shadow:0 1px 2px rgba(60,30,5,.35),0 6px 14px -6px rgba(60,30,5,.45)}
+.pz-paper::after{content:"";position:absolute;inset:0;background:linear-gradient(115deg,transparent 30%,rgba(255,255,255,.35) 46%,transparent 60%),radial-gradient(60% 50% at 50% 50%,rgba(200,140,60,.18),transparent 70%)}
+.pz-stage.is-ready .pz-box{animation:pz-thump .55s ease-out}
+.pz-table{position:relative;max-width:440px;margin:0 auto}
+.pz-decor{position:absolute;inset:-14%;width:128%;height:128%;z-index:0;pointer-events:none}
+.pz-stage .pz-table{max-width:none;transform-style:preserve-3d}
+.pz-floor{position:absolute;inset:4.5%;display:grid;place-items:center}
 .pz-pie{width:100%;height:100%;overflow:visible}
 .pz-box-sm{max-width:440px;margin:0 auto}
 
@@ -364,11 +420,9 @@ const PZ_CSS = `
 .pz-teaser-art .pz-box{transform:rotateX(14deg) rotateZ(-4deg)}
 .pz-teaser-art:hover{transform:translateY(-6px)}
 
-.pz-modal{position:fixed;inset:0;z-index:2147483000;overflow:auto;overscroll-behavior:contain;color:#f6f1ea;animation:pz-in .3s ease;
-  background:radial-gradient(120% 70% at 30% 0%,#3b3633 0%,#211e1c 55%,#141211 100%)}
-.pz-modal::before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.5;background:
-  radial-gradient(circle at 20% 30%,rgba(255,255,255,.05) 0 1px,transparent 1.5px) 0 0/9px 9px,
-  radial-gradient(circle at 70% 60%,rgba(255,255,255,.04) 0 1px,transparent 1.5px) 0 0/13px 13px}
+.pz-modal{position:fixed;inset:0;z-index:2147483000;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;color:#f6f1ea;animation:pz-in .35s ease;
+  background:${GRAIN},${STONE},radial-gradient(90% 55% at 50% 22%,#423c37 0%,#2a2623 45%,#171514 80%,#100f0e 100%);background-attachment:fixed}
+.pz-modal::before{content:"";position:fixed;inset:0;pointer-events:none;background:radial-gradient(60% 40% at 50% 26%,rgba(255,200,130,.13),transparent 70%)}
 .pz-shell{position:relative;max-width:1120px;margin:0 auto;min-height:100%;display:flex;flex-direction:column;padding:18px 18px 0}
 .pz-head{position:relative;z-index:4;display:flex;align-items:flex-start;justify-content:space-between;gap:16px;padding:4px 2px 6px}
 .pz-kicker{margin:0 0 4px;font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:color-mix(in srgb,var(--accent) 70%,#fff)}
@@ -381,14 +435,17 @@ const PZ_CSS = `
 .pz-lid{position:absolute;inset:0;transform-origin:50% 0;transform:translateZ(4px) rotateX(-97deg);transform-style:preserve-3d;transition:transform 1.25s cubic-bezier(.55,.05,.25,1);pointer-events:none}
 .pz-stage.is-closed .pz-lid{transform:translateZ(4px) rotateX(0deg)}
 .pz-lid-face{position:absolute;inset:0;border-radius:6px;backface-visibility:hidden;-webkit-backface-visibility:hidden}
-.pz-lid-in{transform:rotateX(180deg);background:linear-gradient(180deg,#b88b52,#d1a86f 60%,#c39556);box-shadow:inset 0 0 0 8px rgba(120,80,35,.35)}
+.pz-lid-in{transform:rotateX(180deg);background:${FIBRE},linear-gradient(180deg,#a87c45,#cba06a 60%,#bb8d52);box-shadow:inset 0 0 0 8px rgba(120,80,35,.35)}
 .pz-lid-out{background:
-  linear-gradient(135deg,rgba(255,255,255,.14),transparent 45%),
-  repeating-linear-gradient(90deg,rgba(90,55,20,.045) 0 2px,transparent 2px 7px),
-  #cfa66d;
+  ${FIBRE},
+  radial-gradient(80% 70% at 35% 25%,rgba(255,240,210,.22),transparent 60%),
+  linear-gradient(160deg,#d4ab72,#c59a60 70%,#b98d55);
   box-shadow:inset 0 0 0 1px rgba(90,55,20,.5),inset 0 -10px 24px rgba(90,55,20,.25),0 10px 30px rgba(0,0,0,.35);
   color:color-mix(in srgb,var(--accent) 55%,#3b1608);display:grid;place-items:center}
-.pz-print{position:relative;width:78%;aspect-ratio:1;display:grid;place-items:center}
+.pz-print{position:relative;width:78%;aspect-ratio:1;display:grid;place-items:center;mix-blend-mode:multiply;opacity:.92}
+.pz-seal{position:absolute;right:7%;bottom:7%;width:24%;aspect-ratio:1;border-radius:50%;display:grid;place-content:center;text-align:center;gap:1px;background:radial-gradient(circle at 35% 30%,color-mix(in srgb,var(--accent) 70%,#fff),var(--accent) 60%,color-mix(in srgb,var(--accent) 70%,#000));color:var(--on-accent);font-size:clamp(8px,2.3vw,11px);letter-spacing:.12em;text-transform:uppercase;font-weight:600;box-shadow:0 2px 0 rgba(0,0,0,.15),0 6px 14px rgba(0,0,0,.3),inset 0 0 0 3px rgba(255,255,255,.25),inset 0 0 0 4px rgba(0,0,0,.12);opacity:0;transform:rotate(-14deg)}
+.pz-seal b{font-family:var(--display),serif;font-size:1.7em;letter-spacing:0;text-transform:none;line-height:1}
+.pz-stage.is-ready .pz-seal{animation:pz-seal .55s .25s cubic-bezier(.2,.9,.3,1.2) both}
 .pz-print-ring{position:absolute;inset:0;width:100%;height:100%}
 .pz-print-mid{display:grid;justify-items:center;gap:4px;text-align:center;max-width:62%}
 .pz-print-slice{width:clamp(30px,10%,54px);height:auto}
@@ -409,6 +466,29 @@ const PZ_CSS = `
 .pz-bases{display:grid;grid-template-columns:repeat(auto-fill,minmax(86px,1fr));gap:10px}
 .pz-bowls{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px 8px}
 @media (min-width:560px){.pz-bowls{grid-template-columns:repeat(5,minmax(0,1fr))}}
+/* Téléphone : tout tient sur un écran, la pizza reste visible pendant qu'on choisit (ingrédients en bande qui défile). */
+@media (max-width:899px){
+  .pz-shell{padding-top:12px}
+  .pz-title{font-size:clamp(26px,7vw,34px)}
+  .pz-stage{max-width:min(78vw,40dvh);padding-top:clamp(26px,6.5vw,44px)}
+  .pz-main{gap:10px;grid-template-columns:minmax(0,1fr)}
+  .pz-side{min-width:0}
+  .pz-block{margin-top:4px}.pz-block+.pz-block{margin-top:12px}
+  .pz-step{margin-bottom:8px;font-size:12px}
+  .pz-bases{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none}
+  .pz-bases .pz-bowl-btn{grid-template-columns:auto auto;align-items:center;gap:8px;padding:5px 12px 5px 5px;border-radius:999px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);flex:none}
+  .pz-bases .pz-bowl-btn.on{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 16%,transparent)}
+  .pz-bases .pz-bowl{width:36px}
+  .pz-bases .pz-bowl-btn.on .pz-bowl{box-shadow:0 4px 10px -4px rgba(0,0,0,.7);transform:none}
+  .pz-bases .pz-bowl-name{min-height:0;font-size:13px;white-space:nowrap}
+  .pz-bowls{grid-template-columns:none;grid-auto-flow:column;grid-template-rows:repeat(2,auto);grid-auto-columns:78px;gap:6px 4px;overflow-x:auto;scroll-snap-type:x proximity;scrollbar-width:none;margin:0 -18px;padding:4px 18px 2px;
+    mask-image:linear-gradient(90deg,transparent,#000 14px,#000 calc(100% - 28px),transparent)}
+  .pz-bowls::-webkit-scrollbar,.pz-bases::-webkit-scrollbar{display:none}
+  .pz-bowls .pz-bowl-btn{scroll-snap-align:start;padding:4px 2px 4px}
+  .pz-bowls .pz-bowl{width:62px}
+  .pz-bowl-name{font-size:11.5px;min-height:2.3em}
+  .pz-side{padding-bottom:6px}
+}
 .pz-bowl-btn{display:grid;justify-items:center;gap:5px;padding:6px 2px 8px;border:0;border-radius:16px;background:transparent;color:#f6f1ea;cursor:pointer;font:inherit;-webkit-tap-highlight-color:transparent;transition:transform .2s}
 .pz-bowl-btn:active{transform:scale(.94)}
 .pz-bowl{position:relative;width:min(72px,100%);aspect-ratio:1;border-radius:50%;
@@ -426,7 +506,8 @@ const PZ_CSS = `
   background:linear-gradient(180deg,rgba(20,18,17,.0),rgba(20,18,17,.92) 26%,#141211);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
 .pz-bar-price{display:grid;min-width:0}
 .pz-bar-price small{font-size:12px;color:rgba(255,255,255,.6);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.pz-bar-price b{font-size:28px;line-height:1.1;color:#fff}
+.pz-bar-price b{font-size:28px;line-height:1.1;color:#fff;display:inline-block}
+.pz-price{animation:pz-tick .35s cubic-bezier(.2,.8,.2,1)}
 .pz-bar .s-btn{flex:none}
 
 .pz-form{display:grid;gap:4px}
