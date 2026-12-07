@@ -1,4 +1,5 @@
 import { SAMPLE_FLOOR } from "./floor";
+import { defaultPizza } from "./pizza";
 import type { SiteContent } from "./schema";
 
 // Exemples fictifs, utilisés seulement pour tester l'affichage en développement.
@@ -194,5 +195,24 @@ export const SAMPLE_SITES: Record<string, SiteContent> = {
     hero: { eyebrow: "Chambres d'hôtes · Le Castellet", title: "Le calme des vignes, à dix minutes de la mer", subtitle: "Trois chambres, une piscine, et le petit-déjeuner sous l'olivier.", cta: "Réserver" },
     stay: { enabled: true, rooms: [{ name: "Chambre Lavande", price: "95 €", guests: 2 }, { name: "Chambre Olivier", price: "110 €", guests: 3 }, { name: "La Bergerie", price: "160 €", guests: 5 }], minNights: 2, text: "Petit-déjeuner maison compris. Piscine ouverte de mai à septembre." },
     quote: { enabled: true, services: ["Séminaire", "Mariage"], zone: "" },
+  },
+  pizzeria: {
+    ...restaurant,
+    theme: "minuit",
+    special: undefined,
+    assistant: undefined,
+    floor: undefined,
+    booking: { enabled: false } as SiteContent["booking"],
+    brand: { name: "Forno Lucia", tagline: "Pizzas au feu de bois" },
+    hero: { eyebrow: "Pizzeria · Bandol", title: "La pâte repose 48 heures. Vous, quelques minutes.", subtitle: "Farine italienne, tomates San Marzano, four à bois à 450 degrés.", cta: "" },
+    offer: { title: "Nos pizzas", intro: "Ou composez la vôtre, ingrédient par ingrédient.", categories: [
+      { name: "Les classiques", items: [
+        { name: "Margherita", description: "Tomate, mozzarella fior di latte, basilic", price: "10 €" },
+        { name: "Reine", description: "Tomate, mozzarella, jambon, champignons", price: "12 €" },
+        { name: "Quatre fromages", description: "Crème, mozzarella, chèvre, gorgonzola, parmesan", price: "14 €" },
+      ] },
+    ] },
+    order: { enabled: true, online: false },
+    pizza: defaultPizza(),
   },
 };
