@@ -2,6 +2,12 @@ import { z } from "zod";
 import { RELIEFS } from "./colors";
 import { FESTIVE_MODES } from "./festive";
 
+/** Réglages du Mode cinéma (le haut du site devient un film au défilement). */
+export const CINEMA_LOOKS = ["elegance", "energie"] as const;
+export const CINEMA_TRANSITIONS = ["auto", "rond", "rideau", "portes", "zoom", "fondu"] as const;
+export const CINEMA_SPEEDS = ["lente", "normale", "rapide"] as const;
+export const CINEMA_GIANTS = ["auto", "perso", "aucun"] as const;
+
 /** Les styles visuels disponibles pour les sites des clients. */
 export const THEMES = ["bistrot", "atelier", "terracotta", "minuit", "jardin", "riviera", "galerie", "retro"] as const;
 export type ThemeName = (typeof THEMES)[number];
@@ -236,7 +242,16 @@ export const SiteExtrasSchema = z.object({
   /** Décor de fêtes (Noël, Halloween, Pâques…) : « auto » suit le calendrier, « off » ou absent = aucun. */
   festive: z.enum(FESTIVE_MODES).optional(),
   /** Mode cinéma : le haut du site devient un film qui avance au défilement (photos en plein écran). */
-  cinema: z.object({ enabled: z.boolean(), look: z.enum(["elegance", "energie"]).default("elegance") }).optional(),
+  cinema: z.object({
+    enabled: z.boolean(),
+    look: z.enum(CINEMA_LOOKS).default("elegance"),
+    /** Passage d'une photo à l'autre ; « auto » = celui du style (rond pour Élégance, rideau pour Énergie). */
+    transition: z.enum(CINEMA_TRANSITIONS).default("auto"),
+    speed: z.enum(CINEMA_SPEEDS).default("normale"),
+    /** Mot géant en fond : « auto » = le mot le plus long de chaque titre, « perso » = giantText partout. */
+    giant: z.enum(CINEMA_GIANTS).default("auto"),
+    giantText: z.string().max(20).default(""),
+  }).optional(),
   /** Les visiteurs peuvent laisser un avis sur le site ; le commerçant le valide avant affichage. */
   askReviews: z.boolean().optional(),
   /* ---------- Nouvelles options du 04/12/2026 ---------- */

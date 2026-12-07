@@ -11,11 +11,18 @@ import { responsive } from "@/lib/site/photo-sizes";
    on garde simplement la première photo en grand avec le titre. */
 
 export type CinemaLook = "elegance" | "energie";
+export type CinemaTransition = "auto" | "rond" | "rideau" | "portes" | "zoom" | "fondu";
+export type CinemaSpeed = "lente" | "normale" | "rapide";
+const SPEED: Record<CinemaSpeed, number> = { lente: 1.6, normale: 1.05, rapide: 0.7 };
 export type CinemaScene = { photo: string; kicker: string; title: string; text: string };
 export type CinemaPick = { name: string; text: string; price: string };
 
 type Props = {
   look: CinemaLook;
+  transition?: CinemaTransition;
+  speed?: CinemaSpeed;
+  /** Mot géant en fond : null = aucun, "" = automatique (tiré de chaque titre), sinon ce mot partout. */
+  giant?: string | null;
   brand: string;
   scenes: CinemaScene[];
   picks: CinemaPick[];
@@ -31,6 +38,7 @@ const clamp = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const easeInOut = (x: number) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
 const easeOut = (x: number) => 1 - Math.pow(1 - x, 3);
 const two = (n: number) => String(n).padStart(2, "0");
+const ROMAN = ["I", "II", "III", "IV", "V", "VI"];
 /** Le mot géant en fond (idée « affiche ») : le mot le plus long du titre. */
 const giantWord = (title: string) => (title.split(/[\s,.;:!?«»"'’-]+/).filter((w) => w.length >= 4).sort((a, b) => b.length - a.length)[0] ?? "").toUpperCase();
 
@@ -46,21 +54,26 @@ function scrollerOf(el: HTMLElement): HTMLElement | null {
 }
 
 /** Les mots d'un titre, chacun dans un cache, pour les faire monter l'un après l'autre. */
-function Words({ text, from = 0 }: { text: string; from?: number }) {
+function Words({ text, italicLast = 0 }: { text: string; italicLast?: number }) {
+  const words = text.split(/\s+/).filter(Boolean);
+  // Style « Élégance » : les derniers mots du titre en italique, comme dans les maisons de luxe.
+  const cut = words.length > 3 ? words.length - italicLast : words.length;
   return (
     <>
-      {text.split(/\s+/).filter(Boolean).map((w, i) => (
-        <Fragment key={i}><span className="s-cw"><span style={{ "--w": from + i } as CSSProperties}>{w}</span></span>{" "}</Fragment>
+      {words.map((w, i) => (
+        <Fragment key={i}><span className={`s-cw ${i >= cut ? "is-it" : ""}`}><span style={{ "--w": i } as CSSProperties}>{w}</span></span>{" "}</Fragment>
       ))}
     </>
   );
 }
 
-export function CinemaHero({ look, brand, scenes, picks, picksTitle, picksPhoto, cta, labels, children }: Props) {
+export function CinemaHero({ look, transition = "auto", speed = "normale", giant = "", brand, scenes, picks, picksTitle, picksPhoto, cta, labels, children }: Props) {
   const ref = useRef<HTMLElement>(null);
   const layers = [...scenes.map((s) => s.photo), ...(picks.length ? [picksPhoto] : [])];
   const total = layers.length;
   const last = total - 1;
+  const mode = transition === "auto" ? (look === "energie" ? "rideau" : "rond") : transition;
+  const giants = giant === null ? [] : scenes.map((sc) => (giant ? giant.toUpperCase() : giantWord(sc.title)));
 
   useEffect(() => {
     const root = ref.current;
@@ -71,6 +84,7 @@ export function CinemaHero({ look, brand, scenes, picks, picksTitle, picksPhoto,
     const imgs = els.map((l) => l.querySelector<HTMLElement>("img"));
     const rings = els.map((l) => l.querySelector<HTMLElement>(".s-cine-ring"));
     const streaks = els.map((l) => l.querySelector<HTMLElement>(".s-cine-streak"));
+    const doors = els.map((l) => Array.from(l.querySelectorAll<HTMLElement>(".s-cine-door")));
     const texts = Array.from(root.querySelectorAll<HTMLElement>("[data-scene]"));
     const ticks = Array.from(root.querySelectorAll<HTMLElement>("[data-tick]"));
     const giants = Array.from(root.querySelectorAll<HTMLElement>("[data-giant]"));
@@ -109,28 +123,53 @@ export function CinemaHero({ look, brand, scenes, picks, picksTitle, picksPhoto,
         el.style.setProperty("--x", x.toFixed(3));
         if (e <= 0 || x >= 1 || !img) return;
         const ee = easeInOut(e);
-        if (look === "elegance") {
+        const shown = i === 0 || e >= 1;
+        // Mouvement de la photo : zoom lent pendant toute sa vie, petit recul quand la suivante arrive.
+        const pan = (i % 2 ? -1 : 1) * 2.2 * (life - 0.5);
+        if (mode === "rond") {
           const radius = ee * 76;
-          el.style.clipPath = i === 0 || e >= 1 ? "none" : `circle(${radius.toFixed(2)}% at 50% 50%)`;
-          const s = (1.34 - 0.26 * easeOut(e)) * (1.06 - 0.06 * life) * (1 + 0.14 * easeInOut(x));
-          const pan = (i % 2 ? -1 : 1) * 2.2 * (life - 0.5);
-          img.style.transform = `translate3d(${pan.toFixed(2)}%, ${(-3 * x).toFixed(2)}%, 0) scale(${s.toFixed(4)})`;
+          el.style.clipPath = shown ? "none" : `circle(${radius.toFixed(2)}% at 50% 50%)`;
+          el.style.opacity = "1";
+          const sc = (1.34 - 0.26 * easeOut(e)) * (1.06 - 0.06 * life) * (1 + 0.14 * easeInOut(x));
+          img.style.transform = `translate3d(${pan.toFixed(2)}%, ${(-3 * x).toFixed(2)}%, 0) scale(${sc.toFixed(4)})`;
           const ring = rings[i];
           if (ring) {
             const px = (radius / 100) * ref * 2;
             ring.style.width = ring.style.height = `${px.toFixed(1)}px`;
-            ring.style.opacity = i === 0 || e >= 1 ? "0" : String(Math.min(1, e * 6) * Math.pow(1 - e, 0.6));
+            ring.style.opacity = shown ? "0" : String(Math.min(1, e * 6) * Math.pow(1 - e, 0.6));
           }
-        } else {
+        } else if (mode === "rideau") {
           const cut = (1 - ee) * 100;
-          el.style.clipPath = i === 0 || e >= 1 ? "none" : `inset(${cut.toFixed(2)}% 0 0 0)`;
-          const s = (1.22 - 0.16 * easeOut(e)) * (1.05 - 0.05 * life) * (1 + 0.08 * easeInOut(x));
-          img.style.transform = `translate3d(0, ${(-7 * easeInOut(x) + 4 * (1 - ee)).toFixed(2)}%, 0) scale(${s.toFixed(4)})`;
+          el.style.clipPath = shown ? "none" : `inset(${cut.toFixed(2)}% 0 0 0)`;
+          el.style.opacity = "1";
+          const sc = (1.22 - 0.16 * easeOut(e)) * (1.05 - 0.05 * life) * (1 + 0.08 * easeInOut(x));
+          img.style.transform = `translate3d(0, ${(-7 * easeInOut(x) + 4 * (1 - ee)).toFixed(2)}%, 0) scale(${sc.toFixed(4)})`;
           const st = streaks[i];
           if (st) {
             st.style.top = `${cut.toFixed(2)}%`;
-            st.style.opacity = i === 0 || e >= 1 ? "0" : String(Math.sin(Math.PI * e));
+            st.style.opacity = shown ? "0" : String(Math.sin(Math.PI * e));
           }
+        } else if (mode === "portes") {
+          const half = (1 - ee) * 50;
+          el.style.clipPath = shown ? "none" : `inset(0 ${half.toFixed(2)}% 0 ${half.toFixed(2)}%)`;
+          el.style.opacity = "1";
+          const sc = (1.18 - 0.12 * easeOut(e)) * (1.05 - 0.05 * life) * (1 + 0.1 * easeInOut(x));
+          img.style.transform = `translate3d(${pan.toFixed(2)}%, 0, 0) scale(${sc.toFixed(4)})`;
+          doors[i].forEach((d, k) => {
+            d.style.left = `${(k ? 100 - half : half).toFixed(2)}%`;
+            d.style.opacity = shown ? "0" : String(Math.sin(Math.PI * e));
+          });
+        } else if (mode === "zoom") {
+          // On « plonge » dans la photo : elle grossit et s'efface, la suivante apparaît derrière.
+          el.style.clipPath = "none";
+          el.style.opacity = shown ? "1" : easeInOut(e).toFixed(3);
+          const sc = (1.25 - 0.2 * easeOut(e)) * (1.05 - 0.05 * life) * (1 + 1.6 * Math.pow(x, 2.2));
+          img.style.transform = `translate3d(0, 0, 0) scale(${sc.toFixed(4)})`;
+        } else {
+          el.style.clipPath = "none";
+          el.style.opacity = shown ? "1" : easeInOut(e).toFixed(3);
+          const sc = (1.12 - 0.08 * easeOut(e)) * (1.05 - 0.05 * life) * (1 + 0.06 * easeInOut(x));
+          img.style.transform = `translate3d(${pan.toFixed(2)}%, 0, 0) scale(${sc.toFixed(4)})`;
         }
       });
 
@@ -159,7 +198,10 @@ export function CinemaHero({ look, brand, scenes, picks, picksTitle, picksPhoto,
     const onResize = () => { measure(); onScroll(); };
 
     measure();
-    paint();
+    // Ouverture : le titre se retire puis monte mot par mot, comme au début d'un film.
+    texts.forEach((el) => el.classList.remove("on"));
+    root.querySelector(".s-cine-stage")?.getBoundingClientRect();
+    frame = requestAnimationFrame(() => requestAnimationFrame(paint));
     const target: HTMLElement | Window = scroller ?? window;
     target.addEventListener("scroll", onScroll, { passive: true });
     window.addEventListener("resize", onResize);
@@ -173,11 +215,11 @@ export function CinemaHero({ look, brand, scenes, picks, picksTitle, picksPhoto,
       cancelAnimationFrame(frame);
       root.classList.remove("is-live");
     };
-  }, [look, last]);
+  }, [mode, last]);
 
   const opening = scenes[0];
   return (
-    <section ref={ref} id="top" className={`s-cine s-cine-${look}`} style={{ "--steps": last } as CSSProperties} aria-label={brand}>
+    <section ref={ref} id="top" className={`s-cine s-cine-${look} s-cine-${mode}`} style={{ "--steps": last, "--cine-k": SPEED[speed] ?? 1.05 } as CSSProperties} aria-label={brand}>
       <div className="s-cine-stage">
         {layers.map((src, i) => {
           const isPicks = picks.length > 0 && i === last;
@@ -187,13 +229,15 @@ export function CinemaHero({ look, brand, scenes, picks, picksTitle, picksPhoto,
               <img src={src} {...responsive(src, "100vw")} alt="" referrerPolicy="no-referrer" decoding="async"
                 fetchPriority={i === 0 ? "high" : "low"} draggable={false} />
               <span className="s-cine-shade" aria-hidden />
-              {i > 0 && (look === "elegance" ? <span className="s-cine-ring" aria-hidden /> : <span className="s-cine-streak" aria-hidden />)}
+              {i > 0 && mode === "rond" && <span className="s-cine-ring" aria-hidden />}
+              {i > 0 && mode === "rideau" && <span className="s-cine-streak" aria-hidden />}
+              {i > 0 && mode === "portes" && <><span className="s-cine-door" aria-hidden /><span className="s-cine-door" aria-hidden /></>}
             </div>
           );
         })}
         {children}
         <div className="s-cine-giants" aria-hidden>
-          {scenes.map((sc, i) => giantWord(sc.title) && <span key={i} data-giant={i} className="s-display">{giantWord(sc.title)}</span>)}
+          {giants.map((w, i) => w && <span key={i} data-giant={i} className="s-display">{w}</span>)}
         </div>
         <span className="s-cine-grain" aria-hidden />
         <span className="s-cine-vignette" aria-hidden />
@@ -205,11 +249,11 @@ export function CinemaHero({ look, brand, scenes, picks, picksTitle, picksPhoto,
               {look === "energie" ? (
                 <p className="s-cine-label"><i>{"//"}</i> {two(i + 1)}. {s.kicker}</p>
               ) : (
-                s.kicker && <p className="s-cine-kicker">{s.kicker}</p>
+                s.kicker && <p className="s-cine-kicker">{i > 0 && <span className="s-cine-roman">{ROMAN[i - 1]}</span>}{s.kicker}</p>
               )}
               {i === 0
-                ? <h1 className="s-display s-cine-title"><Words text={s.title} /></h1>
-                : <h2 className="s-display s-cine-title"><Words text={s.title} /></h2>}
+                ? <h1 className="s-display s-cine-title"><Words text={s.title} italicLast={look === "elegance" ? 2 : 0} /></h1>
+                : <h2 className="s-display s-cine-title"><Words text={s.title} italicLast={look === "elegance" ? 2 : 0} /></h2>}
               {s.text && <p className="s-cine-text">{s.text}</p>}
               {i === 0 && cta && <a href={cta.href} className="s-btn s-cine-cta">{cta.label}</a>}
             </div>

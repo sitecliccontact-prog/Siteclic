@@ -2,13 +2,15 @@
 export const CINEMA_CSS = `
 .site .s-cine{position:relative;color:#fff;background:#060606;--cine-h:var(--cine-vh,100svh);--cine-b:clamp(64px,9svh,110px)}
 .site .s-cine-stage{position:relative;height:max(560px,var(--cine-h));overflow:hidden;isolation:isolate;contain:paint}
-.site .s-cine.is-live{height:calc(var(--cine-h) * (1 + var(--steps) * 1.05))}
+.site .s-cine.is-live{height:calc(var(--cine-h) * (1 + var(--steps) * var(--cine-k,1.05)))}
 .site .s-cine.is-live .s-cine-stage{position:sticky;top:0;height:var(--cine-h);min-height:0}
 .site .s-cine-layer{position:absolute;inset:0;overflow:hidden;background:#060606}
 .site .s-cine:not(.is-live) .s-cine-layer:not(:first-child){display:none}
 .site .s-cine-layer img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scale(1.06);transform-origin:50% 50%;will-change:transform;user-select:none;-webkit-user-drag:none}
 .site .s-cine:not(.is-live) .s-cine-layer img{animation:s-cine-in 2.4s cubic-bezier(.2,.7,.2,1) both}
 @keyframes s-cine-in{from{transform:scale(1.16);opacity:.4}to{transform:scale(1.04);opacity:1}}
+.site .s-cine.is-live .s-cine-layer:first-child{animation:s-cine-open 2s cubic-bezier(.2,.7,.2,1) both}
+@keyframes s-cine-open{from{opacity:0;transform:scale(1.1)}to{opacity:1;transform:none}}
 .site .s-cine-layer.is-picks img{filter:blur(14px) saturate(1.1);transform:scale(1.15)!important}
 .site .s-cine-shade{position:absolute;inset:0;pointer-events:none;background:
   linear-gradient(180deg,rgba(0,0,0,.5) 0%,rgba(0,0,0,0) 26%,rgba(0,0,0,0) 46%,rgba(0,0,0,.78) 100%);
@@ -19,6 +21,8 @@ export const CINEMA_CSS = `
 .site .s-cine-streak{position:absolute;left:-10%;right:-10%;top:100%;height:2px;translate:0 -1px;opacity:0;pointer-events:none;
   background:linear-gradient(90deg,transparent,color-mix(in srgb,var(--accent) 60%,#fff) 20%,#fff 50%,color-mix(in srgb,var(--accent) 60%,#fff) 80%,transparent);
   box-shadow:0 0 18px 4px color-mix(in srgb,var(--accent) 70%,transparent),0 0 80px 18px color-mix(in srgb,var(--accent) 35%,transparent)}
+.site .s-cine-door{position:absolute;top:-5%;bottom:-5%;left:50%;width:1px;translate:-50% 0;opacity:0;pointer-events:none;background:rgba(255,255,255,.9);
+  box-shadow:0 0 24px 6px rgba(255,255,255,.25),0 0 90px 30px rgba(0,0,0,.45)}
 .site .s-cine-grain{position:absolute;inset:-50%;z-index:40;pointer-events:none;opacity:.09;mix-blend-mode:overlay;
   background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
   animation:s-cine-grain 1s steps(5) infinite}
@@ -102,6 +106,9 @@ export const CINEMA_CSS = `
 .site .s-cine-elegance .s-cine-txt.on .s-cine-kicker{letter-spacing:.32em}
 .site .s-cine-elegance .s-cine-kicker{letter-spacing:.6em;transition:opacity 1s ease,transform 1s ease,letter-spacing 1.6s cubic-bezier(.2,.75,.15,1)}
 
+.site .s-cine-elegance .s-cw.is-it>span{font-style:italic;color:color-mix(in srgb,var(--accent) 55%,#fff)}
+.site .s-cine-roman{font-family:var(--display),Georgia,serif;font-size:15px;letter-spacing:.08em;color:color-mix(in srgb,var(--accent) 70%,#fff);margin-right:4px}
+
 /* Style Énergie : repères d'écran, gros titres en capitales, rideau de lumière */
 .site .s-cine-energie .s-cine-title{text-transform:uppercase;letter-spacing:-.01em;font-weight:800;line-height:.92;max-width:11ch}
 .site .s-cine-energie .s-cine-label{margin:0 0 14px;font:600 12px/1.2 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;letter-spacing:.16em;text-transform:uppercase;color:#fff;clip-path:inset(0 100% 0 0);transition:clip-path .7s steps(18),opacity .2s!important;opacity:1;transform:none}
@@ -126,5 +133,7 @@ export const CINEMA_CSS = `
 .site .s-cine-energie .s-cine-pick-no{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:var(--accent);opacity:1}
 .site .s-cine-energie .s-cine-cue{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
 @container (max-width:859px){.site .s-cine-energie .s-cine-clock,.site .s-cine-energie .s-cine-hud .bl,.site .s-cine-energie .s-cine-hud .br{display:none}}
-@media (prefers-reduced-motion:reduce){.site .s-cine-grain{animation:none}}
+@media (prefers-reduced-motion:reduce){.site .s-cine-door{position:absolute;top:-5%;bottom:-5%;left:50%;width:1px;translate:-50% 0;opacity:0;pointer-events:none;background:rgba(255,255,255,.9);
+  box-shadow:0 0 24px 6px rgba(255,255,255,.25),0 0 90px 30px rgba(0,0,0,.45)}
+.site .s-cine-grain{animation:none}}
 `;

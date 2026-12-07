@@ -193,7 +193,8 @@ export function SiteRenderer({ content, credit = false, slug, siteId, lang = "fr
 
       {/* Accroche */}
       {cinema ? (
-        <CinemaHero look={cinema.look} brand={brand.name} scenes={cinemaScenes} picks={cinemaPicks}
+        <CinemaHero look={cinema.look} transition={cinema.transition} speed={cinema.speed}
+          giant={cinema.giant === "aucun" ? null : cinema.giant === "perso" ? cinema.giantText : ""} brand={brand.name} scenes={cinemaScenes} picks={cinemaPicks}
           picksTitle={offer.title || T("La carte")} picksPhoto={cinemaPicksPhoto}
           cta={ctaLabel ? { label: ctaLabel, href: ctaHref } : null}
           labels={{ scroll: T("Faites défiler") }}>
