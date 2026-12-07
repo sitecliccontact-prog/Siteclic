@@ -36,6 +36,7 @@ export function pickIntro(choice: string | undefined, text: string, ai?: { statu
   if ((choice === "ia" || choice === "auto" || !choice) && ai?.status === "ready" && isOwnVideo(ai.src)) return { src: ai.src, poster: "" };
   if (choice === "ia") return null;
   const ready = CINEMA_INTROS.filter((i) => i.ready);
-  if (choice && choice !== "auto") return ready.find((i) => i.id === choice) ?? null;
-  return ready.find((i) => i.match.test(text)) ?? null;
+  const hit = choice && choice !== "auto" ? ready.find((i) => i.id === choice) : ready.find((i) => i.match.test(text));
+  // Seulement l'adresse et l'image : l'objet complet (avec son RegExp) ne passe pas vers le navigateur.
+  return hit ? { src: hit.src, poster: hit.poster } : null;
 }
