@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { PriceCards } from "@/components/PriceCards";
 import { Logo } from "@/components/Logo";
+import { HeroBuilder } from "@/components/HeroBuilder";
 
 const trades = ["Restaurants", "Boulangeries", "Coiffeurs", "Fleuristes", "Instituts de beauté", "Cafés", "Artisans", "Boutiques"];
 
@@ -49,7 +50,7 @@ function Nav() {
 function Hero() {
   return (
     <section className="grain relative">
-      <div className="mx-auto grid max-w-6xl items-center gap-14 px-5 pb-20 pt-14 md:grid-cols-[1.1fr_1fr] md:pt-24">
+      <div className="mx-auto grid max-w-6xl items-center gap-14 px-5 pb-16 pt-12 md:grid-cols-[1.1fr_1fr] md:pt-24">
         <div>
           <p className="rise inline-flex items-center gap-2 rounded-full border border-line bg-card/70 px-3 py-1 text-xs font-medium text-muted">
             <span className="h-1.5 w-1.5 rounded-full bg-clic" /> Pour les commerces de quartier
@@ -72,50 +73,11 @@ function Hero() {
           </div>
           <p className="mt-5 text-sm text-muted">Aperçu offert · Sans engagement · Aucune compétence technique</p>
         </div>
-        <PhoneMockup />
-      </div>
-    </section>
-  );
-}
-
-function PhoneMockup() {
-  return (
-    <div className="relative mx-auto w-full max-w-[340px] rise rise-2">
-      <div className="absolute -inset-10 -z-10 rounded-full bg-clic/15 blur-3xl" />
-      <div className="rounded-[2.6rem] bg-[#0a0a0b] p-2.5 shadow-[0_40px_80px_-30px_rgba(18,19,26,.55)]">
-        <div className="overflow-hidden rounded-[2.1rem] bg-[#121110]">
-          {/* Site généré (exemple fictif) */}
-          <div className="flex items-center justify-between px-5 pt-5 text-[11px] text-[#efe6d8]">
-            <span className="font-display text-base font-semibold">Maison Lumière</span>
-            <span className="space-x-3 opacity-70"><span>Carte</span><span>Réserver</span></span>
-          </div>
-          <div className="relative mx-3 mt-4 h-44 overflow-hidden rounded-2xl bg-[radial-gradient(circle_at_30%_30%,#f2b27a,transparent_55%),radial-gradient(circle_at_80%_70%,#7a3b1d,transparent_60%),linear-gradient(135deg,#c8693a,#3e1f12)]">
-            <div className="absolute inset-0 bg-gradient-to-t from-black/50 to-transparent" />
-            <p className="absolute bottom-4 left-4 right-4 font-display text-[22px] font-semibold leading-tight text-white">
-              Cuisine de saison, au cœur du village
-            </p>
-          </div>
-          <div className="grid grid-cols-3 gap-2 px-3 pt-3">
-            {["#d9a066", "#8c4a2b", "#e9c9a1"].map((c) => (
-              <div key={c} className="h-16 rounded-xl" style={{ background: `linear-gradient(140deg, ${c}, #2b1a12)` }} />
-            ))}
-          </div>
-          <div className="px-5 py-4 text-[11px] leading-relaxed text-[#efe6d8]">
-            <p className="font-semibold uppercase tracking-[0.16em] text-[#d9a066]">Horaires</p>
-            <p className="mt-1 opacity-80">Mar. – Sam. · 12h – 14h30 · 19h – 22h</p>
-            <div className="mt-3 rounded-full bg-[#d9a066] py-2 text-center text-[11px] font-medium text-[#121110]">Réserver une table</div>
-          </div>
+        <div className="rise rise-2">
+          <HeroBuilder />
         </div>
       </div>
-      {/* Bulle de discussion */}
-      <div className="absolute -left-4 bottom-32 w-56 rounded-2xl rounded-bl-md border border-line bg-card p-3.5 text-[13px] shadow-xl sm:-left-16">
-        « On ferme à 19h le samedi »
-      </div>
-      <div className="absolute -right-2 -bottom-6 flex items-center gap-2 rounded-2xl rounded-br-md bg-ink px-3.5 py-3 text-[13px] text-cream shadow-xl sm:-right-10">
-        <span className="grid h-5 w-5 place-items-center rounded-full bg-clic text-[10px]">✓</span>
-        C&apos;est fait, votre site est à jour.
-      </div>
-    </div>
+    </section>
   );
 }
 
