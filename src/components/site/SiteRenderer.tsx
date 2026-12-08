@@ -7,6 +7,8 @@ import { AssistantWidget, AutoFilm, BookingDialog, SiteMotion, SiteVideo } from 
 import { AddToBasket, GiftDialog, OrderDialog, VisitBeacon, type MenuItem } from "./SiteShop";
 import { AppointmentDialog } from "./SiteBook";
 import { PizzaStudio, PizzaTeaser } from "./PizzaStudio";
+import { ComposeStudio, ComposeTeaser } from "./ComposeStudio";
+import { variantOf } from "@/lib/site/compose";
 import { SessionAgenda } from "./SiteAgenda";
 import { liveSessions } from "@/lib/site/sessions";
 import { OpenBadge } from "./OpenBadge";
@@ -101,6 +103,8 @@ export function SiteRenderer({ content, credit = false, slug, siteId, lang = "fr
   const orderOnline = Boolean(content.order?.online && content.order?.account);
   // Option « Compose ta pizza » : paiement réglé comme la commande à emporter.
   const pizza = content.pizza?.enabled && content.pizza.toppings.length && content.pizza.bases.length ? content.pizza : null;
+  // Option « Compose ton… » (burger, poké, plat, gâteau, bouquet, coupe) : même circuit de commande.
+  const compose = content.compose?.enabled && content.compose.items.length ? content.compose : null;
   const gift = content.gift?.enabled && content.gift.account ? content.gift : null;
   const reviewsRaw = content.reviews && (content.reviews.items.length || content.reviews.googleUrl) ? content.reviews : null;
   const reviews = reviewsRaw ?? (content.askReviews && slug ? { title: undefined, googleUrl: "", items: [] } : null);
@@ -448,10 +452,11 @@ export function SiteRenderer({ content, credit = false, slug, siteId, lang = "fr
               ))}
             </div>
             {Object.keys(allergens).length > 0 && <p className="s-allergen-note">{T("Allergènes indiqués à titre d'information. En cas d'allergie, parlez-en à notre équipe.")}</p>}
-            {(ordering || pizza) && (
+            {(ordering || pizza || compose) && (
               <div className="s-order-cta" data-r>
                 {ordering && <a href="#commander" className="s-btn">{T("Commander à emporter")}</a>}
                 {pizza && <a href="#composer" className={ordering ? "s-btn s-btn-line" : "s-btn"}>{lang !== "fr" ? "Build my pizza" : "Composer ma pizza"}</a>}
+                {compose && <a href="#compose" className={ordering || pizza ? "s-btn s-btn-line" : "s-btn"}>{lang !== "fr" ? variantOf(compose).en : variantOf(compose).title.replace(/^Compose (ton|ta|tes)/, (_m, d: string) => `Composer ${({ ton: "mon", ta: "ma", tes: "mes" } as Record<string, string>)[d]}`)}</a>}
               </div>
             )}
           </div>
@@ -460,6 +465,7 @@ export function SiteRenderer({ content, credit = false, slug, siteId, lang = "fr
 
       {/* Compose ta pizza */}
       {pizza && <PizzaTeaser settings={pizza} lang={lang} ornament={ornament} />}
+      {compose && <ComposeTeaser settings={compose} lang={lang} ornament={ornament} brand={brand.name} />}
 
       {/* Avis clients */}
       {reviews && (
@@ -949,6 +955,7 @@ export function SiteRenderer({ content, credit = false, slug, siteId, lang = "fr
       <VisitBeacon slug={slug} />
       {ordering && <OrderDialog slug={slug} brand={brand.name} items={menuItems} online={orderOnline} lang={lang} />}
       {pizza && <PizzaStudio slug={slug} brand={brand.name} settings={pizza} online={Boolean(ordering && orderOnline)} lang={lang} />}
+      {compose && <ComposeStudio slug={slug} brand={brand.name} settings={compose} online={Boolean(content.order?.enabled && orderOnline)} lang={lang} />}
       {shop && shopItems.length > 0 && <OrderDialog slug={slug} brand={brand.name} items={shopItems} online={Boolean(shop.account)} lang={lang} shop={{ delivery: shop.delivery, deliveryNote: shop.deliveryNote }} />}
       {events.length > 0 && <><EventSeats slug={slug} events={events} lang={lang} /><EventDialog slug={slug} brand={brand.name} events={events} lang={lang} /></>}
       {jobs && <JobDialog slug={slug} brand={brand.name} jobs={jobs} lang={lang} />}

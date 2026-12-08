@@ -120,7 +120,7 @@ export const PLANS = [
   {
     id: "pro", name: "Pro", included: "Hébergement compris", month: "15 €", year: "150 €", monthCents: 1500, yearCents: 15000,
     tagline: "Tous les outils pour remplir votre commerce.",
-    features: ["Tout ce qu'il y a dans Hébergement", "Plan de salle : vos clients choisissent leur table", "Agenda en ligne et demandes de devis", "Vitrine de réalisations, compose ta pizza", "Site en espagnol, allemand, italien"],
+    features: ["Tout ce qu'il y a dans Hébergement", "Plan de salle : vos clients choisissent leur table", "Agenda en ligne et demandes de devis", "Vitrine de réalisations, « Compose ton… » (pizza, burger, poké, gâteau, bouquet, coupe)", "Site en espagnol, allemand, italien"],
     highlight: true,
   },
   {
@@ -145,7 +145,7 @@ export const PLAN_OF: Record<string, PlanId> = {
   roue: "essentiel", ecran: "essentiel", relance: "essentiel", gite: "essentiel", planning: "essentiel",
   // Pro (le plan de salle passe en Pro le 08/12 ; la réservation par formulaire reste dans l'Hébergement)
   agenda: "pro", langues: "pro", devis: "pro", ceSoir: "pro", visite: "pro", entreprises: "pro",
-  vitrine: "pro", pizza: "pro", planSalle: "pro",
+  vitrine: "pro", pizza: "pro", compose: "pro", planSalle: "pro",
   // Premium
   domaine: "premium", newsletter: "premium", rappels: "premium", allergenes: "premium", actualites: "premium", google: "premium",
   postsMois: "premium", emailPro: "premium", affiches: "premium", accords: "premium", concurrents: "premium", messages: "premium",
