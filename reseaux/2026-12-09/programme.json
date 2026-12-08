@@ -1,0 +1,9 @@
+[
+ {"slot":"2026-12-08T23:00:00","src":"roue-cadeaux","cover":7.5,"music":{"bpm":118,"prog":"happy","seed":11,"tr":0}},
+ {"slot":"2026-12-09T02:00:00","src":"resto-court","cover":7.5,"music":{"bpm":100,"prog":"chic","seed":21,"tr":-2}},
+ {"slot":"2026-12-09T07:00:00","src":"coiffeur-dictee","cover":17.5,"music":{"bpm":122,"prog":"pop","seed":31,"tr":3,"hats16":1}},
+ {"slot":"2026-12-09T11:00:00","src":"plan-de-salle","cover":5,"music":{"bpm":112,"prog":"house","seed":41,"tr":-3}},
+ {"slot":"2026-12-09T14:00:00","src":"photo-rdv-fidelite","cover":10,"music":{"bpm":126,"prog":"epic","seed":51,"tr":1,"hats16":1}},
+ {"slot":"2026-12-09T17:00:00","src":"agenda-karting","cover":4.5,"music":{"bpm":128,"prog":"house","seed":61,"tr":4,"hats16":1}},
+ {"slot":"2026-12-09T19:00:00","src":"couleurs","cover":3.5,"music":{"bpm":108,"prog":"chic","seed":71,"tr":2}}
+]
