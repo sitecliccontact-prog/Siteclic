@@ -114,13 +114,13 @@ export const PLANS = [
   {
     id: "essentiel", name: "Hébergement", included: "", month: "2,50 €", year: "30 €", monthCents: 250, yearCents: 3000,
     tagline: "Votre site en ligne, avec tout le nécessaire.",
-    features: ["Hébergement rapide et sécurisé", "Réservation par formulaire et plan de salle", "Menu du jour, avis, horaires", "Rapport du lundi, notifications, parrainage", "Mentions légales, accès employé, lien en bio"],
+    features: ["Hébergement rapide et sécurisé", "Réservation par formulaire", "Menu du jour, avis, horaires", "Événements et soirées, gâteaux sur commande", "Décor de fêtes, privatisation et groupes, offres d'emploi", "Roue de la chance, écran en vitrine, relance des clients absents", "Gîte et chambres d'hôtes, planning de l'équipe", "Rapport du lundi, notifications, parrainage", "Mentions légales, accès employé, lien en bio"],
     highlight: false,
   },
   {
     id: "pro", name: "Pro", included: "Hébergement compris", month: "15 €", year: "150 €", monthCents: 1500, yearCents: 15000,
     tagline: "Tous les outils pour remplir votre commerce.",
-    features: ["Tout ce qu'il y a dans Hébergement", "Agenda en ligne, événements, groupes", "Commandes de gâteaux, devis, roue de la chance", "Décor de fêtes, vitrine de réalisations, « Compose ton… » (pizza, burger, poké, gâteau, bouquet, coupe)", "Site en espagnol, allemand, italien", "Relance des clients absents, écran en vitrine"],
+    features: ["Tout ce qu'il y a dans Hébergement", "Plan de salle : vos clients choisissent leur table", "Agenda en ligne et demandes de devis", "Vitrine de réalisations, « Compose ton… » (pizza, burger, poké, gâteau, bouquet, coupe)", "Site en espagnol, allemand, italien"],
     highlight: true,
   },
   {
@@ -139,10 +139,13 @@ export const PLAN_OF: Record<string, PlanId> = {
   rapport: "essentiel", parrainage: "essentiel", notifications: "essentiel", ardoise: "essentiel", reponsesAvis: "essentiel",
   anniversaire: "essentiel", lienBio: "essentiel", happy: "essentiel", satisfaction: "essentiel", employe: "essentiel",
   mentions: "essentiel", idees: "essentiel",
-  // Pro
-  evenements: "pro", agenda: "pro", emploi: "pro", langues: "pro", gateaux: "pro", roue: "pro", relance: "pro",
-  groupes: "pro", ecran: "pro", gite: "pro", devis: "pro", ceSoir: "pro", planning: "pro", visite: "pro", entreprises: "pro",
-  decor: "pro", vitrine: "pro", pizza: "pro", compose: "pro",
+  // 08/12 : 5 bonnes options sans coût pour SiteClic, offertes dès le site à 20 € + Hébergement
+  evenements: "essentiel", gateaux: "essentiel", decor: "essentiel", emploi: "essentiel", groupes: "essentiel",
+  // puis 5 de plus (10 en tout, pas les meilleures : celles-ci restent en Pro et Premium)
+  roue: "essentiel", ecran: "essentiel", relance: "essentiel", gite: "essentiel", planning: "essentiel",
+  // Pro (le plan de salle passe en Pro le 08/12 ; la réservation par formulaire reste dans l'Hébergement)
+  agenda: "pro", langues: "pro", devis: "pro", ceSoir: "pro", visite: "pro", entreprises: "pro",
+  vitrine: "pro", pizza: "pro", compose: "pro", planSalle: "pro",
   // Premium
   domaine: "premium", newsletter: "premium", rappels: "premium", allergenes: "premium", actualites: "premium", google: "premium",
   postsMois: "premium", emailPro: "premium", affiches: "premium", accords: "premium", concurrents: "premium", messages: "premium",

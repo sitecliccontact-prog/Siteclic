@@ -57,7 +57,8 @@ export function FloorEditor({ enabled, tables: initial, busy, onSave }: Props) {
     <div className="rounded-2xl border border-line bg-card p-4">
       <div className="flex items-center justify-between gap-4">
         <div>
-          <p className="font-medium">Plan de salle</p>
+          <span className="inline-block rounded-full bg-clic/15 px-2.5 py-1 text-[11px] font-medium text-clic">Formule Pro</span>
+          <p className="mt-2 font-medium">Plan de salle</p>
           <p className="mt-1 text-xs leading-relaxed text-muted">Vos clients choisissent leur table en réservant, comme une place de cinéma. Les tables déjà prises sont grisées.</p>
         </div>
         <button type="button" role="switch" aria-checked={enabled} aria-label="Plan de salle" disabled={busy}

@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
-import { billingEnabled, getOrCreateCustomer, safeReturn, stripe } from "@/lib/billing/stripe";
+import { billingEnabled, getOrCreateCustomer, getSubscription, safeReturn, stripe } from "@/lib/billing/stripe";
+import { isTeam } from "@/lib/team";
 import { editsLeft } from "@/lib/site/limits";
 import { EDIT_PACKS } from "@/lib/pricing";
 import { createClient } from "@/lib/supabase/server";
@@ -9,8 +10,10 @@ export async function GET() {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return NextResponse.json({ error: "Veuillez vous reconnecter." }, { status: 401 });
-  const left = await editsLeft(supabase, user).catch(() => null);
-  return NextResponse.json({ ...(left ?? {}), payment: billingEnabled() });
+  const [left, sub] = await Promise.all([editsLeft(supabase, user).catch(() => null), getSubscription(user).catch(() => null)]);
+  // Formule actuelle : seulement pour un vrai abonnement payé (pas l'équipe ni la période « gratuit pour le moment »).
+  const real = billingEnabled() && !isTeam(user) && sub?.active;
+  return NextResponse.json({ ...(left ?? {}), payment: billingEnabled(), plan: real ? sub?.plan ?? "essentiel" : null, team: isTeam(user) });
 }
 
 /** Achat d'un pack de modifications par l'IA (paiement unique, ne périme pas). */
