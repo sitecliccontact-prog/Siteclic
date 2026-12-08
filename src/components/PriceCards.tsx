@@ -1,4 +1,4 @@
-import { AI_FREE, AI_PLANS, APART, HOSTING, OFFERS, PLANS, TRIAL_PASS } from "@/lib/pricing";
+import { AI_FREE, AI_PLANS, APART, EDIT_PACKS, HOSTING, OFFERS, PLANS, TRIAL_PASS } from "@/lib/pricing";
 import { FREE_EDITS, FREE_SITES } from "@/lib/site/limits";
 
 /** 1. Le site (paiement unique, avec ses modifications IA), 2. UNE formule : Hébergement seul, ou Pro / Premium hébergement compris, puis ce qui reste à part. Utilisé sur l'accueil et la page des tarifs. */
@@ -42,6 +42,24 @@ export function PriceCards({ compact, trialPass }: { compact?: boolean; trialPas
           ? <>Pour essayer d&apos;abord : <strong className="text-ink">{TRIAL_PASS.price}</strong>, {TRIAL_PASS.sites} site créé par l&apos;IA + {TRIAL_PASS.edits} modifications par l&apos;IA.</>
           : <>Pour essayer : gratuit, {FREE_SITES} sites créés par l&apos;IA + {FREE_EDITS} modifications par l&apos;IA (aperçu seulement).</>}
       </p>
+
+      <div className="mt-6 rounded-[2rem] border border-line bg-card/60 p-6 sm:p-7">
+        <p className="font-medium">Plus de modifications par l&apos;IA ? Rechargez quand vous voulez.</p>
+        <p className="mt-1 text-sm text-muted">Paiement unique, elles ne périment jamais. Plus le pack est grand, moins c&apos;est cher. Les modifications faites vous-même restent illimitées.</p>
+        <div className={`mt-5 grid grid-cols-2 gap-3 ${compact ? "" : "sm:grid-cols-5"}`}>
+          {EDIT_PACKS.map((p, i) => (
+            <div key={p.id} className={`relative rounded-2xl border bg-card p-4 ${p.highlight ? "border-clic/60" : "border-line"} ${i === EDIT_PACKS.length - 1 ? (compact ? "col-span-2" : "col-span-2 sm:col-span-1") : ""}`}>
+              {p.highlight && <span className="absolute -top-2.5 right-3 rounded-full bg-clic px-2 py-0.5 text-[10px] font-semibold text-white">Le plus pris</span>}
+              <p className="flex items-baseline gap-1.5">
+                <span className="font-display text-2xl font-semibold tracking-tight">{p.edits.toLocaleString("fr-FR")}</span>
+                <span className="text-xs text-muted">modifs</span>
+              </p>
+              <p className="mt-1 font-display text-xl font-semibold text-clic">{p.price}</p>
+              <p className="text-[11px] text-muted">{p.note}</p>
+            </div>
+          ))}
+        </div>
+      </div>
 
       <div className="mt-12">
         <p className="text-xs font-medium uppercase tracking-[.2em] text-clic">2 · Pour le garder en ligne : une seule formule</p>

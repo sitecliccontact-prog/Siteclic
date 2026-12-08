@@ -9,6 +9,7 @@ import { TrialPassButton } from "@/components/BillingButtons";
 import { PublishButton, type PublishState } from "@/components/PublishButton";
 import { SharePreviewButton } from "@/components/SharePreviewButton";
 import { DailyPanel } from "./DailyPanel";
+import { EditPacksPanel } from "./EditPacksPanel";
 import { DownloadSite } from "./DownloadSite";
 import { SelfHostCard } from "./SelfHostCard";
 import { SiteScore } from "./SiteScore";
@@ -21,8 +22,8 @@ import { speak, stopSpeaking } from "@/lib/hooks/speak";
 import { MAX_PHOTOS, uploadPhoto } from "@/lib/site/photos";
 import { keepExtras, type SiteContent, type ThemeName } from "@/lib/site/schema";
 
-type Tab = "ia" | "main" | "apercu";
-type Msg = { from: "moi" | "ia"; text: string; subscribe?: boolean; pass?: boolean; image?: string };
+type Tab = "ia" | "main" | "packs" | "apercu";
+type Msg = { from: "moi" | "ia"; text: string; subscribe?: boolean; pass?: boolean; packs?: boolean; image?: string };
 type SaveState = "ok" | "saving" | "error";
 
 const SUGGESTIONS = [
@@ -161,10 +162,10 @@ export function Editor({ id, initial, publish, tab: firstTab }: { id: string; in
       </header>
 
       {/* Onglets (téléphone) */}
-      <nav className="grid grid-cols-3 border-b border-line text-sm lg:hidden">
-        {([["ia", "Écrire à l'IA"], ["main", "Modifier moi-même"], ["apercu", "Voir"]] as [Tab, string][]).map(([t, l]) => (
+      <nav className="grid grid-cols-[1fr_1.35fr_1fr_.7fr] border-b border-line text-sm lg:hidden">
+        {([["ia", "Écrire à l'IA"], ["main", "Modifier moi-même"], ["packs", "Packs IA"], ["apercu", "Voir"]] as [Tab, string][]).map(([t, l]) => (
           <button key={t} onClick={() => setTab(t)}
-            className={`whitespace-nowrap px-1 py-3 text-[13px] font-medium transition sm:text-sm ${tab === t ? "border-b-2 border-clic text-ink" : "text-muted"}`}>
+            className={`whitespace-nowrap px-0.5 py-3 text-[12px] font-medium transition sm:text-sm ${tab === t ? "border-b-2 border-clic text-ink" : "text-muted"}`}>
             {l}
           </button>
         ))}
@@ -173,8 +174,8 @@ export function Editor({ id, initial, publish, tab: firstTab }: { id: string; in
       <div className="flex min-h-0 flex-1">
         {/* Panneau d'édition */}
         <aside className={`${tab === "apercu" ? "hidden" : "flex"} w-full flex-col border-line lg:flex lg:w-[440px] lg:shrink-0 lg:border-r`}>
-          <div className="hidden border-b border-line lg:grid lg:grid-cols-2">
-            {([["ia", "Écrire à l'IA"], ["main", "Modifier moi-même"]] as [Tab, string][]).map(([t, l]) => (
+          <div className="hidden border-b border-line lg:grid lg:grid-cols-3">
+            {([["ia", "Écrire à l'IA"], ["main", "Modifier moi-même"], ["packs", "Packs IA"]] as [Tab, string][]).map(([t, l]) => (
               <button key={t} onClick={() => setTab(t)}
                 className={`py-3 text-sm font-medium ${tab === t || (t === "ia" && tab === "apercu") ? "border-b-2 border-clic" : "text-muted"}`}>
                 {l}
@@ -187,8 +188,13 @@ export function Editor({ id, initial, publish, tab: firstTab }: { id: string; in
               daily={<DailyPanel id={id} content={content} beforeSave={flush}
                 onSaved={(c) => setContent((prev) => ({ ...keepExtras(c, prev), look: prev.look, links: prev.links, faq: prev.faq }))} />} />
           </div>
-          <div className={`${tab === "main" ? "hidden" : "flex"} min-h-0 flex-1 flex-col`}>
-            <AiPanel id={id} photoCount={content.photos.length} beforeSend={flush} addPhotos={addPhotos}
+          {tab === "packs" && (
+            <div className="flex min-h-0 flex-1 flex-col">
+              <EditPacksPanel id={id} />
+            </div>
+          )}
+          <div className={`${tab === "main" || tab === "packs" ? "hidden" : "flex"} min-h-0 flex-1 flex-col`}>
+            <AiPanel id={id} onPacks={() => setTab("packs")} photoCount={content.photos.length} beforeSend={flush} addPhotos={addPhotos}
               onResult={(c) => { remember(true); setContent(c); setChanged(true); }} />
           </div>
         </aside>
@@ -214,9 +220,10 @@ type AiProps = {
   onResult: (c: SiteContent) => void;
   beforeSend: () => Promise<void>;
   addPhotos: (urls: string[], asCover?: boolean) => Promise<void>;
+  onPacks: () => void;
 };
 
-function AiPanel({ id, photoCount, onResult, beforeSend, addPhotos }: AiProps) {
+function AiPanel({ id, photoCount, onResult, beforeSend, addPhotos, onPacks }: AiProps) {
   const [msgs, setMsgs] = useState<Msg[]>([
     { from: "ia", text: "Bonjour ! Dites-moi ce que vous voulez changer sur votre site, comme dans un message. Par exemple : « On ferme à 19h le samedi ». Vous pouvez aussi parler (micro), ou coller une capture d'écran pour me montrer ce qu'il faut changer." },
   ]);
@@ -341,6 +348,11 @@ function AiPanel({ id, photoCount, onResult, beforeSend, addPhotos }: AiProps) {
         body: JSON.stringify({ instruction: full, ...(shot ? { capture: shot } : {}) }),
       });
       const data = await res.json().catch(() => ({}));
+      if (!res.ok && data.packs) {
+        answer(data.error);
+        setMsgs((m) => [...m, { from: "ia", packs: true, subscribe: Boolean(data.needsSubscription), text: data.error }]);
+        return;
+      }
       if (res.status === 402 && data.pass) {
         answer(data.error);
         setMsgs((m) => [...m, { from: "ia", subscribe: true, pass: true, text: data.error }]);
@@ -381,10 +393,16 @@ function AiPanel({ id, photoCount, onResult, beforeSend, addPhotos }: AiProps) {
               <img src={m.image} alt="" className="max-h-56 rounded-xl object-cover" />
             )}
             {m.text}
+            {m.packs && (
+              <button type="button" onClick={onPacks}
+                className="mt-3 block w-full rounded-full bg-clic px-4 py-2 text-center text-sm font-medium text-white">
+                Recharger mes modifications (dès 3 €)
+              </button>
+            )}
             {m.pass && <div className="mt-3"><TrialPassButton retour={`/tableau-de-bord/sites/${id}`} className="w-full rounded-full bg-clic px-4 py-2 text-sm font-medium text-white disabled:opacity-60" /></div>}
             {m.subscribe && (
               <Link href={`/abonnement?retour=/tableau-de-bord/sites/${id}`}
-                className="mt-3 block rounded-full bg-clic px-4 py-2 text-center text-sm font-medium text-white">
+                className={`mt-3 block rounded-full px-4 py-2 ${m.packs ? "border border-line" : "bg-clic text-white"} text-center text-sm font-medium`}>
                 Voir les tarifs
               </Link>
             )}

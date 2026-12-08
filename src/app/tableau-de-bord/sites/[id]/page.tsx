@@ -11,7 +11,8 @@ export const metadata: Metadata = { title: "Modifier mon site · SiteClic" };
 
 export default async function EditPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ onglet?: string }> }) {
   const { id } = await params;
-  const tab = (await searchParams).onglet === "main" ? "main" : undefined;
+  const onglet = (await searchParams).onglet;
+  const tab = onglet === "main" || onglet === "packs" ? onglet : undefined;
   // Exemples de démonstration, uniquement en développement.
   if (id.startsWith("exemple-") && process.env.NODE_ENV !== "production") {
     const sample: SiteContent | undefined = SAMPLE_SITES[id.replace("exemple-", "")];

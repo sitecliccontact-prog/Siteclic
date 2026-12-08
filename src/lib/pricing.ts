@@ -37,6 +37,18 @@ export const RELIEF_PACK = { price: "1 €", cents: 100, tries: 5 };
     Coût IA ≈ 0,40 € + frais Stripe ≈ 0,27 € : il reste ≈ 0,33 €. Remplace l'essai gratuit dès que le paiement Stripe est ouvert. */
 export const TRIAL_PASS = { price: "1 €", cents: 100, sites: 1, edits: 3 };
 
+/** Packs de modifications par l'IA à racheter (décidés le 08/12), comme les pièces d'un jeu : plus le pack est grand, moins
+    la modification coûte. Coût IA ≈ 5 centimes par modification + frais Stripe ≈ 1,5 % + 0,25 € : il reste de 1,70 € (20)
+    à 17,70 € (1 000). Les modifications achetées ne périment pas et s'ajoutent à celles du site. */
+export const EDIT_PACKS = [
+  { id: "m20", edits: 20, price: "3 €", cents: 300, note: "15 c la modification", highlight: false },
+  { id: "m50", edits: 50, price: "6 €", cents: 600, note: "12 c la modification", highlight: false },
+  { id: "m100", edits: 100, price: "10 €", cents: 1000, note: "10 c la modification", highlight: true },
+  { id: "m500", edits: 500, price: "39 €", cents: 3900, note: "8 c la modification", highlight: false },
+  { id: "m1000", edits: 1000, price: "69 €", cents: 6900, note: "7 c la modification", highlight: false },
+] as const;
+export type EditPackId = (typeof EDIT_PACKS)[number]["id"];
+
 /** Hébergement pour garder le site en ligne. « self » = le client héberge lui-même son site (compte Netlify à son nom) :
     il ne paie que les services SiteClic (mises à jour, réservation, assistant, avis, agenda). Décidé le 02/12. */
 export const HOSTING = { year: "30 €", yearMonthly: "2,50 €", month: "2,50 €", yearCents: 3000, monthCents: 250, selfYear: "10 €", selfCents: 1000 };

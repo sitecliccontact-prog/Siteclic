@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { LegalPage, Section } from "@/components/LegalPage";
 import { LEGAL, LEGAL_PENDING } from "@/lib/legal";
-import { AI_FREE, AI_PLANS, BOOKING_FEE, EDITS_PER_SITE, HOSTING, OFFERS, OPTIONS, PLAN_OF, PLANS } from "@/lib/pricing";
+import { AI_FREE, AI_PLANS, BOOKING_FEE, EDIT_PACKS, EDITS_PER_SITE, HOSTING, OFFERS, OPTIONS, PLAN_OF, PLANS } from "@/lib/pricing";
 
 export const metadata: Metadata = { title: "Conditions générales de vente · SiteClic" };
 
@@ -42,6 +42,7 @@ export default function Page() {
           <p key={o.id}><strong>{o.name} :</strong> {o.price}, {o.unit}, avec environ {EDITS_PER_SITE} modifications par l&apos;IA incluses par site.</p>
         ))}
         <p><strong>Formules (garder le site en ligne, avec les options comprises) :</strong> {PLANS.map((p) => `${p.name} ${p.month} par mois ou ${p.year} par an`).join(", ")}, sans engagement. Le Client choisit une seule formule. Chaque formule comprend l&apos;hébergement et les options décrites dans l&apos;application pour cette formule (la formule Pro comprend tout ce qu&apos;il y a dans Hébergement, la formule Premium tout le Pro). Le Client peut changer de formule à tout moment. Si le Client héberge lui-même son site (article 10 bis) : {HOSTING.selfYear} par an pour les services SiteClic de la formule Hébergement.</p>
+        <p><strong>Packs de modifications par l&apos;IA (paiement unique) :</strong> {EDIT_PACKS.map((e) => `${e.edits} modifications pour ${e.price}`).join(", ")}. Elles s&apos;ajoutent à celles comprises avec le site, ne périment pas et ne sont pas remboursables une fois utilisées.</p>
         <p><strong>Assistant IA de réservation (packs de conversations, sans abonnement) :</strong> {AI_PLANS.map((a) => `${a.name} pour ${a.price}`).join(", ")}, payés une fois. {AI_FREE} conversations sont offertes à chaque site pour essayer. Les conversations achetées ne périment pas et restent attachées au site. Quand il n&apos;en reste plus, le site repasse automatiquement sur le formulaire de réservation classique, sans frais supplémentaires.</p>
         <p><strong>Options à part (payées seulement à l&apos;usage) :</strong> {paidOptions.map((o) => `${o.name} (${o.price})`).join(", ")}, et toute autre option affichée dans l&apos;application au moment de son activation (par exemple l&apos;agenda en ligne).</p>
         <p>Les prix sont en euros. {LEGAL.vatNote || "Ils sont indiqués toutes taxes comprises."} Le prix payé est celui affiché au moment de la commande. SiteClic peut changer ses prix pour l&apos;avenir : un changement du prix d&apos;un hébergement ou d&apos;une option en cours est annoncé par e-mail au moins 1 mois avant, et le Client peut arrêter avant qu&apos;il s&apos;applique.</p>

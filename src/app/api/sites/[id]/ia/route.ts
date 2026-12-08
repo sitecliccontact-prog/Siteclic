@@ -30,7 +30,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
 
   // Non abonnés (dont la période gratuite actuelle) : nombre limité de modifications par l'IA.
   const limit = await consumeAi(supabase, user, "modification");
-  if (limit) return NextResponse.json({ error: limit.message, needsSubscription: limit.subscribe, pass: limit.pass }, { status: 429 });
+  if (limit) return NextResponse.json({ error: limit.message, needsSubscription: limit.subscribe, pass: limit.pass, packs: limit.packs }, { status: 429 });
 
   try {
     const edited = await editSiteContent(current, parsed.data.instruction, parsed.data.capture);
