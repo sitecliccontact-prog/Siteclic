@@ -1,5 +1,6 @@
 import { SAMPLE_FLOOR } from "./floor";
 import { defaultPizza } from "./pizza";
+import { defaultCompose } from "./compose";
 import type { SiteContent } from "./schema";
 
 // Exemples fictifs, utilisés seulement pour tester l'affichage en développement.
@@ -182,6 +183,43 @@ export const SAMPLE_SITES: Record<string, SiteContent> = {
     screen: { enabled: true },
     feedback: { enabled: true },
     news: [{ id: "a1", date: "2026-12-03", photo: "", title: "Les premières truffes de la saison sont arrivées", text: "Elles viennent de chez Gilles, à Aups, comme chaque hiver. Ce week-end, on les sert simplement : sur une omelette baveuse, et râpées sur nos tagliatelles fraîches.\n\nLa saison est courte, alors on vous conseille de réserver vendredi ou samedi soir." }],
+  },
+  burger: {
+    ...restaurant, theme: "minuit", special: undefined, assistant: undefined, floor: undefined,
+    booking: { enabled: false } as SiteContent["booking"],
+    brand: { name: "Smash & Co", tagline: "Burgers smashés minute" },
+    hero: { eyebrow: "Burgers · Toulon", title: "Écrasé sur la plaque, servi brûlant.", subtitle: "Bœuf français haché le matin, pain brioché du boulanger d'à côté.", cta: "" },
+    order: { enabled: true, online: false },
+    compose: defaultCompose("burger"),
+  },
+  poke: {
+    ...restaurant, theme: "riviera", special: undefined, assistant: undefined, floor: undefined,
+    booking: { enabled: false } as SiteContent["booking"],
+    brand: { name: "Kaï Poké", tagline: "Bowls frais, faits minute" },
+    hero: { eyebrow: "Poké bar · Bandol", title: "Le poisson du jour, coupé devant vous.", subtitle: "Riz vinaigré, légumes croquants, sauces maison.", cta: "" },
+    order: { enabled: true, online: false },
+    compose: defaultCompose("bowl", "poke"),
+  },
+  plat: {
+    ...restaurant, special: undefined, assistant: undefined, floor: undefined,
+    compose: defaultCompose("plat"),
+  },
+  patisserie: {
+    ...boulangerie, theme: "galerie",
+    brand: { name: "Maison Avelline", tagline: "Pâtisserie fine" },
+    hero: { eyebrow: "Pâtisserie · Sanary-sur-Mer", title: "Le gâteau de vos fêtes, dessiné avec vous.", subtitle: "Biscuits du jour, crèmes montées à la main.", cta: "" },
+    compose: defaultCompose("gateau"),
+  },
+  fleuriste: {
+    ...boulangerie, theme: "jardin",
+    brand: { name: "Atelier Pivoine", tagline: "Fleurs de saison" },
+    hero: { eyebrow: "Fleuriste · Bandol", title: "Des fleurs qui vous ressemblent.", subtitle: "Bouquets composés à la main, fleurs du Var.", cta: "" },
+    offer: { title: "Nos bouquets", intro: "", categories: [{ name: "Bouquets", items: [{ name: "Bouquet de saison", description: "", price: "35 €" }] }] },
+    compose: defaultCompose("bouquet"),
+  },
+  coiffure: {
+    ...coiffeur,
+    compose: defaultCompose("coupe"),
   },
   gateaux: {
     ...boulangerie,

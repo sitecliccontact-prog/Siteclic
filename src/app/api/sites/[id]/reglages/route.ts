@@ -8,6 +8,7 @@ import { publicPath } from "@/lib/site/slug";
 import { createClient } from "@/lib/supabase/server";
 import { FESTIVE_MODES, FESTIVE_ZONES } from "@/lib/site/festive";
 import { PizzaSettingsSchema } from "@/lib/site/pizza";
+import { ComposeSettingsSchema, cleanCompose } from "@/lib/site/compose";
 import { CINEMA_INTRO_IDS } from "@/lib/site/cinema-intros";
 
 /* Menu du jour, réservations, assistant, vidéo : visibles tout de suite sur le site en ligne, sans « Publier les modifications ».
@@ -128,6 +129,7 @@ const Body = z.object({
     intro: z.enum(CINEMA_INTRO_IDS).default("auto"),
   }).optional(),
   pizza: PizzaSettingsSchema.optional(),
+  compose: ComposeSettingsSchema.optional(),
   specialHours: z.array(z.object({
     date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
     time: z.string().trim().min(1).max(60),
@@ -277,6 +279,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     patch.pizza = { ...z0, price: z0.price.trim(), bases: [...new Set(z0.bases)],
       toppings: z0.toppings.filter((t) => !seen.has(t.id) && seen.add(t.id)).map((t) => ({ id: t.id, price: t.price.trim() })) };
   }
+  if (parsed.data.compose) patch.compose = cleanCompose(parsed.data.compose);
   if (parsed.data.specialHours) {
     // Un seul horaire par jour ; les jours passés sont retirés.
     const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Paris" }).format(new Date());

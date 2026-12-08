@@ -85,7 +85,7 @@ export default async function SubscriptionPage({ searchParams }: { searchParams:
                 {Object.entries(OPTIONS).filter(([id]) => PLAN_OF[id] === p.id).map(([id, o]) => (
                   <li key={id} className="py-2">{o.name}</li>
                 ))}
-                {p.id === "pro" && ["Décor de fêtes", "Vitrine de réalisations", "Compose ta pizza"].map((n) => <li key={n} className="py-2">{n}</li>)}
+                {p.id === "pro" && ["Décor de fêtes", "Vitrine de réalisations", "Compose ton… (pizza, burger, poké, gâteau, bouquet, coupe)"].map((n) => <li key={n} className="py-2">{n}</li>)}
                 {p.id === "premium" && <li className="py-2">Mode cinéma</li>}
               </ul>
             </div>

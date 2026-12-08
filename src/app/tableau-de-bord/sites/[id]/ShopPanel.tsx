@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { priceCents, type SiteContent } from "@/lib/site/schema";
 import { BASE_INFO, PIZZA_BASES, PIZZA_TOPPINGS, TOPPING_INFO, defaultPizza, euroText, type PizzaSettings } from "@/lib/site/pizza";
 import { PizzaArt } from "@/components/site/PizzaArt";
+import { ComposeCard } from "./ComposePanel";
 
 /* Statistiques, QR code, avis Google, commande à emporter, cartes cadeaux, site en anglais. */
 
@@ -27,7 +28,8 @@ export function ShopPanel({ id, content, busy, save, onTranslated }: {
       {/* key : la carte se remet à jour quand l'IA ajoute des avis. */}
       <ReviewsCard key={JSON.stringify(content.reviews ?? null)} content={content} busy={busy} save={save} />
       <OrderCard content={content} busy={busy} save={save} stripeReady={stripeReady} />
-      <PizzaCard key={JSON.stringify(content.pizza ?? null)} content={content} busy={busy} save={save} />
+      <ComposeCard id={id} content={content} busy={busy} save={save}
+        pizzaCard={<PizzaCard key={JSON.stringify(content.pizza ?? null)} content={content} busy={busy} save={save} />} />
       <GiftCard content={content} busy={busy} save={save} stripeReady={stripeReady} />
       <EnglishCard id={id} content={content} busy={busy} onTranslated={onTranslated} />
     </>
