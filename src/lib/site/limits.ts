@@ -2,8 +2,9 @@ import "server-only";
 import type { SupabaseClient, User } from "@supabase/supabase-js";
 import { cookies, headers } from "next/headers";
 import { billingEnabled, getSubscription } from "@/lib/billing/stripe";
+import { trialPass, trialPassMode } from "@/lib/billing/trial-pass";
 import { isDisposable } from "@/lib/disposable";
-import { EDITS_PER_SITE } from "@/lib/pricing";
+import { EDITS_PER_SITE, TRIAL_PASS } from "@/lib/pricing";
 
 /* Limites d'utilisation de l'IA, pour protéger le crédit IA.
    Le compteur est dans la table ai_usage (supabase/05-limites-ia.sql) : les clients ne peuvent pas l'effacer. */
@@ -29,7 +30,8 @@ async function paidSites(user: User) {
 
 type Kind = "creation" | "import" | "modification";
 type Counts = { total: number; last_day: number; last_month: number };
-export type Blocked = { message: string; subscribe: boolean };
+/** pass = proposer le pass essai à 1 € (en plus des tarifs). */
+export type Blocked = { message: string; subscribe: boolean; pass?: boolean };
 
 const NOT_READY: Blocked = {
   message: "L'IA est momentanément indisponible (compteur d'utilisation non activé, code BDD-LIMITES). Réessayez plus tard.",
@@ -68,6 +70,7 @@ export async function creationBlocked(supabase: SupabaseClient, user: User): Pro
   const { data, error } = await supabase.rpc("ai_use_counts", { p_kind: "creation" }).single<Counts>();
   if (error || !data) return paying ? null : NOT_READY;
   if (paying) return paidVerdict("creation", sites, { ...data, total: data.total + 1 });
+  if (trialPassMode()) return passCheck(supabase, user, "creation", false);
   // +1 : on regarde si une création de plus serait acceptée.
   const next = { total: data.total + 1, last_day: data.last_day + 1, last_month: data.last_month + 1 };
   // Les sites créés avant la mise en place du compteur comptent aussi.
@@ -85,12 +88,54 @@ export async function consumeAi(supabase: SupabaseClient, user: User, kind: Kind
     if (error || !data) { console.error("Compteur IA indisponible", error); return NOT_READY; }
     return paidVerdict(kind, sites, data);
   }
+  if (trialPassMode()) return passCheck(supabase, user, kind, true);
   if (kind !== "modification") {
     const { count } = await supabase.from("sites").select("id", { count: "exact", head: true });
     if ((count ?? 0) >= FREE_SITES) return verdict(kind, false, { total: FREE_SITES + 1, last_day: 0, last_month: 0 });
   }
   if (isDisposable(user.email ?? "")) return { message: "Les adresses e-mail jetables ne permettent pas l'essai gratuit. Inscrivez-vous avec votre vraie adresse.", subscribe: true };
   return freeGate(supabase, kind);
+}
+
+/* Pass essai à 1 € : remplace l'essai gratuit dès que le paiement Stripe est ouvert.
+   1 pass = TRIAL_PASS.sites site(s) créé(s) par l'IA + TRIAL_PASS.edits modifications par l'IA, comptés depuis le premier achat. */
+export const PASS_NONE: Blocked = {
+  message: `Essayez SiteClic pour ${TRIAL_PASS.price} : l'IA crée ${TRIAL_PASS.sites} site pour vous, puis vous faites ${TRIAL_PASS.edits} modifications par l'IA. Ou choisissez directement votre site à 20 €.`,
+  subscribe: true,
+  pass: true,
+};
+const PASS_DONE: Record<"site" | "edit", Blocked> = {
+  site: { message: `Votre essai à ${TRIAL_PASS.price} est utilisé (${TRIAL_PASS.sites} site créé par l'IA). Pour créer d'autres sites, choisissez votre site à 20 € ou le pack 5 sites, ou reprenez un essai à ${TRIAL_PASS.price}.`, subscribe: true, pass: true },
+  edit: { message: `Vous avez utilisé les ${TRIAL_PASS.edits} modifications par l'IA de votre essai. Vous pouvez toujours modifier votre site vous-même (onglet « Modifier moi-même »), ou choisir votre site à 20 € (${EDITS_PER_SITE} modifications par l'IA).`, subscribe: true, pass: true },
+};
+
+async function passCheck(supabase: SupabaseClient, user: User, kind: Kind, record: boolean): Promise<Blocked | null> {
+  const tp = await trialPass(supabase, user).catch((e) => { console.error("Lecture du pass essai", e); return null; });
+  if (!tp) return { message: "Impossible de vérifier votre essai pour le moment. Réessayez dans un instant.", subscribe: false };
+  if (!tp.passes || !tp.since) return PASS_NONE;
+  const edit = kind === "modification";
+  const max = tp.passes * (edit ? TRIAL_PASS.edits : TRIAL_PASS.sites);
+  let used: number;
+  const since = await supabase.rpc("ai_use_since", { p_kind: kind, p_since: tp.since });
+  if (!since.error && typeof since.data === "number") used = since.data;
+  else {
+    // Texte SQL 27 pas encore exécuté : on compte tout l'historique du compte.
+    const all = await supabase.rpc("ai_use_counts", { p_kind: kind }).single<Counts>();
+    if (all.error || !all.data) return NOT_READY;
+    used = all.data.total;
+  }
+  if (used >= max) return PASS_DONE[edit ? "edit" : "site"];
+  if (!record) return null;
+  const { error } = await supabase.rpc("record_ai_use", { p_kind: kind }).single<Counts>();
+  if (error) { console.error("Compteur IA indisponible", error); return NOT_READY; }
+  return null;
+}
+
+/** Pour les routes réservées aux abonnés : un pass essai acheté y donne aussi accès (les limites sont comptées à part). */
+export async function hasTrialPass(supabase: SupabaseClient, user: User) {
+  if (!trialPassMode()) return false;
+  const tp = await trialPass(supabase, user).catch(() => null);
+  return Boolean(tp?.passes);
 }
 
 /* Essai gratuit : une seule fois par personne (alias Gmail, même téléphone, même connexion Internet), e-mail confirmé,

@@ -17,21 +17,21 @@ export async function POST(request: Request) {
   if (!user) return NextResponse.json({ error: "Veuillez vous reconnecter." }, { status: 401 });
 
   // Réservé aux abonnés.
-  const blocked = await requireSubscription(user);
+  const blocked = await requireSubscription(user, supabase);
   if (blocked) return blocked;
 
   const parsed = Body.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: "Indiquez l'adresse de votre site." }, { status: 400 });
 
   const limit = await creationBlocked(supabase, user);
-  if (limit) return NextResponse.json({ error: limit.message, needsSubscription: limit.subscribe }, { status: limit.subscribe ? 402 : 429 });
+  if (limit) return NextResponse.json({ error: limit.message, needsSubscription: limit.subscribe, pass: limit.pass }, { status: limit.subscribe ? 402 : 429 });
 
   try {
     const imported = await importSite(parsed.data.url);
     const photos = await preparePhotos(imported.images);
     // On ne compte l'essai qu'au moment d'utiliser l'IA (une adresse invalide ne coûte rien).
     const used = await consumeAi(supabase, user, "import");
-    if (used) return NextResponse.json({ error: used.message, needsSubscription: used.subscribe }, { status: used.subscribe ? 402 : 429 });
+    if (used) return NextResponse.json({ error: used.message, needsSubscription: used.subscribe, pass: used.pass }, { status: used.subscribe ? 402 : 429 });
     const content = await generateFromImport(imported, photos);
     content.photos = await rehost(supabase, user.id, content.photos, photos);
     content.booking = { enabled: false }; // toutes les options démarrent éteintes : c'est le commerçant qui les allume

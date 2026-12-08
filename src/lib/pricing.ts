@@ -31,6 +31,10 @@ export const BOOKING_FEE = 0.02;
 /** Relief de fond créé par l'IA : 1 € = 5 créations (coût IA ≈ 1 centime chacune, bien sous 30 centimes par achat). */
 export const RELIEF_PACK = { price: "1 €", cents: 100, tries: 5 };
 
+/** Pass essai (décidé le 08/12) : 1 € payé une fois = 1 site créé par l'IA + 3 modifications par l'IA.
+    Coût IA ≈ 0,40 € + frais Stripe ≈ 0,27 € : il reste ≈ 0,33 €. Remplace l'essai gratuit dès que le paiement Stripe est ouvert. */
+export const TRIAL_PASS = { price: "1 €", cents: 100, sites: 1, edits: 3 };
+
 /** Hébergement pour garder le site en ligne. « self » = le client héberge lui-même son site (compte Netlify à son nom) :
     il ne paie que les services SiteClic (mises à jour, réservation, assistant, avis, agenda). Décidé le 02/12. */
 export const HOSTING = { year: "30 €", yearMonthly: "2,50 €", month: "2,50 €", yearCents: 3000, monthCents: 250, selfYear: "10 €", selfCents: 1000 };

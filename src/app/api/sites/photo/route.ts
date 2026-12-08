@@ -21,7 +21,7 @@ export async function POST(request: Request) {
   if (!parsed.data.photos.every((u) => own.test(u))) return NextResponse.json({ error: "Photo invalide. Réessayez." }, { status: 400 });
 
   const limit = await consumeAi(supabase, user, "creation");
-  if (limit) return NextResponse.json({ error: limit.message, needsSubscription: limit.subscribe }, { status: limit.subscribe ? 402 : 429 });
+  if (limit) return NextResponse.json({ error: limit.message, needsSubscription: limit.subscribe, pass: limit.pass }, { status: limit.subscribe ? 402 : 429 });
 
   try {
     const content = await generateFromPhotos(parsed.data.photos, parsed.data.note);

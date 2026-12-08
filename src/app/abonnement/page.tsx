@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { ManageButton, PlanPicker } from "@/components/BillingButtons";
+import { ManageButton, PlanPicker, TrialPassButton } from "@/components/BillingButtons";
 import { Logo } from "@/components/Logo";
 import { PriceCards } from "@/components/PriceCards";
 import { billingEnabled, getSubscription, safeReturn } from "@/lib/billing/stripe";
@@ -63,6 +63,13 @@ export default async function SubscriptionPage({ searchParams }: { searchParams:
               )}
             </div>
             <p className="mt-4 text-center text-xs text-muted">Paiement sécurisé par Stripe. Carte bancaire, Apple Pay, Google Pay.</p>
+            {enabled && (
+              <div className="mt-8 rounded-3xl border border-line bg-card p-6">
+                <p className="font-display text-xl font-semibold">Pas encore décidé ?</p>
+                <p className="mt-1 mb-4 text-sm text-muted">Essayez d&apos;abord : l&apos;IA crée votre site, et vous le retouchez 3 fois avec elle. Si vous l&apos;adoptez, il reste à vous.</p>
+                <TrialPassButton retour="/tableau-de-bord/creer" />
+              </div>
+            )}
           </>
         )}
         <div className="mt-10 rounded-3xl border border-line bg-card p-6">

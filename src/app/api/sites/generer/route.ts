@@ -19,7 +19,7 @@ export async function POST(request: Request) {
   const brief = parsed.data;
 
   const limit = await consumeAi(supabase, user, "creation");
-  if (limit) return NextResponse.json({ error: limit.message, needsSubscription: limit.subscribe }, { status: limit.subscribe ? 402 : 429 });
+  if (limit) return NextResponse.json({ error: limit.message, needsSubscription: limit.subscribe, pass: limit.pass }, { status: limit.subscribe ? 402 : 429 });
 
   try {
     const generated = await generateSiteContent(brief);

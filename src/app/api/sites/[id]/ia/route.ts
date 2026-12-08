@@ -18,7 +18,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   if (!user) return NextResponse.json({ error: "Veuillez vous reconnecter." }, { status: 401 });
 
   // Réservé aux abonnés.
-  const blocked = await requireSubscription(user);
+  const blocked = await requireSubscription(user, supabase);
   if (blocked) return blocked;
 
   const parsed = Body.safeParse(await request.json().catch(() => null));
@@ -30,7 +30,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
 
   // Non abonnés (dont la période gratuite actuelle) : nombre limité de modifications par l'IA.
   const limit = await consumeAi(supabase, user, "modification");
-  if (limit) return NextResponse.json({ error: limit.message, needsSubscription: limit.subscribe }, { status: 429 });
+  if (limit) return NextResponse.json({ error: limit.message, needsSubscription: limit.subscribe, pass: limit.pass }, { status: 429 });
 
   try {
     const edited = await editSiteContent(current, parsed.data.instruction, parsed.data.capture);
