@@ -162,8 +162,8 @@ export function Editor({ id, initial, publish, tab: firstTab }: { id: string; in
       </header>
 
       {/* Onglets (téléphone) */}
-      <nav className="grid grid-cols-[1fr_1.35fr_1fr_.7fr] border-b border-line text-sm lg:hidden">
-        {([["ia", "Écrire à l'IA"], ["main", "Modifier moi-même"], ["packs", "Packs IA"], ["apercu", "Voir"]] as [Tab, string][]).map(([t, l]) => (
+      <nav className="grid grid-cols-[.9fr_1fr_1.35fr_.7fr] border-b border-line text-sm lg:hidden">
+        {([["packs", "Packs IA"], ["ia", "Écrire à l'IA"], ["main", "Modifier moi-même"], ["apercu", "Voir"]] as [Tab, string][]).map(([t, l]) => (
           <button key={t} onClick={() => setTab(t)}
             className={`whitespace-nowrap px-0.5 py-3 text-[12px] font-medium transition sm:text-sm ${tab === t ? "border-b-2 border-clic text-ink" : "text-muted"}`}>
             {l}
@@ -175,7 +175,7 @@ export function Editor({ id, initial, publish, tab: firstTab }: { id: string; in
         {/* Panneau d'édition */}
         <aside className={`${tab === "apercu" ? "hidden" : "flex"} w-full flex-col border-line lg:flex lg:w-[440px] lg:shrink-0 lg:border-r`}>
           <div className="hidden border-b border-line lg:grid lg:grid-cols-3">
-            {([["ia", "Écrire à l'IA"], ["main", "Modifier moi-même"], ["packs", "Packs IA"]] as [Tab, string][]).map(([t, l]) => (
+            {([["packs", "Packs IA"], ["ia", "Écrire à l'IA"], ["main", "Modifier moi-même"]] as [Tab, string][]).map(([t, l]) => (
               <button key={t} onClick={() => setTab(t)}
                 className={`py-3 text-sm font-medium ${tab === t || (t === "ia" && tab === "apercu") ? "border-b-2 border-clic" : "text-muted"}`}>
                 {l}
