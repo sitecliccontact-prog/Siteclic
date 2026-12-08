@@ -2,6 +2,7 @@ import Link from "next/link";
 import { PriceCards } from "@/components/PriceCards";
 import { Logo } from "@/components/Logo";
 import { HeroBuilder } from "@/components/HeroBuilder";
+import { HowItWorksVideo } from "@/components/HowItWorksVideo";
 
 const trades = ["Restaurants", "Boulangeries", "Coiffeurs", "Fleuristes", "Instituts de beauté", "Cafés", "Artisans", "Boutiques"];
 
@@ -16,6 +17,7 @@ export default function Home() {
       <EditByWriting />
       <Pricing />
       <Faq />
+      <HowItWorksVideo />
       <FinalCta />
       <Footer />
     </main>
