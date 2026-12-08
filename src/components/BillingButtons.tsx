@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { HOSTING, OFFERS, PLANS, type HostingChoice, type OfferId, type PlanId } from "@/lib/pricing";
+import { HOSTING, OFFERS, PLANS, TRIAL_PASS, type HostingChoice, type OfferId, type PlanId } from "@/lib/pricing";
 
 function useRedirect(endpoint: string, body?: object) {
   const [busy, setBusy] = useState(false);
@@ -125,5 +125,20 @@ export function ManageButton({ className = "" }: { className?: string }) {
       </button>
       {error && <span role="alert" className="ml-2 text-sm text-red-400">{error}</span>}
     </>
+  );
+}
+
+/** Pass essai à 1 € : 1 site créé par l'IA + 3 modifications par l'IA (paiement unique). */
+export function TrialPassButton({ retour, className }: { retour?: string; className?: string }) {
+  const { busy, error, go } = useRedirect("/api/pass-essai", { retour });
+  return (
+    <div>
+      <button type="button" onClick={go} disabled={busy}
+        className={className ?? "w-full rounded-full bg-clic px-5 py-3 font-medium text-white disabled:opacity-60"}>
+        {busy ? "Ouverture du paiement…" : `Essayer pour ${TRIAL_PASS.price}`}
+      </button>
+      <p className="mt-2 text-center text-xs text-muted">{TRIAL_PASS.sites} site créé par l&apos;IA + {TRIAL_PASS.edits} modifications par l&apos;IA. Paiement unique, sans abonnement.</p>
+      {error && <p role="alert" className="mt-2 text-center text-sm text-red-300">{error}</p>}
+    </div>
   );
 }

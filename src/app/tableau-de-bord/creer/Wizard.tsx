@@ -1,6 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
+import { TrialPassButton } from "@/components/BillingButtons";
 import { friendlyError, NeedsOffer } from "@/lib/errors";
 import { useEffect, useRef, useState } from "react";
 import { THEMES } from "@/components/site/themes";
@@ -53,6 +54,7 @@ export function Wizard({ defaultName }: { defaultName: string }) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [needsOffer, setNeedsOffer] = useState(false);
+  const [offerPass, setOfferPass] = useState(false);
   // Brouillon gardé sur le téléphone : si la page se ferme, les réponses sont toujours là au retour.
   const restored = useRef(false);
   useEffect(() => {
@@ -93,7 +95,7 @@ export function Wizard({ defaultName }: { defaultName: string }) {
         body: JSON.stringify(b),
       });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok && data.needsSubscription) throw new NeedsOffer(data.error);
+      if (!res.ok && data.needsSubscription) { setOfferPass(Boolean(data.pass)); throw new NeedsOffer(data.error); }
       if (!res.ok) throw new Error(data.error || (res.status === 504 ? "L'IA a mis trop de temps à répondre. Réessayez. (code 504)" : "La création a échoué. Réessayez dans un instant. (code HTTP " + res.status + ")"));
       try { localStorage.removeItem(DRAFT_KEY); } catch {}
       router.push(`/apercu/${data.id}?nouveau=1`);
@@ -216,6 +218,7 @@ export function Wizard({ defaultName }: { defaultName: string }) {
       </div>
 
       {error && <p role="alert" className="mt-6 rounded-2xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-300">{error}</p>}
+      {error && needsOffer && offerPass && <div className="mt-3"><TrialPassButton retour="/tableau-de-bord/creer" /></div>}
       {error && needsOffer && (
         <a href="/abonnement?retour=/tableau-de-bord/creer" className="mt-3 block rounded-full bg-clic px-5 py-3 text-center font-medium text-white">Voir les tarifs</a>
       )}

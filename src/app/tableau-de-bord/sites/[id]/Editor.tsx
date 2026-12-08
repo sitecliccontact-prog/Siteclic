@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { ColorStudio } from "./ColorStudio";
 import { THEMES } from "@/components/site/themes";
 import { useEffect, useRef, useState } from "react";
+import { TrialPassButton } from "@/components/BillingButtons";
 import { PublishButton, type PublishState } from "@/components/PublishButton";
 import { SharePreviewButton } from "@/components/SharePreviewButton";
 import { DailyPanel } from "./DailyPanel";
@@ -21,7 +22,7 @@ import { MAX_PHOTOS, uploadPhoto } from "@/lib/site/photos";
 import { keepExtras, type SiteContent, type ThemeName } from "@/lib/site/schema";
 
 type Tab = "ia" | "main" | "apercu";
-type Msg = { from: "moi" | "ia"; text: string; subscribe?: boolean; image?: string };
+type Msg = { from: "moi" | "ia"; text: string; subscribe?: boolean; pass?: boolean; image?: string };
 type SaveState = "ok" | "saving" | "error";
 
 const SUGGESTIONS = [
@@ -340,6 +341,11 @@ function AiPanel({ id, photoCount, onResult, beforeSend, addPhotos }: AiProps) {
         body: JSON.stringify({ instruction: full, ...(shot ? { capture: shot } : {}) }),
       });
       const data = await res.json().catch(() => ({}));
+      if (res.status === 402 && data.pass) {
+        answer(data.error);
+        setMsgs((m) => [...m, { from: "ia", subscribe: true, pass: true, text: data.error }]);
+        return;
+      }
       if (res.status === 402) {
         answer("Les modifications par l'IA sont incluses avec votre site.");
         setMsgs((m) => [...m, { from: "ia", subscribe: true, text: "Les modifications par l'IA sont incluses avec votre site (20 €, 50 modifications). Vous pouvez aussi modifier vos textes vous-même, gratuitement." }]);
@@ -347,7 +353,7 @@ function AiPanel({ id, photoCount, onResult, beforeSend, addPhotos }: AiProps) {
       }
       if (!res.ok && data.needsSubscription) {
         answer(data.error);
-        setMsgs((m) => [...m, { from: "ia", subscribe: true, text: data.error }]);
+        setMsgs((m) => [...m, { from: "ia", subscribe: true, pass: Boolean(data.pass), text: data.error }]);
         return;
       }
       if (!res.ok) throw new Error(data.error || "La modification a échoué.");
@@ -375,6 +381,7 @@ function AiPanel({ id, photoCount, onResult, beforeSend, addPhotos }: AiProps) {
               <img src={m.image} alt="" className="max-h-56 rounded-xl object-cover" />
             )}
             {m.text}
+            {m.pass && <div className="mt-3"><TrialPassButton retour={`/tableau-de-bord/sites/${id}`} className="w-full rounded-full bg-clic px-4 py-2 text-sm font-medium text-white disabled:opacity-60" /></div>}
             {m.subscribe && (
               <Link href={`/abonnement?retour=/tableau-de-bord/sites/${id}`}
                 className="mt-3 block rounded-full bg-clic px-4 py-2 text-center text-sm font-medium text-white">
