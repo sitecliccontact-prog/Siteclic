@@ -2,6 +2,7 @@ import "server-only";
 import type { SupabaseClient, User } from "@supabase/supabase-js";
 import { cookies, headers } from "next/headers";
 import { billingEnabled, getSubscription } from "@/lib/billing/stripe";
+import { boughtEdits } from "@/lib/billing/edit-packs";
 import { trialPass, trialPassMode } from "@/lib/billing/trial-pass";
 import { isDisposable } from "@/lib/disposable";
 import { EDITS_PER_SITE, TRIAL_PASS } from "@/lib/pricing";
@@ -31,19 +32,25 @@ async function paidSites(user: User) {
 type Kind = "creation" | "import" | "modification";
 type Counts = { total: number; last_day: number; last_month: number };
 /** pass = proposer le pass essai à 1 € (en plus des tarifs). */
-export type Blocked = { message: string; subscribe: boolean; pass?: boolean };
+/** packs = proposer les packs de modifications par l'IA. */
+export type Blocked = { message: string; subscribe: boolean; pass?: boolean; packs?: boolean };
 
 const NOT_READY: Blocked = {
   message: "L'IA est momentanément indisponible (compteur d'utilisation non activé, code BDD-LIMITES). Réessayez plus tard.",
   subscribe: false,
 };
 
-function paidVerdict(kind: Kind, sites: number, c: Counts): Blocked | null {
+/** Message quand il n'y a plus de modifications par l'IA : on propose les packs (onglet « Packs IA »). */
+const EDITS_EMPTY: Blocked = {
+  message: "Vous avez utilisé toutes vos modifications par l'IA. Rechargez avec un pack dès 3 € (onglet « Packs IA »), ou modifiez votre site vous-même, sans limite (onglet « Modifier moi-même »).",
+  subscribe: false,
+  packs: true,
+};
+
+function paidVerdict(kind: Kind, sites: number, c: Counts, extra = 0): Blocked | null {
   if (kind === "modification") {
-    const max = sites * EDITS_PER_SITE + FREE_EDITS;
-    return c.total > max
-      ? { message: `Vous avez utilisé vos ${sites * EDITS_PER_SITE} modifications par l'IA (${EDITS_PER_SITE} par site payé). Vous pouvez toujours modifier votre site vous-même, sans limite (onglet « Modifier moi-même »). Contactez-nous pour en ajouter.`, subscribe: false }
-      : null;
+    const max = sites * EDITS_PER_SITE + FREE_EDITS + extra;
+    return c.total > max ? EDITS_EMPTY : null;
   }
   return c.total > sites + FREE_SITES
     ? { message: `Vous avez créé tous les sites de votre offre. Pour en créer d'autres, choisissez un site en plus ou le pack 5 sites.`, subscribe: true }
@@ -54,7 +61,7 @@ function verdict(kind: Kind, paying: boolean, c: Counts): Blocked | null {
   if (paying) return null;
   if (kind === "modification") {
     return c.total > FREE_EDITS
-      ? { message: `Vous avez utilisé vos ${FREE_EDITS} modifications gratuites par l'IA. Vous pouvez toujours modifier votre site vous-même (onglet « Modifier moi-même »).`, subscribe: true }
+      ? { message: `Vous avez utilisé vos ${FREE_EDITS} modifications gratuites par l'IA. Rechargez avec un pack dès 3 € (onglet « Packs IA »), ou modifiez votre site vous-même (onglet « Modifier moi-même »).`, subscribe: true, packs: true }
       : null;
   }
   return c.total > FREE_SITES
@@ -83,10 +90,19 @@ export async function creationBlocked(supabase: SupabaseClient, user: User): Pro
 export async function consumeAi(supabase: SupabaseClient, user: User, kind: Kind): Promise<Blocked | null> {
   if (isTeam(user)) return null;
   const sites = await paidSites(user);
+  const extra = kind === "modification" ? await boughtEdits(supabase, user).catch((e) => { console.error("Lecture des packs IA", e); return 0; }) : 0;
   if (sites > 0) {
     const { data, error } = await supabase.rpc("record_ai_use", { p_kind: kind }).single<Counts>();
     if (error || !data) { console.error("Compteur IA indisponible", error); return NOT_READY; }
-    return paidVerdict(kind, sites, data);
+    return paidVerdict(kind, sites, data, extra);
+  }
+  if (extra > 0) {
+    // Pas de site payé mais des packs achetés : l'essai + les packs, comptés sur tout l'historique du compte.
+    const tp = trialPassMode() ? await trialPass(supabase, user).catch(() => null) : null;
+    const base = trialPassMode() ? (tp?.passes ?? 0) * TRIAL_PASS.edits : FREE_EDITS;
+    const { data, error } = await supabase.rpc("record_ai_use", { p_kind: kind }).single<Counts>();
+    if (error || !data) { console.error("Compteur IA indisponible", error); return NOT_READY; }
+    return data.total > base + extra ? EDITS_EMPTY : null;
   }
   if (trialPassMode()) return passCheck(supabase, user, kind, true);
   if (kind !== "modification") {
@@ -95,6 +111,20 @@ export async function consumeAi(supabase: SupabaseClient, user: User, kind: Kind
   }
   if (isDisposable(user.email ?? "")) return { message: "Les adresses e-mail jetables ne permettent pas l'essai gratuit. Inscrivez-vous avec votre vraie adresse.", subscribe: true };
   return freeGate(supabase, kind);
+}
+
+/** Modifications par l'IA restantes, pour l'affichage (section « Packs IA »). null = sans limite (équipe SiteClic). */
+export async function editsLeft(supabase: SupabaseClient, user: User): Promise<{ left: number | null; total: number | null; bought: number }> {
+  if (isTeam(user)) return { left: null, total: null, bought: 0 };
+  const [sites, bought] = await Promise.all([paidSites(user), boughtEdits(supabase, user).catch(() => 0)]);
+  let base: number;
+  if (sites > 0) base = sites * EDITS_PER_SITE + FREE_EDITS;
+  else if (trialPassMode()) base = ((await trialPass(supabase, user).catch(() => null))?.passes ?? 0) * TRIAL_PASS.edits;
+  else base = FREE_EDITS;
+  const { data } = await supabase.rpc("ai_use_counts", { p_kind: "modification" }).single<Counts>();
+  const used = data?.total ?? 0;
+  const total = base + bought;
+  return { left: Math.max(0, total - used), total, bought };
 }
 
 /* Pass essai à 1 € : remplace l'essai gratuit dès que le paiement Stripe est ouvert.
@@ -106,7 +136,7 @@ export const PASS_NONE: Blocked = {
 };
 const PASS_DONE: Record<"site" | "edit", Blocked> = {
   site: { message: `Votre essai à ${TRIAL_PASS.price} est utilisé (${TRIAL_PASS.sites} site créé par l'IA). Pour créer d'autres sites, choisissez votre site à 20 € ou le pack 5 sites, ou reprenez un essai à ${TRIAL_PASS.price}.`, subscribe: true, pass: true },
-  edit: { message: `Vous avez utilisé les ${TRIAL_PASS.edits} modifications par l'IA de votre essai. Vous pouvez toujours modifier votre site vous-même (onglet « Modifier moi-même »), ou choisir votre site à 20 € (${EDITS_PER_SITE} modifications par l'IA).`, subscribe: true, pass: true },
+  edit: { message: `Vous avez utilisé les ${TRIAL_PASS.edits} modifications par l'IA de votre essai. Rechargez avec un pack dès 3 € (onglet « Packs IA »), choisissez votre site à 20 € (${EDITS_PER_SITE} modifications par l'IA), ou modifiez votre site vous-même (onglet « Modifier moi-même »).`, subscribe: true, packs: true },
 };
 
 async function passCheck(supabase: SupabaseClient, user: User, kind: Kind, record: boolean): Promise<Blocked | null> {

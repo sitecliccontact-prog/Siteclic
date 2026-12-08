@@ -1,0 +1,50 @@
+import { NextResponse } from "next/server";
+import { billingEnabled, getOrCreateCustomer, safeReturn, stripe } from "@/lib/billing/stripe";
+import { editsLeft } from "@/lib/site/limits";
+import { EDIT_PACKS } from "@/lib/pricing";
+import { createClient } from "@/lib/supabase/server";
+
+/** Combien de modifications par l'IA il reste au compte (pour la section « Packs IA » de l'éditeur). */
+export async function GET() {
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return NextResponse.json({ error: "Veuillez vous reconnecter." }, { status: 401 });
+  const left = await editsLeft(supabase, user).catch(() => null);
+  return NextResponse.json({ ...(left ?? {}), payment: billingEnabled() });
+}
+
+/** Achat d'un pack de modifications par l'IA (paiement unique, ne périme pas). */
+export async function POST(request: Request) {
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return NextResponse.json({ error: "Veuillez vous reconnecter." }, { status: 401 });
+  if (!billingEnabled()) return NextResponse.json({ error: "Le paiement ouvre très bientôt. Écrivez-nous si vous avez besoin de modifications en plus." }, { status: 409 });
+  const body = await request.json().catch(() => ({}));
+  const pack = EDIT_PACKS.find((p) => p.id === body?.pack);
+  if (!pack) return NextResponse.json({ error: "Choisissez un pack." }, { status: 400 });
+  const retour = safeReturn(typeof body?.retour === "string" ? body.retour : undefined, "/tableau-de-bord");
+  const origin = new URL(request.url).origin;
+  try {
+    const customer = await getOrCreateCustomer(supabase, user);
+    const session = await stripe().checkout.sessions.create({
+      mode: "payment",
+      customer,
+      locale: "fr",
+      line_items: [{
+        quantity: 1,
+        price_data: {
+          currency: "eur",
+          unit_amount: pack.cents,
+          product_data: { name: `SiteClic · ${pack.edits} modifications par l'IA`, description: "Paiement unique. Les modifications ne périment pas." },
+        },
+      }],
+      metadata: { kind: "pack_modifs", pack: pack.id, user_id: user.id },
+      success_url: `${origin}${retour}`,
+      cancel_url: `${origin}${retour}`,
+    });
+    return NextResponse.json({ url: session.url });
+  } catch (err) {
+    console.error("Achat pack de modifications", err);
+    return NextResponse.json({ error: "Impossible d'ouvrir le paiement. Réessayez." }, { status: 502 });
+  }
+}
