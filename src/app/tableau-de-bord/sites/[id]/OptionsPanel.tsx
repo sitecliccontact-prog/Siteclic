@@ -40,7 +40,7 @@ export function Badge({ id, team }: { id: OptionId; team: boolean }) {
   const plan = planName(id); // option comprise dans une formule (Essentiel, Pro, Premium) : on affiche la formule, pas un prix
   return (
     <span className={`inline-block rounded-full px-2.5 py-1 text-[11px] font-medium ${team ? "bg-emerald-400/10 text-emerald-300" : "bg-clic/15 text-clic"}`}>
-      {team ? "Inclus" : plan ? `Formule ${plan}` : `Option · ${OPTIONS[id].price}`}
+      {team ? "Inclus" : plan ? (plan === "Hébergement" ? "Compris avec l'hébergement" : `Formule ${plan}`) : `Option · ${OPTIONS[id].price}`}
     </span>
   );
 }

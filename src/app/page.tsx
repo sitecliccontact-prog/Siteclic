@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { PriceCards } from "@/components/PriceCards";
+import { billingEnabled } from "@/lib/billing/stripe";
 import { Logo } from "@/components/Logo";
 import { HeroBuilder } from "@/components/HeroBuilder";
 
@@ -215,7 +216,7 @@ function Pricing() {
           </p>
         </div>
         <div className="mt-12">
-          <PriceCards />
+          <PriceCards trialPass={billingEnabled()} />
         </div>
         <Link href="/inscription" className="mx-auto mt-10 block max-w-sm rounded-full bg-ink py-4 text-center font-medium text-cream transition hover:opacity-90">
           Créer mon site gratuitement

@@ -30,7 +30,7 @@ export async function POST(request: Request) {
   const self = b.hosting === "moi"; // le client héberge lui-même son site (compte Netlify à son nom)
   const yearly = b.hosting !== "mois";
   const plan = PLANS.find((p) => p.id === b.plan) ?? PLANS[0];
-  if (self && plan.id !== "essentiel") return NextResponse.json({ error: "L'hébergement chez vous existe seulement avec la formule Essentiel." }, { status: 400 });
+  if (self && plan.id !== "essentiel") return NextResponse.json({ error: "L'hébergement chez vous existe seulement avec l'Hébergement simple (pas avec Pro ou Premium)." }, { status: 400 });
 
   try {
     const customer = await getOrCreateCustomer(supabase, user);
@@ -46,7 +46,7 @@ export async function POST(request: Request) {
           price_data: {
             currency: "eur",
             unit_amount: offer.cents,
-            product_data: { name: `SiteClic · ${offer.name}`, description: offer.features.join(" · ") },
+            product_data: { name: `SiteClic · ${offer.name}`, description: [`${offer.edits} modifications par l'IA comprises`, ...offer.features].join(" · ") },
           },
         },
         {
@@ -57,7 +57,7 @@ export async function POST(request: Request) {
             recurring: { interval: yearly ? "year" : "month" },
             product_data: self
               ? { name: "Services SiteClic (site hébergé chez vous)", description: "Mises à jour de votre site sur votre compte Netlify, réservation, assistant, avis et agenda. Sans engagement." }
-              : { name: `SiteClic · Formule ${plan.name}`, description: `${plan.features.join(" · ")}. Sans engagement.` },
+              : { name: plan.id === "essentiel" ? "SiteClic · Hébergement" : `SiteClic · Formule ${plan.name} (hébergement compris)`, description: `${plan.features.join(" · ")}. Sans engagement.` },
           },
         },
       ],

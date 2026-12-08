@@ -32,7 +32,7 @@ export function PlanPicker({ retour }: { retour?: string }) {
   const [hosting, setHosting] = useState<HostingChoice>("an");
   const [plan, setPlanRaw] = useState<PlanId>("pro");
   const chosen = PLANS.find((p) => p.id === plan) ?? PLANS[0];
-  // « Je l'héberge moi-même » n'existe qu'avec la formule Essentiel.
+  // « Je l'héberge moi-même » n'existe qu'avec l'Hébergement simple (id "essentiel").
   const setPlan = (id: PlanId) => { setPlanRaw(id); if (id !== "essentiel" && hosting === "moi") setHosting("an"); };
   const [cgv, setCgv] = useState(false);
   const total = OFFERS.find((o) => o.id === offer)?.price ?? "";
@@ -41,24 +41,26 @@ export function PlanPicker({ retour }: { retour?: string }) {
   return (
     <div className="space-y-4">
       <fieldset>
-        <legend className="mb-2 text-sm font-medium">Votre formule</legend>
+        <legend className="mb-2 text-sm font-medium">1. Votre site</legend>
         <div className="flex gap-2">
           {OFFERS.map((o) => (
             <button key={o.id} type="button" aria-pressed={offer === o.id} onClick={() => setOffer(o.id)} className={pill(offer === o.id)}>
               <span className="block text-sm font-medium">{o.name}</span>
               <span className="font-display text-xl font-semibold">{o.price}</span>
+              <span className="block text-xs text-muted">{o.edits} modifications par l&apos;IA</span>
             </button>
           ))}
         </div>
       </fieldset>
       <fieldset>
-        <legend className="mb-2 text-sm font-medium">Votre formule</legend>
+        <legend className="mb-2 text-sm font-medium">2. Pour le garder en ligne : une seule formule</legend>
         <div className="flex gap-2">
           {PLANS.map((p) => (
             <button key={p.id} type="button" aria-pressed={plan === p.id} onClick={() => setPlan(p.id)} className={pill(plan === p.id)}>
               <span className="block text-sm font-medium">{p.name}</span>
               <span className="font-display text-xl font-semibold">{p.month}</span>
               <span className="block text-xs text-muted">par mois</span>
+              {p.included && <span className="mt-1 block text-[11px] font-medium text-clic">{p.included}</span>}
             </button>
           ))}
         </div>
@@ -95,7 +97,7 @@ export function PlanPicker({ retour }: { retour?: string }) {
         </span>
       </label>
       <SubscribeButton retour={retour} offer={offer} hosting={hosting} plan={plan} accepted={cgv}
-        label={`Payer ${total} + formule ${chosen.name}`} />
+        label={`Payer ${total} + ${chosen.id === "essentiel" ? "hébergement" : `formule ${chosen.name}`}`} />
     </div>
   );
 }

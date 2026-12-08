@@ -51,9 +51,9 @@ export default async function SubscriptionPage({ searchParams }: { searchParams:
           </div>
         ) : (
           <>
-            <p className="mt-4 text-muted">L&apos;aperçu est gratuit. Vous payez votre site une seule fois, puis une formule claire pour le garder en ligne, toutes les options comprises.</p>
+            <p className="mt-4 text-muted">L&apos;aperçu est gratuit. Vous payez votre site une seule fois, puis une seule formule par mois pour le garder en ligne : l&apos;Hébergement seul, ou Pro ou Premium, hébergement compris.</p>
             <div className="mt-8">
-              <PriceCards compact />
+              <PriceCards compact trialPass={enabled} />
             </div>
             <div className="mt-6">
               {enabled ? (
@@ -78,7 +78,7 @@ export default async function SubscriptionPage({ searchParams }: { searchParams:
           {PLANS.map((p) => (
             <div key={p.id} className="mt-5">
               <p className="flex items-baseline justify-between gap-3 text-sm font-semibold">
-                <span>{p.name}{p.id !== "essentiel" && <span className="font-normal text-muted"> · tout {p.id === "pro" ? "l'Essentiel" : "le Pro"}, plus :</span>}</span>
+                <span>{p.name}{p.id !== "essentiel" && <span className="font-normal text-muted"> · hébergement compris, tout {p.id === "pro" ? "ce qu'il y a dans Hébergement" : "le Pro"}, plus :</span>}</span>
                 <span className="shrink-0 text-clic">{p.month}/mois</span>
               </p>
               <ul className="mt-2 divide-y divide-line text-sm">

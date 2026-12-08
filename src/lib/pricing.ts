@@ -10,7 +10,8 @@ export const OFFERS = [
     cents: 2000,
     unit: "paiement unique",
     note: "",
-    features: ["Créé ou repris de votre site actuel par l'IA", `${EDITS_PER_SITE} modifications par l'IA incluses`, "Mise en ligne en un clic"],
+    edits: EDITS_PER_SITE,
+    features: ["Créé ou repris de votre site actuel par l'IA", "Modifications à la main illimitées", "Mise en ligne en un clic"],
     highlight: false,
   },
   {
@@ -20,7 +21,8 @@ export const OFFERS = [
     cents: 5000,
     unit: "paiement unique",
     note: "soit 10 € le site",
-    features: ["5 sites, pour vous ou vos commerces", `${EDITS_PER_SITE} modifications par l'IA par site`, "Mise en ligne en un clic"],
+    edits: EDITS_PER_SITE * 5,
+    features: ["5 sites, pour vous ou vos commerces", `soit ${EDITS_PER_SITE} modifications par l'IA par site`, "Modifications à la main illimitées"],
     highlight: true,
   },
 ] as const;
@@ -93,22 +95,24 @@ export const OPTIONS = {
 /** FORMULES (décidées le 07/12) : toutes les options sont regroupées en 3 formules claires, pour que le client voie UN prix
     et ne se sente pas noyé sous les petits paiements. Essentiel = l'ancien hébergement (même prix).
     À part, seulement ce qui coûte vraiment à l'usage (assistant IA en packs, standard téléphonique IA, budget pub)
-    et les petites commissions prises seulement quand le commerçant encaisse de l'argent en ligne. */
+    et les petites commissions prises seulement quand le commerçant encaisse de l'argent en ligne.
+    08/12 : l'ancienne formule « Essentiel » s'affiche « Hébergement » (même prix, même id "essentiel" pour Stripe),
+    et Pro/Premium affichent « Hébergement compris » : le client comprend qu'il n'en prend qu'UNE. */
 export const PLANS = [
   {
-    id: "essentiel", name: "Essentiel", month: "2,50 €", year: "30 €", monthCents: 250, yearCents: 3000,
-    tagline: "Votre site en ligne, et tout le nécessaire.",
+    id: "essentiel", name: "Hébergement", included: "", month: "2,50 €", year: "30 €", monthCents: 250, yearCents: 3000,
+    tagline: "Votre site en ligne, avec tout le nécessaire.",
     features: ["Hébergement rapide et sécurisé", "Réservation par formulaire et plan de salle", "Menu du jour, avis, horaires", "Rapport du lundi, notifications, parrainage", "Mentions légales, accès employé, lien en bio"],
     highlight: false,
   },
   {
-    id: "pro", name: "Pro", month: "15 €", year: "150 €", monthCents: 1500, yearCents: 15000,
+    id: "pro", name: "Pro", included: "Hébergement compris", month: "15 €", year: "150 €", monthCents: 1500, yearCents: 15000,
     tagline: "Tous les outils pour remplir votre commerce.",
-    features: ["Tout l'Essentiel", "Agenda en ligne, événements, groupes", "Commandes de gâteaux, devis, roue de la chance", "Décor de fêtes, vitrine de réalisations, compose ta pizza", "Site en espagnol, allemand, italien", "Relance des clients absents, écran en vitrine"],
+    features: ["Tout ce qu'il y a dans Hébergement", "Agenda en ligne, événements, groupes", "Commandes de gâteaux, devis, roue de la chance", "Décor de fêtes, vitrine de réalisations, compose ta pizza", "Site en espagnol, allemand, italien", "Relance des clients absents, écran en vitrine"],
     highlight: true,
   },
   {
-    id: "premium", name: "Premium", month: "29 €", year: "290 €", monthCents: 2900, yearCents: 29000,
+    id: "premium", name: "Premium", included: "Hébergement compris", month: "29 €", year: "290 €", monthCents: 2900, yearCents: 29000,
     tagline: "Le grand luxe, et l'IA travaille pour vous.",
     features: ["Tout le Pro", "Mode cinéma : le site animé grand luxe", "Votre nom de domaine et votre adresse e-mail pro", "Rappels et lettres d'info par message (100 par mois)", "8 posts Instagram par mois et actualités écrites par l'IA", "Bien sortir sur Google, réponses Instagram et Facebook"],
     highlight: false,

@@ -1,10 +1,20 @@
-import { AI_FREE, AI_PLANS, APART, HOSTING, OFFERS, PLANS } from "@/lib/pricing";
+import { AI_FREE, AI_PLANS, APART, HOSTING, OFFERS, PLANS, TRIAL_PASS } from "@/lib/pricing";
+import { FREE_EDITS, FREE_SITES } from "@/lib/site/limits";
 
-/** Le site (paiement unique), les 3 formules, puis ce qui reste à part. Utilisé sur l'accueil et la page des tarifs. */
-export function PriceCards({ compact }: { compact?: boolean }) {
+/** 1. Le site (paiement unique, avec ses modifications IA), 2. UNE formule : Hébergement seul, ou Pro / Premium hébergement compris, puis ce qui reste à part. Utilisé sur l'accueil et la page des tarifs. */
+export function PriceCards({ compact, trialPass }: { compact?: boolean; trialPass?: boolean }) {
+  const hosting = PLANS[0];
+  const formulas = PLANS.slice(1);
+  const check = (f: string) => (
+    <li key={f} className="flex gap-3 text-[15px]">
+      <span className="mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full bg-clic/15 text-[11px] text-clic">✓</span>
+      {f}
+    </li>
+  );
   return (
     <div>
-      <div className={`grid gap-4 ${compact ? "" : "md:grid-cols-2"}`}>
+      <p className="text-xs font-medium uppercase tracking-[.2em] text-clic">1 · Votre site, payé une seule fois</p>
+      <div className={`mt-4 grid gap-4 ${compact ? "" : "md:grid-cols-2"}`}>
         {OFFERS.map((o) => (
           <div key={o.id}
             className={`rounded-[2rem] border p-7 sm:p-8 ${o.highlight
@@ -19,33 +29,55 @@ export function PriceCards({ compact }: { compact?: boolean }) {
               <span className="text-muted">{o.unit}</span>
             </p>
             {o.note && <p className="mt-1 text-sm font-medium text-clic">{o.note}</p>}
-            <ul className="mt-6 space-y-3">
-              {o.features.map((f) => (
-                <li key={f} className="flex gap-3 text-[15px]">
-                  <span className="mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full bg-clic/15 text-[11px] text-clic">✓</span>
-                  {f}
-                </li>
-              ))}
-            </ul>
+            <p className="mt-5 flex items-baseline gap-2 rounded-2xl bg-clic/10 px-4 py-3">
+              <span className="font-display text-3xl font-semibold tracking-tight text-clic">{o.edits}</span>
+              <span className="text-[15px] font-medium">modifications par l&apos;IA comprises</span>
+            </p>
+            <ul className="mt-5 space-y-3">{o.features.map(check)}</ul>
           </div>
         ))}
       </div>
+      <p className="mt-3 text-sm text-muted">
+        {trialPass
+          ? <>Pour essayer d&apos;abord : <strong className="text-ink">{TRIAL_PASS.price}</strong>, {TRIAL_PASS.sites} site créé par l&apos;IA + {TRIAL_PASS.edits} modifications par l&apos;IA.</>
+          : <>Pour essayer : gratuit, {FREE_SITES} sites créés par l&apos;IA + {FREE_EDITS} modifications par l&apos;IA (aperçu seulement).</>}
+      </p>
 
-      <div className="mt-10">
-        <p className="text-xs font-medium uppercase tracking-[.2em] text-clic">Puis votre formule</p>
+      <div className="mt-12">
+        <p className="text-xs font-medium uppercase tracking-[.2em] text-clic">2 · Pour le garder en ligne : une seule formule</p>
         <p className="mt-2 max-w-xl text-sm leading-relaxed text-muted">
-          Un seul prix par mois, toutes les options comprises. Sans engagement, vous changez de formule quand vous voulez.
-          À l&apos;année, 2 mois sont offerts.
+          Vous n&apos;en prenez qu&apos;une. Pro et Premium comprennent déjà l&apos;hébergement : rien à ajouter.
+          Sans engagement, vous changez quand vous voulez. À l&apos;année, 2 mois sont offerts.
         </p>
-        <div className={`mt-5 grid gap-4 ${compact ? "" : "md:grid-cols-3"}`}>
-          {PLANS.map((p) => (
+
+        <div className="mt-5 rounded-[2rem] border border-line bg-card p-7">
+          <div className={`flex flex-wrap items-end justify-between gap-4 ${compact ? "" : "md:flex-nowrap"}`}>
+            <div>
+              <p className="font-medium">{hosting.name}</p>
+              <p className="mt-1 text-sm text-muted">{hosting.tagline}</p>
+            </div>
+            <p className="flex flex-wrap items-baseline gap-x-2">
+              <span className="font-display text-5xl font-semibold tracking-tight">{hosting.month}</span>
+              <span className="text-muted">/ mois</span>
+              <span className="w-full text-sm font-medium text-clic">ou {hosting.year} par an</span>
+            </p>
+          </div>
+          <ul className={`mt-6 grid gap-3 ${compact ? "" : "md:grid-cols-2"}`}>{hosting.features.map(check)}</ul>
+          <p className="mt-5 text-xs leading-relaxed text-muted">Vous préférez héberger le site vous-même ? {HOSTING.selfYear} / an.</p>
+        </div>
+
+        <p className="mt-6 text-center text-sm font-medium text-muted">ou, avec plus d&apos;outils, hébergement compris</p>
+
+        <div className={`mt-4 grid gap-4 ${compact ? "" : "md:grid-cols-2"}`}>
+          {formulas.map((p) => (
             <div key={p.id}
               className={`flex flex-col rounded-[2rem] border p-7 ${p.highlight
                 ? "border-clic/60 bg-card shadow-[0_40px_80px_-40px_rgba(255,91,31,.45)]"
                 : "border-line bg-card"}`}>
-              {p.highlight && (
-                <span className="mb-4 self-start rounded-full bg-clic px-3 py-1 text-xs font-medium text-white">Le plus choisi</span>
-              )}
+              <div className="mb-4 flex flex-wrap gap-2">
+                <span className="rounded-full border border-clic/60 px-3 py-1 text-xs font-semibold text-clic">✓ {p.included}</span>
+                {p.highlight && <span className="rounded-full bg-clic px-3 py-1 text-xs font-medium text-white">Le plus choisi</span>}
+              </div>
               <p className="font-medium">{p.name}</p>
               <p className="mt-1 text-sm text-muted">{p.tagline}</p>
               <p className="mt-4 flex flex-wrap items-baseline gap-x-2">
@@ -53,17 +85,7 @@ export function PriceCards({ compact }: { compact?: boolean }) {
                 <span className="text-muted">/ mois</span>
               </p>
               <p className="mt-1 text-sm font-medium text-clic">ou {p.year} par an</p>
-              <ul className="mt-6 space-y-3">
-                {p.features.map((f) => (
-                  <li key={f} className="flex gap-3 text-[15px]">
-                    <span className="mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full bg-clic/15 text-[11px] text-clic">✓</span>
-                    {f}
-                  </li>
-                ))}
-              </ul>
-              {p.id === "essentiel" && (
-                <p className="mt-5 text-xs leading-relaxed text-muted">Vous préférez héberger le site vous-même ? {HOSTING.selfYear} / an.</p>
-              )}
+              <ul className="mt-6 space-y-3">{p.features.map(check)}</ul>
             </div>
           ))}
         </div>
