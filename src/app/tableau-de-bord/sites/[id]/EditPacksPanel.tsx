@@ -1,11 +1,15 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
-import { EDIT_PACKS, EDITS_PER_SITE, type EditPackId } from "@/lib/pricing";
+import { ManageButton } from "@/components/BillingButtons";
+import { EDIT_PACKS, EDITS_PER_SITE, PLANS, type EditPackId } from "@/lib/pricing";
+import { AiOfferCard } from "./AiOfferCard";
 
-type State = { left?: number | null; total?: number | null; bought?: number; payment?: boolean };
+type State = { left?: number | null; total?: number | null; bought?: number; payment?: boolean; plan?: string | null; team?: boolean };
 
-/** Onglet « Packs IA » de l'éditeur : modifications par l'IA restantes + packs à racheter (décidés le 08/12). */
+/** Onglet « Packs » de l'éditeur (08/12) : UN seul endroit pour tout ce qui s'achète.
+    1. La formule (Hébergement / Pro / Premium), 2. les packs de modifications par l'IA, 3. les packs de l'assistant de réservation. */
 export function EditPacksPanel({ id }: { id: string }) {
   const [state, setState] = useState<State | null>(null);
   const [busy, setBusy] = useState<EditPackId | null>(null);
@@ -22,7 +26,7 @@ export function EditPacksPanel({ id }: { id: string }) {
     const res = await fetch("/api/pack-modifs", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ pack, retour: `/tableau-de-bord/sites/${id}` }),
+      body: JSON.stringify({ pack, retour }),
     }).catch(() => null);
     const data = await res?.json().catch(() => ({}));
     if (res?.ok && data?.url) { window.location.href = data.url; return; }
@@ -32,10 +36,58 @@ export function EditPacksPanel({ id }: { id: string }) {
 
   const pack = EDIT_PACKS.find((p) => p.id === chosen) ?? EDIT_PACKS[2];
 
+  const retour = `/tableau-de-bord/sites/${id}?onglet=packs`;
+  const current = state?.plan ?? null;
+
   return (
-    <div className="flex-1 space-y-5 overflow-y-auto p-4 pb-10">
+    <div className="flex-1 space-y-8 overflow-y-auto p-4 pb-10">
+      <section>
+        <p className="text-xs font-medium uppercase tracking-[.2em] text-clic">1 · Ma formule</p>
+        <p className="mt-1 text-sm text-muted">Pour garder votre site en ligne. Vous n&apos;en prenez qu&apos;une : Pro et Premium comprennent déjà l&apos;hébergement.</p>
+        <div className="mt-4 space-y-3">
+          {PLANS.map((p) => {
+            const mine = current === p.id;
+            return (
+              <div key={p.id} className={`rounded-2xl border p-4 ${mine ? "border-clic bg-clic/10" : p.highlight ? "border-clic/50 bg-card" : "border-line bg-card"}`}>
+                <div className="flex items-start justify-between gap-3">
+                  <div>
+                    <p className="flex flex-wrap items-center gap-2 font-medium">
+                      {p.name}
+                      {mine && <span className="rounded-full bg-clic px-2 py-0.5 text-[10px] font-semibold text-white">Ma formule</span>}
+                      {!mine && p.highlight && <span className="rounded-full border border-clic/60 px-2 py-0.5 text-[10px] font-semibold text-clic">Le plus choisi</span>}
+                    </p>
+                    {p.included && <p className="mt-0.5 text-[11px] font-semibold text-clic">✓ {p.included}</p>}
+                    <p className="mt-1 text-xs text-muted">{p.tagline}</p>
+                  </div>
+                  <p className="shrink-0 text-right">
+                    <span className="font-display text-2xl font-semibold tracking-tight">{p.month}</span>
+                    <span className="block text-[11px] text-muted">par mois</span>
+                  </p>
+                </div>
+                <ul className="mt-3 space-y-1 text-xs text-muted">
+                  {p.features.slice(0, 4).map((f) => <li key={f}>✓ {f}</li>)}
+                </ul>
+              </div>
+            );
+          })}
+        </div>
+        {state?.team ? (
+          <p className="mt-3 text-center text-xs text-muted">Compte SiteClic : tout est débloqué.</p>
+        ) : current ? (
+          <ManageButton className="mt-4 w-full rounded-full border border-line px-5 py-3 font-medium hover:border-ink/40" />
+        ) : state?.payment === false ? (
+          <p className="mt-3 rounded-2xl bg-sand px-4 py-3 text-center text-sm text-muted">Le paiement ouvre très bientôt. En attendant, tout est inclus.</p>
+        ) : (
+          <Link href={`/abonnement?retour=${encodeURIComponent(retour)}`} className="mt-4 block w-full rounded-full bg-clic px-6 py-4 text-center text-base font-semibold text-white">
+            Choisir ma formule
+          </Link>
+        )}
+      </section>
+
+      <section className="space-y-5">
+      <p className="text-xs font-medium uppercase tracking-[.2em] text-clic">2 · Modifications par l&apos;IA</p>
       <div className="rounded-3xl border border-line bg-card p-5">
-        <p className="text-xs font-medium uppercase tracking-[.2em] text-clic">Vos modifications par l&apos;IA</p>
+        <p className="text-xs font-medium text-muted">Il vous reste</p>
         {state === null ? (
           <p className="mt-3 text-sm text-muted">Un instant…</p>
         ) : state.left === null ? (
@@ -85,6 +137,12 @@ export function EditPacksPanel({ id }: { id: string }) {
         {error && <p role="alert" className="mt-3 text-center text-sm text-red-400">{error}</p>}
         <p className="mt-3 text-center text-xs text-muted">Paiement sécurisé par Stripe. Carte bancaire, Apple Pay, Google Pay.</p>
       </div>
+      </section>
+
+      <section>
+        <p className="mb-3 text-xs font-medium uppercase tracking-[.2em] text-clic">3 · Assistant de réservation</p>
+        <AiOfferCard id={id} />
+      </section>
     </div>
   );
 }
