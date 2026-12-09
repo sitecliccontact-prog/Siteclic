@@ -368,7 +368,7 @@ export function AssistantWidget({ slug, siteId, brand, booking, special, launche
         if (natural.current) void speakNatural(f.text, f.sig, voiceKind, done);
         else sayAloud(f.text, done, voiceKind);
       });
-    }, 1600);
+    }, 2200); // réponse maintenant rapide : la petite phrase d'attente ne sert que si ça traîne vraiment
     const { reply, sig, fallback } = await ask(next, true);
     window.clearTimeout(timer);
     if (filling.current) await Promise.race([filling.current, new Promise((r) => window.setTimeout(r, 2500))]);
