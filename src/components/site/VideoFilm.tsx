@@ -349,7 +349,7 @@ const VF_CSS = `
 .site .s-vf-index li.is-past{color:rgba(255,255,255,.7)}
 .site .s-vf-index li.is-on{color:#fff;transform:translateX(10px)}
 .site .s-vf-index li.is-on small{color:var(--accent,#ff5b1f);opacity:1}
-.site .s-vf.is-end .s-vf-index li{color:rgba(255,255,255,.7)}
+.site .s-vf.is-end .s-vf-index li{color:rgba(255,255,255,.7);transform:none}
 /* Téléphone : au-dessus de la barre « Réserver · Appeler » du bas. */
 .site .s-vf:not(.is-wide) .s-vf-end{bottom:calc(92px + 4svh)}
 .site .s-vf:not(.is-wide) .s-vf-words,.site .s-vf:not(.is-wide) .s-vf-brand{bottom:calc(100px + 5svh)}
