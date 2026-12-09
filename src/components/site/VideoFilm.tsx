@@ -21,12 +21,10 @@ type Props = {
   labels: { skip: string; scroll: string; replay: string };
   /** « play » : la vidéo se joue comme une vraie vidéo (fluide), le visiteur n'a rien à faire.
       « scroll » : elle avance au défilement (et toute seule si on ne touche à rien). */
-  mode?: "play" | "scroll";
+  mode?: "play" | "scroll" | "both";
 };
 
 const clamp = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v));
-/** Durée du film quand il avance tout seul (la vidéo dure 6 s ; un peu plus lent, c'est plus « cinéma »). */
-const AUTO_SECONDS = 8;
 /** Sans geste du visiteur pendant ce temps, le film reprend tout seul. */
 const IDLE_MS = 1600;
 
@@ -53,7 +51,6 @@ export function VideoFilm({ src, poster, brand, words, title, text, cta, labels,
     if (reduce) return; // Moins d'animations : la vidéo tourne simplement en boucle (version sans programme).
 
     let scroller: HTMLElement | null = null;
-    let target: HTMLElement | Window | null = null;
     let frame = 0;
     let u = 0;
     const play = mode === "play";
@@ -149,12 +146,16 @@ export function VideoFilm({ src, poster, brand, words, title, text, cta, labels,
       };
     }
 
-    // ——— Au défilement ———
+    // ——— Au défilement, en rythme ———
+    // Chaque étape du défilement JOUE la vidéo jusqu'à l'étape suivante (lecture normale, donc fluide),
+    // au lieu de sauter d'image en image. Si on remonte, la vidéo revient à l'étape d'avant.
+    // « both » : en plus, si le visiteur ne touche à rien, la vidéo se joue en entier toute seule.
     root.classList.add("is-live");
+    video.loop = false;
     video.pause();
     const prime = () => { video.play().then(() => video.pause()).catch(() => {}); };
     if (video.readyState >= 2) prime(); else video.addEventListener("loadeddata", prime, { once: true });
-    // La vidéo entière est chargée d'un coup en mémoire : chaque saut d'image est bien plus rapide (défilement plus fluide).
+    // La vidéo entière est chargée d'un coup en mémoire : les retours en arrière sont instantanés.
     let blobUrl = "";
     const ctrl = new AbortController();
     fetch(src, { signal: ctrl.signal }).then((r) => (r.ok ? r.blob() : null)).then((b) => {
@@ -165,81 +166,98 @@ export function VideoFilm({ src, poster, brand, words, title, text, cta, labels,
       video.addEventListener("loadedmetadata", () => { video.currentTime = t; }, { once: true });
     }).catch(() => {});
 
+    const steps = Math.max(3, wordEls.length + 1);
     const run = () => Math.max(1, root.offsetHeight - stage.offsetHeight);
     const offset = () => {
       const r = root.getBoundingClientRect();
       const top = scroller ? scroller.getBoundingClientRect().top : 0;
       return top - r.top; // pixels déjà parcourus dans le film
     };
-
-    const paint = () => {
-      frame = 0;
-      const at = clamp(offset() / run());
+    let target = 0; // où la vidéo doit aller (secondes)
+    let auto = false; // « both » : la vidéo se joue en entier toute seule
+    let autoDone = false;
+    const aim = () => {
       const d = video.duration;
-      if (d && Number.isFinite(d)) {
-        const want = Math.min(d - 0.04, at * d);
-        if (Math.abs(video.currentTime - want) > 0.015 && !video.seeking) video.currentTime = want;
-        if (backdrop?.getAttribute("src") && backdrop.readyState >= 1 && Math.abs(backdrop.currentTime - want) > 0.08) backdrop.currentTime = want;
-      }
-      draw(at);
+      if (!d || !Number.isFinite(d)) return;
+      const at = clamp(offset() / run());
+      // Une étape commence dès qu'on a parcouru un tiers de son défilement : la réaction est immédiate.
+      const k = Math.min(steps, Math.floor(at * steps + 0.66));
+      const fromScroll = at >= 0.995 ? d : (d * k) / steps;
+      target = auto ? Math.max(fromScroll, d) : fromScroll;
     };
-    const onScroll = () => { if (!frame) frame = requestAnimationFrame(paint); };
-    // Une image vient d'être prête : on rattrape tout de suite la position du défilement.
-    video.addEventListener("seeked", onScroll);
-
+    const loop = () => {
+      frame = requestAnimationFrame(loop);
+      const d = video.duration;
+      if (!d || !Number.isFinite(d)) return;
+      const t = video.currentTime;
+      const stop = Math.min(target, d - 0.05);
+      if (t < stop - 0.04) {
+        // En retard : on joue (un peu plus vite si le visiteur a beaucoup défilé d'un coup).
+        const rate = auto ? 1 : clamp(1 + ((stop - t) / d) * 2.5, 1, 2.5);
+        if (Math.abs(video.playbackRate - rate) > 0.05) video.playbackRate = rate;
+        if (video.paused) video.play().catch(() => {});
+      } else if (t > stop + 0.25 && !auto) {
+        // On est remonté : retour direct à l'étape.
+        video.pause();
+        video.currentTime = stop;
+      } else if (!video.paused && t >= stop) {
+        video.pause();
+      }
+      draw(clamp(t / (d - 0.05)));
+      if (auto && !autoDone && t >= d - 0.1) {
+        autoDone = true;
+        // Fin de la présentation : on amène le visiteur à la fin du film, la suite du site est juste en dessous.
+        const r = root.getBoundingClientRect();
+        const top = scroller ? scroller.getBoundingClientRect().top : 0;
+        const by = r.bottom - top - stage.offsetHeight;
+        if (by > 2) (scroller ?? window).scrollBy({ top: by, behavior: "smooth" });
+      }
+    };
+    const onScroll = () => aim();
     const listen = () => {
       // Dans l'éditeur, l'aperçu peut être caché au départ (téléphone, onglet « Voir ») : on rebranche l'écoute quand il apparaît.
       const next: HTMLElement | Window = scroller ?? window;
-      if (next !== target) {
-        target?.removeEventListener("scroll", onScroll);
+      if (next !== listenOn) {
+        listenOn?.removeEventListener("scroll", onScroll);
         next.addEventListener("scroll", onScroll, { passive: true });
-        target = next;
+        listenOn = next;
       }
     };
-    const onResize = () => { measure(); listen(); onScroll(); };
+    let listenOn: HTMLElement | Window | null = null;
+    const onResize = () => { measure(); listen(); aim(); };
 
-    // Le film avance tout seul quand le visiteur ne touche à rien (et s'arrête dès qu'il reprend la main).
-    let lastInput = performance.now() - IDLE_MS + 900; // démarre ~0,9 s après l'ouverture
-    let auto = 0;
-    let carry = 0;
-    let prev = performance.now();
-    const touch = () => { lastInput = performance.now(); carry = 0; };
-    const step = (now: number) => {
-      auto = requestAnimationFrame(step);
-      const dt = Math.min(64, now - prev);
-      prev = now;
-      if (now - lastInput < IDLE_MS || u >= 0.995 || document.hidden) return;
+    // « both » : sans geste du visiteur pendant un moment, la présentation se joue en entier.
+    let lastInput = performance.now();
+    const touch = () => { lastInput = performance.now(); };
+    const inputs = ["wheel", "touchstart", "pointerdown", "keydown"] as const;
+    if (mode === "both") inputs.forEach((e) => window.addEventListener(e, touch, { passive: true }));
+    const idle = mode === "both" ? window.setInterval(() => {
+      if (auto || document.hidden || performance.now() - lastInput < IDLE_MS) return;
       const r = root.getBoundingClientRect();
       const top = scroller ? scroller.getBoundingClientRect().top : 0;
-      // Seulement quand le film est à l'écran (son haut est passé, sa fin pas encore).
-      if (r.top - top > 4 || r.bottom - top < stage.offsetHeight) return;
-      carry += (run() / (AUTO_SECONDS * 1000)) * dt;
-      const px = Math.floor(carry);
-      if (px < 1) return;
-      carry -= px;
-      if (scroller) scroller.scrollTop += px;
-      else window.scrollTo({ top: window.scrollY + px, behavior: "instant" as ScrollBehavior });
-    };
-    const inputs = ["wheel", "touchstart", "pointerdown", "keydown"] as const;
-    inputs.forEach((e) => window.addEventListener(e, touch, { passive: true }));
+      const h = stage.offsetHeight;
+      if (r.top - top > h * 0.4 || r.bottom - top < h * 0.6) return; // film pas (assez) à l'écran
+      auto = true;
+      aim();
+    }, 250) : 0;
 
     measure();
     listen();
-    frame = requestAnimationFrame(() => requestAnimationFrame(paint));
-    auto = requestAnimationFrame(step);
+    aim();
+    if (backdrop) { backdrop.loop = true; backdrop.addEventListener("loadeddata", () => backdrop.play().catch(() => {}), { once: true }); }
+    frame = requestAnimationFrame(loop);
     window.addEventListener("resize", onResize);
     const ro = "ResizeObserver" in window ? new ResizeObserver(onResize) : null;
     ro?.observe(stage);
     return () => {
       ctrl.abort();
       if (blobUrl) URL.revokeObjectURL(blobUrl);
-      video.removeEventListener("seeked", onScroll);
-      target?.removeEventListener("scroll", onScroll);
+      listenOn?.removeEventListener("scroll", onScroll);
       window.removeEventListener("resize", onResize);
       inputs.forEach((e) => window.removeEventListener(e, touch));
+      window.clearInterval(idle);
       ro?.disconnect();
       cancelAnimationFrame(frame);
-      cancelAnimationFrame(auto);
       root.classList.remove("is-live");
     };
   }, [src, list.length, mode]);
