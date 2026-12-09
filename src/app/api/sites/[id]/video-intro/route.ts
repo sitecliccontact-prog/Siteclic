@@ -16,7 +16,7 @@ import { createClient } from "@/lib/supabase/server";
 export const maxDuration = 60;
 
 type Ctx = { params: Promise<{ id: string }> };
-const Body = z.object({ wish: z.string().trim().min(3).max(2000), fromPhoto: z.boolean().default(false) });
+const Body = z.object({ wish: z.string().trim().min(3).max(2000), fromPhoto: z.boolean().default(false), quality: z.enum(["essai", "max"]).default("max") });
 
 async function load(id: string) {
   const supabase = await createClient();
@@ -61,7 +61,7 @@ export async function POST(request: Request, { params }: Ctx) {
   try {
     const business = [c.brand.name, c.brand.tagline, c.hero.eyebrow].filter(Boolean).join(" · ");
     const { prompt, labels, start, end } = await videoPrompt(parsed.data.wish, business, Boolean(photo));
-    const job = await startVideo(prompt, photo, { start, end });
+    const job = await startVideo(prompt, photo, { start, end }, parsed.data.quality);
     const next = await saveAi(ctx, id, { status: "pending", src: c.cinema?.aiIntro?.src ?? "", job, prompt: parsed.data.wish, at: new Date().toISOString(), labels });
     return NextResponse.json({ content: next });
   } catch (err) {
