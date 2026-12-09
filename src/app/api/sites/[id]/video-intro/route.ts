@@ -60,8 +60,8 @@ export async function POST(request: Request, { params }: Ctx) {
   const photo = parsed.data.fromPhoto ? c.photos.find((u) => /^https:\/\//.test(u)) : undefined;
   try {
     const business = [c.brand.name, c.brand.tagline, c.hero.eyebrow].filter(Boolean).join(" · ");
-    const { prompt, labels } = await videoPrompt(parsed.data.wish, business, Boolean(photo));
-    const job = await startVideo(prompt, photo);
+    const { prompt, labels, start, end } = await videoPrompt(parsed.data.wish, business, Boolean(photo));
+    const job = await startVideo(prompt, photo, { start, end });
     const next = await saveAi(ctx, id, { status: "pending", src: c.cinema?.aiIntro?.src ?? "", job, prompt: parsed.data.wish, at: new Date().toISOString(), labels });
     return NextResponse.json({ content: next });
   } catch (err) {

@@ -4,10 +4,16 @@ import Anthropic from "@anthropic-ai/sdk";
 /* Vidéos d'intro du Mode cinéma faites par l'IA (service fal.ai, modèle Google Veo 3.1 Fast).
    Le commerçant écrit ou dit une phrase (« burger grillé à la flamme ») ; Claude la transforme en vraie
    consigne de tournage, puis Veo tourne 6 secondes de vidéo verticale, sans son.
-   Coût : environ 0,10 $ la seconde en 1080p sans son, soit ~0,60 $ la vidéo (3 incluses par site payé). */
+   Coût : environ 0,10 $ la seconde en 1080p sans son, soit ~0,60 $ la vidéo (3 incluses par site payé),
+   + ~0,08 $ quand on fait les images de départ et d'arrivée (transformation : burger qui se décompose…). */
 
 const T2V = "fal-ai/veo3.1/fast";
 const I2V = "fal-ai/veo3.1/fast/image-to-video";
+/** Vidéo qui va d'une image de départ à une image d'arrivée (burger entier → burger décomposé, boîte fermée → ouverte…). */
+const FLF = "fal-ai/veo3.1/fast/first-last-frame-to-video";
+/** Images de départ et d'arrivée (Nano Banana, ~0,04 $ l'image). */
+const IMG = "fal-ai/nano-banana";
+const IMG_EDIT = "fal-ai/nano-banana/edit";
 /** Vidéos incluses par site payé. */
 export const VIDEOS_PER_SITE = 3;
 
@@ -17,7 +23,9 @@ const auth = () => ({ Authorization: `Key ${process.env.FAL_KEY}`, "Content-Type
 
 /** Transforme la demande du commerçant en consigne de tournage précise (en anglais, ce que Veo comprend le mieux),
     et trouve les mots à afficher pendant le défilement (« Avocat », « Steak »…), dans l'ordre où ils apparaissent. */
-export async function videoPrompt(wish: string, business: string, fromPhoto: boolean): Promise<{ prompt: string; labels: string[] }> {
+export type VideoPlan = { prompt: string; labels: string[]; start?: string; end?: string };
+
+export async function videoPrompt(wish: string, business: string, fromPhoto: boolean): Promise<VideoPlan> {
   const client = new Anthropic();
   const long = wish.length > 220;
   const res = await client.messages.create({
@@ -29,22 +37,52 @@ Goal: a breathtaking, premium commercial shot, like a high-end TV ad. One single
 Rules: describe ONLY what is seen. No text, no letters, no logos, no watermarks, no people's faces. Keep the main subject centered (the top and bottom of the frame will have text over them). Smooth, continuous motion from start to end (the video is scrubbed by scrolling).
 ${fromPhoto ? "The video starts from the business's own photo: keep its subject and colors, and bring it to life with motion." : ""}
 ${long ? "The owner wrote a detailed description: keep EVERY element, detail, color and the exact order of events they asked for. Describe the timeline second by second (0-1s, 1-2s… up to 6s)." : ""}
+If the owner wants a TRANSFORMATION between two different states (something that comes apart into its parts / exploded view, opens, assembles, transforms, is revealed), also write two still-image prompts in English, so the video can go exactly from the first to the last image:
+- "start": a photorealistic premium product photo of the FIRST frame (vertical 9:16, subject centered, dark studio background, same style as the video), 40 to 90 words.
+- "end": an edit instruction that turns that first image into the LAST frame, keeping the same subject, background, lighting and camera (e.g. "Separate the burger into its layers floating one above the other in this order from top to bottom: ... with small gaps, like a premium exploded view"), 30 to 90 words.
+Otherwise leave "start" and "end" empty.
 Also list the main elements the viewer sees appear, in order of appearance, as short French labels (1 to 3 words, capitalized, e.g. "Avocat", "Steak haché", "Pain brioché"). 0 to 6 labels; none if there are no distinct elements.
-Answer ONLY with JSON: {"prompt": "<the prompt in English, ${long ? "120 to 260" : "60 to 110"} words>", "labels": ["..."]}`,
+Answer ONLY with JSON: {"prompt": "<the prompt in English, ${long ? "120 to 260" : "60 to 110"} words>", "labels": ["..."], "start": "", "end": ""}`,
     messages: [{ role: "user", content: `Business: ${business}\nWhat the owner wants (in French): ${wish}` }],
   });
   const text = res.content.map((b) => (b.type === "text" ? b.text : "")).join("").trim();
   try {
-    const json = JSON.parse(text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1)) as { prompt?: unknown; labels?: unknown };
+    const json = JSON.parse(text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1)) as { prompt?: unknown; labels?: unknown; start?: unknown; end?: unknown };
+    const str = (v: unknown) => (typeof v === "string" ? v.trim().slice(0, 1200) : "");
     const prompt = typeof json.prompt === "string" ? json.prompt.trim() : "";
     const labels = Array.isArray(json.labels) ? json.labels.filter((l): l is string => typeof l === "string" && !!l.trim()).map((l) => l.trim().slice(0, 40)).slice(0, 6) : [];
-    if (prompt) return { prompt: prompt.slice(0, 2400), labels };
+    if (prompt) return { prompt: prompt.slice(0, 2400), labels, start: str(json.start), end: str(json.end) };
   } catch { /* réponse sans JSON : on garde le texte tel quel */ }
   return { prompt: text.slice(0, 2400), labels: [] };
 }
 
-/** Lance le tournage ; renvoie l'adresse pour suivre la vidéo. */
-export async function startVideo(prompt: string, imageUrl?: string) {
+/** Fait une image (ou en modifie une) et renvoie son adresse. Appel direct : quelques secondes. */
+async function image(prompt: string, from?: string) {
+  const res = await fetch(`https://fal.run/${from ? IMG_EDIT : IMG}`, {
+    method: "POST",
+    headers: auth(),
+    body: JSON.stringify({ prompt, ...(from ? { image_urls: [from] } : {}), aspect_ratio: "9:16", num_images: 1, output_format: "jpeg" }),
+    signal: AbortSignal.timeout(20_000),
+  });
+  const data = (await res.json().catch(() => null)) as { images?: { url?: string }[] } | null;
+  const url = data?.images?.[0]?.url;
+  if (!res.ok || !url) throw new Error(`image ${res.status}`);
+  return url;
+}
+
+/** Lance le tournage ; renvoie l'adresse pour suivre la vidéo.
+    Pour une transformation (burger qui se décompose…), on fait d'abord l'image de départ et celle d'arrivée,
+    puis la vidéo va exactement de l'une à l'autre : bien plus fidèle qu'une simple phrase. */
+export async function startVideo(prompt: string, imageUrl?: string, plan?: Pick<VideoPlan, "start" | "end">) {
+  if (plan?.end && (imageUrl || plan.start)) {
+    try {
+      const first = imageUrl ?? (await image(plan.start!));
+      const last = await image(plan.end, first);
+      return await submit(FLF, prompt, undefined, { first_frame_url: first, last_frame_url: last });
+    } catch (err) {
+      console.error("Vidéo IA : images de départ/arrivée impossibles, tournage simple", err);
+    }
+  }
   // À partir d'une photo : Veo 3.1 Fast si disponible, sinon Veo 3.1 Lite (même réglages).
   const endpoints = imageUrl ? [I2V, "fal-ai/veo3.1/lite/image-to-video"] : [T2V];
   let lastError: unknown;
@@ -54,13 +92,14 @@ export async function startVideo(prompt: string, imageUrl?: string) {
   throw lastError;
 }
 
-async function submit(endpoint: string, prompt: string, imageUrl?: string) {
+async function submit(endpoint: string, prompt: string, imageUrl?: string, frames?: { first_frame_url: string; last_frame_url: string }) {
   const res = await fetch(`https://queue.fal.run/${endpoint}`, {
     method: "POST",
     headers: auth(),
     body: JSON.stringify({
       prompt,
       ...(imageUrl ? { image_url: imageUrl } : {}),
+      ...(frames ?? {}),
       aspect_ratio: "9:16",
       duration: "6s",
       resolution: "1080p",

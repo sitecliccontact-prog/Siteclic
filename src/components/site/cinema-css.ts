@@ -244,6 +244,9 @@ export const CINEMA_CSS = `
 /* Intro vidéo du métier : avance image par image au défilement, puis laisse place aux photos */
 .site .s-cine-video{position:absolute;inset:0;z-index:30;background:#000;will-change:opacity}
 .site .s-cine-video video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.site .s-cine-video .s-cine-video-bg{display:none}
+.site .s-cine.is-wide .s-cine-video .s-cine-video-main{object-fit:contain;filter:drop-shadow(0 30px 80px rgba(0,0,0,.6))}
+.site .s-cine.is-wide .s-cine-video .s-cine-video-bg{display:block;filter:blur(40px) brightness(.45) saturate(1.2);transform:scale(1.2)}
 .site .s-cine-video .s-cine-shade{background:linear-gradient(180deg,rgba(0,0,0,.45) 0%,rgba(0,0,0,0) 30%,rgba(0,0,0,0) 62%,rgba(0,0,0,.7) 100%)}
 .site .s-cine-introtitle{position:absolute;left:var(--pad);right:var(--pad);bottom:calc(var(--cine-b) + 10px);margin:0;text-align:center;color:#fff;
   font-size:clamp(40px,11cqi,120px);line-height:.95;letter-spacing:-.02em;text-shadow:0 4px 40px rgba(0,0,0,.4);animation:s-cine-open 1.6s cubic-bezier(.2,.7,.2,1) both}
