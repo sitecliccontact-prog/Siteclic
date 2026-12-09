@@ -5,7 +5,7 @@ import { parseStoredContent, type SiteContent } from "@/lib/site/schema";
 import { publicPath } from "@/lib/site/slug";
 import { canMakeVideo, recordVideo } from "@/lib/site/limits";
 import { VIDEO_CREDITS } from "@/lib/pricing";
-import { isOwnVideo } from "@/lib/site/cinema-intros";
+import { canUpgradeVideo as canUpgrade, isOwnVideo } from "@/lib/site/cinema-intros";
 import { checkVideo, startVideo, videoAiReady, videoPrompt } from "@/lib/site/video-ai";
 import { createClient } from "@/lib/supabase/server";
 
@@ -17,7 +17,13 @@ import { createClient } from "@/lib/supabase/server";
 export const maxDuration = 60;
 
 type Ctx = { params: Promise<{ id: string }> };
-const Body = z.object({ wish: z.string().trim().min(3).max(2000), fromPhoto: z.boolean().default(false), quality: z.enum(["essai", "max"]).default("max") });
+const Body = z.object({
+  wish: z.string().trim().max(2000).default(""),
+  fromPhoto: z.boolean().default(false),
+  quality: z.enum(["essai", "max"]).default("max"),
+  /** « Passer en Qualité max » : refait la vidéo Essai avec la même consigne et les mêmes images. */
+  upgrade: z.boolean().default(false),
+});
 
 async function load(id: string) {
   const supabase = await createClient();
@@ -51,27 +57,66 @@ export async function POST(request: Request, { params }: Ctx) {
   if ("error" in ctx) return ctx.error;
   if (!videoAiReady()) return NextResponse.json({ error: "La vidéo par l'IA arrive très bientôt (code VIDEO-CLE)." }, { status: 503 });
   const parsed = Body.safeParse(await request.json().catch(() => null));
-  if (!parsed.success) return NextResponse.json({ error: "Décrivez votre vidéo en quelques mots (2000 caractères max)." }, { status: 400 });
-  if (ctx.content.cinema?.aiIntro?.status === "pending") return NextResponse.json({ error: "Une vidéo est déjà en préparation. Patientez une minute." }, { status: 409 });
+  const upgrade = parsed.success && parsed.data.upgrade;
+  if (!parsed.success || (!upgrade && parsed.data.wish.length < 3)) return NextResponse.json({ error: "Décrivez votre vidéo en quelques mots (2000 caractères max)." }, { status: 400 });
+  const c = ctx.content;
+  const prev = c.cinema?.aiIntro;
+  if (prev?.status === "pending") return NextResponse.json({ error: "Une vidéo est déjà en préparation. Patientez une minute." }, { status: 409 });
+  if (upgrade && !(prev && canUpgrade(prev))) return NextResponse.json({ error: "Cette vidéo ne peut pas passer en qualité max. Refaites-la en choisissant « Qualité max »." }, { status: 400 });
 
-  const cost = VIDEO_CREDITS[parsed.data.quality];
+  const quality = upgrade ? "max" : parsed.data.quality;
+  const cost = VIDEO_CREDITS[quality];
   const blocked = await canMakeVideo(ctx.supabase, ctx.user, cost);
   if (blocked) return NextResponse.json({ error: blocked.message, subscribe: blocked.subscribe, packs: blocked.packs }, { status: 402 });
 
-  const c = ctx.content;
-  const photo = parsed.data.fromPhoto ? c.photos.find((u) => /^https:\/\//.test(u)) : undefined;
   try {
-    const business = [c.brand.name, c.brand.tagline, c.hero.eyebrow].filter(Boolean).join(" · ");
-    const { prompt, labels, start, end } = await videoPrompt(parsed.data.wish, business, Boolean(photo));
-    const job = await startVideo(prompt, photo, { start, end }, parsed.data.quality);
-    // Les crédits ne sont comptés qu'une fois le tournage vraiment lancé.
-    await recordVideo(ctx.supabase, ctx.user, cost);
-    const next = await saveAi(ctx, id, { status: "pending", src: c.cinema?.aiIntro?.src ?? "", job, prompt: parsed.data.wish, at: new Date().toISOString(), labels });
+    let next: SiteContent;
+    if (upgrade && prev?.veo) {
+      // Même consigne, mêmes images de départ/arrivée (ou même photo) : seul le modèle change (Veo Fast 1080p).
+      const frames = prev.first && prev.last ? { first: prev.first, last: prev.last } : undefined;
+      const shot = await startVideo(prev.veo, frames ? undefined : prev.image, undefined, "max", frames);
+      await recordVideo(ctx.supabase, ctx.user, cost);
+      next = await saveAi(ctx, id, { ...prev, status: "pending", job: shot.job, at: new Date().toISOString(), quality: "max", upgrade: true });
+    } else {
+      const photo = upgrade ? prev?.image : parsed.data.fromPhoto ? c.photos.find((u) => /^https:\/\//.test(u)) : undefined;
+      const business = [c.brand.name, c.brand.tagline, c.hero.eyebrow].filter(Boolean).join(" · ");
+      // Essai fait avant le 09/12 (consigne non gardée) : on refait la vidéo avec la même description.
+      const wish = upgrade ? prev?.prompt ?? "" : parsed.data.wish;
+      const plan = await videoPrompt(wish, business, Boolean(photo));
+      const { prompt, start, end } = plan;
+      const labels = upgrade && prev?.labels?.length ? prev.labels : plan.labels;
+      const shot = await startVideo(prompt, photo, { start, end }, quality);
+      // Les crédits ne sont comptés qu'une fois le tournage vraiment lancé.
+      await recordVideo(ctx.supabase, ctx.user, cost);
+      next = await saveAi(ctx, id, { status: "pending", src: prev?.src ?? "", job: shot.job, prompt: wish, at: new Date().toISOString(), labels, quality, veo: prompt, first: shot.first, last: shot.last, image: shot.image, ...(upgrade ? { upgrade: true } : {}) });
+    }
     return NextResponse.json({ content: next });
   } catch (err) {
     console.error("Vidéo IA : lancement impossible", err);
     return NextResponse.json({ error: "L'IA vidéo ne répond pas. Réessayez dans un instant (code VIDEO-LANCEMENT)." }, { status: 502 });
   }
+}
+
+type AiIntro = NonNullable<NonNullable<SiteContent["cinema"]>["aiIntro"]>;
+
+/** Les images de départ/arrivée du service vidéo ne sont gardées que quelques jours : on les range chez nous,
+    pour pouvoir refaire la même vidéo en qualité max plus tard. En cas de souci, on garde l'adresse d'origine. */
+async function keepFrame(ctx: Loaded, id: string, url: string | undefined, tag: string) {
+  if (!url || url.includes(".supabase.co/")) return url;
+  try {
+    const res = await fetch(url, { signal: AbortSignal.timeout(10_000) });
+    if (!res.ok) return url;
+    const name = `${ctx.user.id}/intro-${tag}-${id.slice(0, 8)}-${Date.now()}.jpg`;
+    const up = await ctx.supabase.storage.from("photos").upload(name, await res.arrayBuffer(), { contentType: "image/jpeg", upsert: false });
+    return up.error ? url : ctx.supabase.storage.from("photos").getPublicUrl(name).data.publicUrl;
+  } catch {
+    return url;
+  }
+}
+
+/** Le tournage a raté : si c'était un passage en qualité max, on garde simplement la vidéo Essai. */
+function failed(ai: AiIntro): AiIntro {
+  return ai.upgrade && ai.src ? { ...ai, status: "ready", quality: "essai", upgrade: undefined } : { ...ai, status: "error", upgrade: undefined };
 }
 
 export async function GET(_request: Request, { params }: Ctx) {
@@ -84,10 +129,10 @@ export async function GET(_request: Request, { params }: Ctx) {
     const r = await checkVideo(ai.job);
     if (r.state === "pending") {
       // Plus de 15 minutes : on abandonne (le compteur n'est pas rendu, mais c'est très rare).
-      if (Date.now() - Date.parse(ai.at) > 15 * 60_000) return NextResponse.json({ content: await saveAi(ctx, id, { ...ai, status: "error" }) });
+      if (Date.now() - Date.parse(ai.at) > 15 * 60_000) return NextResponse.json({ content: await saveAi(ctx, id, failed(ai)), failed: true });
       return NextResponse.json({ content: ctx.content, pending: true, phase: r.phase, position: r.position });
     }
-    if (r.state === "error") return NextResponse.json({ content: await saveAi(ctx, id, { ...ai, status: "error" }) });
+    if (r.state === "error") return NextResponse.json({ content: await saveAi(ctx, id, failed(ai)), failed: true });
     // Prête : on la range chez nous (l'adresse du service vidéo n'est pas permanente).
     const file = await fetch(r.url);
     if (!file.ok) throw new Error(`téléchargement ${file.status}`);
@@ -105,12 +150,13 @@ export async function GET(_request: Request, { params }: Ctx) {
       if (up2.error) throw up2.error;
       src = ctx.supabase.storage.from("photos").getPublicUrl(alt).data.publicUrl;
     }
-    return NextResponse.json({ content: await saveAi(ctx, id, { ...ai, status: "ready", src }, "ia") });
+    const [first, last] = ai.quality === "essai" ? await Promise.all([keepFrame(ctx, id, ai.first, "debut"), keepFrame(ctx, id, ai.last, "fin")]) : [ai.first, ai.last];
+    return NextResponse.json({ content: await saveAi(ctx, id, { ...ai, status: "ready", src, first, last, upgrade: undefined }, "ia") });
   } catch (err) {
     console.error("Vidéo IA : récupération impossible", err);
     // Après 20 minutes de soucis, on arrête d'attendre : le commerçant voit un message et peut réessayer.
     if (Date.now() - Date.parse(ai.at) > 20 * 60_000) {
-      try { return NextResponse.json({ content: await saveAi(ctx, id, { ...ai, status: "error" }) }); } catch { /* on renvoie l'erreur ci-dessous */ }
+      try { return NextResponse.json({ content: await saveAi(ctx, id, failed(ai)), failed: true }); } catch { /* on renvoie l'erreur ci-dessous */ }
     }
     return NextResponse.json({ error: "Récupération de la vidéo impossible pour le moment (code VIDEO-STOCKAGE).", content: ctx.content, pending: true }, { status: 502 });
   }
