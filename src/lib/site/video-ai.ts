@@ -64,12 +64,13 @@ async function submit(endpoint: string, prompt: string, imageUrl?: string) {
 }
 
 /** Où en est la vidéo : en cours, prête (adresse du fichier) ou ratée. */
-export async function checkVideo(job: string): Promise<{ state: "pending" } | { state: "done"; url: string } | { state: "error" }> {
+export async function checkVideo(job: string): Promise<{ state: "pending"; phase: "queue" | "shoot"; position?: number } | { state: "done"; url: string } | { state: "error" }> {
   if (!/^https:\/\/queue\.fal\.run\/[\w./-]+$/.test(job)) return { state: "error" };
   const st = await fetch(`${job}/status`, { headers: auth() });
-  const s = (await st.json().catch(() => null)) as { status?: string } | null;
+  const s = (await st.json().catch(() => null)) as { status?: string; queue_position?: number } | null;
   if (st.status >= 400 && st.status !== 404) return { state: "error" };
-  if (s?.status !== "COMPLETED") return { state: "pending" };
+  if (s?.status === "IN_QUEUE") return { state: "pending", phase: "queue", position: typeof s.queue_position === "number" ? s.queue_position : undefined };
+  if (s?.status !== "COMPLETED") return { state: "pending", phase: "shoot" };
   const out = await fetch(job, { headers: auth() });
   const r = (await out.json().catch(() => null)) as { video?: { url?: string } } | null;
   return r?.video?.url ? { state: "done", url: r.video.url } : { state: "error" };

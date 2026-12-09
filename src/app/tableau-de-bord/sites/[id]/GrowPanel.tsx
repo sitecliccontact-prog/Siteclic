@@ -174,6 +174,102 @@ const CINEMA_TRANSITION_LABELS = [
 ] as const;
 const CINEMA_SPEED_LABELS = [["lente", "Lente"], ["normale", "Normale"], ["rapide", "Rapide"]] as const;
 
+/** Durée habituelle d'un tournage (Veo 3.1 Fast, 6 s en 1080p), en secondes. */
+const VIDEO_EST = 95;
+
+/** Avancement estimé (0-99) d'après le temps écoulé : rapide au début, puis s'approche doucement de la fin. */
+function videoPercent(elapsed: number, step: "queue" | "shoot" | "store") {
+  if (step === "store") return 96 + Math.min(3, elapsed / 60);
+  if (step === "queue") return Math.min(12, 4 + elapsed / 4);
+  if (elapsed <= VIDEO_EST) return 8 + (82 * elapsed) / VIDEO_EST;
+  return 90 + 8 * (1 - Math.exp(-(elapsed - VIDEO_EST) / 45));
+}
+
+/** L'écran d'attente du tournage : anneau qui se remplit, pourcentage, temps restant et étapes. */
+function VideoProgress({ at, step, position, done }: { at: string; step: "queue" | "shoot" | "store"; position?: number; done: boolean }) {
+  const start = Date.parse(at) || Date.now();
+  // L'heure n'est lue qu'après l'affichage (sinon le serveur et le téléphone ne montreraient pas le même chiffre).
+  const [now, setNow] = useState<number | null>(null);
+  useEffect(() => {
+    const tick = () => setNow(Date.now());
+    tick();
+    const t = setInterval(tick, 250);
+    return () => clearInterval(t);
+  }, []);
+  const elapsed = now === null ? 0 : Math.max(0, (now - start) / 1000);
+  const pct = done ? 100 : Math.floor(videoPercent(elapsed, step));
+  const left = Math.max(0, Math.round(VIDEO_EST - elapsed));
+  const eta = done ? "C'est prêt !"
+    : step === "queue" ? (position ? `En file d'attente (${position} avant vous)` : "En file d'attente…")
+    : step === "store" ? "Mise en place sur votre site…"
+    : left > 60 ? `Encore environ ${Math.ceil(left / 60)} min ${left % 60 ? `${String(left % 60).padStart(2, "0")} s` : ""}`.trim()
+    : left > 5 ? `Encore environ ${left} s` : "Dernières retouches…";
+  const steps = [
+    { label: "Scénario écrit par l'IA", on: true, ok: true },
+    { label: "Tournage de la vidéo", on: pct >= 8, ok: pct >= 90 },
+    { label: "Montage et lumière", on: pct >= 60, ok: pct >= 96 },
+    { label: "Mise en place sur votre site", on: pct >= 90, ok: done },
+  ];
+  const R = 52, C = 2 * Math.PI * R;
+
+  return (
+    <div className="relative mt-3 overflow-hidden rounded-2xl border border-clic/30 bg-[#0b0b0d] p-4 text-white" role="status" aria-live="polite">
+      <style>{`
+        @keyframes vp-scan { 0% { transform: translateX(-120%) skewX(-12deg); } 100% { transform: translateX(420%) skewX(-12deg); } }
+        @keyframes vp-glow { 0%,100% { opacity: .55; } 50% { opacity: 1; } }
+        @keyframes vp-film { from { background-position: 0 0; } to { background-position: 28px 0; } }
+        @keyframes vp-dot { 0%,80%,100% { opacity: .2; } 40% { opacity: 1; } }
+        @media (prefers-reduced-motion: reduce) { .vp-anim { animation: none !important; } }
+      `}</style>
+      {/* Halo orange qui respire derrière l'anneau */}
+      <div className="vp-anim pointer-events-none absolute left-1/2 top-6 h-40 w-40 -translate-x-1/2 rounded-full bg-clic/30 blur-3xl" style={{ animation: "vp-glow 2.6s ease-in-out infinite" }} />
+      {/* Pellicule qui défile en haut */}
+      <div className="vp-anim absolute inset-x-0 top-0 h-2 opacity-40" style={{ backgroundImage: "repeating-linear-gradient(90deg, #ff5b1f 0 14px, transparent 14px 28px)", animation: "vp-film 0.8s linear infinite" }} />
+
+      <div className="relative mx-auto grid h-36 w-36 place-items-center">
+        <svg viewBox="0 0 120 120" className="absolute inset-0 h-full w-full -rotate-90">
+          <defs>
+            <linearGradient id="vp-grad" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stopColor="#ffb36b" />
+              <stop offset="100%" stopColor="#ff5b1f" />
+            </linearGradient>
+          </defs>
+          <circle cx="60" cy="60" r={R} fill="none" stroke="rgba(255,255,255,.08)" strokeWidth="6" />
+          <circle cx="60" cy="60" r={R} fill="none" stroke="url(#vp-grad)" strokeWidth="6" strokeLinecap="round"
+            strokeDasharray={C} strokeDashoffset={C * (1 - pct / 100)} style={{ transition: "stroke-dashoffset .6s ease", filter: "drop-shadow(0 0 6px rgba(255,91,31,.7))" }} />
+        </svg>
+        <div className="relative overflow-hidden text-center">
+          <p className="text-4xl font-semibold tabular-nums tracking-tight">{pct}<span className="text-lg text-white/60">%</span></p>
+          <p className="mt-0.5 text-[10px] uppercase tracking-[0.2em] text-white/50">{done ? "Terminé" : step === "queue" ? "En attente" : step === "store" ? "Rangement" : "Tournage"}</p>
+        </div>
+      </div>
+
+      <p className="relative mt-3 text-center text-sm font-medium">
+        {eta}
+        {!done && <span className="ml-0.5">{[0, 1, 2].map((k) => <span key={k} className="vp-anim inline-block" style={{ animation: `vp-dot 1.2s ${k * 0.2}s infinite` }}>.</span>)}</span>}
+      </p>
+
+      {/* Barre fine avec reflet qui passe */}
+      <div className="relative mt-3 h-1.5 overflow-hidden rounded-full bg-white/10">
+        <div className="h-full rounded-full bg-gradient-to-r from-[#ffb36b] to-clic" style={{ width: `${pct}%`, transition: "width .6s ease" }} />
+        <div className="vp-anim absolute inset-y-0 left-0 w-1/4 bg-white/30 blur-sm" style={{ animation: "vp-scan 1.8s ease-in-out infinite" }} />
+      </div>
+
+      <ul className="relative mt-4 space-y-2">
+        {steps.map((s) => (
+          <li key={s.label} className={`flex items-center gap-2.5 text-xs transition-opacity duration-500 ${s.on ? "opacity-100" : "opacity-35"}`}>
+            <span className={`grid h-5 w-5 shrink-0 place-items-center rounded-full border text-[10px] ${s.ok ? "border-clic bg-clic text-white" : s.on ? "border-clic text-clic" : "border-white/25 text-white/40"}`}>
+              {s.ok ? "✓" : s.on ? <span className="vp-anim h-1.5 w-1.5 rounded-full bg-clic" style={{ animation: "vp-glow 1s ease-in-out infinite" }} /> : ""}
+            </span>
+            <span className={s.ok ? "text-white/60" : "text-white"}>{s.label}</span>
+          </li>
+        ))}
+      </ul>
+      {!done && <p className="relative mt-4 text-center text-[11px] text-white/45">Vous pouvez continuer à modifier votre site pendant ce temps.</p>}
+    </div>
+  );
+}
+
 /** La vidéo d'ouverture faite par l'IA : le commerçant décrit (ou dit) ce qu'il veut voir. */
 function AiVideoBox({ id, content, busy, onContent }: P) {
   const ai = content.cinema?.aiIntro;
@@ -185,20 +281,30 @@ function AiVideoBox({ id, content, busy, onContent }: P) {
   const pending = ai?.status === "pending";
   const hasPhoto = content.photos.some((u) => /^https:\/\//.test(u));
 
-  // Pendant le tournage, on regarde toutes les 8 secondes si la vidéo est prête.
+  const [phase, setPhase] = useState<{ step: "queue" | "shoot" | "store"; position?: number }>({ step: "shoot" });
+  const [done, setDone] = useState(false);
+
+  // Pendant le tournage, on regarde toutes les 5 secondes où en est la vidéo.
   useEffect(() => {
     if (!pending) return;
     const t = setInterval(async () => {
       const res = await fetch(`/api/sites/${id}/video-intro`).catch(() => null);
-      const data = (await res?.json().catch(() => null)) as { content?: SiteContent; pending?: boolean; error?: string } | null;
-      if (data?.error) setMsg(`${data.error} On réessaie automatiquement…`);
-      else if (data?.pending) setMsg("L'IA tourne votre vidéo… Vous pouvez continuer pendant ce temps.");
+      const data = (await res?.json().catch(() => null)) as { content?: SiteContent; pending?: boolean; error?: string; phase?: "queue" | "shoot"; position?: number } | null;
+      if (data?.error) { setPhase({ step: "store" }); setMsg(`${data.error} On réessaie automatiquement…`); }
+      else if (data?.pending) { setPhase({ step: data.phase ?? "shoot", position: data.position }); setMsg(""); }
       if (data?.content && !data.pending) {
-        onContent?.(data.content);
         const st = data.content.cinema?.aiIntro?.status;
-        setMsg(st === "ready" ? "Votre vidéo est prête ✓ Faites défiler l'aperçu pour la voir." : "L'IA n'a pas réussi cette vidéo. Essayez une autre phrase.");
+        if (st === "ready") {
+          // On montre 100 % une seconde avant d'afficher la vidéo.
+          setDone(true);
+          setTimeout(() => { setDone(false); onContent?.(data.content!); }, 1400);
+          setMsg("Votre vidéo est prête ✓ Faites défiler l'aperçu pour la voir.");
+        } else {
+          onContent?.(data.content);
+          setMsg("L'IA n'a pas réussi cette vidéo. Essayez une autre phrase.");
+        }
       }
-    }, 8000);
+    }, 5000);
     return () => clearInterval(t);
   }, [pending, id, onContent]);
 
@@ -228,7 +334,7 @@ function AiVideoBox({ id, content, busy, onContent }: P) {
       const data = (await res.json().catch(() => null)) as { content?: SiteContent; error?: string } | null;
       if (!res.ok || !data?.content) throw new Error(data?.error || "La vidéo n'a pas pu être lancée.");
       onContent?.(data.content);
-      setMsg("L'IA tourne votre vidéo… environ 1 à 2 minutes. Vous pouvez continuer pendant ce temps.");
+      setMsg("");
     } catch (e) {
       setMsg(e instanceof Error ? e.message : "La vidéo n'a pas pu être lancée.");
     } finally {
@@ -258,10 +364,14 @@ function AiVideoBox({ id, content, busy, onContent }: P) {
           Partir de ma 1re photo (l&apos;IA la fait bouger)
         </label>
       )}
-      <button type="button" disabled={busy || sending || pending || wish.trim().length < 3} onClick={create}
-        className="mt-2 w-full rounded-full bg-clic py-2.5 text-sm font-medium text-white disabled:opacity-40">
-        {pending ? "⏳ L'IA tourne votre vidéo…" : sending ? "Envoi…" : ai?.status === "ready" ? "Refaire une vidéo" : "Créer ma vidéo"}
-      </button>
+      {pending || done ? (
+        <VideoProgress at={ai?.at ?? ""} step={phase.step} position={phase.position} done={done} />
+      ) : (
+        <button type="button" disabled={busy || sending || wish.trim().length < 3} onClick={create}
+          className="mt-2 w-full rounded-full bg-clic py-2.5 text-sm font-medium text-white disabled:opacity-40">
+          {sending ? "L'IA prépare le tournage…" : ai?.status === "ready" ? "Refaire une vidéo" : "Créer ma vidéo"}
+        </button>
+      )}
       <label className={`mt-2 block w-full cursor-pointer rounded-full border border-line py-2.5 text-center text-sm font-medium ${sending || pending ? "pointer-events-none opacity-40" : ""}`}>
         📁 Ou mettre ma propre vidéo (gratuit)
         <input type="file" accept="video/mp4,video/webm,video/quicktime" className="hidden"
