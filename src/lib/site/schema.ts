@@ -301,8 +301,8 @@ export const SiteExtrasSchema = z.object({
     film: z.enum(["video", "photos"]).optional(),
     /** Aides à l'écriture de la description vidéo utilisées (limite liée aux crédits vidéo). Écrit seulement par le serveur. */
     writes: z.object({ day: z.string().max(10), n: z.number().int().min(0).max(999) }).optional(),
-    /** Comment avance la vidéo seule : « play » = se joue comme une vraie vidéo (fluide, par défaut), « scroll » = au défilement. */
-    play: z.enum(["play", "scroll"]).optional(),
+    /** Comment avance la vidéo seule : « play » = se joue comme une vraie vidéo (fluide, par défaut), « scroll » = au défilement (chaque étape joue la suite), « both » = au défilement + se joue toute seule si on ne touche à rien. */
+    play: z.enum(["play", "scroll", "both"]).optional(),
     /** Une vidéo par scène (2e, 3e, 4e, 5e photo) qui avance au défilement. Écrites seulement par le serveur. */
     clips: z.array(z.string().max(500)).max(4).optional(),
   }).optional(),

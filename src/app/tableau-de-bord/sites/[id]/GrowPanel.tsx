@@ -603,12 +603,12 @@ function CinemaCard(p: P) {
           {c.aiIntro?.status === "ready" && c.aiIntro.src && (c.film ?? "video") === "video" && (
             <>
               <p className={label}>Comment elle avance</p>
-              <div className="mt-1.5 grid grid-cols-2 gap-2">
-                {([["play", "▶ Comme une vidéo", "Elle se joue toute seule, bien fluide. Le visiteur n'a rien à faire."], ["scroll", "↕ Au défilement", "Elle avance quand on descend avec le doigt ou la souris."]] as const).map(([k, t, d]) => {
+              <div className="mt-1.5 grid grid-cols-3 gap-2">
+                {([["play", "▶ Présentation", "Elle se joue toute seule, comme une vidéo. Rien à faire."], ["scroll", "↕ Défilement", "Chaque geste vers le bas joue l'étape suivante, en rythme."], ["both", "✨ Les deux", "On peut défiler ; sans rien toucher, elle se joue toute seule."]] as const).map(([k, t, d]) => {
                   const on = (c.play ?? "play") === k;
                   return (
                     <button key={k} type="button" disabled={busy} aria-pressed={on}
-                      onClick={() => put({ play: k }, k === "play" ? "La vidéo se joue toute seule ✓" : "La vidéo avance au défilement ✓")}
+                      onClick={() => put({ play: k }, k === "play" ? "La vidéo se joue toute seule ✓" : k === "scroll" ? "La vidéo avance au défilement, en rythme ✓" : "Défilement + lecture toute seule ✓")}
                       className={`rounded-xl border px-3 py-2 text-left transition ${on ? "border-clic bg-clic/10" : "border-line"}`}>
                       <span className="block text-xs font-medium">{t}</span>
                       <span className="block text-[10px] leading-snug text-muted">{d}</span>
