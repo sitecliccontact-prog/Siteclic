@@ -275,6 +275,7 @@ function AiVideoBox({ id, content, busy, onContent }: P) {
   const ai = content.cinema?.aiIntro;
   const [wish, setWish] = useState(ai?.prompt ?? "");
   const [fromPhoto, setFromPhoto] = useState(false);
+  const [quality, setQuality] = useState<"essai" | "max">("essai");
   const [msg, setMsg] = useState("");
   const [sending, setSending] = useState(false);
   const voice = useDictation(setWish);
@@ -330,7 +331,7 @@ function AiVideoBox({ id, content, busy, onContent }: P) {
     setSending(true);
     setMsg("");
     try {
-      const res = await fetch(`/api/sites/${id}/video-intro`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ wish: wish.trim(), fromPhoto }) });
+      const res = await fetch(`/api/sites/${id}/video-intro`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ wish: wish.trim(), fromPhoto, quality }) });
       const data = (await res.json().catch(() => null)) as { content?: SiteContent; error?: string } | null;
       if (!res.ok || !data?.content) throw new Error(data?.error || "La vidéo n'a pas pu être lancée.");
       onContent?.(data.content);
@@ -364,6 +365,17 @@ function AiVideoBox({ id, content, busy, onContent }: P) {
           <input type="checkbox" checked={fromPhoto} onChange={(e) => setFromPhoto(e.target.checked)} />
           Partir de ma 1re photo (l&apos;IA la fait bouger)
         </label>
+      )}
+      {!pending && !done && (
+        <div className="mt-2 grid grid-cols-2 gap-2" role="radiogroup" aria-label="Qualité de la vidéo">
+          {([["essai", "Essai", "Pour tester l'idée, qualité normale"], ["max", "Qualité max", "La version finale, très nette"]] as const).map(([k, t, d]) => (
+            <button key={k} type="button" role="radio" aria-checked={quality === k} onClick={() => setQuality(k)}
+              className={`rounded-xl border px-3 py-2 text-left transition ${quality === k ? "border-clic bg-clic/10" : "border-line"}`}>
+              <span className="block text-xs font-medium">{t}</span>
+              <span className="block text-[10px] leading-snug text-muted">{d}</span>
+            </button>
+          ))}
+        </div>
       )}
       {pending || done ? (
         <VideoProgress at={ai?.at ?? ""} step={phase.step} position={phase.position} done={done} />

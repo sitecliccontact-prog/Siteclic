@@ -13,6 +13,13 @@ const I2V = "fal-ai/veo3.1/fast/image-to-video";
 const FLF = "fal-ai/veo3.1/fast/first-last-frame-to-video";
 /** Images de départ et d'arrivée (Nano Banana, ~0,04 $ l'image). */
 const IMG = "fal-ai/nano-banana";
+/** « Essai » : Veo 3.1 Lite en 720p (~0,03 $/s, ~0,18 $ la vidéo) pour essayer pas cher ;
+    « Qualité max » : Veo 3.1 Fast en 1080p (~0,10 $/s, ~0,60 $ la vidéo). */
+export type VideoQuality = "essai" | "max";
+const MODELS: Record<VideoQuality, { t2v: string; i2v: string; flf: string; resolution: string }> = {
+  essai: { t2v: "fal-ai/veo3.1/lite", i2v: "fal-ai/veo3.1/lite/image-to-video", flf: "fal-ai/veo3.1/lite/first-last-frame-to-video", resolution: "720p" },
+  max: { t2v: T2V, i2v: I2V, flf: FLF, resolution: "1080p" },
+};
 const IMG_EDIT = "fal-ai/nano-banana/edit";
 /** Vidéos incluses par site payé. */
 export const VIDEOS_PER_SITE = 3;
@@ -73,26 +80,27 @@ async function image(prompt: string, from?: string) {
 /** Lance le tournage ; renvoie l'adresse pour suivre la vidéo.
     Pour une transformation (burger qui se décompose…), on fait d'abord l'image de départ et celle d'arrivée,
     puis la vidéo va exactement de l'une à l'autre : bien plus fidèle qu'une simple phrase. */
-export async function startVideo(prompt: string, imageUrl?: string, plan?: Pick<VideoPlan, "start" | "end">) {
+export async function startVideo(prompt: string, imageUrl?: string, plan?: Pick<VideoPlan, "start" | "end">, quality: VideoQuality = "max") {
+  const m = MODELS[quality];
   if (plan?.end && (imageUrl || plan.start)) {
     try {
       const first = imageUrl ?? (await image(plan.start!));
       const last = await image(plan.end, first);
-      return await submit(FLF, prompt, undefined, { first_frame_url: first, last_frame_url: last });
+      return await submit(m.flf, prompt, m.resolution, undefined, { first_frame_url: first, last_frame_url: last });
     } catch (err) {
       console.error("Vidéo IA : images de départ/arrivée impossibles, tournage simple", err);
     }
   }
-  // À partir d'une photo : Veo 3.1 Fast si disponible, sinon Veo 3.1 Lite (même réglages).
-  const endpoints = imageUrl ? [I2V, "fal-ai/veo3.1/lite/image-to-video"] : [T2V];
+  // À partir d'une photo : le modèle choisi, sinon Veo 3.1 Lite (même réglages).
+  const endpoints = imageUrl ? [...new Set([m.i2v, MODELS.essai.i2v])] : [m.t2v];
   let lastError: unknown;
   for (const endpoint of endpoints) {
-    try { return await submit(endpoint, prompt, imageUrl); } catch (err) { lastError = err; }
+    try { return await submit(endpoint, prompt, m.resolution, imageUrl); } catch (err) { lastError = err; }
   }
   throw lastError;
 }
 
-async function submit(endpoint: string, prompt: string, imageUrl?: string, frames?: { first_frame_url: string; last_frame_url: string }) {
+async function submit(endpoint: string, prompt: string, resolution: string, imageUrl?: string, frames?: { first_frame_url: string; last_frame_url: string }) {
   const res = await fetch(`https://queue.fal.run/${endpoint}`, {
     method: "POST",
     headers: auth(),
@@ -102,7 +110,7 @@ async function submit(endpoint: string, prompt: string, imageUrl?: string, frame
       ...(frames ?? {}),
       aspect_ratio: "9:16",
       duration: "6s",
-      resolution: "1080p",
+      resolution,
       generate_audio: false,
       negative_prompt: "text, letters, words, logo, watermark, subtitles, blurry, low quality, distorted, cartoon",
     }),
