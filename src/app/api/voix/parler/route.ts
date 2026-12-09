@@ -38,8 +38,8 @@ async function speech(input: unknown) {
       voice: VOICES[voice],
       input: text,
       instructions: voice === "femme"
-        ? "Parle en français de France, sans accent étranger. Jeune femme à la voix claire, lumineuse et souriante, dynamique et chaleureuse, comme une voix off moderne. Ton enjoué mais naturel, débit fluide, articulation nette."
-        : "Parle en français de France, sans accent étranger. Voix claire, naturelle et chaleureuse, comme une personne souriante à l'accueil d'un restaurant au téléphone. Débit normal, articulation nette.",
+        ? "Parle en français de France, sans accent étranger. Jeune femme à la voix claire, nette et lumineuse, souriante et dynamique. Débit vif et rythmé, comme une hôtesse efficace au téléphone : pas de lenteur, pas de pauses longues, pas de voix traînante ni molle. Articulation très nette, chaque mot bien détaché."
+        : "Parle en français de France, sans accent étranger. Voix claire, naturelle et chaleureuse, comme une personne souriante à l'accueil d'un restaurant au téléphone. Débit vif et rythmé, sans lenteur ni pauses longues, articulation très nette.",
       response_format: "mp3",
     }),
   });

@@ -5,7 +5,7 @@ import { AddToCalendar, type CalEvent } from "./AddToCalendar";
 import { useEffect, useRef, useState } from "react";
 import { useDictation } from "@/lib/hooks/useDictation";
 import { speak as sayAloud, stopSpeaking } from "@/lib/hooks/speak";
-import { listenOnce, naturalVoiceAvailable, releaseMic, speakNatural, stopVoice, transcribe, type Listening } from "@/lib/hooks/voice";
+import { listenOnce, naturalVoiceAvailable, releaseMic, speakNatural, stopVoice, transcribeAndAsk, type Listening } from "@/lib/hooks/voice";
 import { floorZones } from "@/lib/site/floor";
 import type { FloorTable } from "@/lib/site/schema";
 
@@ -334,14 +334,16 @@ export function AssistantWidget({ slug, siteId, brand, booking, special, launche
         return setCall("paused");
       }
       setCall("thinking");
-      const said = await transcribe(audio, { slug: siteId ? undefined : slug, siteId, conv: conv.current });
+      // Un seul envoi : le texte entendu revient d'abord (affiché tout de suite), la réponse suit.
+      const { heard: said, answer } = transcribeAndAsk(audio, { slug: siteId ? undefined : slug, siteId, conv: conv.current }, history.current);
+      const text = await said;
       if (!callOn.current) return;
-      if (said === false) return giveUp("Notre assistant n'est pas disponible pour le moment. Je vous ouvre le formulaire de réservation.");
-      if (said === null) { natural.current = false; return listen(); } // transcription indisponible : dictée du téléphone
-      if (!said.trim()) return listen();
+      if (text === false) return giveUp("Notre assistant n'est pas disponible pour le moment. Je vous ouvre le formulaire de réservation.");
+      if (text === null) { natural.current = false; return listen(); } // transcription indisponible : dictée du téléphone
+      if (!text.trim()) return listen();
       misses.current = 0;
-      setHeard(said);
-      void callAsk(said);
+      setHeard(text);
+      void callAsk(text, answer);
     }, (v) => orb.current?.style.setProperty("--lvl", v.toFixed(2))).then((h) => { mic.current = h; });
   }
 
@@ -356,7 +358,7 @@ export function AssistantWidget({ slug, siteId, brand, booking, special, launche
     else sayAloud(t, next, voiceKind);
   }
 
-  async function callAsk(q: string) {
+  async function callAsk(q: string, answer?: Promise<{ reply: string; sig?: string; fallback?: boolean } | null>) {
     setCall("thinking");
     const next = [...history.current, { role: "user" as const, text: q }];
     setMsgs(next);
@@ -369,7 +371,7 @@ export function AssistantWidget({ slug, siteId, brand, booking, special, launche
         else sayAloud(f.text, done, voiceKind);
       });
     }, 2200); // réponse maintenant rapide : la petite phrase d'attente ne sert que si ça traîne vraiment
-    const { reply, sig, fallback } = await ask(next, true);
+    const { reply, sig, fallback } = (answer && (await answer)) || (await ask(next, true));
     window.clearTimeout(timer);
     if (filling.current) await Promise.race([filling.current, new Promise((r) => window.setTimeout(r, 2500))]);
     filling.current = null;
