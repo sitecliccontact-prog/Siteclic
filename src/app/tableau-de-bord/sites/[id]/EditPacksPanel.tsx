@@ -5,11 +5,13 @@ import { useEffect, useState } from "react";
 import { ManageButton } from "@/components/BillingButtons";
 import { EDIT_PACKS, EDITS_PER_SITE, PLANS, type EditPackId } from "@/lib/pricing";
 import { AiOfferCard } from "./AiOfferCard";
+import { VideoPacksCard } from "./VideoPacksCard";
 
 type State = { left?: number | null; total?: number | null; bought?: number; payment?: boolean; plan?: string | null; team?: boolean };
 
 /** Onglet « Packs » de l'éditeur (08/12) : UN seul endroit pour tout ce qui s'achète.
-    1. La formule (Hébergement / Pro / Premium), 2. les packs de modifications par l'IA, 3. les packs de l'assistant de réservation. */
+    1. La formule (Hébergement / Pro / Premium), 2. les packs de modifications par l'IA, 3. les packs de l'assistant de réservation,
+    4. les packs de vidéos IA du Mode cinéma. */
 export function EditPacksPanel({ id }: { id: string }) {
   const [state, setState] = useState<State | null>(null);
   const [busy, setBusy] = useState<EditPackId | null>(null);
@@ -142,6 +144,11 @@ export function EditPacksPanel({ id }: { id: string }) {
       <section>
         <p className="mb-3 text-xs font-medium uppercase tracking-[.2em] text-clic">3 · Assistant de réservation</p>
         <AiOfferCard id={id} />
+      </section>
+
+      <section>
+        <p className="mb-3 text-xs font-medium uppercase tracking-[.2em] text-clic">4 · Vidéos IA du mode cinéma</p>
+        <VideoPacksCard id={id} />
       </section>
     </div>
   );

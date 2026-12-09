@@ -68,6 +68,19 @@ export const AI_PLANS = [
 ] as const;
 export type AiPlanId = (typeof AI_PLANS)[number]["id"];
 
+/** Vidéos d'ouverture faites par l'IA (Mode cinéma), en CRÉDITS (décidé le 09/12).
+    Un « Essai » (Veo 3.1 Lite 720p) = 1 crédit, coût ≈ 0,26 $ ; une « Qualité max » (Veo 3.1 Fast 1080p) = 3 crédits, coût ≈ 0,68 $.
+    Chaque site payé comprend VIDEO_INCLUDED crédits (3 vidéos qualité max). Les crédits achetés ne périment pas.
+    Marge (frais Stripe ≈ 1,5 % + 0,25 € déduits) : 3 € → ~1,6 € ; 8 € → ~4,8 € ; 18 € → ~10 €. */
+export const VIDEO_CREDITS = { essai: 1, max: 3 } as const;
+export const VIDEO_INCLUDED = 9;
+export const VIDEO_PACKS = [
+  { id: "v5", name: "Découverte", credits: 5, price: "3 €", cents: 300, note: "1 vidéo qualité max + 2 essais", highlight: false },
+  { id: "v13", name: "Pack 3 vidéos", credits: 13, price: "8 €", cents: 800, note: "3 vidéos qualité max + 4 essais", highlight: true },
+  { id: "v34", name: "Pack 8 vidéos", credits: 34, price: "18 €", cents: 1800, note: "8 vidéos qualité max + 10 essais", highlight: false },
+] as const;
+export type VideoPackId = (typeof VIDEO_PACKS)[number]["id"];
+
 /** Options en plus pour les commerçants (proposées le 27/11). Débloquées sur les comptes propriétaire SiteClic. */
 export const OPTIONS = {
   domaine: { name: "Nom de domaine", price: "15 €/an" },
