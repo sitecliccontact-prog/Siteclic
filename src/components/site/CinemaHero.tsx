@@ -34,7 +34,7 @@ type Props = {
   cta?: { label: string; href: string } | null;
   labels: { scroll: string; skip?: string; more?: string };
   /** Intro vidéo du métier (burger qui s'assemble…) : le défilement la fait avancer image par image, avant les photos. */
-  intro?: { src: string; poster: string } | null;
+  intro?: { src: string; poster: string; labels?: string[] } | null;
   /** Décor de fêtes éventuel, posé au-dessus de la première photo. */
   children?: React.ReactNode;
 };
@@ -114,7 +114,8 @@ export function CinemaHero({ look, transition = "auto", speed = "normale", giant
   const mode = transition === "auto" ? (look === "energie" ? "rideau" : look === "magazine" ? "carte" : "rond") : transition;
   const mag = look === "magazine";
   /** Longueur de l'intro vidéo, en « écrans » de défilement. */
-  const I = intro ? 1.5 : 0;
+  const introWords = intro?.labels?.filter((w) => w.trim()).slice(0, 8) ?? [];
+  const I = intro ? Math.max(1.5, 0.55 * introWords.length + 0.6) : 0;
   // En Magazine, le grand mot vit dans la page d'ouverture (la photo glissée entre ses lettres).
   const giants = giant === null || mag ? [] : scenes.map((sc) => (giant ? giant.toUpperCase() : giantWord(sc.title)));
   const magWord = !mag || giant === null ? "" : (giant || brandWord(brand)).toUpperCase();
@@ -147,6 +148,7 @@ export function CinemaHero({ look, transition = "auto", speed = "normale", giant
     let from = { t: 26, r: 22, b: 30, l: 22, rad: 18 };
     const video = root.querySelector<HTMLVideoElement>(".s-cine-video video");
     const introTitle = root.querySelector<HTMLElement>(".s-cine-introtitle");
+    const words = Array.from(root.querySelectorAll<HTMLElement>("[data-word]"));
     if (video) {
       // Certains téléphones n'autorisent l'avance image par image qu'après une première lecture (muette).
       const prime = () => { video.play().then(() => video.pause()).catch(() => {}); };
@@ -191,7 +193,23 @@ export function CinemaHero({ look, transition = "auto", speed = "normale", giant
         wrap.style.opacity = u < 0.78 ? "1" : String(clamp(1 - (u - 0.78) / 0.22));
         wrap.style.visibility = u >= 1 ? "hidden" : "visible";
       }
-      if (introTitle) introTitle.style.opacity = String(clamp(1 - u * 2.2));
+      if (introTitle) {
+        // L'animation d'arrivée du titre garde la main sur l'opacité : on la coupe dès qu'on descend, pour qu'il s'efface.
+        if (u > 0.01) introTitle.style.animation = "none";
+        introTitle.style.opacity = String(clamp(1 - u * (words.length ? 6 : 2.2)));
+      }
+      // Les mots de la vidéo (« Avocat », « Steak »…) : un à la fois, au fil du défilement.
+      if (words.length) {
+        const a = 0.12, b = 0.88, seg = (b - a) / words.length;
+        words.forEach((el, k) => {
+          const x = (u - (a + k * seg)) / seg; // 0 → 1 pendant le passage de ce mot
+          const inn = clamp(x / 0.22), out = k === words.length - 1 ? clamp((u - b) / 0.06) : clamp((x - 0.8) / 0.2);
+          const o = Math.min(inn, 1 - out);
+          el.style.opacity = String(o);
+          el.style.transform = `translateY(${(1 - inn) * 24 - out * 18}px)`;
+          el.style.filter = `blur(${(1 - o) * 6}px)`;
+        });
+      }
       root.classList.toggle("is-intro", I > 0 && u < 0.9);
       const w = stage.clientWidth, h = stage.clientHeight;
       const ref = Math.hypot(w, h) / Math.SQRT2; // base des pourcentages de circle()
@@ -391,6 +409,16 @@ export function CinemaHero({ look, transition = "auto", speed = "normale", giant
             <video src={intro.src} poster={intro.poster} muted playsInline preload="auto" disablePictureInPicture />
             <span className="s-cine-shade" />
             <p className="s-display s-cine-introtitle">{brand}</p>
+            {introWords.length > 0 && (
+              <div className="s-cine-words">
+                {introWords.map((w, k) => (
+                  <p key={k} data-word={k} className="s-cine-word">
+                    <small>{String(k + 1).padStart(2, "0")} — {String(introWords.length).padStart(2, "0")}</small>
+                    <span className="s-display">{w}</span>
+                  </p>
+                ))}
+              </div>
+            )}
           </div>
         )}
         <div className="s-cine-giants" aria-hidden>

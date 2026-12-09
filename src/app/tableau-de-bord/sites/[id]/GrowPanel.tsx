@@ -345,9 +345,9 @@ function AiVideoBox({ id, content, busy, onContent }: P) {
   return (
     <div className="mt-4 rounded-2xl border border-clic/40 bg-clic/5 p-3">
       <p className="text-sm font-medium">🎬 Votre vidéo d&apos;ouverture</p>
-      <p className="mt-1 text-[11px] leading-relaxed text-muted">Dites ce que vous voulez voir, l&apos;IA tourne une vraie vidéo de 6 secondes qui ouvre votre site. 3 vidéos incluses dans la formule Premium.</p>
+      <p className="mt-1 text-[11px] leading-relaxed text-muted">Dites ce que vous voulez voir, l&apos;IA tourne une vraie vidéo de 6 secondes qui ouvre votre site. Plus vous êtes précis (ordre des images, couleurs, ingrédients), plus elle sera fidèle. Le nom de chaque élément s&apos;affiche pendant qu&apos;on descend. 3 vidéos incluses dans la formule Premium.</p>
       <div className="relative mt-2">
-        <textarea value={wish} onChange={(e) => setWish(e.target.value.slice(0, 300))} rows={3} disabled={pending}
+        <textarea value={wish} onChange={(e) => setWish(e.target.value.slice(0, 2000))} rows={wish.length > 200 ? 8 : 3} disabled={pending}
           placeholder={voice.listening ? "Je vous écoute…" : "Ex. : un burger grillé à la flamme, le fromage qui fond, des étincelles"}
           className="w-full resize-none rounded-xl border border-line bg-cream px-3 py-2.5 pr-12 text-[15px] outline-none focus:border-ink/60" />
         {voice.supported && !pending && (
@@ -358,6 +358,7 @@ function AiVideoBox({ id, content, busy, onContent }: P) {
           </button>
         )}
       </div>
+      {wish.length > 150 && <p className="mt-1 text-right text-[10px] text-muted">{wish.length} / 2000</p>}
       {hasPhoto && !pending && (
         <label className="mt-2 flex items-center gap-2 text-xs text-muted">
           <input type="checkbox" checked={fromPhoto} onChange={(e) => setFromPhoto(e.target.checked)} />
@@ -382,6 +383,32 @@ function AiVideoBox({ id, content, busy, onContent }: P) {
       {ai?.status === "ready" && ai.src && (
         <video src={ai.src} muted loop autoPlay playsInline className="mt-3 aspect-[9/16] w-32 rounded-xl object-cover" />
       )}
+      {ai?.status === "ready" && ai.src && <IntroWords key={(ai.labels ?? []).join("|")} id={id} labels={ai.labels ?? []} onContent={onContent} />}
+    </div>
+  );
+}
+
+/** Les mots qui s'affichent un par un pendant la vidéo (trouvés par l'IA, modifiables). */
+function IntroWords({ id, labels, onContent }: { id: string; labels: string[]; onContent?: (c: SiteContent) => void }) {
+  const [text, setText] = useState(labels.join(", "));
+  const [state, setState] = useState("");
+  async function save() {
+    setState("…");
+    const list = text.split(",").map((w) => w.trim().slice(0, 40)).filter(Boolean).slice(0, 8);
+    const res = await fetch(`/api/sites/${id}/video-intro`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ labels: list }) }).catch(() => null);
+    const data = (await res?.json().catch(() => null)) as { content?: SiteContent; error?: string } | null;
+    if (res?.ok && data?.content) { onContent?.(data.content); setState("Enregistré ✓"); } else setState(data?.error ?? "Enregistrement impossible.");
+  }
+  return (
+    <div className="mt-3">
+      <p className="text-xs font-medium">Mots qui s&apos;affichent pendant la vidéo</p>
+      <p className="text-[11px] text-muted">Dans l&apos;ordre, séparés par des virgules (8 max). Laissez vide pour n&apos;en mettre aucun.</p>
+      <input value={text} onChange={(e) => setText(e.target.value.slice(0, 340))} placeholder="Pain brioché, Avocat, Salade, Tomate, Oignons, Steak, Poulet"
+        className="mt-1.5 w-full rounded-xl border border-line bg-cream px-3 py-2 text-sm outline-none focus:border-ink/60" />
+      <div className="mt-1.5 flex items-center gap-2">
+        <button type="button" onClick={save} disabled={text === labels.join(", ")} className="rounded-full border border-line px-4 py-1.5 text-xs font-medium disabled:opacity-40">Enregistrer les mots</button>
+        {state && <span className="text-[11px] text-muted">{state}</span>}
+      </div>
     </div>
   );
 }

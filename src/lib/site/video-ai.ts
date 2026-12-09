@@ -15,21 +15,32 @@ export const videoAiReady = () => Boolean(process.env.FAL_KEY);
 
 const auth = () => ({ Authorization: `Key ${process.env.FAL_KEY}`, "Content-Type": "application/json" });
 
-/** Transforme la phrase du commerçant en consigne de tournage précise (en anglais, ce que Veo comprend le mieux). */
-export async function videoPrompt(wish: string, business: string, fromPhoto: boolean) {
+/** Transforme la demande du commerçant en consigne de tournage précise (en anglais, ce que Veo comprend le mieux),
+    et trouve les mots à afficher pendant le défilement (« Avocat », « Steak »…), dans l'ordre où ils apparaissent. */
+export async function videoPrompt(wish: string, business: string, fromPhoto: boolean): Promise<{ prompt: string; labels: string[] }> {
   const client = new Anthropic();
+  const long = wish.length > 220;
   const res = await client.messages.create({
     model: "claude-haiku-5-5",
-    max_tokens: 400,
+    max_tokens: 1500,
     output_config: { effort: "low" },
     system: `You write prompts for Google Veo, for the opening shot of a small business website (vertical phone video, 6 seconds, no sound).
 Goal: a breathtaking, premium commercial shot, like a high-end TV ad. One single continuous shot, slow motion, locked or very slow camera, dramatic studio lighting, rich textures, shallow depth of field, ultra realistic, 4k detail.
 Rules: describe ONLY what is seen. No text, no letters, no logos, no watermarks, no people's faces. Keep the main subject centered (the top and bottom of the frame will have text over them). Smooth, continuous motion from start to end (the video is scrubbed by scrolling).
 ${fromPhoto ? "The video starts from the business's own photo: keep its subject and colors, and bring it to life with motion." : ""}
-Answer with the prompt only, in English, 60 to 110 words.`,
+${long ? "The owner wrote a detailed description: keep EVERY element, detail, color and the exact order of events they asked for. Describe the timeline second by second (0-1s, 1-2s… up to 6s)." : ""}
+Also list the main elements the viewer sees appear, in order of appearance, as short French labels (1 to 3 words, capitalized, e.g. "Avocat", "Steak haché", "Pain brioché"). 0 to 6 labels; none if there are no distinct elements.
+Answer ONLY with JSON: {"prompt": "<the prompt in English, ${long ? "120 to 260" : "60 to 110"} words>", "labels": ["..."]}`,
     messages: [{ role: "user", content: `Business: ${business}\nWhat the owner wants (in French): ${wish}` }],
   });
-  return res.content.map((b) => (b.type === "text" ? b.text : "")).join("").trim().slice(0, 1200);
+  const text = res.content.map((b) => (b.type === "text" ? b.text : "")).join("").trim();
+  try {
+    const json = JSON.parse(text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1)) as { prompt?: unknown; labels?: unknown };
+    const prompt = typeof json.prompt === "string" ? json.prompt.trim() : "";
+    const labels = Array.isArray(json.labels) ? json.labels.filter((l): l is string => typeof l === "string" && !!l.trim()).map((l) => l.trim().slice(0, 40)).slice(0, 6) : [];
+    if (prompt) return { prompt: prompt.slice(0, 2400), labels };
+  } catch { /* réponse sans JSON : on garde le texte tel quel */ }
+  return { prompt: text.slice(0, 2400), labels: [] };
 }
 
 /** Lance le tournage ; renvoie l'adresse pour suivre la vidéo. */
