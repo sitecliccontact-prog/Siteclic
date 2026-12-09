@@ -87,13 +87,27 @@ export async function GET(_request: Request, { params }: Ctx) {
     // Prête : on la range chez nous (l'adresse du service vidéo n'est pas permanente).
     const file = await fetch(r.url);
     if (!file.ok) throw new Error(`téléchargement ${file.status}`);
-    const path = `${ctx.user.id}/intro-${id.slice(0, 8)}-${Date.now()}.mp4`;
-    const up = await ctx.supabase.storage.from("photos").upload(path, await file.arrayBuffer(), { contentType: "video/mp4", upsert: false });
-    if (up.error) throw up.error;
-    const src = ctx.supabase.storage.from("photos").getPublicUrl(path).data.publicUrl;
+    const bytes = await file.arrayBuffer();
+    // Rangée dans le dossier « videos » (celui des vidéos envoyées par le commerçant : il accepte déjà le MP4 jusqu'à 50 Mo).
+    // Avant, on la rangeait dans « photos », qui refuse les vidéos tant que le texte SQL 26 n'a pas été lancé : la vidéo restait bloquée.
+    const name = `${ctx.user.id}/intro/ia-${id.slice(0, 8)}-${Date.now()}.mp4`;
+    let src = "";
+    const up = await ctx.supabase.storage.from("videos").upload(name, bytes, { contentType: "video/mp4", cacheControl: "31536000", upsert: false });
+    if (!up.error) src = ctx.supabase.storage.from("videos").getPublicUrl(name).data.publicUrl;
+    else {
+      console.error("Vidéo IA : dossier videos refusé, essai dans photos", up.error);
+      const alt = `${ctx.user.id}/intro-${id.slice(0, 8)}-${Date.now()}.mp4`;
+      const up2 = await ctx.supabase.storage.from("photos").upload(alt, bytes, { contentType: "video/mp4", upsert: false });
+      if (up2.error) throw up2.error;
+      src = ctx.supabase.storage.from("photos").getPublicUrl(alt).data.publicUrl;
+    }
     return NextResponse.json({ content: await saveAi(ctx, id, { ...ai, status: "ready", src }, "ia") });
   } catch (err) {
     console.error("Vidéo IA : récupération impossible", err);
+    // Après 20 minutes de soucis, on arrête d'attendre : le commerçant voit un message et peut réessayer.
+    if (Date.now() - Date.parse(ai.at) > 20 * 60_000) {
+      try { return NextResponse.json({ content: await saveAi(ctx, id, { ...ai, status: "error" }) }); } catch { /* on renvoie l'erreur ci-dessous */ }
+    }
     return NextResponse.json({ error: "Récupération de la vidéo impossible pour le moment (code VIDEO-STOCKAGE).", content: ctx.content, pending: true }, { status: 502 });
   }
 }
