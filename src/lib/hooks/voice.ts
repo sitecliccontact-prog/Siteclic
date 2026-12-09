@@ -21,21 +21,17 @@ export async function speakNatural(text: string, sig: string | undefined, kind: 
   const fallback = () => { if (id === run) speak(text, onDone, kind); };
   if (!sig || !(await naturalVoiceAvailable())) return fallback();
   try {
-    const res = await fetch("/api/voix/parler", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ text, sig, voice: kind }),
-    });
-    if (!res.ok) return fallback();
-    const url = URL.createObjectURL(await res.blob());
-    if (id !== run) return URL.revokeObjectURL(url);
-    const audio = new Audio(url);
+    // Lien direct : la voix démarre dès les premiers morceaux reçus, sans attendre la fin du fichier.
+    const url = `/api/voix/parler?${new URLSearchParams({ t: text, s: sig, v: kind })}`;
+    if (id !== run) return;
+    const audio = new Audio();
+    audio.preload = "auto";
+    audio.src = url;
     current = audio;
     let ended = false;
     const done = () => {
       if (ended) return;
       ended = true;
-      URL.revokeObjectURL(url);
       if (id === run) { current = null; onDone?.(); }
     };
     audio.onended = done;
@@ -83,7 +79,7 @@ export function releaseMic() {
 export type Listening = { cancel: () => void; finish: () => void };
 
 /**
- * Écoute une phrase : commence quand la personne parle, s'arrête après ~1,3 s de silence (ou 25 s maximum).
+ * Écoute une phrase : commence quand la personne parle, s'arrête après ~1 s de silence (ou 25 s maximum).
  * `onLevel` donne le volume (0 à 1) pour animer l'écran. Renvoie l'audio, ou null si personne n'a parlé.
  */
 export async function listenOnce(onDone: (audio: Blob | null) => void, onLevel?: (v: number) => void): Promise<Listening> {
@@ -121,7 +117,7 @@ export async function listenOnce(onDone: (audio: Blob | null) => void, onLevel?:
         lastLoud = now;
         if (!started && loudFor >= 150) started = now;
       } else loudFor = 0;
-      if (started && now - lastLoud > 1300) stop();           // fin de phrase
+      if (started && now - lastLoud > 950) stop();            // fin de phrase (un petit silence suffit)
       else if (!started && now - t0 > 9000) stop();            // personne n'a parlé
       else if (now - t0 > 25000) stop();                       // sécurité
     }, 50);

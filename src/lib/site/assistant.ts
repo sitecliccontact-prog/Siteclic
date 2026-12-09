@@ -35,7 +35,17 @@ function parisToday() {
   return { label, iso, time };
 }
 
-function facts(c: SiteContent, load: Load[]) {
+/** Les 8 prochains jours avec leur date, pour que l'IA comprenne « samedi » ou « demain » sans devoir calculer. */
+function nextDays() {
+  const fmt = new Intl.DateTimeFormat("fr-FR", { weekday: "long", day: "numeric", month: "long", timeZone: "Europe/Paris" });
+  const iso = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Paris" });
+  return Array.from({ length: 8 }, (_, k) => {
+    const d = new Date(Date.now() + k * 86400000);
+    return `${k === 0 ? "aujourd'hui " : k === 1 ? "demain " : ""}${fmt.format(d)} = ${iso.format(d)}`;
+  }).join(" ; ");
+}
+
+function facts(c: SiteContent) {
   const floor = c.floor?.enabled && c.floor.tables.length ? c.floor.tables : null;
   return JSON.stringify({
     nom: c.brand.name,
@@ -51,7 +61,6 @@ function facts(c: SiteContent, load: Load[]) {
     fin_de_page: c.closing,
     reseaux: c.links ?? null,
     plan_de_salle: floor && floor.map((t) => ({ table: t.label, places: t.seats, coin: t.zone || undefined })),
-    reservations_deja_prises_7_jours: load.length ? load : undefined,
   });
 }
 
@@ -63,8 +72,6 @@ export async function assistantReply(c: SiteContent, history: ChatMessage[], loa
   const hasHours = c.hours.length > 0;
   const floor = Boolean(c.floor?.enabled && c.floor.tables.length);
   const system = `Tu es la personne qui répond pour « ${c.brand.name} » sur son site internet, comme si tu étais à l'accueil de la maison. Tu fais partie de l'équipe : tu dis « nous », « chez nous », « notre carte ».
-
-Nous sommes le ${today.label}, il est ${today.time} (heure de France, date AAAA-MM-JJ : ${today.iso}).
 
 Ta façon de parler :
 - Comme un vrai serveur ou une vraie hôtesse sympathique au téléphone : naturel, chaleureux, simple. Vouvoiement. En français, ou dans la langue du visiteur.
@@ -96,15 +103,26 @@ ${voice ? `Appel vocal (le visiteur t'entend, comme au téléphone) :
 - Une seule question à la fois.
 ` : ""}
 <informations_de_la_maison>
-${facts(c, load)}
+${facts(c)}
 </informations_de_la_maison>`;
+
+  // Ce qui change à chaque message (date, heure, tables prises) vient après, pour que le début reste en mémoire chez Anthropic.
+  const now = `Nous sommes le ${today.label}, il est ${today.time} (heure de France, date AAAA-MM-JJ : ${today.iso}).
+Les jours qui viennent : ${nextDays()}.${booking && load.length ? `
+Réservations déjà prises ces 7 jours (sans les noms) : ${JSON.stringify(load)}` : ""}`;
 
   const client = new Anthropic();
   const response = await client.beta.messages.parse({
     model: "claude-haiku-5-5",
-    max_tokens: voice ? 900 : 3000,
+    max_tokens: voice ? 500 : 1200,
+    // Réponse directe, sans temps de réflexion : c'est ce qui rend l'assistant rapide (la tâche est simple).
+    thinking: { type: "disabled" },
     output_config: { effort: "low", format: betaZodOutputFormat(ReplySchema) },
-    system,
+    // Les consignes et les infos de la maison sont gardées en mémoire 5 minutes : moins à relire, réponse plus rapide et moins chère.
+    system: [
+      { type: "text", text: system, cache_control: { type: "ephemeral" } },
+      { type: "text", text: now },
+    ],
     // La conversation doit commencer par le visiteur.
     messages: history.slice(Math.max(0, history.findIndex((m) => m.role === "user"))).map((m) => ({ role: m.role, content: m.text })),
   });

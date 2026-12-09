@@ -13,9 +13,20 @@ const Body = z.object({
 });
 
 export async function POST(request: Request) {
+  return speech(await request.json().catch(() => null));
+}
+
+/** Même chose en lien direct : le téléphone commence à jouer la voix dès les premiers morceaux reçus,
+    au lieu d'attendre le fichier entier (réponse parlée beaucoup plus rapide). */
+export async function GET(request: Request) {
+  const q = new URL(request.url).searchParams;
+  return speech({ text: q.get("t") ?? "", sig: q.get("s") ?? "", voice: q.get("v") ?? undefined });
+}
+
+async function speech(input: unknown) {
   const key = process.env.OPENAI_API_KEY;
   if (!key) return new Response("voix-indisponible", { status: 503 });
-  const parsed = Body.safeParse(await request.json().catch(() => null));
+  const parsed = Body.safeParse(input);
   if (!parsed.success || !checkVoice(parsed.data.text, parsed.data.sig)) return new Response("refuse", { status: 403 });
   const { text, voice } = parsed.data;
 

@@ -57,6 +57,9 @@ export async function POST(request: Request) {
   }
   if (!content) return out({ error: "L'assistant n'est pas disponible." }, { status: 404 });
 
+  // Tables déjà prises : lancé tout de suite, en même temps que la vérification des limites (gain de temps).
+  const loading = liveSlug ? upcomingLoad(supabase, liveSlug).catch(() => [] as Load[]) : Promise.resolve([] as Load[]);
+
   // Limites d'usage (protègent le crédit IA).
   if (!(slug?.startsWith("exemple-") && process.env.NODE_ENV !== "production")) {
     const ip = (request.headers.get("x-forwarded-for") ?? "").split(",")[0].trim() || "inconnu";
@@ -86,7 +89,7 @@ export async function POST(request: Request) {
   }
 
   try {
-    const load = liveSlug ? await upcomingLoad(supabase, liveSlug) : [];
+    const load = await loading;
     const { reply, reservation } = await assistantReply(content, messages, load, voice === true);
     if (!reservation) return out({ reply, booked: false });
     if (!liveSlug) {
