@@ -190,7 +190,9 @@ function AiVideoBox({ id, content, busy, onContent }: P) {
     if (!pending) return;
     const t = setInterval(async () => {
       const res = await fetch(`/api/sites/${id}/video-intro`).catch(() => null);
-      const data = (await res?.json().catch(() => null)) as { content?: SiteContent; pending?: boolean } | null;
+      const data = (await res?.json().catch(() => null)) as { content?: SiteContent; pending?: boolean; error?: string } | null;
+      if (data?.error) setMsg(`${data.error} On réessaie automatiquement…`);
+      else if (data?.pending) setMsg("L'IA tourne votre vidéo… Vous pouvez continuer pendant ce temps.");
       if (data?.content && !data.pending) {
         onContent?.(data.content);
         const st = data.content.cinema?.aiIntro?.status;
