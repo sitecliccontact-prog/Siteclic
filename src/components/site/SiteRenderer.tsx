@@ -17,6 +17,7 @@ import { FestiveBackdrop, FestiveRain, FestiveScene } from "./FestiveDecor";
 import { DEFAULT_ZONES } from "@/lib/site/festive";
 import { CinemaHero, type CinemaPick, type CinemaScene } from "./CinemaHero";
 import { CINEMA_CSS } from "./cinema-css";
+import { VideoFilm } from "./VideoFilm";
 import { isOwnVideo, pickIntro } from "@/lib/site/cinema-intros";
 import { BirthdayForm, HappyBanner, RequestDialog, WheelGame } from "./SiteNew";
 import { THEMES } from "./themes";
@@ -139,11 +140,14 @@ export function SiteRenderer({ content, credit = false, slug, siteId, lang = "fr
   const zones = new Set(festiveOn ? (content.festiveZones?.length ? content.festiveZones : DEFAULT_ZONES) : []);
   const festiveAll = zones.has("fond");
   // Mode cinéma : il faut au moins 2 photos (une d'ouverture + une scène).
-  const cinema = content.cinema?.enabled && photos.length >= 2 ? content.cinema : null;
+  const cinemaOn = content.cinema?.enabled ? content.cinema : null;
+  const cinemaIntro = cinemaOn ? pickIntro(cinemaOn.intro, [brand.name, brand.tagline, hero.eyebrow, hero.title, offer.title].join(" "), cinemaOn.aiIntro) : null;
+  // Film « vidéo seule » : la vraie vidéo en haut, les photos restent dans la galerie (choix par défaut s'il y a une vidéo).
+  const videoFilm = cinemaOn && cinemaIntro && cinemaOn.film !== "photos" ? cinemaIntro : null;
+  const cinema = cinemaOn && !videoFilm && photos.length >= 2 ? cinemaOn : null;
   const cinemaScenes: CinemaScene[] = [];
   let cinemaPicks: CinemaPick[] = [];
   let cinemaPicksPhoto = "";
-  const cinemaIntro = cinema ? pickIntro(cinema.intro, [brand.name, brand.tagline, hero.eyebrow, hero.title, offer.title].join(" "), cinema.aiIntro) : null;
   if (cinema) {
     cinemaScenes.push({ photo: photos[0], kicker: hero.eyebrow || brand.name, title: hero.title, text: hero.subtitle });
     const chapters = highlights.filter((h) => h.title.trim()).length
@@ -211,7 +215,11 @@ export function SiteRenderer({ content, credit = false, slug, siteId, lang = "fr
       )}
 
       {/* Accroche */}
-      {cinema ? (
+      {videoFilm ? (
+        <VideoFilm src={videoFilm.src} poster={videoFilm.poster} brand={brand.name} words={videoFilm.labels ?? []}
+          title={hero.title} text={hero.subtitle} cta={ctaLabel ? { label: ctaLabel, href: ctaHref } : null}
+          labels={{ skip: T("Passer l'intro"), scroll: T("Faites défiler") }} />
+      ) : cinema ? (
         <CinemaHero look={cinema.look} transition={cinema.transition} speed={cinema.speed} intro={cinemaIntro}
           giant={cinema.giant === "aucun" ? null : cinema.giant === "perso" ? cinema.giantText : ""} brand={brand.name} scenes={cinemaScenes} picks={cinemaPicks}
           picksTitle={offer.title || T("La carte")} picksPhoto={cinemaPicksPhoto}

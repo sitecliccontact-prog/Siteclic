@@ -54,7 +54,7 @@ const brandWord = (brand: string) => {
 const giantWord = (title: string) => (title.split(/[\s,.;:!?«»"'’-]+/).filter((w) => w.length >= 4).sort((a, b) => b.length - a.length)[0] ?? "").toUpperCase();
 
 /** Le conteneur qui défile (la fenêtre sur le vrai site, la colonne d'aperçu dans l'éditeur). */
-function scrollerOf(el: HTMLElement): HTMLElement | null {
+export function scrollerOf(el: HTMLElement): HTMLElement | null {
   let p = el.parentElement;
   while (p && p !== document.body) {
     const oy = getComputedStyle(p).overflowY;

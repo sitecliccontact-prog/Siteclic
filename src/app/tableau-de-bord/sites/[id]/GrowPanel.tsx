@@ -525,7 +525,25 @@ function CinemaCard(p: P) {
             ))}
           </div>
           <AiVideoBox {...p} />
-          <SceneClips {...p} />
+          {c.aiIntro?.status === "ready" && c.aiIntro.src && (
+            <>
+              <p className={label}>Le film</p>
+              <div className="mt-1.5 grid grid-cols-2 gap-2">
+                {([["video", "🎬 Vidéo seule", "Votre vidéo en grand, elle avance toute seule. Les photos restent dans la galerie."], ["photos", "🖼 Vidéo + photos", "La vidéo, puis vos photos en plein écran l'une après l'autre."]] as const).map(([k, t, d]) => {
+                  const on = (c.film ?? "video") === k;
+                  return (
+                    <button key={k} type="button" disabled={busy} aria-pressed={on}
+                      onClick={() => put({ film: k }, k === "video" ? "Film « vidéo seule » ✓ Regardez l'aperçu : la vidéo avance toute seule." : "Film « vidéo + photos » ✓")}
+                      className={`rounded-xl border px-3 py-2 text-left transition ${on ? "border-clic bg-clic/10" : "border-line"}`}>
+                      <span className="block text-xs font-medium">{t}</span>
+                      <span className="block text-[10px] leading-snug text-muted">{d}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </>
+          )}
+          {(c.film === "photos" || !(c.aiIntro?.status === "ready" && c.aiIntro.src)) && <SceneClips {...p} />}
           {CINEMA_INTROS.some((i) => i.ready) && (
             <>
               <p className={label}>Vidéo d&apos;ouverture</p>

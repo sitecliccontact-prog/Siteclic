@@ -127,6 +127,7 @@ const Body = z.object({
     speed: z.enum(CINEMA_SPEEDS).default("normale"), giant: z.enum(CINEMA_GIANTS).default("auto"),
     giantText: z.string().trim().max(20).default(""),
     intro: z.enum(CINEMA_INTRO_IDS).default("auto"),
+    film: z.enum(["video", "photos"]).optional(),
   }).optional(),
   pizza: PizzaSettingsSchema.optional(),
   compose: ComposeSettingsSchema.optional(),
