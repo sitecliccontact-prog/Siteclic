@@ -288,6 +288,9 @@ export const SiteExtrasSchema = z.object({
       /** Mots qui s'affichent un par un pendant que la vidéo avance (« Avocat », « Steak »…). */
       labels: z.array(z.string().max(40)).max(8).optional(),
     }).optional(),
+    /** Le film : « video » = la vidéo d'ouverture seule (les photos restent dans la galerie), « photos » = vidéo puis photos.
+        Absent = « video » dès qu'il y a une vidéo d'ouverture (09/12). */
+    film: z.enum(["video", "photos"]).optional(),
     /** Une vidéo par scène (2e, 3e, 4e, 5e photo) qui avance au défilement. Écrites seulement par le serveur. */
     clips: z.array(z.string().max(500)).max(4).optional(),
   }).optional(),
