@@ -299,6 +299,8 @@ export const SiteExtrasSchema = z.object({
     /** Le film : « video » = la vidéo d'ouverture seule (les photos restent dans la galerie), « photos » = vidéo puis photos.
         Absent = « video » dès qu'il y a une vidéo d'ouverture (09/12). */
     film: z.enum(["video", "photos"]).optional(),
+    /** Aides à l'écriture de la description vidéo utilisées (limite liée aux crédits vidéo). Écrit seulement par le serveur. */
+    writes: z.object({ day: z.string().max(10), n: z.number().int().min(0).max(999) }).optional(),
     /** Comment avance la vidéo seule : « play » = se joue comme une vraie vidéo (fluide, par défaut), « scroll » = au défilement. */
     play: z.enum(["play", "scroll"]).optional(),
     /** Une vidéo par scène (2e, 3e, 4e, 5e photo) qui avance au défilement. Écrites seulement par le serveur. */
