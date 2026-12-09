@@ -81,7 +81,7 @@ export async function GET(_request: Request, { params }: Ctx) {
     if (r.state === "pending") {
       // Plus de 15 minutes : on abandonne (le compteur n'est pas rendu, mais c'est très rare).
       if (Date.now() - Date.parse(ai.at) > 15 * 60_000) return NextResponse.json({ content: await saveAi(ctx, id, { ...ai, status: "error" }) });
-      return NextResponse.json({ content: ctx.content, pending: true });
+      return NextResponse.json({ content: ctx.content, pending: true, phase: r.phase, position: r.position });
     }
     if (r.state === "error") return NextResponse.json({ content: await saveAi(ctx, id, { ...ai, status: "error" }) });
     // Prête : on la range chez nous (l'adresse du service vidéo n'est pas permanente).
