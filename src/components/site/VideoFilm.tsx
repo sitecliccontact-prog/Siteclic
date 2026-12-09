@@ -48,6 +48,8 @@ export function VideoFilm({ src, poster, brand, words, title, text, cta, labels,
     const bar = root.querySelector<HTMLElement>(".s-vf-bar i");
     const hint = root.querySelector<HTMLElement>(".s-vf-hint");
     const wordEls = Array.from(root.querySelectorAll<HTMLElement>("[data-vfw]"));
+    const indexEls = Array.from(root.querySelectorAll<HTMLElement>("[data-vfi]"));
+    const giantEl = root.querySelector<HTMLElement>(".s-vf-giant");
     if (reduce) return; // Moins d'animations : la vidéo tourne simplement en boucle (version sans programme).
 
     let scroller: HTMLElement | null = null;
@@ -72,6 +74,13 @@ export function VideoFilm({ src, poster, brand, words, title, text, cta, labels,
           el.style.filter = `blur(${(1 - o) * 6}px)`;
         });
       }
+      // Ordinateur : la liste des éléments à droite (celui qu'on voit est allumé) et le grand nom qui glisse derrière.
+      if (indexEls.length) {
+        const a = 0.1, b = 0.78, seg = (b - a) / indexEls.length;
+        const cur = u < a ? -1 : Math.min(indexEls.length - 1, Math.floor((u - a) / seg));
+        indexEls.forEach((el, k) => { el.classList.toggle("is-on", k === cur); el.classList.toggle("is-past", k < cur); });
+      }
+      if (giantEl) giantEl.style.transform = `translate(calc(-50% + ${(0.5 - u) * 14}vw), -50%)`;
       if (end) {
         const e = clamp((u - (wordEls.length ? 0.8 : 0.55)) / 0.15);
         end.style.opacity = String(e);
@@ -250,6 +259,7 @@ export function VideoFilm({ src, poster, brand, words, title, text, cta, labels,
       <style>{VF_CSS}</style>
       <div className="s-vf-stage">
         <video className="s-vf-bg" muted playsInline preload="auto" disablePictureInPicture aria-hidden />
+        <p className="s-display s-vf-giant" aria-hidden>{brand}</p>
         <div className="s-vf-frame">
           <video className="s-vf-main" src={src} poster={poster || undefined} muted playsInline autoPlay loop preload="auto" disablePictureInPicture aria-hidden />
           <span className="s-vf-shade" aria-hidden />
@@ -264,6 +274,11 @@ export function VideoFilm({ src, poster, brand, words, title, text, cta, labels,
               </p>
             ))}
           </div>
+        )}
+        {list.length > 1 && (
+          <ol className="s-vf-index" aria-hidden>
+            {list.map((w, k) => <li key={k} data-vfi={k}><small>{String(k + 1).padStart(2, "0")}</small>{w}</li>)}
+          </ol>
         )}
         <div className="s-vf-end">
           <h1 className="s-display">{title}</h1>
@@ -319,7 +334,22 @@ const VF_CSS = `
 .site .s-vf.is-wide .s-vf-end h1{margin-right:0;max-width:none;font-size:clamp(32px,4.4vw,68px)}
 .site .s-vf.is-wide .s-vf-word span{font-size:clamp(34px,5vw,80px)}
 .site .s-vf.is-wide .s-vf-end p{margin-right:0}
-.site .s-vf.is-wide .s-vf-skip{left:auto;right:var(--pad);top:auto;bottom:26px}
+.site .s-vf.is-wide .s-vf-skip{left:auto;right:var(--pad);top:28px}
+/* Ordinateur, plus spectaculaire : grand nom en contour qui glisse derrière la vidéo, cadre plus grand avec halo,
+   liste des éléments à droite qui s'allument au fil de la vidéo. */
+.site .s-vf-giant,.site .s-vf-index{display:none}
+.site .s-vf.is-wide .s-vf-giant{display:block;position:absolute;z-index:0;left:50%;top:50%;margin:0;white-space:nowrap;pointer-events:none;
+  font-size:clamp(120px,19vw,320px);line-height:.9;letter-spacing:-.03em;color:transparent;-webkit-text-stroke:1.5px rgba(255,255,255,.16);transform:translate(-50%,-50%);will-change:transform}
+.site .s-vf.is-wide .s-vf-frame{height:min(88%,940px);box-shadow:0 50px 140px rgba(0,0,0,.7),0 0 0 1px rgba(255,255,255,.1),0 0 120px -20px var(--accent,#ff5b1f)}
+.site .s-vf.is-wide .s-vf-word span{font-size:clamp(44px,6vw,104px)}
+.site .s-vf.is-wide .s-vf-words{height:200px}
+.site .s-vf.is-wide .s-vf-index{display:block;position:absolute;z-index:2;left:calc(50% + var(--vf-fw,300px) / 2 + 56px);top:50%;translate:0 -50%;margin:0;padding:0;list-style:none;transition:opacity .6s}
+.site .s-vf-index li{display:flex;align-items:baseline;gap:14px;padding:9px 0;font-size:clamp(15px,1.25vw,20px);letter-spacing:.02em;color:rgba(255,255,255,.38);transition:color .5s,transform .5s;border-bottom:1px solid rgba(255,255,255,.08)}
+.site .s-vf-index li small{font-size:10px;letter-spacing:.2em;font-variant-numeric:tabular-nums;opacity:.8}
+.site .s-vf-index li.is-past{color:rgba(255,255,255,.7)}
+.site .s-vf-index li.is-on{color:#fff;transform:translateX(10px)}
+.site .s-vf-index li.is-on small{color:var(--accent,#ff5b1f);opacity:1}
+.site .s-vf.is-end .s-vf-index li{color:rgba(255,255,255,.7);transform:none}
 /* Téléphone : au-dessus de la barre « Réserver · Appeler » du bas. */
 .site .s-vf:not(.is-wide) .s-vf-end{bottom:calc(92px + 4svh)}
 .site .s-vf:not(.is-wide) .s-vf-words,.site .s-vf:not(.is-wide) .s-vf-brand{bottom:calc(100px + 5svh)}

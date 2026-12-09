@@ -366,6 +366,7 @@ function AiVideoBox({ id, content, busy, onContent }: P) {
         )}
       </div>
       {wish.length > 150 && <p className="mt-1 text-right text-[10px] text-muted">{wish.length} / 2000</p>}
+      {!pending && <WishWriter id={id} wish={wish} setWish={setWish} />}
       {hasPhoto && !pending && (
         <label className="mt-2 flex items-center gap-2 text-xs text-muted">
           <input type="checkbox" checked={fromPhoto} onChange={(e) => setFromPhoto(e.target.checked)} />
@@ -418,6 +419,40 @@ function AiVideoBox({ id, content, busy, onContent }: P) {
         </div>
       )}
       {ai?.status === "ready" && ai.src && <IntroWords key={(ai.labels ?? []).join("|")} id={id} labels={ai.labels ?? []} onContent={onContent} />}
+    </div>
+  );
+}
+
+/** « ✨ L'IA écrit ma description » : l'idée dite en vrac devient une description précise, plan par plan. */
+function WishWriter({ id, wish, setWish }: { id: string; wish: string; setWish: (v: string) => void }) {
+  const [state, setState] = useState<"" | "busy">("");
+  const [msg, setMsg] = useState("");
+  const [before, setBefore] = useState<string | null>(null);
+  async function write() {
+    setState("busy");
+    setMsg("");
+    const res = await fetch(`/api/sites/${id}/video-intro/ecrire`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ idea: wish.trim() }) }).catch(() => null);
+    const data = (await res?.json().catch(() => null)) as { text?: string; left?: number | null; error?: string } | null;
+    setState("");
+    if (!res?.ok || !data?.text) { setMsg(data?.error ?? "L'IA ne répond pas. Réessayez."); return; }
+    setBefore(wish);
+    setWish(data.text);
+    const left = typeof data.left === "number" ? ` Il vous reste ${data.left} aide${data.left > 1 ? "s" : ""}.` : "";
+    setMsg(`Voilà votre description ✓ Relisez-la, changez ce que vous voulez, puis « Créer ma vidéo ».${left}`);
+  }
+  return (
+    <div className="mt-2 rounded-xl border border-dashed border-clic/50 bg-cream/60 p-2.5">
+      <p className="text-[11px] leading-snug text-muted">💡 Dites votre idée comme elle vient, même en vrac (🎤). L&apos;IA en fait une description précise, plan par plan, comme un pro.</p>
+      <div className="mt-1.5 flex flex-wrap items-center gap-2">
+        <button type="button" onClick={write} disabled={state === "busy" || wish.trim().length < 3}
+          className="rounded-full bg-ink px-4 py-1.5 text-xs font-medium text-cream disabled:opacity-40">
+          {state === "busy" ? "L'IA écrit…" : "✨ L'IA écrit ma description"}
+        </button>
+        {before !== null && (
+          <button type="button" onClick={() => { setWish(before); setBefore(null); setMsg(""); }} className="rounded-full border border-line px-3 py-1.5 text-xs">↩ Remettre mon texte</button>
+        )}
+      </div>
+      {msg && <p className="mt-1.5 text-[11px] text-muted">{msg}</p>}
     </div>
   );
 }
