@@ -157,12 +157,23 @@ export function CinemaHero({ look, transition = "auto", speed = "normale", giant
       if (video.readyState >= 2) prime(); else video.addEventListener("loadeddata", prime, { once: true });
     }
     let scroller: HTMLElement | null = null;
+    // Ce qui défile (la page, ou la colonne d'aperçu de l'éditeur). Dans l'éditeur sur téléphone, l'aperçu est
+    // caché au départ (onglet « Voir ») : on ne le trouve qu'à son affichage, et il faut alors y rebrancher l'écoute.
+    let target: HTMLElement | Window | null = null;
     let active = -1;
     let frame = 0;
 
     root.classList.add("is-live");
+    // Déclarée avant measure(), qui la branche sur ce qui défile ; paint (plus bas) n'est appelée qu'au défilement.
+    const onScroll = () => { if (!frame) frame = requestAnimationFrame(paint); };
     const measure = () => {
       scroller = scrollerOf(root);
+      const next: HTMLElement | Window = scroller ?? window;
+      if (next !== target) {
+        target?.removeEventListener("scroll", onScroll);
+        next.addEventListener("scroll", onScroll, { passive: true });
+        target = next;
+      }
       // Dans l'éditeur, la « fenêtre » est la colonne d'aperçu : la scène prend sa hauteur.
       if (scroller) root.style.setProperty("--cine-vh", `${scroller.clientHeight}px`);
       else root.style.removeProperty("--cine-vh");
@@ -342,7 +353,6 @@ export function CinemaHero({ look, transition = "auto", speed = "normale", giant
         clock.textContent = `00:${two(sec)}:${two(Math.round((p * 42 * 24) % 24))}`;
       }
     };
-    const onScroll = () => { if (!frame) frame = requestAnimationFrame(paint); };
     const onResize = () => { measure(); onScroll(); };
 
     measure();
@@ -350,14 +360,12 @@ export function CinemaHero({ look, transition = "auto", speed = "normale", giant
     texts.forEach((el) => el.classList.remove("on"));
     root.querySelector(".s-cine-stage")?.getBoundingClientRect();
     frame = requestAnimationFrame(() => requestAnimationFrame(paint));
-    const target: HTMLElement | Window = scroller ?? window;
-    target.addEventListener("scroll", onScroll, { passive: true });
     window.addEventListener("resize", onResize);
     // L'aperçu de l'éditeur peut changer de taille (onglets, rotation) : on remesure.
     const ro = "ResizeObserver" in window ? new ResizeObserver(onResize) : null;
     ro?.observe(stage);
     return () => {
-      target.removeEventListener("scroll", onScroll);
+      target?.removeEventListener("scroll", onScroll);
       window.removeEventListener("resize", onResize);
       ro?.disconnect();
       cancelAnimationFrame(frame);
