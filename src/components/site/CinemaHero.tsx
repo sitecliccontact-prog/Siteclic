@@ -146,7 +146,9 @@ export function CinemaHero({ look, transition = "auto", speed = "normale", giant
     const card = root.querySelector<HTMLElement>(".s-mag-card");
     // Point de départ de « la photo qui grandit » : la carte d'ouverture en Magazine, sinon une carte au centre.
     let from = { t: 26, r: 22, b: 30, l: 22, rad: 18 };
-    const video = root.querySelector<HTMLVideoElement>(".s-cine-video video");
+    const video = root.querySelector<HTMLVideoElement>(".s-cine-video .s-cine-video-main");
+    // Sur un écran large (ordinateur), la vidéo en hauteur est montrée entière au centre, sur un fond flou fait de la même vidéo.
+    const backdrop = root.querySelector<HTMLVideoElement>(".s-cine-video .s-cine-video-bg");
     const introTitle = root.querySelector<HTMLElement>(".s-cine-introtitle");
     const words = Array.from(root.querySelectorAll<HTMLElement>("[data-word]"));
     if (video) {
@@ -164,6 +166,9 @@ export function CinemaHero({ look, transition = "auto", speed = "normale", giant
       // Dans l'éditeur, la « fenêtre » est la colonne d'aperçu : la scène prend sa hauteur.
       if (scroller) root.style.setProperty("--cine-vh", `${scroller.clientHeight}px`);
       else root.style.removeProperty("--cine-vh");
+      const wide = stage.clientWidth > stage.clientHeight * 0.85;
+      root.classList.toggle("is-wide", wide);
+      if (wide && video && backdrop && !backdrop.getAttribute("src")) backdrop.src = video.currentSrc || video.src;
       if (card) {
         const s = stage.getBoundingClientRect(), c = card.getBoundingClientRect();
         if (s.width && s.height && c.width) {
@@ -188,6 +193,7 @@ export function CinemaHero({ look, transition = "auto", speed = "normale", giant
         if (d && Number.isFinite(d)) {
           const want = Math.min(d - 0.04, u * d);
           if (Math.abs(video.currentTime - want) > 0.015) video.currentTime = want;
+          if (backdrop?.getAttribute("src") && backdrop.readyState >= 1 && Math.abs(backdrop.currentTime - want) > 0.08) backdrop.currentTime = want;
         }
         const wrap = video.parentElement!;
         wrap.style.opacity = u < 0.78 ? "1" : String(clamp(1 - (u - 0.78) / 0.22));
@@ -406,7 +412,8 @@ export function CinemaHero({ look, transition = "auto", speed = "normale", giant
         {children}
         {intro && (
           <div className="s-cine-video" aria-hidden>
-            <video src={intro.src} poster={intro.poster} muted playsInline preload="auto" disablePictureInPicture />
+            <video className="s-cine-video-bg" muted playsInline preload="auto" disablePictureInPicture />
+            <video className="s-cine-video-main" src={intro.src} poster={intro.poster} muted playsInline preload="auto" disablePictureInPicture />
             <span className="s-cine-shade" />
             <p className="s-display s-cine-introtitle">{brand}</p>
             {introWords.length > 0 && (
