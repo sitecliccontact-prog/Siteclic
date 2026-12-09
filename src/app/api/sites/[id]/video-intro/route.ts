@@ -3,9 +3,10 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { parseStoredContent, type SiteContent } from "@/lib/site/schema";
 import { publicPath } from "@/lib/site/slug";
-import { consumeVideo } from "@/lib/site/limits";
+import { canMakeVideo, recordVideo } from "@/lib/site/limits";
+import { VIDEO_CREDITS } from "@/lib/pricing";
 import { isOwnVideo } from "@/lib/site/cinema-intros";
-import { checkVideo, startVideo, videoAiReady, videoPrompt, VIDEOS_PER_SITE } from "@/lib/site/video-ai";
+import { checkVideo, startVideo, videoAiReady, videoPrompt } from "@/lib/site/video-ai";
 import { createClient } from "@/lib/supabase/server";
 
 /* Vidéo d'intro du Mode cinéma faite par l'IA.
@@ -53,8 +54,9 @@ export async function POST(request: Request, { params }: Ctx) {
   if (!parsed.success) return NextResponse.json({ error: "Décrivez votre vidéo en quelques mots (2000 caractères max)." }, { status: 400 });
   if (ctx.content.cinema?.aiIntro?.status === "pending") return NextResponse.json({ error: "Une vidéo est déjà en préparation. Patientez une minute." }, { status: 409 });
 
-  const blocked = await consumeVideo(ctx.supabase, ctx.user, VIDEOS_PER_SITE);
-  if (blocked) return NextResponse.json({ error: blocked.message, subscribe: blocked.subscribe }, { status: 402 });
+  const cost = VIDEO_CREDITS[parsed.data.quality];
+  const blocked = await canMakeVideo(ctx.supabase, ctx.user, cost);
+  if (blocked) return NextResponse.json({ error: blocked.message, subscribe: blocked.subscribe, packs: blocked.packs }, { status: 402 });
 
   const c = ctx.content;
   const photo = parsed.data.fromPhoto ? c.photos.find((u) => /^https:\/\//.test(u)) : undefined;
@@ -62,6 +64,8 @@ export async function POST(request: Request, { params }: Ctx) {
     const business = [c.brand.name, c.brand.tagline, c.hero.eyebrow].filter(Boolean).join(" · ");
     const { prompt, labels, start, end } = await videoPrompt(parsed.data.wish, business, Boolean(photo));
     const job = await startVideo(prompt, photo, { start, end }, parsed.data.quality);
+    // Les crédits ne sont comptés qu'une fois le tournage vraiment lancé.
+    await recordVideo(ctx.supabase, ctx.user, cost);
     const next = await saveAi(ctx, id, { status: "pending", src: c.cinema?.aiIntro?.src ?? "", job, prompt: parsed.data.wish, at: new Date().toISOString(), labels });
     return NextResponse.json({ content: next });
   } catch (err) {

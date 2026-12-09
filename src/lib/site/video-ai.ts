@@ -21,8 +21,6 @@ const MODELS: Record<VideoQuality, { t2v: string; i2v: string; flf: string; reso
   max: { t2v: T2V, i2v: I2V, flf: FLF, resolution: "1080p" },
 };
 const IMG_EDIT = "fal-ai/nano-banana/edit";
-/** Vidéos incluses par site payé. */
-export const VIDEOS_PER_SITE = 3;
 
 export const videoAiReady = () => Boolean(process.env.FAL_KEY);
 

@@ -346,7 +346,7 @@ function AiVideoBox({ id, content, busy, onContent }: P) {
   return (
     <div className="mt-4 rounded-2xl border border-clic/40 bg-clic/5 p-3">
       <p className="text-sm font-medium">🎬 Votre vidéo d&apos;ouverture</p>
-      <p className="mt-1 text-[11px] leading-relaxed text-muted">Dites ce que vous voulez voir, l&apos;IA tourne une vraie vidéo de 6 secondes qui ouvre votre site. Plus vous êtes précis (ordre des images, couleurs, ingrédients), plus elle sera fidèle. Le nom de chaque élément s&apos;affiche pendant qu&apos;on descend. 3 vidéos incluses dans la formule Premium.</p>
+      <p className="mt-1 text-[11px] leading-relaxed text-muted">Dites ce que vous voulez voir, l&apos;IA tourne une vraie vidéo de 6 secondes qui ouvre votre site. Plus vous êtes précis (ordre des images, couleurs, ingrédients), plus elle sera fidèle. Le nom de chaque élément s&apos;affiche pendant qu&apos;on descend. Crédits vidéo dans l&apos;onglet « Packs » (dès 3 €), 3 vidéos qualité max comprises dans la formule Premium.</p>
       <div className="relative mt-2">
         <textarea value={wish} onChange={(e) => setWish(e.target.value.slice(0, 2000))} rows={wish.length > 200 ? 8 : 3} disabled={pending}
           placeholder={voice.listening ? "Je vous écoute…" : "Ex. : un burger grillé à la flamme, le fromage qui fond, des étincelles"}
@@ -368,7 +368,7 @@ function AiVideoBox({ id, content, busy, onContent }: P) {
       )}
       {!pending && !done && (
         <div className="mt-2 grid grid-cols-2 gap-2" role="radiogroup" aria-label="Qualité de la vidéo">
-          {([["essai", "Essai", "Pour tester l'idée, qualité normale"], ["max", "Qualité max", "La version finale, très nette"]] as const).map(([k, t, d]) => (
+          {([["essai", "Essai · 1 crédit", "Pour tester l'idée, qualité normale"], ["max", "Qualité max · 3 crédits", "La version finale, très nette"]] as const).map(([k, t, d]) => (
             <button key={k} type="button" role="radio" aria-checked={quality === k} onClick={() => setQuality(k)}
               className={`rounded-xl border px-3 py-2 text-left transition ${quality === k ? "border-clic bg-clic/10" : "border-line"}`}>
               <span className="block text-xs font-medium">{t}</span>

@@ -2,10 +2,10 @@ import "server-only";
 import type { SupabaseClient, User } from "@supabase/supabase-js";
 import { cookies, headers } from "next/headers";
 import { billingEnabled, getSubscription } from "@/lib/billing/stripe";
-import { boughtEdits } from "@/lib/billing/edit-packs";
+import { boughtEdits, boughtVideoCredits } from "@/lib/billing/edit-packs";
 import { trialPass, trialPassMode } from "@/lib/billing/trial-pass";
 import { isDisposable } from "@/lib/disposable";
-import { EDITS_PER_SITE, TRIAL_PASS } from "@/lib/pricing";
+import { EDITS_PER_SITE, TRIAL_PASS, VIDEO_INCLUDED } from "@/lib/pricing";
 
 /* Limites d'utilisation de l'IA, pour protéger le crédit IA.
    Le compteur est dans la table ai_usage (supabase/05-limites-ia.sql) : les clients ne peuvent pas l'effacer. */
@@ -200,14 +200,33 @@ async function freeGate(supabase: SupabaseClient, kind: Kind): Promise<Blocked |
   return verdict(kind, false, data);
 }
 
-/** Vidéos d'intro faites par l'IA : réservées aux clients payants (aucun essai gratuit), 3 par site payé.
-    Tant que le paiement n'est pas branché, seule l'équipe SiteClic peut en créer (rien ne doit coûter sans être payé). */
-export async function consumeVideo(supabase: SupabaseClient, user: User, perSite: number): Promise<Blocked | null> {
+/** Crédits de vidéos IA (Mode cinéma) : VIDEO_INCLUDED par site payé + packs achetés, moins ceux utilisés.
+    Chaque crédit utilisé = une ligne « video » dans ai_usage (un essai = 1 ligne, une qualité max = 3 lignes).
+    null = sans limite (équipe SiteClic). Tant que le paiement n'est pas branché, seule l'équipe peut en créer. */
+export async function videoCredits(supabase: SupabaseClient, user: User): Promise<{ left: number; total: number } | null> {
   if (isTeam(user)) return null;
-  const sites = await paidSites(user);
-  if (sites <= 0) return { message: "La vidéo faite par l'IA est incluse dans la formule Premium. Choisissez-la pour créer la vôtre.", subscribe: true };
-  const { data, error } = await supabase.rpc("record_ai_use", { p_kind: "video" }).single<Counts>();
-  if (error || !data) { console.error("Compteur vidéo indisponible", error); return NOT_READY; }
-  if (data.total > perSite * sites) return { message: `Vous avez utilisé vos ${perSite * sites} vidéos incluses. Écrivez-nous pour en ajouter.`, subscribe: false };
-  return null;
+  const [sites, bought] = await Promise.all([paidSites(user), boughtVideoCredits(supabase, user).catch(() => 0)]);
+  const total = sites * VIDEO_INCLUDED + bought;
+  const { data, error } = await supabase.rpc("ai_use_counts", { p_kind: "video" }).single<Counts>();
+  if (error && total > 0) throw error;
+  return { left: Math.max(0, total - (data?.total ?? 0)), total };
+}
+
+/** Avant de lancer une vidéo : reste-t-il assez de crédits ? (null = oui) */
+export async function canMakeVideo(supabase: SupabaseClient, user: User, cost: number): Promise<Blocked | null> {
+  const c = await videoCredits(supabase, user).catch((err) => { console.error("Compteur vidéo indisponible", err); return undefined; });
+  if (c === null) return null;
+  if (c === undefined) return NOT_READY;
+  if (c.left >= cost) return null;
+  if (c.total === 0) return { message: "Les vidéos par l'IA se prennent en packs (dès 3 €), dans l'onglet « Packs ». La formule Premium en comprend aussi.", subscribe: false, packs: true };
+  return { message: `Il vous reste ${c.left} crédit${c.left > 1 ? "s" : ""}, il en faut ${cost}. Rechargez dans l'onglet « Packs » (dès 3 €).`, subscribe: false, packs: true };
+}
+
+/** Une fois la vidéo lancée : on note les crédits utilisés. */
+export async function recordVideo(supabase: SupabaseClient, user: User, cost: number) {
+  if (isTeam(user)) return;
+  for (let k = 0; k < cost; k++) {
+    const { error } = await supabase.rpc("record_ai_use", { p_kind: "video" }).single<Counts>();
+    if (error) { console.error("Compteur vidéo : enregistrement impossible", error); return; }
+  }
 }
