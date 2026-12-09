@@ -7,7 +7,7 @@ import { THEMES } from "@/components/site/themes";
 import { applyLook } from "@/lib/site/colors";
 import type { SiteContent } from "@/lib/site/schema";
 import { dateLong } from "@/lib/site/dates";
-import { CINEMA_INTROS } from "@/lib/site/cinema-intros";
+import { CINEMA_INTROS, canUpgradeVideo } from "@/lib/site/cinema-intros";
 import { uploadVideo } from "@/lib/site/videos";
 import { useDictation } from "@/lib/hooks/useDictation";
 import { upcomingHolidays } from "@/lib/site/moments";
@@ -280,6 +280,8 @@ function AiVideoBox({ id, content, busy, onContent }: P) {
   const [sending, setSending] = useState(false);
   const voice = useDictation(setWish);
   const pending = ai?.status === "pending";
+  const upgrading = pending && Boolean(ai?.upgrade);
+  const upgradable = Boolean(ai && canUpgradeVideo(ai));
   const hasPhoto = content.photos.some((u) => /^https:\/\//.test(u));
 
   const [phase, setPhase] = useState<{ step: "queue" | "shoot" | "store"; position?: number }>({ step: "shoot" });
@@ -290,16 +292,19 @@ function AiVideoBox({ id, content, busy, onContent }: P) {
     if (!pending) return;
     const t = setInterval(async () => {
       const res = await fetch(`/api/sites/${id}/video-intro`).catch(() => null);
-      const data = (await res?.json().catch(() => null)) as { content?: SiteContent; pending?: boolean; error?: string; phase?: "queue" | "shoot"; position?: number } | null;
+      const data = (await res?.json().catch(() => null)) as { content?: SiteContent; pending?: boolean; failed?: boolean; error?: string; phase?: "queue" | "shoot"; position?: number } | null;
       if (data?.error) { setPhase({ step: "store" }); setMsg(`${data.error} On réessaie automatiquement…`); }
       else if (data?.pending) { setPhase({ step: data.phase ?? "shoot", position: data.position }); setMsg(""); }
       if (data?.content && !data.pending) {
         const st = data.content.cinema?.aiIntro?.status;
-        if (st === "ready") {
+        if (data.failed && st === "ready") {
+          onContent?.(data.content);
+          setMsg("La qualité max n'a pas réussi cette fois. Votre essai reste en place, vous pouvez réessayer.");
+        } else if (st === "ready") {
           // On montre 100 % une seconde avant d'afficher la vidéo.
           setDone(true);
           setTimeout(() => { setDone(false); onContent?.(data.content!); }, 1400);
-          setMsg("Votre vidéo est prête ✓ Faites défiler l'aperçu pour la voir.");
+          setMsg(upgrading ? "Votre vidéo est maintenant en qualité max ✓ Faites défiler l'aperçu pour la voir." : "Votre vidéo est prête ✓ Faites défiler l'aperçu pour la voir.");
         } else {
           onContent?.(data.content);
           setMsg("L'IA n'a pas réussi cette vidéo. Essayez une autre phrase.");
@@ -307,7 +312,7 @@ function AiVideoBox({ id, content, busy, onContent }: P) {
       }
     }, 5000);
     return () => clearInterval(t);
-  }, [pending, id, onContent]);
+  }, [pending, upgrading, id, onContent]);
 
   async function own(file: File | undefined) {
     if (!file) return;
@@ -327,11 +332,12 @@ function AiVideoBox({ id, content, busy, onContent }: P) {
     }
   }
 
-  async function create() {
+  async function create(upgrade = false) {
     setSending(true);
     setMsg("");
     try {
-      const res = await fetch(`/api/sites/${id}/video-intro`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ wish: wish.trim(), fromPhoto, quality }) });
+      const body = upgrade ? { upgrade: true } : { wish: wish.trim(), fromPhoto, quality };
+      const res = await fetch(`/api/sites/${id}/video-intro`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
       const data = (await res.json().catch(() => null)) as { content?: SiteContent; error?: string } | null;
       if (!res.ok || !data?.content) throw new Error(data?.error || "La vidéo n'a pas pu être lancée.");
       onContent?.(data.content);
@@ -380,7 +386,7 @@ function AiVideoBox({ id, content, busy, onContent }: P) {
       {pending || done ? (
         <VideoProgress at={ai?.at ?? ""} step={phase.step} position={phase.position} done={done} />
       ) : (
-        <button type="button" disabled={busy || sending || wish.trim().length < 3} onClick={create}
+        <button type="button" disabled={busy || sending || wish.trim().length < 3} onClick={() => create()}
           className="mt-2 w-full rounded-full bg-clic py-2.5 text-sm font-medium text-white disabled:opacity-40">
           {sending ? "L'IA prépare le tournage…" : ai?.status === "ready" ? "Refaire une vidéo" : "Créer ma vidéo"}
         </button>
@@ -392,8 +398,24 @@ function AiVideoBox({ id, content, busy, onContent }: P) {
       </label>
       <p className="mt-1 text-[11px] leading-relaxed text-muted">Une vidéo de votre galerie, en hauteur, 5 à 10 secondes, sans texte (50 Mo max).</p>
       {msg && <p className="mt-2 text-xs text-muted">{msg}</p>}
-      {ai?.status === "ready" && ai.src && (
-        <video src={ai.src} muted loop autoPlay playsInline className="mt-3 aspect-[9/16] w-32 rounded-xl object-cover" />
+      {upgrading && <p className="mt-2 text-xs text-muted">✨ Passage en qualité max : votre essai reste sur le site en attendant.</p>}
+      {(ai?.status === "ready" || upgrading) && ai?.src && (
+        <div className="mt-3 flex items-start gap-3">
+          <video src={ai.src} muted loop autoPlay playsInline className="aspect-[9/16] w-32 shrink-0 rounded-xl object-cover" />
+          {upgradable && !pending && (
+            <div className="min-w-0 flex-1 rounded-xl border border-clic/40 bg-cream p-2.5">
+              <p className="text-xs font-medium">Content de cet essai ?</p>
+              <p className="mt-0.5 text-[11px] leading-snug text-muted">
+                {ai.veo ? "On la refait en très net (1080p) avec exactement le même texte et les mêmes images de départ et d'arrivée : le résultat reste le plus proche possible." : "On la refait en très net (1080p) avec la même description. Cet essai est ancien : le résultat peut changer un peu."}
+                {" "}Votre essai reste en ligne en attendant.
+              </p>
+              <button type="button" disabled={busy || sending} onClick={() => create(true)}
+                className="mt-2 w-full rounded-full bg-clic px-3 py-2 text-xs font-medium text-white disabled:opacity-40">
+                {sending ? "Lancement…" : "✨ Passer en Qualité max · 3 crédits"}
+              </button>
+            </div>
+          )}
+        </div>
       )}
       {ai?.status === "ready" && ai.src && <IntroWords key={(ai.labels ?? []).join("|")} id={id} labels={ai.labels ?? []} onContent={onContent} />}
     </div>
@@ -529,11 +551,29 @@ function CinemaCard(p: P) {
             <>
               <p className={label}>Le film</p>
               <div className="mt-1.5 grid grid-cols-2 gap-2">
-                {([["video", "🎬 Vidéo seule", "Votre vidéo en grand, elle avance toute seule. Les photos restent dans la galerie."], ["photos", "🖼 Vidéo + photos", "La vidéo, puis vos photos en plein écran l'une après l'autre."]] as const).map(([k, t, d]) => {
+                {([["video", "🎬 Vidéo seule", "Votre vidéo en grand. Les photos restent dans la galerie."], ["photos", "🖼 Vidéo + photos", "La vidéo, puis vos photos en plein écran l'une après l'autre."]] as const).map(([k, t, d]) => {
                   const on = (c.film ?? "video") === k;
                   return (
                     <button key={k} type="button" disabled={busy} aria-pressed={on}
                       onClick={() => put({ film: k }, k === "video" ? "Film « vidéo seule » ✓ Regardez l'aperçu : la vidéo avance toute seule." : "Film « vidéo + photos » ✓")}
+                      className={`rounded-xl border px-3 py-2 text-left transition ${on ? "border-clic bg-clic/10" : "border-line"}`}>
+                      <span className="block text-xs font-medium">{t}</span>
+                      <span className="block text-[10px] leading-snug text-muted">{d}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </>
+          )}
+          {c.aiIntro?.status === "ready" && c.aiIntro.src && (c.film ?? "video") === "video" && (
+            <>
+              <p className={label}>Comment elle avance</p>
+              <div className="mt-1.5 grid grid-cols-2 gap-2">
+                {([["play", "▶ Comme une vidéo", "Elle se joue toute seule, bien fluide. Le visiteur n'a rien à faire."], ["scroll", "↕ Au défilement", "Elle avance quand on descend avec le doigt ou la souris."]] as const).map(([k, t, d]) => {
+                  const on = (c.play ?? "play") === k;
+                  return (
+                    <button key={k} type="button" disabled={busy} aria-pressed={on}
+                      onClick={() => put({ play: k }, k === "play" ? "La vidéo se joue toute seule ✓" : "La vidéo avance au défilement ✓")}
                       className={`rounded-xl border px-3 py-2 text-left transition ${on ? "border-clic bg-clic/10" : "border-line"}`}>
                       <span className="block text-xs font-medium">{t}</span>
                       <span className="block text-[10px] leading-snug text-muted">{d}</span>

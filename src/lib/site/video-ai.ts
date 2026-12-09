@@ -75,16 +75,21 @@ async function image(prompt: string, from?: string) {
   return url;
 }
 
-/** Lance le tournage ; renvoie l'adresse pour suivre la vidéo.
+/** Ce qu'il faut pour refaire la même vidéo en qualité max : la consigne de tournage et les images utilisées. */
+export type VideoShot = { job: string; first?: string; last?: string; image?: string };
+
+/** Lance le tournage ; renvoie l'adresse pour suivre la vidéo (+ les images utilisées, gardées pour « Passer en Qualité max »).
     Pour une transformation (burger qui se décompose…), on fait d'abord l'image de départ et celle d'arrivée,
-    puis la vidéo va exactement de l'une à l'autre : bien plus fidèle qu'une simple phrase. */
-export async function startVideo(prompt: string, imageUrl?: string, plan?: Pick<VideoPlan, "start" | "end">, quality: VideoQuality = "max") {
+    puis la vidéo va exactement de l'une à l'autre : bien plus fidèle qu'une simple phrase.
+    `frames` : images déjà faites (montée en qualité d'un essai) → on ne les refait pas, le résultat reste le même. */
+export async function startVideo(prompt: string, imageUrl?: string, plan?: Pick<VideoPlan, "start" | "end">, quality: VideoQuality = "max", frames?: { first: string; last: string }): Promise<VideoShot> {
   const m = MODELS[quality];
+  if (frames) return { job: await submit(m.flf, prompt, m.resolution, undefined, { first_frame_url: frames.first, last_frame_url: frames.last }), ...frames };
   if (plan?.end && (imageUrl || plan.start)) {
     try {
       const first = imageUrl ?? (await image(plan.start!));
       const last = await image(plan.end, first);
-      return await submit(m.flf, prompt, m.resolution, undefined, { first_frame_url: first, last_frame_url: last });
+      return { job: await submit(m.flf, prompt, m.resolution, undefined, { first_frame_url: first, last_frame_url: last }), first, last };
     } catch (err) {
       console.error("Vidéo IA : images de départ/arrivée impossibles, tournage simple", err);
     }
@@ -93,7 +98,7 @@ export async function startVideo(prompt: string, imageUrl?: string, plan?: Pick<
   const endpoints = imageUrl ? [...new Set([m.i2v, MODELS.essai.i2v])] : [m.t2v];
   let lastError: unknown;
   for (const endpoint of endpoints) {
-    try { return await submit(endpoint, prompt, m.resolution, imageUrl); } catch (err) { lastError = err; }
+    try { return { job: await submit(endpoint, prompt, m.resolution, imageUrl), ...(imageUrl ? { image: imageUrl } : {}) }; } catch (err) { lastError = err; }
   }
   throw lastError;
 }

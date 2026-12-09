@@ -4,7 +4,8 @@ import { useEffect, useRef, type CSSProperties } from "react";
 import { scrollerOf } from "./CinemaHero";
 
 /* Mode cinéma « vidéo seule » (09/12) : le haut du site est UNE vraie vidéo (faite par l'IA ou envoyée par le commerçant).
-   - Elle avance quand on fait défiler (doigt, souris), ET toute seule si le visiteur ne touche à rien.
+   - Mode « play » (par défaut) : elle se joue comme une vraie vidéo, bien fluide ; les mots suivent la vidéo, puis le titre et le bouton.
+   - Mode « scroll » : elle avance quand on fait défiler (doigt, souris), ET toute seule si le visiteur ne touche à rien.
    - Le nom de chaque élément s'affiche au fil de la vidéo (« Avocat », « Steak »…), puis le titre et le bouton.
    - Les photos ne sont pas dans le film : elles restent dans la galerie du site.
    - Ordinateur : la vidéo (tournée en hauteur) est montrée entière dans un cadre au centre, sur un fond flou. */
@@ -17,7 +18,10 @@ type Props = {
   title: string;
   text: string;
   cta?: { label: string; href: string } | null;
-  labels: { skip: string; scroll: string };
+  labels: { skip: string; scroll: string; replay: string };
+  /** « play » : la vidéo se joue comme une vraie vidéo (fluide), le visiteur n'a rien à faire.
+      « scroll » : elle avance au défilement (et toute seule si on ne touche à rien). */
+  mode?: "play" | "scroll";
 };
 
 const clamp = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v));
@@ -26,7 +30,7 @@ const AUTO_SECONDS = 8;
 /** Sans geste du visiteur pendant ce temps, le film reprend tout seul. */
 const IDLE_MS = 1600;
 
-export function VideoFilm({ src, poster, brand, words, title, text, cta, labels }: Props) {
+export function VideoFilm({ src, poster, brand, words, title, text, cta, labels, mode = "play" }: Props) {
   const ref = useRef<HTMLElement>(null);
   const list = words.filter((w) => w.trim()).slice(0, 8);
   /** Longueur du film en « écrans » de défilement. */
@@ -46,32 +50,15 @@ export function VideoFilm({ src, poster, brand, words, title, text, cta, labels 
     const wordEls = Array.from(root.querySelectorAll<HTMLElement>("[data-vfw]"));
     if (reduce) return; // Moins d'animations : la vidéo tourne simplement en boucle (version sans programme).
 
-    root.classList.add("is-live");
-    video.pause();
-    const prime = () => { video.play().then(() => video.pause()).catch(() => {}); };
-    if (video.readyState >= 2) prime(); else video.addEventListener("loadeddata", prime, { once: true });
-
     let scroller: HTMLElement | null = null;
     let target: HTMLElement | Window | null = null;
     let frame = 0;
     let u = 0;
+    const play = mode === "play";
 
-    const run = () => Math.max(1, root.offsetHeight - stage.offsetHeight);
-    const offset = () => {
-      const r = root.getBoundingClientRect();
-      const top = scroller ? scroller.getBoundingClientRect().top : 0;
-      return top - r.top; // pixels déjà parcourus dans le film
-    };
-
-    const paint = () => {
-      frame = 0;
-      u = clamp(offset() / run());
-      const d = video.duration;
-      if (d && Number.isFinite(d)) {
-        const want = Math.min(d - 0.04, u * d);
-        if (Math.abs(video.currentTime - want) > 0.015) video.currentTime = want;
-        if (backdrop?.getAttribute("src") && backdrop.readyState >= 1 && Math.abs(backdrop.currentTime - want) > 0.08) backdrop.currentTime = want;
-      }
+    /** Dessine le film à l'instant u (0 = début, 1 = fin) : marque, mots, titre de fin, barre. */
+    const draw = (at: number) => {
+      u = at;
       if (brandEl) brandEl.style.opacity = String(clamp(1 - u * (wordEls.length ? 7 : 3)));
       if (hint) hint.style.opacity = String(clamp(1 - u * 10));
       if (wordEls.length) {
@@ -94,10 +81,104 @@ export function VideoFilm({ src, poster, brand, words, title, text, cta, labels 
       if (bar) bar.style.transform = `scaleX(${u})`;
       root.classList.toggle("is-end", u >= 0.98);
     };
-    const onScroll = () => { if (!frame) frame = requestAnimationFrame(paint); };
 
     const measure = () => {
       scroller = scrollerOf(root);
+      if (scroller) root.style.setProperty("--vf-vh", `${scroller.clientHeight}px`);
+      else root.style.removeProperty("--vf-vh");
+      const wide = stage.clientWidth > stage.clientHeight * 0.85;
+      root.classList.toggle("is-wide", wide);
+      const frameEl = root.querySelector<HTMLElement>(".s-vf-frame");
+      if (frameEl) root.style.setProperty("--vf-fw", `${frameEl.offsetWidth}px`);
+      if (wide && backdrop && !backdrop.getAttribute("src")) {
+        backdrop.src = video.currentSrc || video.src;
+        if (play) { backdrop.loop = true; backdrop.play().catch(() => {}); }
+      }
+    };
+
+    if (play) {
+      // Le film tient dans l'écran, sous le bandeau du haut du site.
+      const top0 = root.getBoundingClientRect().top - (scrollerOf(root)?.getBoundingClientRect().top ?? 0) + (scrollerOf(root)?.scrollTop ?? window.scrollY);
+      if (top0 > 0 && top0 < 160) root.style.setProperty("--vf-top", `${Math.round(top0)}px`);
+      // ——— Comme une vraie vidéo : le navigateur la joue lui-même, c'est parfaitement fluide. ———
+      root.classList.add("is-play");
+      video.loop = false;
+      video.pause();
+      video.currentTime = 0;
+      let visible = false;
+      const tick = () => {
+        frame = requestAnimationFrame(tick);
+        const d = video.duration;
+        if (d && Number.isFinite(d)) draw(video.ended ? 1 : clamp(video.currentTime / d));
+      };
+      const start = () => { if (visible && !video.ended) video.play().catch(() => {}); };
+      const io = new IntersectionObserver(([en]) => {
+        visible = en.isIntersecting && en.intersectionRatio >= 0.45;
+        if (visible) start(); else video.pause();
+      }, { threshold: [0, 0.45, 0.8] });
+      io.observe(stage);
+      const onEnded = () => draw(1);
+      video.addEventListener("ended", onEnded);
+      const replay = root.querySelector<HTMLButtonElement>(".s-vf-replay");
+      const again = () => { video.currentTime = 0; draw(0); video.play().catch(() => {}); };
+      replay?.addEventListener("click", again);
+      const onResize = () => measure();
+      measure();
+      draw(0);
+      frame = requestAnimationFrame(tick);
+      window.addEventListener("resize", onResize);
+      const ro = "ResizeObserver" in window ? new ResizeObserver(onResize) : null;
+      ro?.observe(stage);
+      return () => {
+        io.disconnect();
+        video.removeEventListener("ended", onEnded);
+        replay?.removeEventListener("click", again);
+        window.removeEventListener("resize", onResize);
+        ro?.disconnect();
+        cancelAnimationFrame(frame);
+        root.classList.remove("is-play");
+      };
+    }
+
+    // ——— Au défilement ———
+    root.classList.add("is-live");
+    video.pause();
+    const prime = () => { video.play().then(() => video.pause()).catch(() => {}); };
+    if (video.readyState >= 2) prime(); else video.addEventListener("loadeddata", prime, { once: true });
+    // La vidéo entière est chargée d'un coup en mémoire : chaque saut d'image est bien plus rapide (défilement plus fluide).
+    let blobUrl = "";
+    const ctrl = new AbortController();
+    fetch(src, { signal: ctrl.signal }).then((r) => (r.ok ? r.blob() : null)).then((b) => {
+      if (!b) return;
+      const t = video.currentTime;
+      blobUrl = URL.createObjectURL(b);
+      video.src = blobUrl;
+      video.addEventListener("loadedmetadata", () => { video.currentTime = t; }, { once: true });
+    }).catch(() => {});
+
+    const run = () => Math.max(1, root.offsetHeight - stage.offsetHeight);
+    const offset = () => {
+      const r = root.getBoundingClientRect();
+      const top = scroller ? scroller.getBoundingClientRect().top : 0;
+      return top - r.top; // pixels déjà parcourus dans le film
+    };
+
+    const paint = () => {
+      frame = 0;
+      const at = clamp(offset() / run());
+      const d = video.duration;
+      if (d && Number.isFinite(d)) {
+        const want = Math.min(d - 0.04, at * d);
+        if (Math.abs(video.currentTime - want) > 0.015 && !video.seeking) video.currentTime = want;
+        if (backdrop?.getAttribute("src") && backdrop.readyState >= 1 && Math.abs(backdrop.currentTime - want) > 0.08) backdrop.currentTime = want;
+      }
+      draw(at);
+    };
+    const onScroll = () => { if (!frame) frame = requestAnimationFrame(paint); };
+    // Une image vient d'être prête : on rattrape tout de suite la position du défilement.
+    video.addEventListener("seeked", onScroll);
+
+    const listen = () => {
       // Dans l'éditeur, l'aperçu peut être caché au départ (téléphone, onglet « Voir ») : on rebranche l'écoute quand il apparaît.
       const next: HTMLElement | Window = scroller ?? window;
       if (next !== target) {
@@ -105,15 +186,8 @@ export function VideoFilm({ src, poster, brand, words, title, text, cta, labels 
         next.addEventListener("scroll", onScroll, { passive: true });
         target = next;
       }
-      if (scroller) root.style.setProperty("--vf-vh", `${scroller.clientHeight}px`);
-      else root.style.removeProperty("--vf-vh");
-      const wide = stage.clientWidth > stage.clientHeight * 0.85;
-      root.classList.toggle("is-wide", wide);
-      const frameEl = root.querySelector<HTMLElement>(".s-vf-frame");
-      if (frameEl) root.style.setProperty("--vf-fw", `${frameEl.offsetWidth}px`);
-      if (wide && backdrop && !backdrop.getAttribute("src")) backdrop.src = video.currentSrc || video.src;
     };
-    const onResize = () => { measure(); onScroll(); };
+    const onResize = () => { measure(); listen(); onScroll(); };
 
     // Le film avance tout seul quand le visiteur ne touche à rien (et s'arrête dès qu'il reprend la main).
     let lastInput = performance.now() - IDLE_MS + 900; // démarre ~0,9 s après l'ouverture
@@ -141,12 +215,16 @@ export function VideoFilm({ src, poster, brand, words, title, text, cta, labels 
     inputs.forEach((e) => window.addEventListener(e, touch, { passive: true }));
 
     measure();
+    listen();
     frame = requestAnimationFrame(() => requestAnimationFrame(paint));
     auto = requestAnimationFrame(step);
     window.addEventListener("resize", onResize);
     const ro = "ResizeObserver" in window ? new ResizeObserver(onResize) : null;
     ro?.observe(stage);
     return () => {
+      ctrl.abort();
+      if (blobUrl) URL.revokeObjectURL(blobUrl);
+      video.removeEventListener("seeked", onScroll);
       target?.removeEventListener("scroll", onScroll);
       window.removeEventListener("resize", onResize);
       inputs.forEach((e) => window.removeEventListener(e, touch));
@@ -155,7 +233,7 @@ export function VideoFilm({ src, poster, brand, words, title, text, cta, labels 
       cancelAnimationFrame(auto);
       root.classList.remove("is-live");
     };
-  }, [src, list.length]);
+  }, [src, list.length, mode]);
 
   /** « Passer l'intro » : descend directement à la suite du site. */
   const skip = () => {
@@ -193,6 +271,7 @@ export function VideoFilm({ src, poster, brand, words, title, text, cta, labels 
           {cta && <a href={cta.href} className="s-btn">{cta.label}</a>}
         </div>
         <span className="s-vf-hint" aria-hidden>{labels.scroll} <i>↓</i></span>
+        <button type="button" className="s-vf-replay">↻ {labels.replay}</button>
         <button type="button" className="s-vf-skip" onClick={skip}>{labels.skip} <i aria-hidden>»</i></button>
         <span className="s-vf-bar" aria-hidden><i /></span>
       </div>
@@ -218,13 +297,11 @@ const VF_CSS = `
 .site .s-vf-word small::before,.site .s-vf-word small::after{content:"";display:inline-block;vertical-align:middle;width:22px;height:1px;margin:0 10px;background:var(--accent,#ff5b1f)}
 .site .s-vf-word span{display:block;font-size:clamp(34px,10cqi,96px);line-height:.95;letter-spacing:-.02em;text-shadow:0 4px 40px rgba(0,0,0,.5)}
 .site .s-vf-end{position:absolute;left:var(--pad);right:var(--pad);bottom:calc(56px + 5svh);text-align:center;opacity:0;pointer-events:none}
-.site .s-vf:not(.is-live) .s-vf-end{opacity:1;pointer-events:auto}
-.site .s-vf:not(.is-live) .s-vf-brand{display:none}
 .site .s-vf-end h1{margin:0 auto;max-width:16ch;font-size:clamp(34px,9cqi,84px);line-height:1;letter-spacing:-.02em;text-shadow:0 4px 40px rgba(0,0,0,.5)}
 .site .s-vf-end p{margin:14px auto 0;max-width:40ch;font-size:15px;opacity:.85}
 .site .s-vf-end .s-btn{margin-top:20px}
 .site .s-vf-hint{position:absolute;left:50%;bottom:22px;translate:-50% 0;font-size:10px;letter-spacing:.3em;text-transform:uppercase;opacity:.8;pointer-events:none}
-.site .s-vf:not(.is-live) .s-vf-hint,.site .s-vf:not(.is-live) .s-vf-skip,.site .s-vf:not(.is-live) .s-vf-bar{display:none}
+.site .s-vf:not(.is-live):not(.is-play) .s-vf-hint,.site .s-vf:not(.is-live):not(.is-play) .s-vf-skip,.site .s-vf:not(.is-live):not(.is-play) .s-vf-bar{display:none}
 .site .s-vf-hint i{display:inline-block;font-style:normal;animation:s-vf-bob 1.6s ease-in-out infinite}
 @keyframes s-vf-bob{50%{transform:translateY(4px)}}
 .site .s-vf-skip{position:absolute;z-index:5;left:var(--pad);top:calc(70px + 3svh);display:inline-flex;align-items:center;gap:8px;padding:8px 12px 8px 14px;border-radius:99px;cursor:pointer;
@@ -239,8 +316,21 @@ const VF_CSS = `
 .site .s-vf.is-wide .s-vf-brand,.site .s-vf.is-wide .s-vf-words,.site .s-vf.is-wide .s-vf-end{left:auto;right:calc(50% + var(--vf-fw,300px) / 2 + 48px);width:min(34vw,520px);text-align:right;bottom:auto;top:50%;translate:0 -50%}
 .site .s-vf.is-wide .s-vf-words{height:160px}
 .site .s-vf.is-wide .s-vf-word{text-align:right}
-.site .s-vf.is-wide .s-vf-end h1{margin-right:0}
+.site .s-vf.is-wide .s-vf-end h1{margin-right:0;max-width:none;font-size:clamp(32px,4.4vw,68px)}
+.site .s-vf.is-wide .s-vf-word span{font-size:clamp(34px,5vw,80px)}
 .site .s-vf.is-wide .s-vf-end p{margin-right:0}
 .site .s-vf.is-wide .s-vf-skip{left:auto;right:var(--pad);top:auto;bottom:26px}
+/* Téléphone : au-dessus de la barre « Réserver · Appeler » du bas. */
+.site .s-vf:not(.is-wide) .s-vf-end{bottom:calc(92px + 4svh)}
+.site .s-vf:not(.is-wide) .s-vf-words,.site .s-vf:not(.is-wide) .s-vf-brand{bottom:calc(100px + 5svh)}
+/* Mode « vidéo » : un seul écran, la vidéo se joue toute seule. */
+.site .s-vf.is-play .s-vf-stage{height:calc(var(--vf-h) - var(--vf-top,0px));min-height:420px}
+.site .s-vf.is-play .s-vf-brand{animation:none}
+.site .s-vf.is-play .s-vf-hint{display:none}
+.site .s-vf-replay{display:none;position:absolute;z-index:5;right:var(--pad);top:calc(70px + 3svh);padding:8px 14px;border-radius:99px;cursor:pointer;font:600 10px/1 inherit;font-family:inherit;letter-spacing:.14em;text-transform:uppercase;color:#fff;background:rgba(0,0,0,.38);border:1px solid rgba(255,255,255,.35);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.site .s-vf.is-play.is-end .s-vf-replay{display:inline-block}
+.site .s-vf.is-wide .s-vf-replay{top:28px}
+.site .s-vf:not(.is-live):not(.is-play) .s-vf-end{opacity:1;pointer-events:auto}
+.site .s-vf:not(.is-live):not(.is-play) .s-vf-brand{display:none}
 @media (prefers-reduced-motion:reduce){.site .s-vf-brand,.site .s-vf-hint i{animation:none}}
 `;

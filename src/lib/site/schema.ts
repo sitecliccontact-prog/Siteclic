@@ -287,10 +287,20 @@ export const SiteExtrasSchema = z.object({
       at: z.string().max(40).default(""),
       /** Mots qui s'affichent un par un pendant que la vidéo avance (« Avocat », « Steak »…). */
       labels: z.array(z.string().max(40)).max(8).optional(),
+      /** Pour « Passer en Qualité max » : qualité tournée, consigne envoyée à l'IA vidéo et images de départ/arrivée (ou photo). */
+      quality: z.enum(["essai", "max"]).optional(),
+      veo: z.string().max(2400).optional(),
+      first: z.string().max(500).optional(),
+      last: z.string().max(500).optional(),
+      image: z.string().max(500).optional(),
+      /** Vidéo en cours de passage en qualité max : l'essai reste affiché sur le site en attendant. */
+      upgrade: z.boolean().optional(),
     }).optional(),
     /** Le film : « video » = la vidéo d'ouverture seule (les photos restent dans la galerie), « photos » = vidéo puis photos.
         Absent = « video » dès qu'il y a une vidéo d'ouverture (09/12). */
     film: z.enum(["video", "photos"]).optional(),
+    /** Comment avance la vidéo seule : « play » = se joue comme une vraie vidéo (fluide, par défaut), « scroll » = au défilement. */
+    play: z.enum(["play", "scroll"]).optional(),
     /** Une vidéo par scène (2e, 3e, 4e, 5e photo) qui avance au défilement. Écrites seulement par le serveur. */
     clips: z.array(z.string().max(500)).max(4).optional(),
   }).optional(),
