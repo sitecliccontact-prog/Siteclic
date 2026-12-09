@@ -248,6 +248,12 @@ export const CINEMA_CSS = `
 .site .s-cine-introtitle{position:absolute;left:var(--pad);right:var(--pad);bottom:calc(var(--cine-b) + 10px);margin:0;text-align:center;color:#fff;
   font-size:clamp(40px,11cqi,120px);line-height:.95;letter-spacing:-.02em;text-shadow:0 4px 40px rgba(0,0,0,.4);animation:s-cine-open 1.6s cubic-bezier(.2,.7,.2,1) both}
 .site .s-cine-energie .s-cine-introtitle{text-transform:uppercase;font-weight:800}
+.site .s-cine-words{position:absolute;left:var(--pad);right:var(--pad);bottom:calc(var(--cine-b) + 10px);height:clamp(70px,22cqi,170px);pointer-events:none}
+.site .s-cine-word{position:absolute;inset:auto 0 0 0;margin:0;opacity:0;text-align:center;color:#fff;will-change:opacity,transform}
+.site .s-cine-word small{display:block;margin-bottom:8px;font-size:11px;letter-spacing:.3em;opacity:.75;font-variant-numeric:tabular-nums}
+.site .s-cine-word small::before,.site .s-cine-word small::after{content:"";display:inline-block;vertical-align:middle;width:22px;height:1px;margin:0 10px;background:var(--accent,#ff5b1f)}
+.site .s-cine-word span{display:block;font-size:clamp(34px,10cqi,104px);line-height:.95;letter-spacing:-.02em;text-shadow:0 4px 40px rgba(0,0,0,.5)}
+.site .s-cine-energie .s-cine-word span{text-transform:uppercase;font-weight:800}
 .site .s-cine-texts,.site .s-cine-giants{transition:opacity .5s ease}
 .site .s-cine.is-intro .s-cine-texts,.site .s-cine.is-intro .s-cine-giants{opacity:0;pointer-events:none}
 .site .s-cine:not(.is-live) .s-cine-video{display:none}

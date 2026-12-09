@@ -16,7 +16,7 @@ import { createClient } from "@/lib/supabase/server";
 export const maxDuration = 60;
 
 type Ctx = { params: Promise<{ id: string }> };
-const Body = z.object({ wish: z.string().trim().min(3).max(300), fromPhoto: z.boolean().default(false) });
+const Body = z.object({ wish: z.string().trim().min(3).max(2000), fromPhoto: z.boolean().default(false) });
 
 async function load(id: string) {
   const supabase = await createClient();
@@ -50,7 +50,7 @@ export async function POST(request: Request, { params }: Ctx) {
   if ("error" in ctx) return ctx.error;
   if (!videoAiReady()) return NextResponse.json({ error: "La vidéo par l'IA arrive très bientôt (code VIDEO-CLE)." }, { status: 503 });
   const parsed = Body.safeParse(await request.json().catch(() => null));
-  if (!parsed.success) return NextResponse.json({ error: "Décrivez votre vidéo en quelques mots (300 caractères max)." }, { status: 400 });
+  if (!parsed.success) return NextResponse.json({ error: "Décrivez votre vidéo en quelques mots (2000 caractères max)." }, { status: 400 });
   if (ctx.content.cinema?.aiIntro?.status === "pending") return NextResponse.json({ error: "Une vidéo est déjà en préparation. Patientez une minute." }, { status: 409 });
 
   const blocked = await consumeVideo(ctx.supabase, ctx.user, VIDEOS_PER_SITE);
@@ -60,9 +60,9 @@ export async function POST(request: Request, { params }: Ctx) {
   const photo = parsed.data.fromPhoto ? c.photos.find((u) => /^https:\/\//.test(u)) : undefined;
   try {
     const business = [c.brand.name, c.brand.tagline, c.hero.eyebrow].filter(Boolean).join(" · ");
-    const prompt = await videoPrompt(parsed.data.wish, business, Boolean(photo));
+    const { prompt, labels } = await videoPrompt(parsed.data.wish, business, Boolean(photo));
     const job = await startVideo(prompt, photo);
-    const next = await saveAi(ctx, id, { status: "pending", src: c.cinema?.aiIntro?.src ?? "", job, prompt: parsed.data.wish, at: new Date().toISOString() });
+    const next = await saveAi(ctx, id, { status: "pending", src: c.cinema?.aiIntro?.src ?? "", job, prompt: parsed.data.wish, at: new Date().toISOString(), labels });
     return NextResponse.json({ content: next });
   } catch (err) {
     console.error("Vidéo IA : lancement impossible", err);
@@ -113,6 +113,7 @@ export async function GET(_request: Request, { params }: Ctx) {
 }
 
 const Own = z.object({ src: z.string().max(500), slot: z.number().int().min(1).max(4).optional() });
+const Labels = z.object({ labels: z.array(z.string().trim().max(40)).max(8) });
 
 /** Vidéos des scènes (une par photo après l'ouverture), rangées dans le brouillon et le site en ligne. */
 async function saveClips({ supabase, row, content }: Loaded, id: string, slot: number, src: string) {
@@ -137,7 +138,20 @@ export async function PUT(request: Request, { params }: Ctx) {
   const { id } = await params;
   const ctx = await load(id);
   if ("error" in ctx) return ctx.error;
-  const parsed = Own.safeParse(await request.json().catch(() => null));
+  const body = await request.json().catch(() => null);
+  // Les mots qui s'affichent pendant la vidéo, modifiés par le commerçant.
+  const words = Labels.safeParse(body);
+  if (words.success && !(body as { src?: unknown })?.src) {
+    const ai = ctx.content.cinema?.aiIntro;
+    if (!ai) return NextResponse.json({ error: "Créez d'abord votre vidéo." }, { status: 400 });
+    try {
+      return NextResponse.json({ content: await saveAi(ctx, id, { ...ai, labels: words.data.labels.filter(Boolean) }) });
+    } catch (err) {
+      console.error("Mots de la vidéo", err);
+      return NextResponse.json({ error: "Enregistrement impossible. Réessayez." }, { status: 500 });
+    }
+  }
+  const parsed = Own.safeParse(body);
   const src = parsed.success ? parsed.data.src : "";
   // Seulement une vidéo rangée dans le dossier de ce commerçant.
   if (!isOwnVideo(src) || !src.includes(`/public/videos/${ctx.user.id}/intro/`)) return NextResponse.json({ error: "Vidéo non reconnue. Réessayez." }, { status: 400 });

@@ -283,8 +283,10 @@ export const SiteExtrasSchema = z.object({
       status: z.enum(["pending", "ready", "error"]),
       src: z.string().max(500).default(""),
       job: z.string().max(300).default(""),
-      prompt: z.string().max(300).default(""),
+      prompt: z.string().max(2000).default(""),
       at: z.string().max(40).default(""),
+      /** Mots qui s'affichent un par un pendant que la vidéo avance (« Avocat », « Steak »…). */
+      labels: z.array(z.string().max(40)).max(8).optional(),
     }).optional(),
     /** Une vidéo par scène (2e, 3e, 4e, 5e photo) qui avance au défilement. Écrites seulement par le serveur. */
     clips: z.array(z.string().max(500)).max(4).optional(),

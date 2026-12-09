@@ -30,10 +30,10 @@ export const isOwnVideo = (src: string | undefined) => !!src && (
   || /^https:\/\/[a-z0-9]+\.supabase\.co\/storage\/v1\/object\/public\/videos\/[\w-]+\/intro\/[\w.-]+\.(mp4|webm|mov)$/.test(src));
 
 /** L'intro à montrer : celle choisie par le commerçant, sinon devinée d'après son métier (« auto »). */
-export function pickIntro(choice: string | undefined, text: string, ai?: { status: string; src: string }): { src: string; poster: string } | null {
+export function pickIntro(choice: string | undefined, text: string, ai?: { status: string; src: string; labels?: string[] }): { src: string; poster: string; labels?: string[] } | null {
   if (choice === "aucune") return null;
   // La vidéo faite par l'IA pour ce commerce passe avant les vidéos de métier.
-  if ((choice === "ia" || choice === "auto" || !choice) && ai?.status === "ready" && isOwnVideo(ai.src)) return { src: ai.src, poster: "" };
+  if ((choice === "ia" || choice === "auto" || !choice) && ai?.status === "ready" && isOwnVideo(ai.src)) return { src: ai.src, poster: "", labels: ai.labels?.filter((l) => l.trim()) };
   if (choice === "ia") return null;
   const ready = CINEMA_INTROS.filter((i) => i.ready);
   const hit = choice && choice !== "auto" ? ready.find((i) => i.id === choice) : ready.find((i) => i.match.test(text));
