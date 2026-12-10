@@ -5,6 +5,7 @@ import { AddToCalendar, type CalEvent } from "./AddToCalendar";
 import { useEffect, useRef, useState } from "react";
 import { useDictation } from "@/lib/hooks/useDictation";
 import { speak as sayAloud, stopSpeaking } from "@/lib/hooks/speak";
+import { startLiveCall, type LiveCall } from "@/lib/hooks/live-call";
 import { listenOnce, naturalVoiceAvailable, releaseMic, speakNatural, stopVoice, transcribeAndAsk, type Listening } from "@/lib/hooks/voice";
 import { floorZones } from "@/lib/site/floor";
 import type { FloorTable } from "@/lib/site/schema";
@@ -300,6 +301,9 @@ export function AssistantWidget({ slug, siteId, brand, booking, special, launche
   /* ---------- Appel vocal : l'assistant parle et écoute à tour de rôle, comme au téléphone ---------- */
   const [call, setCall] = useState<null | "listening" | "thinking" | "speaking" | "paused">(null);
   const [heard, setHeard] = useState("");
+  // Appel en direct (conversation continue avec l'IA vocale) : ce que l'assistant est en train de dire.
+  const [saying, setSaying] = useState("");
+  const live = useRef<LiveCall | null>(null);
   const [seconds, setSeconds] = useState(0);
   const callOn = useRef(false);
   const history = useRef<Msg[]>([]);
@@ -410,12 +414,33 @@ export function AssistantWidget({ slug, siteId, brand, booking, special, launche
       }
     } catch { /* phrase par défaut */ }
     if (!callOn.current) return;
+    // D'abord la vraie conversation en direct (entend en continu, répond tout de suite) ; sinon, l'appel tour par tour.
+    if (natural.current) {
+      const where = { slug: siteId ? undefined : slug, siteId, conv: conv.current };
+      const started = await startLiveCall(where, voiceKind, hello.text, {
+        onState: (s) => { if (callOn.current) { setCall(s); if (s === "listening") setSaying(""); } },
+        onHeard: (t, final) => {
+          setHeard(t);
+          if (final) setMsgs((m) => [...m, { role: "user", text: t }]);
+        },
+        onSaying: (t) => setSaying(t),
+        onReply: (t) => setMsgs((m) => [...m, { role: "assistant", text: t }]),
+        onLevel: (v) => orb.current?.style.setProperty("--lvl", v.toFixed(2)),
+        onEnd: () => { live.current = null; if (callOn.current) hangUp(true); },
+      });
+      if (!callOn.current) { if (started) started.hangUp(); return; }
+      if (started === false) return giveUp("Notre assistant n'est pas disponible pour le moment. Je vous ouvre le formulaire de réservation.");
+      if (started) { live.current = started; return; }
+    }
     setMsgs((m) => [...m, { role: "assistant", text: hello.text }]);
     talk(hello.text, hello.sig);
   }
 
   function hangUp(toChat = false) {
     callOn.current = false;
+    live.current?.hangUp();
+    live.current = null;
+    setSaying("");
     stopVoice();
     ear.cancel();
     mic.current?.cancel();
@@ -437,7 +462,7 @@ export function AssistantWidget({ slug, siteId, brand, booking, special, launche
     return () => window.clearInterval(t);
   }, [call === null]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  useEffect(() => () => { callOn.current = false; stopVoice(); releaseMic(); }, []);
+  useEffect(() => () => { callOn.current = false; live.current?.hangUp(); stopVoice(); releaseMic(); }, []);
 
   async function ask(all: Msg[], voiceCall = false): Promise<{ reply: string; sig?: string; fallback?: boolean }> {
     if (!conv.current) conv.current = newConv();
@@ -551,6 +576,7 @@ export function AssistantWidget({ slug, siteId, brand, booking, special, launche
           </div>
           <button ref={orb} type="button" className="s-call-orb" aria-label={call === "listening" ? "J'ai fini de parler" : "Parler"}
             onClick={() => {
+              if (live.current) return; // en direct : il suffit de parler, l'assistant écoute tout le temps
               if (call === "listening") { if (natural.current) mic.current?.finish(); else ear.stop(); }
               else if (call === "paused" || call === "speaking") { stopVoice(); misses.current = 0; window.setTimeout(listen, 80); }
             }}>
@@ -558,10 +584,10 @@ export function AssistantWidget({ slug, siteId, brand, booking, special, launche
             <span><PhoneIcon size={34} /></span>
           </button>
           <p className="s-call-state">
-            {call === "listening" ? "Je vous écoute…" : call === "thinking" ? "Un instant…" : call === "speaking" ? "L'assistant vous répond" : "Touchez le cercle pour parler"}
+            {call === "listening" ? "Je vous écoute…" : call === "thinking" ? "Un instant…" : call === "speaking" ? "L'assistant vous répond" : live.current ? "Parlez quand vous voulez" : "Touchez le cercle pour parler"}
           </p>
           <p className="s-call-line">
-            {call === "listening" ? heard || "Parlez normalement, comme au téléphone." : [...msgs].reverse().find((m) => m.role === (call === "thinking" ? "user" : "assistant"))?.text}
+            {call === "speaking" && saying ? saying : call === "listening" ? heard || "Parlez normalement, comme au téléphone." : [...msgs].reverse().find((m) => m.role === (call === "thinking" ? "user" : "assistant"))?.text}
           </p>
           {ear.error && <p className="s-call-error">{ear.error}</p>}
           <div className="s-call-actions">
