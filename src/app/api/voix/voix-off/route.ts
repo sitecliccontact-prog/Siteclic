@@ -1,7 +1,7 @@
 import { createHash, timingSafeEqual } from "node:crypto";
 import { z } from "zod";
 
-/* Voix off des vidéos SiteClic pour Instagram et TikTok (voix « Nova », OpenAI).
+/* Voix off des vidéos SiteClic pour Instagram et TikTok (voix « Nova » par défaut, OpenAI).
    Réservé à l'équipe SiteClic : il faut le jeton secret, dont seule l'empreinte est écrite ici.
    Environ 0,3 centime pour 20 secondes de voix. */
 
@@ -13,6 +13,7 @@ const Body = z.object({
   text: z.string().trim().min(1).max(700),
   jeton: z.string().min(10).max(100),
   ton: z.string().max(400).optional(),
+  voix: z.enum(["nova", "shimmer", "coral", "ash", "echo"]).default("nova"),
 });
 
 function jetonOk(jeton: string) {
@@ -26,14 +27,14 @@ export async function POST(request: Request) {
   if (!key) return new Response("voix-indisponible", { status: 503 });
   const parsed = Body.safeParse(await request.json().catch(() => null));
   if (!parsed.success || !jetonOk(parsed.data.jeton)) return new Response("refuse", { status: 403 });
-  const { text, ton } = parsed.data;
+  const { text, ton, voix } = parsed.data;
 
   const res = await fetch("https://api.openai.com/v1/audio/speech", {
     method: "POST",
     headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
     body: JSON.stringify({
       model: "gpt-4o-mini-tts",
-      voice: "nova",
+      voice: voix,
       input: text,
       instructions:
         ton ||
