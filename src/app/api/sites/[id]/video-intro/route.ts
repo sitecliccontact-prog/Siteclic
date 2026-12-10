@@ -6,7 +6,7 @@ import { publicPath } from "@/lib/site/slug";
 import { canMakeVideo, recordVideo } from "@/lib/site/limits";
 import { VIDEO_CREDITS } from "@/lib/pricing";
 import { canUpgradeVideo as canUpgrade, isOwnVideo } from "@/lib/site/cinema-intros";
-import { checkVideo, startVideo, videoAiReady, videoPrompt } from "@/lib/site/video-ai";
+import { checkVideo, cancelVideo, startVideo, videoAiReady, videoPrompt } from "@/lib/site/video-ai";
 import { createClient } from "@/lib/supabase/server";
 
 /* Vidéo d'intro du Mode cinéma faite par l'IA.
@@ -214,11 +214,26 @@ export async function PUT(request: Request, { params }: Ctx) {
   }
 }
 
-/** Retire la vidéo d'une scène (?slot=1 à 4) : la photo revient. */
+/** Retire la vidéo d'une scène (?slot=1 à 4) : la photo revient. ?stop=1 : arrête la vidéo IA en cours. */
 export async function DELETE(request: Request, { params }: Ctx) {
   const { id } = await params;
   const ctx = await load(id);
   if ("error" in ctx) return ctx.error;
+  if (new URL(request.url).searchParams.get("stop")) {
+    const ai = ctx.content.cinema?.aiIntro;
+    if (!ai || ai.status !== "pending") return NextResponse.json({ content: ctx.content, stopped: "too-late" });
+    const stopped = await cancelVideo(ai.job);
+    // L'ancienne vidéo revient sur le site (ou rien s'il n'y en avait pas).
+    const back: AiIntro = ai.upgrade && ai.src
+      ? { ...ai, status: "ready", quality: "essai", upgrade: undefined }
+      : ai.src ? { ...ai, status: "ready", job: "", quality: undefined, veo: undefined, first: undefined, last: undefined, upgrade: undefined } : { ...ai, status: "error", upgrade: undefined };
+    try {
+      return NextResponse.json({ content: await saveAi(ctx, id, back), stopped });
+    } catch (err) {
+      console.error("Arrêt vidéo", err);
+      return NextResponse.json({ error: "Arrêt impossible. Réessayez." }, { status: 500 });
+    }
+  }
   const slot = Number(new URL(request.url).searchParams.get("slot"));
   if (!Number.isInteger(slot) || slot < 1 || slot > 4) return NextResponse.json({ error: "Scène inconnue." }, { status: 400 });
   try {
