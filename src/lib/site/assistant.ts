@@ -2,6 +2,7 @@ import "server-only";
 import Anthropic from "@anthropic-ai/sdk";
 import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
 import { z } from "zod";
+import { openingAgenda } from "./booking-check";
 import { bookingEnabled, specialIsFresh, type SiteContent } from "./schema";
 
 /* Assistant des sites clients : répond aux visiteurs à partir des seules infos du site,
@@ -36,13 +37,16 @@ function parisToday() {
 }
 
 /** Les 8 prochains jours avec leur date, pour que l'IA comprenne « samedi » ou « demain » sans devoir calculer. */
-function nextDays() {
+function dayList() {
   const fmt = new Intl.DateTimeFormat("fr-FR", { weekday: "long", day: "numeric", month: "long", timeZone: "Europe/Paris" });
   const iso = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Paris" });
   return Array.from({ length: 8 }, (_, k) => {
     const d = new Date(Date.now() + k * 86400000);
-    return `${k === 0 ? "aujourd'hui " : k === 1 ? "demain " : ""}${fmt.format(d)} = ${iso.format(d)}`;
-  }).join(" ; ");
+    return { iso: iso.format(d), label: `${k === 0 ? "aujourd'hui " : k === 1 ? "demain " : ""}${fmt.format(d)} (${iso.format(d)})` };
+  });
+}
+function nextDays() {
+  return dayList().map((d) => d.label).join(" ; ");
 }
 
 function facts(c: SiteContent) {
@@ -90,6 +94,7 @@ ${booking
   ? `
 Réservations :
 - Tu prends les réservations. Il te faut : date, heure, nombre de personnes, nom, téléphone. Demande ce qui manque, une ou deux choses à la fois, naturellement.
+- Le téléphone doit être un vrai numéro (en France : 10 chiffres commençant par 0). S'il a trop ou pas assez de chiffres, dis que le numéro ne semble pas complet et redemande-le.
 - ${hasHours ? "Vérifie que l'heure tombe pendant nos horaires d'ouverture ; sinon propose gentiment le créneau ouvert le plus proche." : "Nos horaires ne sont pas indiqués : accepte la demande, la maison confirmera l'heure en rappelant."}
 ${floor ? "- Il y a un plan de salle : propose une table libre qui convient au nombre de personnes (une table est prise si elle est déjà réservée moins de 2 heures avant ou après). Le visiteur peut aussi demander un coin (fenêtre, terrasse…). Indique la table dans « table »." : ""}
 - Regarde les réservations déjà prises pour éviter de proposer une table occupée.
@@ -102,7 +107,9 @@ ${floor ? "- Il y a un plan de salle : propose une table libre qui convient au n
 ${mode === "live" ? `Conversation en direct au téléphone :
 - Tu parles d'une voix claire, assez forte, vive et souriante, avec un débit plutôt rapide et une articulation nette. Jamais lent ni traînant.
 - Réponds vite et court : 1 ou 2 phrases. Si le visiteur te coupe la parole, arrête-toi et écoute-le.
-- Les numéros de téléphone : répète-les chiffre par chiffre (ou deux par deux) pour vérifier.
+- Prononciation : français de France impeccable, chaque mot bien articulé (« s'il vous plaît », « réservation », les noms et les chiffres). Vouvoiement toujours.
+- Numéro de téléphone : un numéro français a exactement 10 chiffres et commence par 0 (06, 07, 04…). S'il en a plus ou moins, dis gentiment « je crois que ce numéro n'est pas complet, vous pouvez me le redonner ? ». Une fois bon, répète-le deux chiffres par deux chiffres pour vérifier.
+- Si l'outil « reserver » répond un problème (fermé, numéro faux, table prise), explique-le simplement et propose une solution.
 ` : ""}${voice ? `Appel vocal (le visiteur t'entend, comme au téléphone) :
 - Réponds en 1 ou 2 phrases courtes maximum, naturelles, sans liste, sans emoji, sans abréviation.
 - Dis les heures et les prix comme on les prononce (« vingt heures trente », « dix-huit euros »).
@@ -113,8 +120,11 @@ ${facts(c)}
 </informations_de_la_maison>`;
 
   // Ce qui change à chaque message (date, heure, tables prises) vient après, pour que le début reste en mémoire chez Anthropic.
+  const agenda = openingAgenda(c, dayList());
   const now = `Nous sommes le ${today.label}, il est ${today.time} (heure de France, date AAAA-MM-JJ : ${today.iso}).
-Les jours qui viennent : ${nextDays()}.${booking && load.length ? `
+Les jours qui viennent : ${nextDays()}.${agenda ? `
+Ouverture jour par jour (horaires des fêtes compris, c'est la référence) : ${agenda}.
+Ne propose et n'accepte JAMAIS une heure où nous sommes fermés : dis-le gentiment, donne les horaires du jour et propose l'heure ouverte la plus proche.` : ""}${booking && load.length ? `
 Réservations déjà prises ces 7 jours (sans les noms) : ${JSON.stringify(load)}` : ""}`;
   return { system, now, booking, phone };
 }
