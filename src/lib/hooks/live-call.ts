@@ -22,7 +22,7 @@ type Handlers = {
   onEnd: (reason: "erreur" | "option") => void;
 };
 
-/** Durée maximale d'un appel (protège le crédit) : 3 minutes, soit au pire ≈ 7 centimes. Une réservation prend 1 à 2 minutes. */
+/** Durée maximale d'un appel (protège le crédit) : 3 minutes, soit au pire ≈ 22 centimes. Une réservation prend 1 à 2 minutes. */
 const MAX_MS = 3 * 60 * 1000;
 /** 25 secondes avant la fin, l'assistant conclut poliment. */
 const WRAP_MS = MAX_MS - 25 * 1000;

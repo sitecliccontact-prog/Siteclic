@@ -117,7 +117,7 @@ export function PriceCards({ compact, trialPass }: { compact?: boolean; trialPas
           Vous payez seulement les conversations, par pack, sans abonnement. Plus le pack est grand, moins c&apos;est cher.
           Sans l&apos;option, la réservation par formulaire et plan de salle reste incluse.
         </p>
-        <div className="mt-5 grid gap-3 sm:grid-cols-3">
+        <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {AI_PLANS.map((p) => (
             <div key={p.id} className={`rounded-2xl border bg-card p-5 ${p.highlight ? "border-clic/60" : "border-line"}`}>
               <p className="font-medium">{p.name}</p>
