@@ -51,7 +51,9 @@ export async function startLiveCall(where: Where, voice: "homme" | "femme", hell
   let mic: MediaStream;
   try {
     mic = await navigator.mediaDevices.getUserMedia({
-      audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 },
+      // Le filtre anti-bruit du téléphone étouffe la voix sur les petits micros : c'est OpenAI qui filtre le bruit.
+      // Le gain automatique remonte une voix faible (plus besoin de parler fort).
+      audio: { echoCancellation: true, noiseSuppression: false, autoGainControl: true, channelCount: 1 },
     });
   } catch {
     return null;

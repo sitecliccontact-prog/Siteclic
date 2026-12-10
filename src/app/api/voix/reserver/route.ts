@@ -1,6 +1,10 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { bookTable } from "@/lib/site/booking";
+import { openingProblem } from "@/lib/site/booking-check";
+import { checkPhone } from "@/lib/site/phone";
+import { getPublishedSite } from "@/lib/site/published";
+import { parseStoredContent } from "@/lib/site/schema";
 import { createClient } from "@/lib/supabase/server";
 import { checkVoice } from "@/lib/voice-server";
 
@@ -30,13 +34,23 @@ export async function POST(request: Request) {
   const where = b.slug ? `slug:${b.slug}` : `site:${b.siteId}`;
   if (!checkVoice(`reserver|${where}|${b.conv}`, b.book)) return NextResponse.json({ ok: false, probleme: "refusé" }, { status: 403 });
 
+  const supabase = await createClient();
+  const time = b.time.padStart(5, "0");
+
+  // Vrai numéro ? Restaurant ouvert à cette heure-là ?
+  const phone = checkPhone(b.phone);
+  if (!phone.ok) return NextResponse.json({ ok: false, probleme: `Numéro de téléphone faux : ${phone.why} Redemande le numéro.` });
+  const content = b.slug
+    ? (await getPublishedSite(b.slug))?.content ?? null
+    : parseStoredContent((await supabase.from("sites").select("content").eq("id", b.siteId ?? "").maybeSingle()).data?.content);
+  const closed = content ? openingProblem(content, b.day, time) : null;
+  if (closed) return NextResponse.json({ ok: false, probleme: closed });
+
   // Aperçu dans l'éditeur : rien n'est enregistré.
   if (!b.slug) return NextResponse.json({ ok: true, apercu: "Aperçu : sur le site en ligne, cette réservation arrivera dans le tableau du commerçant." });
 
-  const supabase = await createClient();
-  const time = b.time.padStart(5, "0");
   const { error } = await bookTable(supabase, {
-    slug: b.slug, name: b.name, phone: b.phone, day: b.day, time, people: b.people,
+    slug: b.slug, name: b.name, phone: phone.phone, day: b.day, time, people: b.people,
     message: `${b.message ? `${b.message} · ` : ""}via l'appel avec l'assistant`, table: b.table || undefined,
   });
   if (error?.message?.includes("table_prise")) return NextResponse.json({ ok: false, probleme: `La table ${b.table} vient d'être prise à cette heure-là : propose une autre table.` });

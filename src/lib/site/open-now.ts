@@ -111,3 +111,21 @@ export function openState(week: Week, now = new Date(), lang: string = "fr", spe
   }
   return { open: false, soon: false, label: en ? "Closed" : "Fermé" };
 }
+
+/** Plages d'ouverture d'un jour précis (AAAA-MM-JJ), horaires des fêtes compris.
+    [] = fermé ce jour-là ; null = horaires pas lisibles (on ne peut rien affirmer). */
+export function rangesOn(rows: Row[], special: { date: string; time: string }[] | undefined, iso: string): [number, number][] | null {
+  const s = (special ?? []).find((x) => x.date === iso);
+  if (s) {
+    const t = parseTimes(s.time);
+    if (t) return t;
+  }
+  const week = rows.length ? parseWeek(rows) : null;
+  if (!week) return null;
+  return week[new Date(`${iso}T12:00:00Z`).getUTCDay()];
+}
+
+/** « 12h – 14h30 et 19h – 22h », ou « fermé ». */
+export function rangesLabel(r: [number, number][]) {
+  return r.length ? r.map(([a, b]) => `${fmt(a)} – ${fmt(b)}`).join(" et ") : "fermé";
+}

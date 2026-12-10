@@ -109,9 +109,14 @@ export async function POST(request: Request) {
         tool_choice: "auto",
         audio: {
           input: {
-            // Micro de téléphone tenu près de la bouche : filtre les bruits autour.
-            noise_reduction: { type: "near_field" },
-            transcription: { model: "gpt-4o-transcribe", language: "fr" },
+            // Téléphone tenu à la main ou posé (haut-parleur) : filtre adapté à une voix un peu éloignée.
+            noise_reduction: { type: "far_field" },
+            // Texte affiché à l'écran : on donne le contexte pour qu'il écrive juste (nom de la maison, plats, réservation).
+            transcription: {
+              model: "gpt-4o-transcribe",
+              language: "fr",
+              prompt: `Appel au restaurant « ${content.brand.name} » : réservation, date, heure, nombre de personnes, nom, numéro de téléphone, s'il vous plaît, merci.${content.offer.categories.flatMap((cat) => cat.items.map((i) => i.name)).slice(0, 25).join(", ").replace(/^/, " Carte : ")}`.slice(0, 800),
+            },
             // Comprend quand la personne a fini sa phrase (pas seulement un silence) : répond vite sans couper.
             turn_detection: { type: "semantic_vad", eagerness: "high", create_response: true, interrupt_response: true },
           },

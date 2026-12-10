@@ -4,6 +4,8 @@ import { z } from "zod";
 import { assistantReply, type Load } from "@/lib/site/assistant";
 import { upcomingLoad } from "@/lib/site/load";
 import { bookTable } from "@/lib/site/booking";
+import { openingProblem } from "@/lib/site/booking-check";
+import { checkPhone } from "@/lib/site/phone";
 import { getPublishedSite } from "@/lib/site/published";
 import { bookingEnabled, parseStoredContent, type SiteContent } from "@/lib/site/schema";
 import { createClient } from "@/lib/supabase/server";
@@ -93,6 +95,12 @@ export async function POST(request: Request) {
     const load = await loading;
     const { reply, reservation } = await assistantReply(content, messages, load, voice === true);
     if (!reservation) return out({ reply, booked: false });
+    // Vrai numéro ? Ouvert à cette heure-là ? Sinon on le dit au visiteur au lieu d'enregistrer.
+    const phoneOk = checkPhone(reservation.phone);
+    if (!phoneOk.ok) return out({ reply: `Je crois que ce numéro n'est pas bon : ${phoneOk.why.charAt(0).toLowerCase()}${phoneOk.why.slice(1)} Vous pouvez me le redonner ?`, booked: false });
+    const closed = openingProblem(content, reservation.day, reservation.time.padStart(5, "0"));
+    if (closed) return out({ reply: closed.replace(/ Propose[^.]*\.$/, " Quelle autre heure vous irait ?"), booked: false });
+    reservation.phone = phoneOk.phone;
     if (!liveSlug) {
       return out({ reply: `${reply} (Aperçu : sur votre site en ligne, cette réservation arrivera dans votre tableau.)`, booked: false });
     }
