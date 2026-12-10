@@ -286,7 +286,7 @@ function settingsPatch(current: SiteContent, s: z.infer<typeof SettingsSchema>):
   if (s.festive && (FESTIVE_MODES as readonly string[]).includes(s.festive)) patch.festive = s.festive;
   if (s.cinema) {
     const word = clip(s.cinema.giantText.replace(/\s+/g, " ").trim(), 20);
-    patch.cinema = { ...s.cinema, giant: s.cinema.giant === "perso" && !word ? "auto" : s.cinema.giant, giantText: word, aiIntro: current.cinema?.aiIntro, clips: current.cinema?.clips, film: current.cinema?.film, flavors: current.cinema?.flavors, play: current.cinema?.play, writes: current.cinema?.writes };
+    patch.cinema = { ...s.cinema, giant: s.cinema.giant === "perso" && !word ? "auto" : s.cinema.giant, giantText: word, aiIntro: current.cinema?.aiIntro, library: current.cinema?.library, clips: current.cinema?.clips, film: current.cinema?.film, flavors: current.cinema?.flavors, play: current.cinema?.play, writes: current.cinema?.writes };
   }
   return patch;
 }

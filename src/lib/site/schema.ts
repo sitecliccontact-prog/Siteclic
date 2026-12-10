@@ -75,6 +75,25 @@ export const SiteContentSchema = z.object({
 });
 
 /** Réglages gérés par le commerçant lui-même (jamais par l'IA). */
+/** Vidéo d'ouverture faite par l'IA (ou envoyée par le commerçant). */
+const AI_INTRO = z.object({
+      status: z.enum(["pending", "ready", "error"]),
+      src: z.string().max(500).default(""),
+      job: z.string().max(300).default(""),
+      prompt: z.string().max(2000).default(""),
+      at: z.string().max(40).default(""),
+      /** Mots qui s'affichent un par un pendant que la vidéo avance (« Avocat », « Steak »…). */
+      labels: z.array(z.string().max(40)).max(8).optional(),
+      /** Pour « Passer en Qualité max » : qualité tournée, consigne envoyée à l'IA vidéo et images de départ/arrivée (ou photo). */
+      quality: z.enum(["essai", "max"]).optional(),
+      veo: z.string().max(2400).optional(),
+      first: z.string().max(500).optional(),
+      last: z.string().max(500).optional(),
+      image: z.string().max(500).optional(),
+      /** Vidéo en cours de passage en qualité max : l'essai reste affiché sur le site en attendant. */
+      upgrade: z.boolean().optional(),
+    });
+
 export const SiteExtrasSchema = z.object({
   /** Menu ou plat du jour, affiché en haut du site le jour même. */
   special: z
@@ -279,23 +298,9 @@ export const SiteExtrasSchema = z.object({
     /** Intro vidéo selon le métier (burger qui s'assemble…) : « auto » = devinée, « aucune », ou une intro précise. */
     intro: z.enum(CINEMA_INTRO_IDS).default("auto"),
     /** Vidéo d'intro faite par l'IA à partir de la phrase du commerçant. Écrite seulement par le serveur. */
-    aiIntro: z.object({
-      status: z.enum(["pending", "ready", "error"]),
-      src: z.string().max(500).default(""),
-      job: z.string().max(300).default(""),
-      prompt: z.string().max(2000).default(""),
-      at: z.string().max(40).default(""),
-      /** Mots qui s'affichent un par un pendant que la vidéo avance (« Avocat », « Steak »…). */
-      labels: z.array(z.string().max(40)).max(8).optional(),
-      /** Pour « Passer en Qualité max » : qualité tournée, consigne envoyée à l'IA vidéo et images de départ/arrivée (ou photo). */
-      quality: z.enum(["essai", "max"]).optional(),
-      veo: z.string().max(2400).optional(),
-      first: z.string().max(500).optional(),
-      last: z.string().max(500).optional(),
-      image: z.string().max(500).optional(),
-      /** Vidéo en cours de passage en qualité max : l'essai reste affiché sur le site en attendant. */
-      upgrade: z.boolean().optional(),
-    }).optional(),
+    aiIntro: AI_INTRO.optional(),
+    /** Anciennes vidéos d'ouverture gardées (on choisit laquelle est sur le site ; supprimées seulement à la demande). Écrites seulement par le serveur. */
+    library: z.array(AI_INTRO).max(12).optional(),
     /** Le film : « video » = la vidéo d'ouverture seule (les photos restent dans la galerie), « photos » = vidéo puis photos.
         Absent = « video » dès qu'il y a une vidéo d'ouverture (09/12). */
     film: z.enum(["video", "photos", "gouts"]).optional(),
