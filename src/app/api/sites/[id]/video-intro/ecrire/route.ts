@@ -14,7 +14,7 @@ import { createClient } from "@/lib/supabase/server";
 export const maxDuration = 30;
 /** Aides offertes pour essayer, avant tout achat de vidéos. */
 const FREE_WRITES = 3;
-const Body = z.object({ idea: z.string().trim().min(3).max(2000) });
+const Body = z.object({ idea: z.string().trim().min(3).max(2000), base: z.string().trim().max(2000).optional() });
 
 export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -67,7 +67,7 @@ Vidéo verticale, fond noir de studio, lumière chaude de côté, gros plan, ral
 Style : publicité haut de gamme, couleurs riches, très appétissant. Aucun texte, aucun logo, pas de mains, pas de visage.
 
 Réponds dans ce même format. Réponds UNIQUEMENT avec la description, sans titre ni commentaire.`,
-      messages: [{ role: "user", content: `Commerce : ${business}\n${menu ? `Carte du site :\n${menu}\n` : ""}Ce que le commerçant a dit :\n${parsed.data.idea}` }],
+      messages: [{ role: "user", content: `Commerce : ${business}\n${menu ? `Carte du site :\n${menu}\n` : ""}${parsed.data.base ? `Description actuelle de sa vidéo (à garder) :\n${parsed.data.base}\n\nCe qu'il veut CHANGER (applique seulement ces changements, garde tout le reste identique) :\n` : "Ce que le commerçant a dit :\n"}${parsed.data.idea}` }],
     });
     const text = res.content.map((b) => (b.type === "text" ? b.text : "")).join("").trim().slice(0, 2000);
     if (!text) throw new Error("réponse vide");
