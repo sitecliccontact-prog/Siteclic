@@ -7,7 +7,7 @@
 export type LiveState = "listening" | "thinking" | "speaking";
 export type LiveCall = { hangUp: () => void };
 
-type Where = { slug?: string; siteId?: string; conv: string };
+type Where = { slug?: string; siteId?: string; conv: string; lang?: string };
 type Handlers = {
   onState: (s: LiveState) => void;
   /** Ce que la personne dit, au fil de l'eau (final = phrase terminée). */
@@ -33,12 +33,12 @@ const WRAP_MS = MAX_MS - 25 * 1000;
  */
 export async function startLiveCall(where: Where, voice: "homme" | "femme", hello: string, h: Handlers): Promise<LiveCall | null | false> {
   if (typeof RTCPeerConnection === "undefined" || !navigator.mediaDevices?.getUserMedia) return null;
-  let session: { secret: string; model: string; book: string };
+  let session: { secret: string; model: string; book: string; greet: string };
   try {
     const r = await fetch("/api/voix/direct", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ slug: where.slug, siteId: where.siteId, conv: where.conv, voice }),
+      body: JSON.stringify({ slug: where.slug, siteId: where.siteId, conv: where.conv, voice, lang: where.lang ?? "fr" }),
     });
     if (r.status === 402) return false;
     if (!r.ok) return null;
@@ -180,7 +180,11 @@ export async function startLiveCall(where: Where, voice: "homme" | "femme", hell
   const greet = () => {
     if (greeted || closed) return;
     greeted = true;
-    send({ type: "response.create", response: { instructions: `En français uniquement. Décroche en disant exactement, d'une voix souriante et vive : « ${hello} »` } });
+    // Bonjour en français (phrase choisie) ou dans la langue du site (consigne préparée par le serveur).
+    const instructions = hello
+      ? `En français uniquement. Décroche en disant exactement, d'une voix souriante et vive : « ${hello} »`
+      : session.greet;
+    send({ type: "response.create", response: { instructions } });
   };
   dc.onopen = () => { window.setTimeout(greet, 1200); }; // au cas où « session.created » n'arrive pas
   // Micro coupé pendant que l'assistant parle : il ne s'entend jamais lui-même dans le haut-parleur, même son à fond.

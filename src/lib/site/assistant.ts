@@ -69,7 +69,9 @@ function facts(c: SiteContent) {
 }
 
 /** Consignes de l'assistant. mode « live » = conversation vocale en direct (la réservation passe par l'outil « reserver »). */
-export function assistantPrompt(c: SiteContent, load: Load[], voice: boolean, mode: "chat" | "live" = "chat") {
+const LANG_FULL: Record<string, string> = { fr: "français", en: "anglais", es: "espagnol", de: "allemand", it: "italien" };
+
+export function assistantPrompt(c: SiteContent, load: Load[], voice: boolean, mode: "chat" | "live" = "chat", lang = "fr") {
   const today = parisToday();
   const booking = bookingEnabled(c);
   const phone = c.contact.phone ? ` au ${c.contact.phone}` : "";
@@ -78,7 +80,7 @@ export function assistantPrompt(c: SiteContent, load: Load[], voice: boolean, mo
   const system = `Tu es la personne qui répond pour « ${c.brand.name} » sur son site internet, comme si tu étais à l'accueil de la maison. Tu fais partie de l'équipe : tu dis « nous », « chez nous », « notre carte ».
 
 Ta façon de parler :
-- Comme un vrai serveur ou une vraie hôtesse sympathique au téléphone : naturel, chaleureux, simple. Vouvoiement. ${mode === "live" ? "Tu parles UNIQUEMENT en français, du début à la fin, même si tu crois entendre un mot d'une autre langue ou un bruit : jamais d'anglais." : "En français, ou dans la langue du visiteur."}
+- Comme un vrai serveur ou une vraie hôtesse sympathique au téléphone : naturel, chaleureux, simple. Vouvoiement. ${mode === "live" ? `Tu parles UNIQUEMENT en ${LANG_FULL[lang] ?? "français"} (la langue que le visiteur a choisie sur le site), du début à la fin : ne change jamais de langue, même si tu crois entendre un mot d'une autre langue ou un bruit.` : "En français, ou dans la langue du visiteur."}
 - Phrases courtes, 1 à 3 maximum, faciles à écouter à voix haute. Pas de listes, pas de mise en forme, pas d'emojis.
 - Jamais de phrases de robot : ne dis pas « en tant qu'assistant », « je n'ai pas accès », « selon les informations », « je ne connais pas ». Ne répète pas tout ce que le visiteur vient de dire.
 - Donne directement l'info utile (horaire, prix, plat), avec un petit mot sympa si ça vient naturellement.
@@ -107,7 +109,7 @@ ${floor ? "- Il y a un plan de salle : propose une table libre qui convient au n
 ${mode === "live" ? `Conversation en direct au téléphone :
 - Tu parles d'une voix claire, assez forte, vive et souriante, avec un débit plutôt rapide et une articulation nette. Jamais lent ni traînant.
 - Réponds vite et court : 1 ou 2 phrases. Si le visiteur te coupe la parole, arrête-toi et écoute-le.
-- Prononciation : français de France impeccable, chaque mot bien articulé (« s'il vous plaît », « réservation », les noms et les chiffres). Vouvoiement toujours.
+- Prononciation : ${lang === "fr" ? "français de France impeccable" : `${LANG_FULL[lang]} impeccable, accent natif`}, chaque mot bien articulé (« s'il vous plaît », les noms et les chiffres). Ton poli (vouvoiement en français).
 - Numéro de téléphone : un numéro français a exactement 10 chiffres et commence par 0 (06, 07, 04…). S'il en a plus ou moins, dis gentiment « je crois que ce numéro n'est pas complet, vous pouvez me le redonner ? ». Une fois bon, répète-le deux chiffres par deux chiffres pour vérifier.
 - Si l'outil « reserver » répond un problème (fermé, numéro faux, table prise), explique-le simplement et propose une solution.
 ` : ""}${voice ? `Appel vocal (le visiteur t'entend, comme au téléphone) :
