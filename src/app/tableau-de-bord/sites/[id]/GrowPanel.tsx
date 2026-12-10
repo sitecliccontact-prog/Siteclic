@@ -280,6 +280,16 @@ function AiVideoBox({ id, content, busy, onContent }: P) {
   const [msg, setMsg] = useState("");
   const [sending, setSending] = useState(false);
   const voice = useDictation(setWish);
+  // Toucher l'aperçu de la vidéo : sa description revient dans la case, pour la modifier.
+  const [editBase, setEditBase] = useState<string | null>(null);
+  const boxRef = useRef<HTMLDivElement>(null);
+  function editVideo() {
+    const old = ai?.prompt ?? "";
+    setWish(old);
+    setEditBase(old || null);
+    setMsg(old ? "Voici la description de cette vidéo. Changez ce que vous voulez (à l'écrit ou avec « 🎤 Dire ce que je veux changer »), puis « Refaire une vidéo »." : "");
+    boxRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
   const pending = ai?.status === "pending";
   const upgrading = pending && Boolean(ai?.upgrade);
   const upgradable = Boolean(ai && canUpgradeVideo(ai));
@@ -343,6 +353,7 @@ function AiVideoBox({ id, content, busy, onContent }: P) {
       if (!res.ok || !data?.content) throw new Error(data?.error || "La vidéo n'a pas pu être lancée.");
       onContent?.(data.content);
       setMsg("");
+      setEditBase(null);
     } catch (e) {
       setMsg(e instanceof Error ? e.message : "La vidéo n'a pas pu être lancée.");
     } finally {
@@ -354,7 +365,8 @@ function AiVideoBox({ id, content, busy, onContent }: P) {
     <div className="mt-4 rounded-2xl border border-clic/40 bg-clic/5 p-3">
       <p className="text-sm font-medium">🎬 Votre vidéo d&apos;ouverture</p>
       <p className="mt-1 text-[11px] leading-relaxed text-muted">Dites ce que vous voulez voir, l&apos;IA tourne une vraie vidéo de 6 secondes qui ouvre votre site. Plus vous êtes précis (ordre des images, couleurs, ingrédients), plus elle sera fidèle. Le nom de chaque élément s&apos;affiche pendant qu&apos;on descend. Crédits vidéo dans l&apos;onglet « Packs » (dès 3 €), 3 vidéos qualité max comprises dans la formule Premium.</p>
-      <div className="relative mt-2">
+      <div ref={boxRef} className="relative mt-2 scroll-mt-24">
+        {editBase !== null && <p className="mb-1 text-[11px] font-medium text-clic">✏️ Vous modifiez votre vidéo actuelle</p>}
         <textarea value={wish} onChange={(e) => setWish(e.target.value.slice(0, 2000))} rows={wish.length > 200 ? 8 : 3} disabled={pending}
           placeholder={voice.listening ? "Je vous écoute…" : "Ex. : un burger grillé à la flamme, le fromage qui fond, des étincelles"}
           className="w-full resize-none rounded-xl border border-line bg-cream px-3 py-2.5 pr-12 pb-10 text-[15px] outline-none focus:border-ink/60" />
@@ -366,14 +378,14 @@ function AiVideoBox({ id, content, busy, onContent }: P) {
           </button>
         )}
         {wish && !pending && !voice.listening && (
-          <button type="button" onClick={() => setWish("")} aria-label="Effacer la description"
+          <button type="button" onClick={() => { setWish(""); setEditBase(null); }} aria-label="Effacer la description"
             className="absolute bottom-3 right-2 rounded-full border border-line bg-cream px-2.5 py-1 text-[11px] text-muted hover:border-red-400 hover:text-red-600">
             🗑 Effacer
           </button>
         )}
       </div>
       {wish.length > 150 && <p className="mt-1 text-right text-[10px] text-muted">{wish.length} / 2000</p>}
-      {!pending && <WishWriter id={id} wish={wish} setWish={setWish} />}
+      {!pending && <WishWriter id={id} wish={wish} setWish={setWish} editBase={editBase} />}
       {hasPhoto && !pending && (
         <label className="mt-2 flex items-center gap-2 text-xs text-muted">
           <input type="checkbox" checked={fromPhoto} onChange={(e) => setFromPhoto(e.target.checked)} />
@@ -409,7 +421,10 @@ function AiVideoBox({ id, content, busy, onContent }: P) {
       {upgrading && <p className="mt-2 text-xs text-muted">✨ Passage en qualité max : votre essai reste sur le site en attendant.</p>}
       {(ai?.status === "ready" || upgrading) && ai?.src && (
         <div className="mt-3 flex items-start gap-3">
-          <video src={ai.src} muted loop autoPlay playsInline className="aspect-[9/16] w-32 shrink-0 rounded-xl object-cover" />
+          <button type="button" onClick={editVideo} disabled={pending} aria-label="Modifier cette vidéo" className="group relative w-32 shrink-0 overflow-hidden rounded-xl">
+            <video src={ai.src} muted loop autoPlay playsInline className="aspect-[9/16] w-full object-cover" />
+            <span className="absolute inset-x-1.5 bottom-1.5 rounded-full bg-black/70 py-1 text-center text-[11px] font-medium text-white group-hover:bg-clic">✏️ Modifier</span>
+          </button>
           {upgradable && !pending && (
             <div className="min-w-0 flex-1 rounded-xl border border-clic/40 bg-cream p-2.5">
               <p className="text-xs font-medium">Content de cet essai ?</p>
@@ -431,25 +446,31 @@ function AiVideoBox({ id, content, busy, onContent }: P) {
 }
 
 /** « ✨ L'IA écrit ma description » : l'idée dite en vrac devient une description précise, plan par plan. */
-function WishWriter({ id, wish, setWish }: { id: string; wish: string; setWish: (v: string) => void }) {
+function WishWriter({ id, wish, setWish, editBase }: { id: string; wish: string; setWish: (v: string) => void; editBase?: string | null }) {
   const [state, setState] = useState<"" | "busy">("");
   const [msg, setMsg] = useState("");
   const [before, setBefore] = useState<string | null>(null);
   // « 🎤 Parler à l'IA » : on parle librement, comme à quelqu'un ; dès qu'on a fini, l'IA écrit la description.
   const talking = useRef(false);
-  const talk = useDictation(setWish, (said) => {
+  // En modification : on garde la description, la voix dit seulement ce qu'il faut changer.
+  const keep = useRef<string | null>(null);
+  const [heard, setHeard] = useState("");
+  const talk = useDictation((t) => (keep.current ? setHeard(t) : setWish(t)), (said) => {
     if (!talking.current) return;
     talking.current = false;
-    if (said.trim().length >= 3) void write(said);
+    const base = keep.current;
+    keep.current = null;
+    setHeard("");
+    if (said.trim().length >= 3) void write(said, base ?? undefined);
   });
-  async function write(idea = wish) {
+  async function write(idea = wish, base?: string) {
     setState("busy");
     setMsg("");
-    const res = await fetch(`/api/sites/${id}/video-intro/ecrire`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ idea: idea.trim() }) }).catch(() => null);
+    const res = await fetch(`/api/sites/${id}/video-intro/ecrire`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ idea: idea.trim(), base: base?.slice(0, 2000) }) }).catch(() => null);
     const data = (await res?.json().catch(() => null)) as { text?: string; left?: number | null; error?: string } | null;
     setState("");
     if (!res?.ok || !data?.text) { setMsg(data?.error ?? "L'IA ne répond pas. Réessayez."); return; }
-    setBefore(idea);
+    setBefore(base ?? idea);
     setWish(data.text);
     const left = typeof data.left === "number" ? ` Il vous reste ${data.left} aide${data.left > 1 ? "s" : ""}.` : "";
     setMsg(`Voilà votre description ✓ Relisez-la, changez ce que vous voulez, puis « Créer ma vidéo ».${left}`);
@@ -459,11 +480,17 @@ function WishWriter({ id, wish, setWish }: { id: string; wish: string; setWish: 
       <p className="text-[11px] leading-snug text-muted">💡 Parlez à l&apos;IA comme à quelqu&apos;un : racontez votre vidéo comme elle vient, même en vrac. Quand vous avez fini, elle écrit une description précise, plan par plan, comme un pro.</p>
       {talk.supported && (
         <button type="button" disabled={state === "busy"}
-          onClick={() => { if (talk.listening) talk.stop(); else { talking.current = true; setWish(""); talk.start("", "long"); } }}
+          onClick={() => {
+            if (talk.listening) return talk.stop();
+            talking.current = true;
+            if (editBase && wish.trim().length >= 3) keep.current = wish; else { keep.current = null; setWish(""); }
+            talk.start("", "long");
+          }}
           className={`mt-2 flex w-full items-center justify-center gap-2 rounded-full py-2.5 text-sm font-medium transition disabled:opacity-40 ${talk.listening ? "bg-clic text-white" : "border border-clic text-ink"}`}>
-          {talk.listening ? <><span className="h-2 w-2 animate-pulse rounded-full bg-white" /> Je vous écoute… appuyez quand vous avez fini</> : "🎤 Parler à l'IA"}
+          {talk.listening ? <><span className="h-2 w-2 animate-pulse rounded-full bg-white" /> Je vous écoute… appuyez quand vous avez fini</> : editBase && wish.trim().length >= 3 ? "🎤 Dire ce que je veux changer" : "🎤 Parler à l'IA"}
         </button>
       )}
+      {heard && <p className="mt-1.5 rounded-lg bg-cream px-2.5 py-1.5 text-[12px] italic text-ink/80">« {heard} »</p>}
       <div className="mt-1.5 flex flex-wrap items-center gap-2">
         <button type="button" onClick={() => write()} disabled={state === "busy" || talk.listening || wish.trim().length < 3}
           className="rounded-full bg-ink px-4 py-1.5 text-xs font-medium text-cream disabled:opacity-40">
