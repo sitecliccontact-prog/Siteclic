@@ -58,14 +58,15 @@ If the owner wants a TRANSFORMATION between two different states (something that
 For STACKING / ASSEMBLING (a burger, sandwich, cake, bowl… built layer by layer), ALSO fill "stack" (otherwise leave it empty):
 - "product": the product in English (e.g. "gourmet burger").
 - "layers": every layer from the BOTTOM to the TOP, in the exact order the owner asked (if the owner names a product from the menu, use its ingredients; for a burger the normal order is bottom bun, meat, cheese, sauce, salad and tomato, top bun). 3 to 7 layers. Merge things that land together into one layer (e.g. "Salade et tomate").
-  Each layer: {"fr": "<short French label, 1-3 words, capitalized>", "en": "<precise visual description in English, e.g. 'the bottom half of a toasted brioche bun, flat cut side facing up'>", "fx": "<optional small effect in English, max 14 words, e.g. 'seared with a brief burst of flame and smoke'>"}.
+  Burger buns are ALWAYS classic round sliced sesame burger buns: never write 'brioche' in English, never show a brioche loaf, a sweet bread or a pastry, even if the French text says 'brioché'.
+  Each layer: {"fr": "<short French label, 1-3 words, capitalized>", "en": "<precise visual description in English, e.g. 'the bottom half of a classic round sesame burger bun, sliced, flat cut side facing up'>", "fx": "<optional small effect in English, max 14 words, e.g. 'seared with a brief burst of flame and smoke'>"}.
   The FIRST layer is the base alone: for a burger it is ALWAYS the flat bottom half of the bun, cut side up (never a whole bun). The cheese always lands ON the meat. A kitchen torch only touches the cheese, briefly. Effects stay small and close to their layer.
   Up to 8 layers. Keep separate the things the owner wants to see land one after the other (e.g. "Salade", then "Tomate", or each tomato slice).
   "surface": what the product stands on, in English. Default "a dark wooden board". If the owner mentions a grill, barbecue or flames under the product, use "a black cast-iron grill grate with bright live flames rising from below it".
   When "stack" is filled, the video, start and end are written by our program from your layers: keep "prompt" short (under 40 words) and leave "start" and "end" empty.
 When several elements appear, make them appear ONE AT A TIME, in order, at regular intervals across the 6 seconds (each scroll step on the website shows the next one).
 Otherwise leave "start" and "end" empty.
-Also list the main elements the viewer sees appear, in order of appearance, as short French labels (1 to 3 words, capitalized, e.g. "Avocat", "Steak haché", "Pain brioché"). 0 to 6 labels; none if there are no distinct elements.
+Also list the main elements the viewer sees appear, in order of appearance, as short French labels (1 to 3 words, capitalized, e.g. "Avocat", "Steak haché", "Pain du bas"). 0 to 6 labels; none if there are no distinct elements.
 Answer ONLY with JSON, "stack" first: {"stack": {"product": "", "surface": "", "layers": []}, "prompt": "<the prompt in English, ${long ? "120 to 260" : "60 to 110"} words>", "labels": ["..."], "start": "", "end": ""}`,
     messages: [{ role: "user", content: `Business: ${business}\nWhat the owner wants (in French): ${wish}` }],
   });
@@ -77,7 +78,7 @@ Answer ONLY with JSON, "stack" first: {"stack": {"product": "", "surface": "", "
     // pour que l'ordre, les images de départ/arrivée et les mots affichés soient parfaitement cohérents.
     const st = json.stack as { product?: unknown; surface?: unknown; layers?: unknown } | undefined;
     const layers = Array.isArray(st?.layers)
-      ? (st.layers as { fr?: unknown; en?: unknown; fx?: unknown }[]).map((l) => ({ fr: str(l?.fr).slice(0, 40), en: str(l?.en).slice(0, 200), fx: str(l?.fx).slice(0, 120) })).filter((l) => l.fr && l.en).slice(0, 8)
+      ? (st.layers as { fr?: unknown; en?: unknown; fx?: unknown }[]).map((l) => ({ fr: str(l?.fr).slice(0, 40), en: noBrioche(str(l?.en)).slice(0, 200), fx: str(l?.fx).slice(0, 120) })).filter((l) => l.fr && l.en).slice(0, 8)
       : [];
     if (layers.length >= 3) return { ok: true, plan: stackPlan(str(st?.product).slice(0, 60) || "product", layers, str(st?.surface).slice(0, 160) || "a dark wooden board") };
     const prompt = typeof json.prompt === "string" ? json.prompt.trim() : "";
@@ -91,7 +92,11 @@ type Layer = { fr: string; en: string; fx: string };
 
 /** Le produit se monte de bas en haut : une couche à la fois, chacune prend environ une seconde pour descendre et se poser.
     Vidéo de 8 secondes (au lieu de 6) : avec 6 à 8 couches, chaque étape a le temps d'être vue. */
+/** « Brioche » makes the image model draw a brioche loaf: always a plain burger bun. */
+const noBrioche = (t: string) => t.replace(/\b(toasted\s+)?brioche(\s+burger)?\s+bun/gi, "$1burger bun").replace(/\bbrioche\b/gi, "burger bun");
+
 function stackPlan(product: string, layers: Layer[], surface: string): VideoPlan {
+  product = noBrioche(product);
   const n = layers.length;
   const T = 8;
   const base = layers[0];

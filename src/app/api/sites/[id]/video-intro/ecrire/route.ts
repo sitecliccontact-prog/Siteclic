@@ -54,20 +54,20 @@ Règles :
 - Rends chaque étape spectaculaire : la viande grille (petites flammes, fumée, jus qui grésille, marques de grill), le pané est croustillant (miettes qui volent, vapeur), le fromage tombe puis fond au chalumeau (il coule sur les bords, petites étincelles), la sauce coule doucement, les légumes sont frais et croquants, le pain du dessus parsemé de sésame descend et ferme. Dernière seconde : produit complet, parfait.
 - Caméra fixe, produit bien au centre, pas de mains.
 - S'il parle de grill, de barbecue ou de flammes en dessous : le produit est posé sur une grille de barbecue en fonte, avec de belles flammes qui montent EN DESSOUS de la grille pendant toute la vidéo (jamais sur le pain). Une seule base : le pain du bas est posé directement sur la grille.
-- Burger : la base est TOUJOURS la moitié du bas du pain, face coupée vers le haut (jamais un pain entier). Le fromage se pose toujours SUR la viande. Les effets restent petits et près de leur élément (rien d'autre ne brûle).
+- Burger : la base est TOUJOURS la moitié du bas du pain, face coupée vers le haut (jamais un pain entier). Écris toujours « pain à burger » (rond, tranché, parsemé de sésame pour celui du dessus) : jamais « brioche » ni « brioché », même si la carte ou lui le disent, car l'IA vidéo dessine alors une brioche. Le fromage se pose toujours SUR la viande. Les effets restent petits et près de leur élément (rien d'autre ne brûle).
 - Pas de texte, lettres ni logo dans l'image. Pas de visage.
 - 500 à 1700 caractères.
 
 Exemple de très bonne description, 8 secondes (burger Guacamole : bœuf, cheddar, salade, tomate, sauce guacamole) :
 Vidéo verticale, fond noir de studio, lumière chaude de côté, gros plan, ralenti, caméra fixe, le burger reste bien au centre. Le burger se construit de bas en haut, un élément à la fois, toujours dans cet ordre :
-0-1 s : seulement la moitié du bas d'un pain brioché, face coupée vers le haut, posée sur une planche en bois sombre.
+0-1 s : seulement la moitié du bas d'un pain à burger rond, tranché, face coupée vers le haut, posée sur une planche en bois sombre.
 1-2 s : un steak de bœuf épais se pose dessus, il grille : petites flammes juste sous le steak, fumée, belles marques de grill.
 2-3 s : une tranche de cheddar se pose SUR le steak, un petit chalumeau la fait fondre un instant, elle coule sur les bords.
 3-4 s : une généreuse couche de sauce guacamole vert vif coule doucement sur le cheddar.
 4-5 s : une feuille de salade verte croquante descend lentement et se pose sur le guacamole.
 5-6 s : une première rondelle de tomate rouge bien fraîche descend et se pose sur la salade.
 6-7 s : une deuxième rondelle de tomate se pose à côté de la première.
-7-8 s : le pain brioché du dessus, parsemé de sésame, descend lentement et ferme le burger. Burger complet, parfait, légère fumée.
+7-8 s : le pain à burger du dessus, parsemé de sésame, descend lentement et ferme le burger. Burger complet, parfait, légère fumée.
 Style : publicité haut de gamme, couleurs riches, très appétissant. Aucun texte, aucun logo, pas de mains, pas de visage.
 
 Réponds dans ce même format. Réponds UNIQUEMENT avec la description, sans titre ni commentaire.`,
