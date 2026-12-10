@@ -126,6 +126,15 @@ async function submit(endpoint: string, prompt: string, resolution: string, imag
   return data.response_url ?? `https://queue.fal.run/${endpoint}/requests/${data.request_id}`;
 }
 
+/** Arrête un tournage. En file d'attente : retiré, rien n'est facturé. Déjà en tournage : on demande l'arrêt. */
+export async function cancelVideo(job: string): Promise<"removed" | "asked" | "too-late"> {
+  if (!/^https:\/\/queue\.fal\.run\/[\w./-]+$/.test(job)) return "too-late";
+  const res = await fetch(`${job}/cancel`, { method: "PUT", headers: auth() }).catch(() => null);
+  if (res?.status === 200) return "removed";
+  if (res?.status === 202) return "asked";
+  return "too-late";
+}
+
 /** Où en est la vidéo : en cours, prête (adresse du fichier) ou ratée. */
 export async function checkVideo(job: string): Promise<{ state: "pending"; phase: "queue" | "shoot"; position?: number } | { state: "done"; url: string } | { state: "error" }> {
   if (!/^https:\/\/queue\.fal\.run\/[\w./-]+$/.test(job)) return { state: "error" };

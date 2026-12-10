@@ -343,6 +343,26 @@ function AiVideoBox({ id, content, busy, onContent }: P) {
     }
   }
 
+  // Évite les lancements par erreur : premier toucher = « Toucher encore pour lancer », le second lance.
+  const [armed, setArmed] = useState(false);
+  useEffect(() => {
+    if (!armed) return;
+    const t = setTimeout(() => setArmed(false), 5000);
+    return () => clearTimeout(t);
+  }, [armed]);
+  const [stopping, setStopping] = useState(false);
+  async function stopVideo() {
+    setStopping(true);
+    const res = await fetch(`/api/sites/${id}/video-intro?stop=1`, { method: "DELETE" }).catch(() => null);
+    const data = (await res?.json().catch(() => null)) as { content?: SiteContent; stopped?: string; error?: string } | null;
+    setStopping(false);
+    if (!res?.ok || !data?.content) { setMsg(data?.error ?? "Arrêt impossible. Réessayez."); return; }
+    onContent?.(data.content);
+    setMsg(data.stopped === "removed" ? "Vidéo arrêtée ✓ Elle n'avait pas commencé : le tournage ne vous coûte rien."
+      : data.stopped === "asked" ? "Vidéo arrêtée ✓ Le tournage avait déjà commencé : l'arrêt est demandé, mais il peut quand même être compté."
+      : "Vidéo arrêtée ✓ Elle était presque finie : elle a peut-être déjà été comptée.");
+  }
+
   async function create(upgrade = false) {
     setSending(true);
     setMsg("");
@@ -404,11 +424,21 @@ function AiVideoBox({ id, content, busy, onContent }: P) {
         </div>
       )}
       {pending || done ? (
-        <VideoProgress at={ai?.at ?? ""} step={phase.step} position={phase.position} done={done} />
+        <>
+          <VideoProgress at={ai?.at ?? ""} step={phase.step} position={phase.position} done={done} />
+          {pending && !done && (
+            <button type="button" disabled={stopping} onClick={stopVideo}
+              className="mt-2 w-full rounded-full border border-red-400/70 py-2 text-sm font-medium text-red-600 disabled:opacity-40">
+              {stopping ? "Arrêt…" : "✖ Arrêter cette vidéo"}
+            </button>
+          )}
+          {pending && !done && <p className="mt-1 text-[10px] leading-snug text-muted">Arrêtée pendant « En file d&apos;attente » : rien n&apos;est facturé pour le tournage. Une fois le tournage commencé, l&apos;arrêt est demandé mais peut quand même compter.</p>}
+        </>
       ) : (
-        <button type="button" disabled={busy || sending || wish.trim().length < 3} onClick={() => create()}
-          className="mt-2 w-full rounded-full bg-clic py-2.5 text-sm font-medium text-white disabled:opacity-40">
-          {sending ? "L'IA prépare le tournage…" : ai?.status === "ready" ? "Refaire une vidéo" : "Créer ma vidéo"}
+        <button type="button" disabled={busy || sending || wish.trim().length < 3}
+          onClick={() => { if (!armed) { setArmed(true); return; } setArmed(false); void create(); }}
+          className={`mt-2 w-full rounded-full py-2.5 text-sm font-medium text-white transition disabled:opacity-40 ${armed ? "bg-ink ring-2 ring-clic" : "bg-clic"}`}>
+          {sending ? "L'IA prépare le tournage…" : armed ? `Toucher encore pour lancer · ${quality === "max" ? "3 crédits" : "1 crédit"}` : ai?.status === "ready" ? "Refaire une vidéo" : "Créer ma vidéo"}
         </button>
       )}
       <label className={`mt-2 block w-full cursor-pointer rounded-full border border-line py-2.5 text-center text-sm font-medium ${sending || pending ? "pointer-events-none opacity-40" : ""}`}>
