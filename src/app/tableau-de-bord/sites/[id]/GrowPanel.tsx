@@ -384,7 +384,7 @@ function AiVideoBox({ id, content, busy, onContent }: P) {
   return (
     <div className="mt-4 rounded-2xl border border-clic/40 bg-clic/5 p-3">
       <p className="text-sm font-medium">🎬 Votre vidéo d&apos;ouverture</p>
-      <p className="mt-1 text-[11px] leading-relaxed text-muted">Dites ce que vous voulez voir, l&apos;IA tourne une vraie vidéo de 6 secondes qui ouvre votre site. Plus vous êtes précis (ordre des images, couleurs, ingrédients), plus elle sera fidèle. Le nom de chaque élément s&apos;affiche pendant qu&apos;on descend. Crédits vidéo dans l&apos;onglet « Packs » (dès 3 €), 3 vidéos qualité max comprises dans la formule Premium.</p>
+      <p className="mt-1 text-[11px] leading-relaxed text-muted">Dites ce que vous voulez voir, l&apos;IA tourne une vraie vidéo de 6 secondes (8 secondes quand un produit se monte couche par couche) qui ouvre votre site. Plus vous êtes précis (ordre des images, couleurs, ingrédients), plus elle sera fidèle. Le nom de chaque élément s&apos;affiche pendant qu&apos;on descend. Crédits vidéo dans l&apos;onglet « Packs » (dès 3 €), 3 vidéos qualité max comprises dans la formule Premium.</p>
       <div ref={boxRef} className="relative mt-2 scroll-mt-24">
         {editBase !== null && <p className="mb-1 text-[11px] font-medium text-clic">✏️ Vous modifiez votre vidéo actuelle</p>}
         <textarea value={wish} onChange={(e) => setWish(e.target.value.slice(0, 2000))} rows={wish.length > 200 ? 8 : 3} disabled={pending}

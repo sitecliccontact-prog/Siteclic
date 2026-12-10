@@ -81,7 +81,7 @@ export async function POST(request: Request, { params }: Ctx) {
     if (upgrade && prev?.veo) {
       // Même consigne, mêmes images de départ/arrivée (ou même photo) : seul le modèle change (Veo Fast 1080p).
       const frames = prev.first && prev.last ? { first: prev.first, last: prev.last } : undefined;
-      const shot = await startVideo(prev.veo, frames ? undefined : prev.image, undefined, "max", frames);
+      const shot = await startVideo(prev.veo, frames ? undefined : prev.image, undefined, "max", frames, prev.secs === 8 ? 8 : 6);
       await recordVideo(ctx.supabase, ctx.user, cost);
       next = await saveAi(ctx, id, { ...prev, status: "pending", job: shot.job, at: new Date().toISOString(), quality: "max", upgrade: true });
     } else {
@@ -92,10 +92,10 @@ export async function POST(request: Request, { params }: Ctx) {
       const plan = await videoPrompt(wish, business, Boolean(photo));
       const { prompt, start, end } = plan;
       const labels = upgrade && prev?.labels?.length ? prev.labels : plan.labels;
-      const shot = await startVideo(prompt, photo, { start, end }, quality);
+      const shot = await startVideo(prompt, photo, { start, end }, quality, undefined, plan.secs ?? 6);
       // Les crédits ne sont comptés qu'une fois le tournage vraiment lancé.
       await recordVideo(ctx.supabase, ctx.user, cost);
-      next = await saveAi(ctx, id, { status: "pending", src: prev?.src ?? "", job: shot.job, prompt: wish, at: new Date().toISOString(), labels, quality, veo: prompt, first: shot.first, last: shot.last, image: shot.image, ...(upgrade ? { upgrade: true } : {}) }, undefined, !upgrade && prev?.status === "ready" ? shelve(c.cinema?.library, prev) : undefined);
+      next = await saveAi(ctx, id, { status: "pending", src: prev?.src ?? "", job: shot.job, prompt: wish, at: new Date().toISOString(), labels, quality, veo: prompt, secs: plan.secs, first: shot.first, last: shot.last, image: shot.image, ...(upgrade ? { upgrade: true } : {}) }, undefined, !upgrade && prev?.status === "ready" ? shelve(c.cinema?.library, prev) : undefined);
     }
     return NextResponse.json({ content: next });
   } catch (err) {

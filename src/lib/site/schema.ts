@@ -87,6 +87,8 @@ const AI_INTRO = z.object({
       /** Pour « Passer en Qualité max » : qualité tournée, consigne envoyée à l'IA vidéo et images de départ/arrivée (ou photo). */
       quality: z.enum(["essai", "max"]).optional(),
       veo: z.string().max(2400).optional(),
+      /** Durée tournée (8 s pour un montage couche par couche, sinon 6 s). */
+      secs: z.number().int().min(4).max(10).optional(),
       first: z.string().max(500).optional(),
       last: z.string().max(500).optional(),
       image: z.string().max(500).optional(),
