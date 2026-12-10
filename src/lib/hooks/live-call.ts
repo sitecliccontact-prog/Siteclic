@@ -27,56 +27,47 @@ const MAX_MS = 3 * 60 * 1000;
 /** 25 secondes avant la fin, l'assistant conclut poliment. */
 const WRAP_MS = MAX_MS - 25 * 1000;
 
+/** Ligne préparée à l'avance (pendant que la personne choisit la langue) : l'IA décroche tout de suite après. */
+export type PreparedCall = {
+  lang: string;
+  /** true = ligne prête ; null = mode direct indisponible (appel classique) ; false = option IA terminée. */
+  ready: Promise<boolean | null>;
+  /** Branche l'appel préparé : l'assistant dit bonjour aussitôt. */
+  attach: (hello: string, h: Handlers) => LiveCall;
+  cancel: () => void;
+};
+
 /**
- * Démarre l'appel en direct. Renvoie null si ce mode n'est pas disponible (on garde alors l'appel classique),
- * ou false si l'option IA du commerçant est terminée.
+ * Prépare l'appel en direct AVANT que la personne appuie sur sa langue : clé, micro et connexion se font
+ * en même temps, pendant qu'elle choisit. Au choix, il ne reste que le « bonjour » à dire (≈ 1 seconde).
  */
-export async function startLiveCall(where: Where, voice: "homme" | "femme", hello: string, h: Handlers): Promise<LiveCall | null | false> {
-  if (typeof RTCPeerConnection === "undefined" || !navigator.mediaDevices?.getUserMedia) return null;
-  let session: { secret: string; model: string; book: string; greet: string };
-  try {
-    const r = await fetch("/api/voix/direct", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ slug: where.slug, siteId: where.siteId, conv: where.conv, voice, lang: where.lang ?? "fr" }),
-    });
-    if (r.status === 402) return false;
-    if (!r.ok) return null;
-    session = await r.json();
-    if (!session.secret) return null;
-  } catch {
-    return null;
-  }
-
-  let mic: MediaStream;
-  try {
-    mic = await navigator.mediaDevices.getUserMedia({
-      // Le filtre anti-bruit du téléphone étouffe la voix sur les petits micros : c'est OpenAI qui filtre le bruit.
-      // Le gain automatique remonte une voix faible (plus besoin de parler fort).
-      audio: { echoCancellation: true, noiseSuppression: false, autoGainControl: true, channelCount: 1 },
-    });
-  } catch {
-    return null;
-  }
-
-  const pc = new RTCPeerConnection();
-  const speaker = new Audio();
-  speaker.autoplay = true;
-  speaker.volume = 1;
-  pc.ontrack = (e) => { speaker.srcObject = e.streams[0]; void speaker.play().catch(() => {}); };
-  mic.getAudioTracks().forEach((t) => pc.addTrack(t, mic));
-  const dc = pc.createDataChannel("oai-events");
-
+export function prepareLiveCall(where: Where, voice: "homme" | "femme"): PreparedCall {
   let closed = false;
+  let attached: Handlers | null = null;
+  let session: { secret: string; model: string; book: string; greet: string } | null = null;
+  let mic: MediaStream | null = null;
+  let pc: RTCPeerConnection | null = null;
+  let dc: RTCDataChannel | null = null;
   let heard = "";
   let saying = "";
   let timer = 0;
   let wrap = 0;
   let meter = 0;
+  let micTimer = 0;
+  let micBackup = 0;
   let actx: AudioContext | null = null;
+  let lineUp = false; // la ligne OpenAI est prête (session créée ou canal ouvert)
+  let helloText = "";
+  let greeted = false;
 
-  const send = (ev: Record<string, unknown>) => { if (dc.readyState === "open") dc.send(JSON.stringify(ev)); };
-  const hangUp = () => {
+  const send = (ev: Record<string, unknown>) => { if (dc?.readyState === "open") dc.send(JSON.stringify(ev)); };
+  const setMic = (on: boolean) => {
+    window.clearTimeout(micTimer);
+    const tracks = mic?.getAudioTracks() ?? [];
+    if (on) micTimer = window.setTimeout(() => tracks.forEach((t) => { t.enabled = true; }), 300);
+    else tracks.forEach((t) => { t.enabled = false; });
+  };
+  const cancel = () => {
     if (closed) return;
     closed = true;
     window.clearTimeout(timer);
@@ -84,31 +75,23 @@ export async function startLiveCall(where: Where, voice: "homme" | "femme", hell
     window.clearTimeout(micTimer);
     window.clearTimeout(micBackup);
     window.clearInterval(meter);
-    try { dc.close(); } catch { /* déjà fermé */ }
-    pc.close();
-    mic.getTracks().forEach((t) => t.stop());
-    speaker.srcObject = null;
+    try { dc?.close(); } catch { /* déjà fermé */ }
+    pc?.close();
+    mic?.getTracks().forEach((t) => t.stop());
     void actx?.close().catch(() => {});
-    h.onLevel?.(0);
+    attached?.onLevel?.(0);
   };
-  const fail = () => { if (!closed) { hangUp(); h.onEnd("erreur"); } };
+  const fail = () => { if (!closed) { const h = attached; cancel(); h?.onEnd("erreur"); } };
 
-  // Animation du cercle avec le volume du micro.
-  if (h.onLevel) {
-    try {
-      actx = new AudioContext();
-      const an = actx.createAnalyser();
-      an.fftSize = 512;
-      actx.createMediaStreamSource(mic).connect(an);
-      const buf = new Float32Array(an.fftSize);
-      meter = window.setInterval(() => {
-        an.getFloatTimeDomainData(buf);
-        let sum = 0;
-        for (const v of buf) sum += v * v;
-        h.onLevel?.(Math.min(1, Math.sqrt(sum / buf.length) * 12));
-      }, 80);
-    } catch { /* pas d'animation */ }
-  }
+  // L'assistant décroche tout seul et dit bonjour, dès que la ligne est prête ET que la langue est choisie.
+  const greet = () => {
+    if (greeted || closed || !attached || !lineUp || !session) return;
+    greeted = true;
+    const instructions = helloText
+      ? `En français uniquement. Décroche en disant exactement, d'une voix souriante et vive : « ${helloText} »`
+      : session.greet;
+    send({ type: "response.create", response: { instructions } });
+  };
 
   async function book(callId: string, args: string) {
     let out: unknown = { ok: false, probleme: "Informations illisibles, redemande-les." };
@@ -117,7 +100,7 @@ export async function startLiveCall(where: Where, voice: "homme" | "femme", hell
       const r = await fetch("/api/voix/reserver", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...a, slug: where.slug, siteId: where.siteId, conv: where.conv, book: session.book }),
+        body: JSON.stringify({ ...a, slug: where.slug, siteId: where.siteId, conv: where.conv, book: session?.book }),
       });
       out = await r.json().catch(() => out);
     } catch { /* on garde le message d'erreur */ }
@@ -125,9 +108,10 @@ export async function startLiveCall(where: Where, voice: "homme" | "femme", hell
     send({ type: "response.create" });
   }
 
-  dc.onmessage = (e) => {
-    let ev: Record<string, unknown>;
-    try { ev = JSON.parse(e.data); } catch { return; }
+  function onEvent(ev: Record<string, unknown>) {
+    const h = attached;
+    if (ev.type === "session.created") { lineUp = true; greet(); return; }
+    if (!h) return;
     switch (ev.type) {
       case "input_audio_buffer.speech_started":
         heard = "";
@@ -145,9 +129,6 @@ export async function startLiveCall(where: Where, voice: "homme" | "femme", hell
         heard = String(ev.transcript ?? heard).trim();
         if (heard) h.onHeard(heard, true);
         heard = "";
-        break;
-      case "session.created":
-        greet();
         break;
       case "output_audio_buffer.started":
         setMic(false);
@@ -174,50 +155,97 @@ export async function startLiveCall(where: Where, voice: "homme" | "femme", hell
         console.warn("Appel en direct :", ev.error);
         break;
     }
-  };
-  // L'assistant décroche tout seul et dit bonjour, dès que la ligne est prête (sans attendre « allô »).
-  let greeted = false;
-  const greet = () => {
-    if (greeted || closed) return;
-    greeted = true;
-    // Bonjour en français (phrase choisie) ou dans la langue du site (consigne préparée par le serveur).
-    const instructions = hello
-      ? `En français uniquement. Décroche en disant exactement, d'une voix souriante et vive : « ${hello} »`
-      : session.greet;
-    send({ type: "response.create", response: { instructions } });
-  };
-  dc.onopen = () => { window.setTimeout(greet, 1200); }; // au cas où « session.created » n'arrive pas
-  // Micro coupé pendant que l'assistant parle : il ne s'entend jamais lui-même dans le haut-parleur, même son à fond.
-  let micTimer = 0;
-  const setMic = (on: boolean) => {
-    window.clearTimeout(micTimer);
-    if (on) micTimer = window.setTimeout(() => mic.getAudioTracks().forEach((t) => { t.enabled = true; }), 300);
-    else mic.getAudioTracks().forEach((t) => { t.enabled = false; });
-  };
-  setMic(false); // jusqu'à la fin du bonjour
-  const micBackup = window.setTimeout(() => setMic(true), 8000);
-  pc.onconnectionstatechange = () => {
-    if (pc.connectionState === "failed") fail();
-  };
-
-  try {
-    const offer = await pc.createOffer();
-    await pc.setLocalDescription(offer);
-    const r = await fetch("https://api.openai.com/v1/realtime/calls", {
-      method: "POST",
-      body: offer.sdp,
-      headers: { Authorization: `Bearer ${session.secret}`, "Content-Type": "application/sdp" },
-    });
-    if (!r.ok) throw new Error(`webrtc ${r.status}`);
-    await pc.setRemoteDescription({ type: "answer", sdp: await r.text() });
-  } catch (err) {
-    console.warn("Appel en direct impossible", err);
-    hangUp();
-    return null;
   }
-  wrap = window.setTimeout(() => {
-    send({ type: "response.create", response: { instructions: "L'appel doit se terminer dans quelques secondes. Termine en une phrase : si la réservation n'est pas finie, propose de la finir par écrit ou par téléphone, puis dis au revoir chaleureusement." } });
-  }, WRAP_MS);
-  timer = window.setTimeout(() => { if (!closed) { hangUp(); h.onEnd("erreur"); } }, MAX_MS);
-  return { hangUp };
+
+  const ready = (async (): Promise<boolean | null> => {
+    if (typeof RTCPeerConnection === "undefined" || !navigator.mediaDevices?.getUserMedia) return null;
+    // Clé du serveur et micro EN MÊME TEMPS (avant, l'un attendait l'autre).
+    const keyP = fetch("/api/voix/direct", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ slug: where.slug, siteId: where.siteId, conv: where.conv, voice, lang: where.lang ?? "fr" }),
+    }).then(async (r) => (r.status === 402 ? false : r.ok ? await r.json() : null)).catch(() => null);
+    const micP = navigator.mediaDevices.getUserMedia({
+      // Le filtre anti-bruit du téléphone étouffe la voix sur les petits micros : c'est OpenAI qui filtre le bruit.
+      // Le gain automatique remonte une voix faible (plus besoin de parler fort).
+      audio: { echoCancellation: true, noiseSuppression: false, autoGainControl: true, channelCount: 1 },
+    }).catch(() => null);
+    const [s, m] = await Promise.all([keyP, micP]);
+    if (closed) { m?.getTracks().forEach((t) => t.stop()); return null; }
+    if (s === false) { m?.getTracks().forEach((t) => t.stop()); return false; }
+    if (!s?.secret || !m) { m?.getTracks().forEach((t) => t.stop()); return null; }
+    session = s;
+    mic = m;
+    setMic(false); // muet jusqu'à la fin du bonjour
+
+    pc = new RTCPeerConnection();
+    const speaker = new Audio();
+    speaker.autoplay = true;
+    speaker.volume = 1;
+    pc.ontrack = (e) => { speaker.srcObject = e.streams[0]; void speaker.play().catch(() => {}); };
+    m.getAudioTracks().forEach((t) => pc!.addTrack(t, m));
+    dc = pc.createDataChannel("oai-events");
+    dc.onmessage = (e) => { try { onEvent(JSON.parse(e.data)); } catch { /* ignoré */ } };
+    // Au cas où « session.created » serait arrivé avant l'ouverture, ou pas du tout.
+    dc.onopen = () => { window.setTimeout(() => { lineUp = true; greet(); }, 400); };
+    pc.onconnectionstatechange = () => { if (pc?.connectionState === "failed") fail(); };
+    try {
+      const offer = await pc.createOffer();
+      await pc.setLocalDescription(offer);
+      const r = await fetch("https://api.openai.com/v1/realtime/calls", {
+        method: "POST",
+        body: offer.sdp,
+        headers: { Authorization: `Bearer ${s.secret}`, "Content-Type": "application/sdp" },
+      });
+      if (!r.ok) throw new Error(`webrtc ${r.status}`);
+      if (closed) return null;
+      await pc.setRemoteDescription({ type: "answer", sdp: await r.text() });
+    } catch (err) {
+      console.warn("Appel en direct impossible", err);
+      cancel();
+      return null;
+    }
+    return !closed;
+  })();
+
+  function attach(hello: string, h: Handlers): LiveCall {
+    attached = h;
+    helloText = hello;
+    // Animation du cercle avec le volume du micro.
+    if (h.onLevel && mic) {
+      try {
+        actx = new AudioContext();
+        const an = actx.createAnalyser();
+        an.fftSize = 512;
+        actx.createMediaStreamSource(mic).connect(an);
+        const buf = new Float32Array(an.fftSize);
+        meter = window.setInterval(() => {
+          an.getFloatTimeDomainData(buf);
+          let sum = 0;
+          for (const v of buf) sum += v * v;
+          h.onLevel?.(Math.min(1, Math.sqrt(sum / buf.length) * 12));
+        }, 80);
+      } catch { /* pas d'animation */ }
+    }
+    micBackup = window.setTimeout(() => setMic(true), 8000);
+    wrap = window.setTimeout(() => {
+      send({ type: "response.create", response: { instructions: "L'appel doit se terminer dans quelques secondes. Termine en une phrase : si la réservation n'est pas finie, propose de la finir par écrit ou par téléphone, puis dis au revoir chaleureusement." } });
+    }, WRAP_MS);
+    timer = window.setTimeout(() => { if (!closed) { cancel(); h.onEnd("erreur"); } }, MAX_MS);
+    greet();
+    return { hangUp: cancel };
+  }
+
+  return { lang: where.lang ?? "fr", ready, attach, cancel };
+}
+
+/**
+ * Démarre l'appel en direct d'un coup. Renvoie null si ce mode n'est pas disponible (on garde alors l'appel classique),
+ * ou false si l'option IA du commerçant est terminée.
+ */
+export async function startLiveCall(where: Where, voice: "homme" | "femme", hello: string, h: Handlers): Promise<LiveCall | null | false> {
+  const p = prepareLiveCall(where, voice);
+  const ok = await p.ready;
+  if (ok !== true) return ok === false ? false : null;
+  return p.attach(hello, h);
 }

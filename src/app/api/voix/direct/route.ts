@@ -62,8 +62,10 @@ export async function POST(request: Request) {
 
   const loading = liveSlug ? upcomingLoad(supabase, liveSlug).catch(() => []) : Promise.resolve([]);
 
-  // Limites : même compteur que l'assistant (option payante du commerçant).
-  if (!(slug?.startsWith("exemple-") && process.env.NODE_ENV !== "production") && !team) {
+  // Limites : même compteur que l'assistant (option payante du commerçant). Vérifiées EN MÊME TEMPS que la
+  // préparation de la ligne chez OpenAI (gain ≈ 0,5 s) ; la clé n'est donnée que si les limites sont bonnes.
+  const checking = (async (): Promise<NextResponse | null> => {
+    if ((slug?.startsWith("exemple-") && process.env.NODE_ENV !== "production") || team) return null;
     const ip = (request.headers.get("x-forwarded-for") ?? "").split(",")[0].trim() || "inconnu";
     const visitor = createHash("sha256").update(`${ip}|${request.headers.get("user-agent") ?? ""}`).digest("hex").slice(0, 32);
     if (liveSlug) {
@@ -75,7 +77,8 @@ export async function POST(request: Request) {
       const { data: ok, error } = await supabase.rpc("assistant_hit", { p_slug: `voix:owner:${siteId}`, p_visitor: visitor });
       if (!error && ok === false) return NextResponse.json({ error: "limite" }, { status: 429 });
     }
-  }
+    return null;
+  })();
 
   const { system, now, booking } = assistantPrompt(content, await loading, true, "live", lang);
   const tools = booking ? [{
@@ -97,7 +100,7 @@ export async function POST(request: Request) {
     },
   }] : [];
 
-  const res = await fetch("https://api.openai.com/v1/realtime/client_secrets", {
+  const resP = fetch("https://api.openai.com/v1/realtime/client_secrets", {
     method: "POST",
     headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
     body: JSON.stringify({
@@ -129,6 +132,8 @@ export async function POST(request: Request) {
       },
     }),
   });
+  const [blocked, res] = await Promise.all([checking, resP]);
+  if (blocked) return blocked;
   if (!res.ok) {
     console.error("Appel en direct impossible", res.status, await res.text().catch(() => ""));
     return NextResponse.json({ error: "direct-indisponible" }, { status: 502 });
