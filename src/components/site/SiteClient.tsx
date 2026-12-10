@@ -400,21 +400,35 @@ export function AssistantWidget({ slug, siteId, brand, booking, special, launche
   const [picking, setPicking] = useState(false);
   /** Ligne préparée pendant le choix de la langue (l'IA décroche ensuite en 1 à 2 secondes). */
   const prepared = useRef<PreparedCall | null>(null);
-  const greeting = useRef<Promise<{ text: string; sig: string }> | null>(null);
+  /** Bonjour enregistré (même voix que l'IA), chargé pendant le choix : il part à l'instant où on touche la langue. */
+  const helloAudio = useRef<{ lang: Lang; text: string; sig: string; audio: HTMLAudioElement | null } | null>(null);
+
+  function greetingFor(l: Lang) {
+    return fetch("/api/voix/bonjour", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ brand: brand.slice(0, 60), booking, lang: l }) })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (!d) throw new Error("bonjour");
+        if (l === "fr") fillers.current = Array.isArray(d.fillers) ? d.fillers : [];
+        return { text: String(d.text), sig: String(d.sig ?? ""), voice: Boolean(d.voice) };
+      })
+      .catch(() => ({ text: `Bonjour, ${brand}, je vous écoute !`, sig: "", voice: false }));
+  }
+  function helloPlayer(l: Lang, text: string, sig: string) {
+    if (!sig) return null;
+    const audio = new Audio(`/api/voix/parler?${new URLSearchParams({ t: text, s: sig, v: voiceKind, l })}`);
+    audio.preload = "auto";
+    audio.load();
+    return audio;
+  }
+
   function startCall() {
     if (!aiOn) return;
     setOpen(false);
     setPicking(true);
     conv.current = newConv();
-    // On prépare tout de suite : phrase d'accueil, voix, et la ligne dans la langue du site (la plus probable).
-    greeting.current = fetch("/api/voix/bonjour", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ brand: brand.slice(0, 60), booking }) })
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d) => {
-        if (!d) throw new Error("bonjour");
-        fillers.current = Array.isArray(d.fillers) ? d.fillers : [];
-        return { text: String(d.text), sig: String(d.sig) };
-      })
-      .catch(() => ({ text: `Bonjour, ${brand}, je vous écoute !`, sig: "" }));
+    // On prépare tout de suite, dans la langue du site (la plus probable) : le bonjour enregistré et la ligne en direct.
+    helloAudio.current = null;
+    void greetingFor(lang).then((g) => { if (!helloAudio.current) helloAudio.current = { lang, text: g.text, sig: g.sig, audio: g.voice ? helloPlayer(lang, g.text, g.sig) : null }; });
     prepared.current?.cancel();
     prepared.current = null;
     void naturalVoiceAvailable().then((ok) => {
@@ -425,6 +439,20 @@ export function AssistantWidget({ slug, siteId, brand, booking, special, launche
     setPicking(false);
     prepared.current?.cancel();
     prepared.current = null;
+    helloAudio.current?.audio?.pause();
+    helloAudio.current = null;
+  }
+
+  /** Joue le bonjour ; la promesse se termine quand il est fini (ou tout de suite s'il ne peut pas être joué). */
+  function playHello(audio: HTMLAudioElement): Promise<boolean> {
+    return new Promise((resolve) => {
+      let over = false;
+      const end = (ok: boolean) => { if (!over) { over = true; resolve(ok); } };
+      audio.onended = () => end(true);
+      audio.onerror = () => end(false);
+      window.setTimeout(() => end(true), 8000);
+      audio.play().catch(() => end(false));
+    });
   }
 
   async function beginCall(chosen: Lang) {
@@ -435,21 +463,37 @@ export function AssistantWidget({ slug, siteId, brand, booking, special, launche
     misses.current = 0;
     setSeconds(0);
     setOpen(false);
-    setCall("thinking");
+    setCall("speaking");
+    // 1. Le bonjour part TOUT DE SUITE (déjà chargé), pendant que la ligne en direct finit de se connecter.
+    let ready = helloAudio.current?.lang === chosen ? helloAudio.current : null;
+    let hello: Promise<boolean> | null = ready?.audio ? playHello(ready.audio) : null;
+    if (!ready) {
+      helloAudio.current?.audio?.pause();
+      const g = await greetingFor(chosen);
+      ready = { lang: chosen, text: g.text, sig: g.sig, audio: g.voice ? helloPlayer(chosen, g.text, g.sig) : null };
+      hello = ready.audio ? playHello(ready.audio) : null;
+    }
+    helloAudio.current = null;
+    if (!callOn.current) { ready.audio?.pause(); return; }
+    const greetText = ready.text;
+    if (hello) {
+      setMsgs((m) => [...m, { role: "assistant", text: greetText }]);
+      void hello.then(() => { if (callOn.current && !live.current) setCall("thinking"); }); // ligne pas encore prête
+    }
+
     natural.current = await naturalVoiceAvailable();
-    // D'abord la vraie conversation en direct (entend en continu, répond tout de suite) ; sinon, l'appel tour par tour.
+    // 2. La vraie conversation en direct (entend en continu, répond tout de suite) ; sinon, l'appel tour par tour.
     if (natural.current) {
       let line = prepared.current;
       prepared.current = null;
       if (line && line.lang !== chosen) { line.cancel(); line = null; }
       line ??= prepareLiveCall({ slug: siteId ? undefined : slug, siteId, conv: conv.current, lang: chosen }, voiceKind);
-      // Bonjour en français : phrase tout de suite (sans attendre le serveur si la ligne est déjà prête).
-      const hour = new Date().getHours();
-      const quick = `${hour >= 18 ? "Bonsoir" : "Bonjour"}, ${brand}, je vous écoute !`;
       const ok = await line.ready;
       if (!callOn.current) { line.cancel(); return; }
-      if (ok === false) return giveUp("Notre assistant n'est pas disponible pour le moment. Je vous ouvre le formulaire de réservation.");
+      if (ok === false) { ready.audio?.pause(); return giveUp("Notre assistant n'est pas disponible pour le moment. Je vous ouvre le formulaire de réservation."); }
       if (ok) {
+        const hour = new Date().getHours();
+        const quick = `${hour >= 18 ? "Bonsoir" : "Bonjour"}, ${brand}, je vous écoute !`;
         live.current = line.attach(chosen === "fr" ? quick : "", {
           onState: (s) => { if (callOn.current) { setCall(s); if (s === "listening") setSaying(""); } },
           onHeard: (t, final) => {
@@ -460,14 +504,15 @@ export function AssistantWidget({ slug, siteId, brand, booking, special, launche
           onReply: (t) => setMsgs((m) => [...m, { role: "assistant", text: t }]),
           onLevel: (v) => orb.current?.style.setProperty("--lvl", v.toFixed(2)),
           onEnd: () => { live.current = null; if (callOn.current) hangUp(true); },
-        });
+        }, hello ? { text: greetText, done: hello } : undefined);
         return;
       }
     }
-    const hello = await (greeting.current ?? Promise.resolve({ text: `Bonjour, ${brand}, je vous écoute !`, sig: "" }));
+    // Appel tour par tour : si le bonjour a été joué, on écoute directement ; sinon on le dit.
+    if (hello && (await hello)) { if (callOn.current) listen(); return; }
     if (!callOn.current) return;
-    setMsgs((m) => [...m, { role: "assistant", text: hello.text }]);
-    talk(hello.text, hello.sig);
+    if (!hello) setMsgs((m) => [...m, { role: "assistant", text: greetText }]);
+    talk(greetText, ready.sig);
   }
 
   function hangUp(toChat = false) {
