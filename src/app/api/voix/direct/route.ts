@@ -28,14 +28,18 @@ const Body = z.object({
   siteId: z.string().uuid().optional(),
   conv: z.string().min(8).max(64),
   voice: z.enum(["homme", "femme"]).default("femme"),
+  /** Langue du site choisie par le visiteur (sélecteur FR / EN / ES / DE / IT). */
+  lang: z.enum(["fr", "en", "es", "de", "it"]).default("fr"),
 });
+
+const LANG_FULL = { fr: "français", en: "anglais", es: "espagnol", de: "allemand", it: "italien" } as const;
 
 export async function POST(request: Request) {
   const key = process.env.OPENAI_API_KEY;
   if (!key) return NextResponse.json({ error: "voix-indisponible" }, { status: 503 });
   const parsed = Body.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: "invalide" }, { status: 400 });
-  const { slug, siteId, conv, voice } = parsed.data;
+  const { slug, siteId, conv, voice, lang } = parsed.data;
   const supabase = await createClient();
 
   let content: SiteContent | null = null;
@@ -73,7 +77,7 @@ export async function POST(request: Request) {
     }
   }
 
-  const { system, now, booking } = assistantPrompt(content, await loading, true, "live");
+  const { system, now, booking } = assistantPrompt(content, await loading, true, "live", lang);
   const tools = booking ? [{
     type: "function",
     name: "reserver",
@@ -114,7 +118,7 @@ export async function POST(request: Request) {
             // Texte affiché à l'écran : on donne le contexte pour qu'il écrive juste (nom de la maison, plats, réservation).
             transcription: {
               model: "gpt-4o-transcribe",
-              language: "fr",
+              language: lang,
               prompt: `Appel au restaurant « ${content.brand.name} » : réservation, date, heure, nombre de personnes, nom, numéro de téléphone, s'il vous plaît, merci.${content.offer.categories.flatMap((cat) => cat.items.map((i) => i.name)).slice(0, 25).join(", ").replace(/^/, " Carte : ")}`.slice(0, 800),
             },
             // Comprend quand la personne a fini sa phrase (pas seulement un silence) : répond vite sans couper.
@@ -134,7 +138,10 @@ export async function POST(request: Request) {
   // Jeton qui autorise la réservation de cet appel (et seulement pour ce site).
   const where = liveSlug ? `slug:${liveSlug}` : `site:${siteId}`;
   return NextResponse.json(
-    { secret: data.value, model: MODEL, book: signVoice(`reserver|${where}|${conv}`) },
+    {
+      secret: data.value, model: MODEL, book: signVoice(`reserver|${where}|${conv}`),
+      greet: `Parle uniquement en ${LANG_FULL[lang]}. Décroche d'une voix souriante et vive : salue, dis le nom « ${content.brand.name} » et demande comment tu peux aider, en une phrase.`,
+    },
     { headers: { "Cache-Control": "no-store" } },
   );
 }

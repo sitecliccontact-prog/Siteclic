@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { useDictation } from "@/lib/hooks/useDictation";
 import { speak as sayAloud, stopSpeaking } from "@/lib/hooks/speak";
 import { startLiveCall, type LiveCall } from "@/lib/hooks/live-call";
+import { LANG_NAMES, type Lang } from "@/lib/site/i18n";
 import { listenOnce, naturalVoiceAvailable, releaseMic, speakNatural, stopVoice, transcribeAndAsk, type Listening } from "@/lib/hooks/voice";
 import { floorZones } from "@/lib/site/floor";
 import type { FloorTable } from "@/lib/site/schema";
@@ -275,9 +276,9 @@ export function BookingDialog({ slug, brand, phone, phoneHref, floor = [], guara
 /* ---------- Assistant IA pour les visiteurs ---------- */
 
 type Msg = { role: "user" | "assistant"; text: string };
-type AssistantProps = { slug?: string; siteId?: string; brand: string; booking: boolean; special: boolean; launcher?: boolean; voiceKind?: "homme" | "femme" };
+type AssistantProps = { slug?: string; siteId?: string; brand: string; booking: boolean; special: boolean; launcher?: boolean; voiceKind?: "homme" | "femme"; lang?: Lang };
 
-export function AssistantWidget({ slug, siteId, brand, booking, special, launcher = true, voiceKind = "femme" }: AssistantProps) {
+export function AssistantWidget({ slug, siteId, brand, booking, special, launcher = true, voiceKind = "femme", lang = "fr" }: AssistantProps) {
   const [open, setOpen] = useState(false);
   const [msgs, setMsgs] = useState<Msg[]>([]);
   const [text, setText] = useState("");
@@ -395,7 +396,16 @@ export function AssistantWidget({ slug, siteId, brand, booking, special, launche
     }, voiceKind);
   }
 
-  async function startCall() {
+  /** Avant l'appel : la personne choisit la langue de la conversation (c'est elle qui décide, pas l'IA). */
+  const [picking, setPicking] = useState(false);
+  function startCall() {
+    if (!aiOn) return;
+    setOpen(false);
+    setPicking(true);
+  }
+
+  async function beginCall(lang: Lang) {
+    setPicking(false);
     if (!aiOn) return;
     conv.current = newConv();
     callOn.current = true;
@@ -416,8 +426,8 @@ export function AssistantWidget({ slug, siteId, brand, booking, special, launche
     if (!callOn.current) return;
     // D'abord la vraie conversation en direct (entend en continu, répond tout de suite) ; sinon, l'appel tour par tour.
     if (natural.current) {
-      const where = { slug: siteId ? undefined : slug, siteId, conv: conv.current };
-      const started = await startLiveCall(where, voiceKind, hello.text, {
+      const where = { slug: siteId ? undefined : slug, siteId, conv: conv.current, lang };
+      const started = await startLiveCall(where, voiceKind, lang === "fr" ? hello.text : "", {
         onState: (s) => { if (callOn.current) { setCall(s); if (s === "listening") setSaying(""); } },
         onHeard: (t, final) => {
           setHeard(t);
@@ -568,6 +578,30 @@ export function AssistantWidget({ slug, siteId, brand, booking, special, launche
           </form>
         </div>
       )}
+      {picking && (
+        <div className="s-call is-paused" role="dialog" aria-label="Choisir la langue de l'appel">
+          <div className="s-call-top">
+            <p className="s-call-brand">{brand}</p>
+            <p className="s-call-time">{LANG_TITLE[lang] ?? LANG_TITLE.fr}</p>
+          </div>
+          <div style={{ display: "grid", gap: "0.6rem", width: "min(100%, 20rem)", margin: "auto" }}>
+            {CALL_LANGS.map((l) => (
+              <button key={l} type="button" onClick={() => void beginCall(l)}
+                style={{ padding: "0.95rem 1.2rem", borderRadius: "999px", border: `1px solid ${l === lang ? "currentColor" : "rgba(255,255,255,.25)"}`, background: l === lang ? "rgba(255,255,255,.14)" : "transparent", color: "inherit", fontSize: "1.05rem", display: "flex", justifyContent: "space-between", alignItems: "center", cursor: "pointer" }}>
+                <span>{LANG_FLAG[l]} {LANG_NAMES[l]}</span>
+                <PhoneIcon size={18} />
+              </button>
+            ))}
+          </div>
+          <div className="s-call-actions">
+            <span className="s-call-small s-call-ghost" aria-hidden />
+            <button type="button" className="s-call-end" onClick={() => setPicking(false)} aria-label="Annuler">
+              <PhoneIcon size={26} />
+            </button>
+            <span className="s-call-small s-call-ghost" aria-hidden />
+          </div>
+        </div>
+      )}
       {call && (
         <div className={`s-call is-${call}`} role="dialog" aria-label={`Appel avec l'assistant de ${brand}`}>
           <div className="s-call-top">
@@ -605,6 +639,13 @@ export function AssistantWidget({ slug, siteId, brand, booking, special, launche
     </>
   );
 }
+
+const CALL_LANGS: Lang[] = ["fr", "en", "es", "de", "it"];
+const LANG_FLAG: Record<Lang, string> = { fr: "🇫🇷", en: "🇬🇧", es: "🇪🇸", de: "🇩🇪", it: "🇮🇹" };
+const LANG_TITLE: Record<string, string> = {
+  fr: "Dans quelle langue voulez-vous parler ?", en: "Which language would you like to speak?",
+  es: "¿En qué idioma quiere hablar?", de: "In welcher Sprache möchten Sie sprechen?", it: "In che lingua vuole parlare?",
+};
 
 function PhoneIcon({ size = 20 }: { size?: number }) {
   return (
