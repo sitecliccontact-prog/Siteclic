@@ -28,7 +28,9 @@ const auth = () => ({ Authorization: `Key ${process.env.FAL_KEY}`, "Content-Type
 
 /** Transforme la demande du commerçant en consigne de tournage précise (en anglais, ce que Veo comprend le mieux),
     et trouve les mots à afficher pendant le défilement (« Avocat », « Steak »…), dans l'ordre où ils apparaissent. */
-export type VideoPlan = { prompt: string; labels: string[]; start?: string; end?: string; secs?: 6 | 8 };
+/** `reverse` : l'image d'ARRIVÉE (produit complet) est faite d'abord, puis l'image de départ en retirant les couches :
+    une seule base, exactement au même endroit (sinon l'IA ajoutait un 2e pain en dessous). */
+export type VideoPlan = { prompt: string; labels: string[]; start?: string; end?: string; secs?: 6 | 8; reverse?: boolean };
 
 /** Deux essais : si la réponse de l'IA est coupée ou mal formée, on redemande (sinon la vidéo partirait sans plan). */
 export async function videoPrompt(wish: string, business: string, fromPhoto: boolean): Promise<VideoPlan> {
@@ -59,11 +61,12 @@ For STACKING / ASSEMBLING (a burger, sandwich, cake, bowl… built layer by laye
   Each layer: {"fr": "<short French label, 1-3 words, capitalized>", "en": "<precise visual description in English, e.g. 'the bottom half of a toasted brioche bun, flat cut side facing up'>", "fx": "<optional small effect in English, max 14 words, e.g. 'seared with a brief burst of flame and smoke'>"}.
   The FIRST layer is the base alone: for a burger it is ALWAYS the flat bottom half of the bun, cut side up (never a whole bun). The cheese always lands ON the meat. A kitchen torch only touches the cheese, briefly. Effects stay small and close to their layer.
   Up to 8 layers. Keep separate the things the owner wants to see land one after the other (e.g. "Salade", then "Tomate", or each tomato slice).
+  "surface": what the product stands on, in English. Default "a dark wooden board". If the owner mentions a grill, barbecue or flames under the product, use "a black cast-iron grill grate with bright live flames rising from below it".
   When "stack" is filled, the video, start and end are written by our program from your layers: keep "prompt" short (under 40 words) and leave "start" and "end" empty.
 When several elements appear, make them appear ONE AT A TIME, in order, at regular intervals across the 6 seconds (each scroll step on the website shows the next one).
 Otherwise leave "start" and "end" empty.
 Also list the main elements the viewer sees appear, in order of appearance, as short French labels (1 to 3 words, capitalized, e.g. "Avocat", "Steak haché", "Pain brioché"). 0 to 6 labels; none if there are no distinct elements.
-Answer ONLY with JSON, "stack" first: {"stack": {"product": "", "layers": []}, "prompt": "<the prompt in English, ${long ? "120 to 260" : "60 to 110"} words>", "labels": ["..."], "start": "", "end": ""}`,
+Answer ONLY with JSON, "stack" first: {"stack": {"product": "", "surface": "", "layers": []}, "prompt": "<the prompt in English, ${long ? "120 to 260" : "60 to 110"} words>", "labels": ["..."], "start": "", "end": ""}`,
     messages: [{ role: "user", content: `Business: ${business}\nWhat the owner wants (in French): ${wish}` }],
   });
   const text = res.content.map((b) => (b.type === "text" ? b.text : "")).join("").trim();
@@ -72,11 +75,11 @@ Answer ONLY with JSON, "stack" first: {"stack": {"product": "", "layers": []}, "
     const str = (v: unknown) => (typeof v === "string" ? v.trim().slice(0, 1200) : "");
     // Montage couche par couche : les images et la consigne sont écrites par le programme, toujours de la même façon,
     // pour que l'ordre, les images de départ/arrivée et les mots affichés soient parfaitement cohérents.
-    const st = json.stack as { product?: unknown; layers?: unknown } | undefined;
+    const st = json.stack as { product?: unknown; surface?: unknown; layers?: unknown } | undefined;
     const layers = Array.isArray(st?.layers)
       ? (st.layers as { fr?: unknown; en?: unknown; fx?: unknown }[]).map((l) => ({ fr: str(l?.fr).slice(0, 40), en: str(l?.en).slice(0, 200), fx: str(l?.fx).slice(0, 120) })).filter((l) => l.fr && l.en).slice(0, 8)
       : [];
-    if (layers.length >= 3) return { ok: true, plan: stackPlan(str(st?.product).slice(0, 60) || "product", layers) };
+    if (layers.length >= 3) return { ok: true, plan: stackPlan(str(st?.product).slice(0, 60) || "product", layers, str(st?.surface).slice(0, 160) || "a dark wooden board") };
     const prompt = typeof json.prompt === "string" ? json.prompt.trim() : "";
     const labels = Array.isArray(json.labels) ? json.labels.filter((l): l is string => typeof l === "string" && !!l.trim()).map((l) => l.trim().slice(0, 40)).slice(0, 6) : [];
     if (prompt) return { ok: true, plan: { prompt: prompt.slice(0, 2400), labels, start: str(json.start), end: str(json.end) } };
@@ -88,21 +91,24 @@ type Layer = { fr: string; en: string; fx: string };
 
 /** Le produit se monte de bas en haut : une couche à la fois, chacune prend environ une seconde pour descendre et se poser.
     Vidéo de 8 secondes (au lieu de 6) : avec 6 à 8 couches, chaque étape a le temps d'être vue. */
-function stackPlan(product: string, layers: Layer[]): VideoPlan {
+function stackPlan(product: string, layers: Layer[], surface: string): VideoPlan {
   const n = layers.length;
   const T = 8;
   const base = layers[0];
+  const grill = /grill|flame/i.test(surface);
   const sec = (x: number) => Math.round(x * 10) / 10;
   // Couche k : arrive à k×T/n, comme les mots affichés sur le site (un mot par part égale de la vidéo).
   const at = (k: number) => sec((k * T) / n);
   const order = layers.map((l, k) => `${k + 1}. ${l.en}`).join("; ");
-  const start = `Ultra realistic premium food advertising photo, vertical 9:16. Dark studio, deep black background, warm soft side light, shallow depth of field. On a dark wooden board, perfectly centered in the lower half of the frame: ONLY ${base.en}, alone, with nothing on top of it and nothing around it. Large empty dark space above it. No flames, no hands, no people, no text, no logo.`;
-  const end = `Keep exactly the same board, background, lighting, camera angle and framing, and the base (${base.en}) at the same place. On top of it, build the complete ${product}, seen from the side, every layer clearly visible, neatly and perfectly stacked and centered, from BOTTOM to TOP in exactly this order: ${order}. Nothing else is added. No flames, no hands, no text, no logo.`;
+  const fire = grill ? ` Bright live grill flames flicker below the grate the whole time, under the ${product}, never on top of it.` : "";
+  // Image d'arrivée d'abord (produit complet), puis départ = la même image où l'on retire tout sauf la base.
+  const end = `Ultra realistic premium food advertising photo, vertical 9:16. Dark studio, deep black background, warm soft side light, shallow depth of field. A complete ${product} standing directly on ${surface}, perfectly centered in the middle of the frame, seen from the side, every layer clearly visible, neatly stacked, from BOTTOM to TOP in exactly this order: ${order}. There is ONLY ONE bottom bun or base, directly on the surface; nothing under it, nothing else around.${grill ? " Live flames glow under the grate." : ""} No hands, no people, no text, no logo.`;
+  const start = `Remove every layer above ${base.en}: keep ONLY ${base.en}, exactly at the same place, same size, same angle, resting directly on the same surface. Keep exactly the same surface, background, lighting, camera and framing${grill ? ", and the same flames under the grate" : ""}. Large empty dark space above it. Nothing else.`;
   const timeline = layers.map((l, k) => k === 0
-    ? `0s to ${at(1)}s: only ${l.en} on the board${l.fx ? `, ${l.fx}` : ""}, nothing else.`
+    ? `0s to ${at(1)}s: only ${l.en} on ${surface}${l.fx ? `, ${l.fx}` : ""}, nothing else.`
     : `${at(k)}s to ${k === n - 1 ? T : at(k + 1)}s: ${l.en} slowly descends from above and settles ON TOP of the previous layer${l.fx ? `, ${l.fx}` : ""}; everything below stays exactly the same.`).join(" ");
-  const prompt = `One single continuous ${T}-second shot, locked-off camera, smooth slow motion, premium food commercial. Dark studio, deep black background, warm side light, ultra realistic, rich textures. A ${product} is assembled from the bottom up on a dark wooden board, ONE layer at a time, at a steady regular pace, in this exact order. Every layer is clearly seen falling and landing, it never appears instantly, never two layers at once, never changing the order: ${timeline} The product stays centered and the same size. Effects stay small and close to their layer; nothing else burns. No hands, no people, no text, no letters, no logo.`;
-  return { prompt: prompt.slice(0, 2400), labels: layers.map((l) => l.fr), start, end, secs: T };
+  const prompt = `One single continuous ${T}-second shot, locked-off camera, smooth slow motion, premium food commercial. Dark studio, deep black background, warm side light, ultra realistic, rich textures. A ${product} is assembled from the bottom up on ${surface}, ONE layer at a time, at a steady regular pace, in this exact order. There is only ONE base, which never moves. Every layer is clearly seen falling and landing, it never appears instantly, never two layers at once, never changing the order: ${timeline}${fire} The product stays centered and the same size. Effects stay small and close to their layer; the bread never burns. No hands, no people, no text, no letters, no logo.`;
+  return { prompt: prompt.slice(0, 2400), labels: layers.map((l) => l.fr), start, end, secs: T, reverse: true };
 }
 
 /** Fait une image (ou en modifie une) et renvoie son adresse. Appel direct : quelques secondes. */
@@ -126,14 +132,21 @@ export type VideoShot = { job: string; first?: string; last?: string; image?: st
     Pour une transformation (burger qui se décompose…), on fait d'abord l'image de départ et celle d'arrivée,
     puis la vidéo va exactement de l'une à l'autre : bien plus fidèle qu'une simple phrase.
     `frames` : images déjà faites (montée en qualité d'un essai) → on ne les refait pas, le résultat reste le même. */
-export async function startVideo(prompt: string, imageUrl?: string, plan?: Pick<VideoPlan, "start" | "end">, quality: VideoQuality = "max", frames?: { first: string; last: string }, secs: 6 | 8 = 6): Promise<VideoShot> {
+export async function startVideo(prompt: string, imageUrl?: string, plan?: Pick<VideoPlan, "start" | "end" | "reverse">, quality: VideoQuality = "max", frames?: { first: string; last: string }, secs: 6 | 8 = 6): Promise<VideoShot> {
   const m = MODELS[quality];
   const submit = (endpoint: string, p: string, resolution: string, img?: string, f?: { first_frame_url: string; last_frame_url: string }) => send(endpoint, p, resolution, img, f, secs);
   if (frames) return { job: await submit(m.flf, prompt, m.resolution, undefined, { first_frame_url: frames.first, last_frame_url: frames.last }), ...frames };
   if (plan?.end && (imageUrl || plan.start)) {
     try {
-      const first = imageUrl ?? (await image(plan.start!));
-      const last = await image(plan.end, first);
+      let first: string, last: string;
+      if (plan.reverse && !imageUrl && plan.start) {
+        // Produit complet d'abord, puis on retire les couches : une seule base, au même endroit.
+        last = await image(plan.end);
+        first = await image(plan.start, last);
+      } else {
+        first = imageUrl ?? (await image(plan.start!));
+        last = await image(plan.end, first);
+      }
       return { job: await submit(m.flf, prompt, m.resolution, undefined, { first_frame_url: first, last_frame_url: last }), first, last };
     } catch (err) {
       console.error("Vidéo IA : images de départ/arrivée impossibles, tournage simple", err);
