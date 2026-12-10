@@ -175,8 +175,17 @@ export function useDictation(onText: (text: string) => void, onEnd?: (text: stri
     if (!active.current && !rec.current) return;
     active.current = false;
     const r = rec.current;
-    if (r) r.stop();
-    else finish();
+    if (!r) return finish();
+    // Android : si le micro était entre deux phrases (déjà coupé, relance en attente),
+    // stop() ne déclenche jamais « fin » et le bouton restait bloqué sur « Je vous écoute… ».
+    // On garde ce qui a été entendu et on termine nous-mêmes si le navigateur ne répond pas vite.
+    window.setTimeout(() => {
+      if (rec.current !== r) return;
+      rec.current = null;
+      try { r.abort(); } catch { /* déjà coupé */ }
+      finish();
+    }, 600);
+    try { r.stop(); } catch { /* déjà coupé */ }
   }
 
   /** Tout arrêter sans rien envoyer. */
