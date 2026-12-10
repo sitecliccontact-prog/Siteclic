@@ -5,7 +5,7 @@ import { AddToCalendar, type CalEvent } from "./AddToCalendar";
 import { useEffect, useRef, useState } from "react";
 import { useDictation } from "@/lib/hooks/useDictation";
 import { speak as sayAloud, stopSpeaking } from "@/lib/hooks/speak";
-import { startLiveCall, type LiveCall } from "@/lib/hooks/live-call";
+import { prepareLiveCall, type LiveCall, type PreparedCall } from "@/lib/hooks/live-call";
 import { LANG_NAMES, type Lang } from "@/lib/site/i18n";
 import { listenOnce, naturalVoiceAvailable, releaseMic, speakNatural, stopVoice, transcribeAndAsk, type Listening } from "@/lib/hooks/voice";
 import { floorZones } from "@/lib/site/floor";
@@ -398,50 +398,74 @@ export function AssistantWidget({ slug, siteId, brand, booking, special, launche
 
   /** Avant l'appel : la personne choisit la langue de la conversation (c'est elle qui décide, pas l'IA). */
   const [picking, setPicking] = useState(false);
+  /** Ligne préparée pendant le choix de la langue (l'IA décroche ensuite en 1 à 2 secondes). */
+  const prepared = useRef<PreparedCall | null>(null);
+  const greeting = useRef<Promise<{ text: string; sig: string }> | null>(null);
   function startCall() {
     if (!aiOn) return;
     setOpen(false);
     setPicking(true);
+    conv.current = newConv();
+    // On prépare tout de suite : phrase d'accueil, voix, et la ligne dans la langue du site (la plus probable).
+    greeting.current = fetch("/api/voix/bonjour", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ brand: brand.slice(0, 60), booking }) })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (!d) throw new Error("bonjour");
+        fillers.current = Array.isArray(d.fillers) ? d.fillers : [];
+        return { text: String(d.text), sig: String(d.sig) };
+      })
+      .catch(() => ({ text: `Bonjour, ${brand}, je vous écoute !`, sig: "" }));
+    prepared.current?.cancel();
+    prepared.current = null;
+    void naturalVoiceAvailable().then((ok) => {
+      if (ok && !prepared.current) prepared.current = prepareLiveCall({ slug: siteId ? undefined : slug, siteId, conv: conv.current, lang }, voiceKind);
+    });
+  }
+  function cancelPick() {
+    setPicking(false);
+    prepared.current?.cancel();
+    prepared.current = null;
   }
 
-  async function beginCall(lang: Lang) {
+  async function beginCall(chosen: Lang) {
     setPicking(false);
     if (!aiOn) return;
-    conv.current = newConv();
+    if (!conv.current) conv.current = newConv();
     callOn.current = true;
     misses.current = 0;
     setSeconds(0);
     setOpen(false);
     setCall("thinking");
     natural.current = await naturalVoiceAvailable();
-    let hello = { text: `Bonjour, ${brand}, je vous écoute !`, sig: "" };
-    try {
-      const r = await fetch("/api/voix/bonjour", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ brand: brand.slice(0, 60), booking }) });
-      if (r.ok) {
-        const d = await r.json();
-        hello = { text: d.text, sig: d.sig };
-        fillers.current = Array.isArray(d.fillers) ? d.fillers : [];
-      }
-    } catch { /* phrase par défaut */ }
-    if (!callOn.current) return;
     // D'abord la vraie conversation en direct (entend en continu, répond tout de suite) ; sinon, l'appel tour par tour.
     if (natural.current) {
-      const where = { slug: siteId ? undefined : slug, siteId, conv: conv.current, lang };
-      const started = await startLiveCall(where, voiceKind, lang === "fr" ? hello.text : "", {
-        onState: (s) => { if (callOn.current) { setCall(s); if (s === "listening") setSaying(""); } },
-        onHeard: (t, final) => {
-          setHeard(t);
-          if (final) setMsgs((m) => [...m, { role: "user", text: t }]);
-        },
-        onSaying: (t) => setSaying(t),
-        onReply: (t) => setMsgs((m) => [...m, { role: "assistant", text: t }]),
-        onLevel: (v) => orb.current?.style.setProperty("--lvl", v.toFixed(2)),
-        onEnd: () => { live.current = null; if (callOn.current) hangUp(true); },
-      });
-      if (!callOn.current) { if (started) started.hangUp(); return; }
-      if (started === false) return giveUp("Notre assistant n'est pas disponible pour le moment. Je vous ouvre le formulaire de réservation.");
-      if (started) { live.current = started; return; }
+      let line = prepared.current;
+      prepared.current = null;
+      if (line && line.lang !== chosen) { line.cancel(); line = null; }
+      line ??= prepareLiveCall({ slug: siteId ? undefined : slug, siteId, conv: conv.current, lang: chosen }, voiceKind);
+      // Bonjour en français : phrase tout de suite (sans attendre le serveur si la ligne est déjà prête).
+      const hour = new Date().getHours();
+      const quick = `${hour >= 18 ? "Bonsoir" : "Bonjour"}, ${brand}, je vous écoute !`;
+      const ok = await line.ready;
+      if (!callOn.current) { line.cancel(); return; }
+      if (ok === false) return giveUp("Notre assistant n'est pas disponible pour le moment. Je vous ouvre le formulaire de réservation.");
+      if (ok) {
+        live.current = line.attach(chosen === "fr" ? quick : "", {
+          onState: (s) => { if (callOn.current) { setCall(s); if (s === "listening") setSaying(""); } },
+          onHeard: (t, final) => {
+            setHeard(t);
+            if (final) setMsgs((m) => [...m, { role: "user", text: t }]);
+          },
+          onSaying: (t) => setSaying(t),
+          onReply: (t) => setMsgs((m) => [...m, { role: "assistant", text: t }]),
+          onLevel: (v) => orb.current?.style.setProperty("--lvl", v.toFixed(2)),
+          onEnd: () => { live.current = null; if (callOn.current) hangUp(true); },
+        });
+        return;
+      }
     }
+    const hello = await (greeting.current ?? Promise.resolve({ text: `Bonjour, ${brand}, je vous écoute !`, sig: "" }));
+    if (!callOn.current) return;
     setMsgs((m) => [...m, { role: "assistant", text: hello.text }]);
     talk(hello.text, hello.sig);
   }
@@ -472,7 +496,7 @@ export function AssistantWidget({ slug, siteId, brand, booking, special, launche
     return () => window.clearInterval(t);
   }, [call === null]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  useEffect(() => () => { callOn.current = false; live.current?.hangUp(); stopVoice(); releaseMic(); }, []);
+  useEffect(() => () => { callOn.current = false; prepared.current?.cancel(); live.current?.hangUp(); stopVoice(); releaseMic(); }, []);
 
   async function ask(all: Msg[], voiceCall = false): Promise<{ reply: string; sig?: string; fallback?: boolean }> {
     if (!conv.current) conv.current = newConv();
@@ -595,7 +619,7 @@ export function AssistantWidget({ slug, siteId, brand, booking, special, launche
           </div>
           <div className="s-call-actions">
             <span className="s-call-small s-call-ghost" aria-hidden />
-            <button type="button" className="s-call-end" onClick={() => setPicking(false)} aria-label="Annuler">
+            <button type="button" className="s-call-end" onClick={cancelPick} aria-label="Annuler">
               <PhoneIcon size={26} />
             </button>
             <span className="s-call-small s-call-ghost" aria-hidden />
