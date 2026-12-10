@@ -13,13 +13,13 @@ import { signVoice } from "@/lib/voice-server";
    Ce serveur prépare la conversation (consignes, infos du site, outil de réservation) et donne au téléphone
    une clé temporaire (1 minute pour se connecter). Le son va ensuite directement du téléphone à OpenAI :
    l'IA entend en continu, répond dès que la personne s'arrête, et peut être coupée comme un humain.
-   Coût ≈ 3 centimes pour un appel de réservation d'une minute et demie ; appel limité à 3 minutes (≈ 7 centimes au pire).
+   Coût ≈ 10 centimes pour un appel de réservation d'une minute et demie ; appel limité à 3 minutes (≈ 22 centimes au pire).
    Compté comme une conversation. */
 
 export const maxDuration = 30;
 
-/** Modèle vocal en direct (rapide et peu cher). */
-const MODEL = "gpt-realtime-2.1-mini";
+/** Modèle vocal en direct : le meilleur d'OpenAI (entend mieux, comprend mieux, se laisse mieux couper). Choisi le 10/12. */
+const MODEL = "gpt-realtime-2.1";
 /** Voix en direct : « marin » (femme, claire) et « cedar » (homme), les plus naturelles selon OpenAI. */
 const LIVE_VOICES = { femme: "marin", homme: "cedar" } as const;
 

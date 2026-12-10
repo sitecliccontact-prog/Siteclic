@@ -55,16 +55,18 @@ export const HOSTING = { year: "30 €", yearMonthly: "2,50 €", month: "2,50 �
 export type HostingChoice = "an" | "mois" | "moi";
 export type OfferId = (typeof OFFERS)[number]["id"];
 
-/** Option « Assistant IA de réservation » : packs de conversations rechargeables, tarif dégressif (décidé le 07/12 : 10 € / 18 € / 49 €,
+/** Option « Assistant IA de réservation » : packs de conversations rechargeables, tarif dégressif (07/12 : 10 € / 18 € / 49 € ; 10/12 : essai 3 € + 25 € / 59 € / 169 €,
     remplace les forfaits Essentiel/Pro au mois). Les conversations achetées ne périment pas.
     Chaque site en ligne a AI_FREE conversations offertes pour essayer.
     Sans conversation restante, le site garde la réservation classique (formulaire + plan de salle).
-    Coût IA ≈ 0,5 centime par conversation écrite (Haiku), ≈ 2 à 3 centimes si elle se fait à la voix. */
+    Coût IA ≈ 0,5 centime par conversation écrite (Haiku) ; un appel vocal en direct (gpt-realtime-2.1, 3 min max)
+    ≈ 10 centimes pour une réservation normale, ≈ 22 centimes au pire (décidé le 10/12 : meilleure IA + nouveaux prix). */
 export const AI_FREE = 10;
 export const AI_PLANS = [
-  { id: "p100", name: "100 conversations", price: "10 €", cents: 1000, quota: 100, note: "10 centimes la conversation", highlight: false },
-  { id: "p300", name: "300 conversations", price: "18 €", cents: 1800, quota: 300, note: "6 centimes la conversation", highlight: true },
-  { id: "p1000", name: "1 000 conversations", price: "49 €", cents: 4900, quota: 1000, note: "moins de 5 centimes la conversation", highlight: false },
+  { id: "p10", name: "Essai · 10 conversations", price: "3 €", cents: 300, quota: 10, note: "pour essayer avec vos clients", highlight: false },
+  { id: "p100", name: "100 conversations", price: "25 €", cents: 2500, quota: 100, note: "25 centimes la conversation", highlight: false },
+  { id: "p300", name: "300 conversations", price: "59 €", cents: 5900, quota: 300, note: "moins de 20 centimes la conversation", highlight: true },
+  { id: "p1000", name: "1 000 conversations", price: "169 €", cents: 16900, quota: 1000, note: "moins de 17 centimes la conversation", highlight: false },
 ] as const;
 export type AiPlanId = (typeof AI_PLANS)[number]["id"];
 
