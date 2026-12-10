@@ -81,6 +81,8 @@ export async function startLiveCall(where: Where, voice: "homme" | "femme", hell
     closed = true;
     window.clearTimeout(timer);
     window.clearTimeout(wrap);
+    window.clearTimeout(micTimer);
+    window.clearTimeout(micBackup);
     window.clearInterval(meter);
     try { dc.close(); } catch { /* déjà fermé */ }
     pc.close();
@@ -144,11 +146,17 @@ export async function startLiveCall(where: Where, voice: "homme" | "femme", hell
         if (heard) h.onHeard(heard, true);
         heard = "";
         break;
+      case "session.created":
+        greet();
+        break;
       case "output_audio_buffer.started":
+        setMic(false);
         h.onState("speaking");
         break;
       case "output_audio_buffer.stopped":
       case "output_audio_buffer.cleared":
+        window.clearTimeout(micBackup);
+        setMic(true);
         h.onState("listening");
         break;
       case "response.output_audio_transcript.delta":
@@ -167,10 +175,23 @@ export async function startLiveCall(where: Where, voice: "homme" | "femme", hell
         break;
     }
   };
-  dc.onopen = () => {
-    // L'assistant décroche et dit bonjour.
-    send({ type: "response.create", response: { instructions: `Décroche en disant exactement, d'une voix souriante et vive : « ${hello} »` } });
+  // L'assistant décroche tout seul et dit bonjour, dès que la ligne est prête (sans attendre « allô »).
+  let greeted = false;
+  const greet = () => {
+    if (greeted || closed) return;
+    greeted = true;
+    send({ type: "response.create", response: { instructions: `En français uniquement. Décroche en disant exactement, d'une voix souriante et vive : « ${hello} »` } });
   };
+  dc.onopen = () => { window.setTimeout(greet, 1200); }; // au cas où « session.created » n'arrive pas
+  // Micro coupé pendant que l'assistant parle : il ne s'entend jamais lui-même dans le haut-parleur, même son à fond.
+  let micTimer = 0;
+  const setMic = (on: boolean) => {
+    window.clearTimeout(micTimer);
+    if (on) micTimer = window.setTimeout(() => mic.getAudioTracks().forEach((t) => { t.enabled = true; }), 300);
+    else mic.getAudioTracks().forEach((t) => { t.enabled = false; });
+  };
+  setMic(false); // jusqu'à la fin du bonjour
+  const micBackup = window.setTimeout(() => setMic(true), 8000);
   pc.onconnectionstatechange = () => {
     if (pc.connectionState === "failed") fail();
   };
