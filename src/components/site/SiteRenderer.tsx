@@ -18,6 +18,7 @@ import { DEFAULT_ZONES } from "@/lib/site/festive";
 import { CinemaHero, type CinemaPick, type CinemaScene } from "./CinemaHero";
 import { CINEMA_CSS } from "./cinema-css";
 import { VideoFilm } from "./VideoFilm";
+import { FLAVOR_COLORS, FlavorShow, type Flavor } from "./FlavorShow";
 import { isOwnVideo, pickIntro } from "@/lib/site/cinema-intros";
 import { BirthdayForm, HappyBanner, RequestDialog, WheelGame } from "./SiteNew";
 import { THEMES } from "./themes";
@@ -143,8 +144,17 @@ export function SiteRenderer({ content, credit = false, slug, siteId, lang = "fr
   const cinemaOn = content.cinema?.enabled ? content.cinema : null;
   const cinemaIntro = cinemaOn ? pickIntro(cinemaOn.intro, [brand.name, brand.tagline, hero.eyebrow, hero.title, offer.title].join(" "), cinemaOn.aiIntro) : null;
   // Film « vidéo seule » : la vraie vidéo en haut, les photos restent dans la galerie (choix par défaut s'il y a une vidéo).
-  const videoFilm = cinemaOn && cinemaIntro && cinemaOn.film !== "photos" ? cinemaIntro : null;
-  const cinema = cinemaOn && !videoFilm && photos.length >= 2 ? cinemaOn : null;
+  // « Défilé des saveurs » : les produits choisis (sinon les produits de la carte avec les photos, dans l'ordre).
+  const flavors: Flavor[] = cinemaOn?.film === "gouts"
+    ? (cinemaOn.flavors?.length
+      ? cinemaOn.flavors.filter((f) => f.name.trim() && photos.includes(f.photo))
+      : cats.flatMap((cat) => cat.items).filter((it) => it.name.trim()).slice(0, Math.min(6, photos.length))
+        .map((it, k) => ({ name: it.name, text: it.description, price: it.price, photo: photos[k], color: "" })))
+      .map((f, k) => ({ ...f, color: f.color || FLAVOR_COLORS[k % FLAVOR_COLORS.length] }))
+    : [];
+  const flavorShow = flavors.length >= 2;
+  const videoFilm = cinemaOn && !flavorShow && cinemaIntro && cinemaOn.film !== "photos" ? cinemaIntro : null;
+  const cinema = cinemaOn && !flavorShow && !videoFilm && photos.length >= 2 ? cinemaOn : null;
   const cinemaScenes: CinemaScene[] = [];
   let cinemaPicks: CinemaPick[] = [];
   let cinemaPicksPhoto = "";
@@ -215,7 +225,10 @@ export function SiteRenderer({ content, credit = false, slug, siteId, lang = "fr
       )}
 
       {/* Accroche */}
-      {videoFilm ? (
+      {flavorShow ? (
+        <FlavorShow items={flavors} brand={brand.name} cta={ctaLabel ? { label: ctaLabel, href: ctaHref } : null}
+          labels={{ skip: T("Passer l'intro"), next: T("Suivant") }} mode={cinemaOn?.play ?? "auto"} />
+      ) : videoFilm ? (
         <VideoFilm src={videoFilm.src} poster={videoFilm.poster} brand={brand.name} words={videoFilm.labels ?? []}
           title={hero.title} text={hero.subtitle} cta={ctaLabel ? { label: ctaLabel, href: ctaHref } : null}
           labels={{ skip: T("Passer l'intro"), scroll: T("Faites défiler"), replay: T("Revoir") }} mode={cinemaOn?.play ?? "auto"} />
