@@ -85,7 +85,7 @@ export function speak(text: string, onDone?: () => void, kind: VoiceKind = "femm
       // Voix d'homme : grave et posée. Si le téléphone n'a qu'une voix de femme, on la rend plus grave.
       // Voix naturelle, sans la rendre artificiellement grave (sinon elle sonne enrouée).
       u.pitch = 1;
-      u.rate = 1.06;
+      u.rate = 1.12;
       let moved = false;
       const go = () => { if (!moved) { moved = true; window.clearTimeout(watch); next(k + 1); } };
       // Minuteur de secours : environ 90 ms par caractère + 2,5 s.

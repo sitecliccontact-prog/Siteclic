@@ -11,6 +11,8 @@ export function naturalVoiceAvailable() {
   return avail;
 }
 
+const TALK_SPEED = 1.15;
+
 let run = 0;
 let current: HTMLAudioElement | null = null;
 
@@ -26,6 +28,9 @@ export async function speakNatural(text: string, sig: string | undefined, kind: 
     if (id !== run) return;
     const audio = new Audio();
     audio.preload = "auto";
+    // Un peu plus vite qu'au naturel (la voix reste au même ton) : plus vif, moins traînant.
+    audio.playbackRate = TALK_SPEED;
+    audio.defaultPlaybackRate = TALK_SPEED;
     audio.src = url;
     current = audio;
     let ended = false;
@@ -110,13 +115,17 @@ export async function listenOnce(onDone: (audio: Blob | null) => void, onLevel?:
       const rms = Math.sqrt(sum / buf.length);
       const now = performance.now();
       if (now - t0 < 350) { floor = Math.max(floor, rms); return; } // bruit de fond de la pièce
-      const thr = Math.max(0.012, floor * 2.2);
+      const thr = Math.max(0.008, floor * 2);
       onLevel?.(Math.min(1, rms / (thr * 4)));
       if (rms > thr) {
         loudFor += 50;
         lastLoud = now;
         if (!started && loudFor >= 150) started = now;
-      } else loudFor = 0;
+      } else {
+        loudFor = 0;
+        // Fin de mot plus douce (micro faible) : on la compte encore comme de la parole, pour ne pas couper la phrase.
+        if (started && rms > thr * 0.55) lastLoud = now;
+      }
       if (started && now - lastLoud > 950) stop();            // fin de phrase (un petit silence suffit)
       else if (!started && now - t0 > 9000) stop();            // personne n'a parlé
       else if (now - t0 > 25000) stop();                       // sécurité
@@ -159,4 +168,63 @@ export async function transcribe(audio: Blob, where: { slug?: string; siteId?: s
   } catch {
     return null;
   }
+}
+
+export type VoiceAnswer = { reply: string; sig?: string; fallback?: boolean };
+
+/**
+ * Appel vocal en un seul aller-retour : envoie l'audio et la conversation, reçoit d'abord le texte entendu
+ * (affiché tout de suite), puis la réponse de l'assistant.
+ * heard : texte ; null = transcription indisponible ; false = option IA du commerçant terminée.
+ * answer : réponse, ou null s'il faut la demander à part.
+ */
+export function transcribeAndAsk(
+  audio: Blob,
+  where: { slug?: string; siteId?: string; conv?: string },
+  history: { role: "user" | "assistant"; text: string }[],
+) {
+  let setHeard: (v: string | null | false) => void = () => {};
+  const heard = new Promise<string | null | false>((r) => { setHeard = r; });
+  const answer = (async (): Promise<VoiceAnswer | null> => {
+    const form = new FormData();
+    form.append("audio", audio, "voix");
+    if (where.slug) form.append("slug", where.slug);
+    if (where.siteId) form.append("siteId", where.siteId);
+    if (where.conv) form.append("conv", where.conv);
+    const first = history.findIndex((m) => m.role === "user");
+    form.append("messages", JSON.stringify(first < 0 ? [] : history.slice(first).slice(-15)));
+    try {
+      const res = await fetch("/api/voix/ecouter", { method: "POST", body: form, signal: AbortSignal.timeout?.(30000) });
+      if (res.status === 402) { setHeard(false); return null; }
+      if (!res.ok || !res.body) { setHeard(null); return null; }
+      const reader = res.body.getReader();
+      const dec = new TextDecoder();
+      let buf = "";
+      const lines: Record<string, unknown>[] = [];
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (value) buf += dec.decode(value, { stream: true });
+        let nl: number;
+        while ((nl = buf.indexOf("\n")) >= 0) {
+          const line = buf.slice(0, nl).trim();
+          buf = buf.slice(nl + 1);
+          if (!line) continue;
+          try { lines.push(JSON.parse(line)); } catch { /* ligne abîmée */ }
+          if (lines.length === 1) setHeard(typeof lines[0].text === "string" ? lines[0].text : null);
+        }
+        if (done) break;
+      }
+      if (buf.trim()) try { lines.push(JSON.parse(buf)); } catch { /* fin abîmée */ }
+      if (lines.length === 1 && lines[0] && typeof lines[0].text === "string") setHeard(lines[0].text);
+      if (!lines.length) { setHeard(null); return null; }
+      const d = lines[1];
+      if (!d) return null;
+      if (typeof d.reply === "string") return { reply: d.reply, sig: typeof d.sig === "string" ? d.sig : undefined, fallback: d.fallback === true };
+      return { reply: typeof d.error === "string" ? d.error : "Je n'ai pas pu répondre. Réessayez dans un instant." };
+    } catch {
+      setHeard(null);
+      return null;
+    }
+  })();
+  return { heard, answer };
 }

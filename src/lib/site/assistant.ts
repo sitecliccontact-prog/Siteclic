@@ -64,8 +64,8 @@ function facts(c: SiteContent) {
   });
 }
 
-export async function assistantReply(c: SiteContent, history: ChatMessage[], load: Load[] = [], voice = false) {
-  if (!process.env.ANTHROPIC_API_KEY) throw new Error("no-key");
+/** Consignes de l'assistant. mode « live » = conversation vocale en direct (la réservation passe par l'outil « reserver »). */
+export function assistantPrompt(c: SiteContent, load: Load[], voice: boolean, mode: "chat" | "live" = "chat") {
   const today = parisToday();
   const booking = bookingEnabled(c);
   const phone = c.contact.phone ? ` au ${c.contact.phone}` : "";
@@ -93,11 +93,17 @@ Réservations :
 - ${hasHours ? "Vérifie que l'heure tombe pendant nos horaires d'ouverture ; sinon propose gentiment le créneau ouvert le plus proche." : "Nos horaires ne sont pas indiqués : accepte la demande, la maison confirmera l'heure en rappelant."}
 ${floor ? "- Il y a un plan de salle : propose une table libre qui convient au nombre de personnes (une table est prise si elle est déjà réservée moins de 2 heures avant ou après). Le visiteur peut aussi demander un coin (fenêtre, terrasse…). Indique la table dans « table »." : ""}
 - Regarde les réservations déjà prises pour éviter de proposer une table occupée.
-- Fais un petit récapitulatif et demande si c'est bon pour vous. Quand le visiteur dit oui, remplis « reservation » et dis que c'est noté et qu'on le rappelle pour confirmer.`
+- Fais un petit récapitulatif et demande si c'est bon pour vous. ${mode === "live"
+    ? "Quand le visiteur dit oui, appelle l'outil « reserver » avec tous les détails, attends sa réponse, puis dis que c'est noté (ou explique le problème s'il y en a un)."
+    : "Quand le visiteur dit oui, remplis « reservation » et dis que c'est noté et qu'on le rappelle pour confirmer."}`
   : `
 - Il n'y a pas de réservation en ligne : pour réserver ou commander, propose d'appeler${phone}.`}
 
-${voice ? `Appel vocal (le visiteur t'entend, comme au téléphone) :
+${mode === "live" ? `Conversation en direct au téléphone :
+- Tu parles d'une voix claire, assez forte, vive et souriante, avec un débit plutôt rapide et une articulation nette. Jamais lent ni traînant.
+- Réponds vite et court : 1 ou 2 phrases. Si le visiteur te coupe la parole, arrête-toi et écoute-le.
+- Les numéros de téléphone : répète-les chiffre par chiffre (ou deux par deux) pour vérifier.
+` : ""}${voice ? `Appel vocal (le visiteur t'entend, comme au téléphone) :
 - Réponds en 1 ou 2 phrases courtes maximum, naturelles, sans liste, sans emoji, sans abréviation.
 - Dis les heures et les prix comme on les prononce (« vingt heures trente », « dix-huit euros »).
 - Une seule question à la fois.
@@ -110,7 +116,12 @@ ${facts(c)}
   const now = `Nous sommes le ${today.label}, il est ${today.time} (heure de France, date AAAA-MM-JJ : ${today.iso}).
 Les jours qui viennent : ${nextDays()}.${booking && load.length ? `
 Réservations déjà prises ces 7 jours (sans les noms) : ${JSON.stringify(load)}` : ""}`;
+  return { system, now, booking, phone };
+}
 
+export async function assistantReply(c: SiteContent, history: ChatMessage[], load: Load[] = [], voice = false) {
+  if (!process.env.ANTHROPIC_API_KEY) throw new Error("no-key");
+  const { system, now, booking, phone } = assistantPrompt(c, load, voice);
   const client = new Anthropic();
   const response = await client.beta.messages.parse({
     model: "claude-haiku-5-5",
