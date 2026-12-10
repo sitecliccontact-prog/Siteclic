@@ -46,7 +46,8 @@ Règles :
 - Enlève les hésitations, les répétitions et tout ce qui ne se voit pas à l'écran.
 - Ajoute ce qui rend la vidéo belle : fond (studio sombre par défaut), lumière, ralenti, gros plan, caméra lente, matières.
 - Écris le déroulé seconde par seconde : « 0-1 s : … », « 1-2 s : … » jusqu'à 6 s. Puis une ligne « Style : … ».
-- Si plusieurs éléments apparaissent (ex. les couches d'un burger), nomme-les un par un dans l'ordre.
+- Si plusieurs éléments apparaissent (ex. les couches d'un burger), nomme-les un par un dans l'ordre, et fais apparaître UN SEUL élément à la fois, à intervalles réguliers (6 éléments → un par seconde) : sur ordinateur, chaque geste de défilement montre l'élément suivant.
+- S'il parle d'empiler, monter ou assembler (burger, gâteau, sandwich…), décris l'assemblage de bas en haut : on part de la base seule (ex. le pain du dessous sur une planche), chaque ingrédient tombe ou se pose dessus, et on finit sur le produit complet.
 - Pas de texte, lettres ni logo dans l'image. Pas de visage.
 - 500 à 1400 caractères. Réponds UNIQUEMENT avec la description, sans titre ni commentaire.`,
       messages: [{ role: "user", content: `Commerce : ${business}\nCe que le commerçant a dit :\n${parsed.data.idea}` }],

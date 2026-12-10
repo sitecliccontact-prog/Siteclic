@@ -218,7 +218,7 @@ export function SiteRenderer({ content, credit = false, slug, siteId, lang = "fr
       {videoFilm ? (
         <VideoFilm src={videoFilm.src} poster={videoFilm.poster} brand={brand.name} words={videoFilm.labels ?? []}
           title={hero.title} text={hero.subtitle} cta={ctaLabel ? { label: ctaLabel, href: ctaHref } : null}
-          labels={{ skip: T("Passer l'intro"), scroll: T("Faites défiler"), replay: T("Revoir") }} mode={cinemaOn?.play ?? "play"} />
+          labels={{ skip: T("Passer l'intro"), scroll: T("Faites défiler"), replay: T("Revoir") }} mode={cinemaOn?.play ?? "auto"} />
       ) : cinema ? (
         <CinemaHero look={cinema.look} transition={cinema.transition} speed={cinema.speed} intro={cinemaIntro}
           giant={cinema.giant === "aucun" ? null : cinema.giant === "perso" ? cinema.giantText : ""} brand={brand.name} scenes={cinemaScenes} picks={cinemaPicks}

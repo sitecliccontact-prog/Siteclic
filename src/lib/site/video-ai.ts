@@ -42,9 +42,11 @@ Goal: a breathtaking, premium commercial shot, like a high-end TV ad. One single
 Rules: describe ONLY what is seen. No text, no letters, no logos, no watermarks, no people's faces. Keep the main subject centered (the top and bottom of the frame will have text over them). Smooth, continuous motion from start to end (the video is scrubbed by scrolling).
 ${fromPhoto ? "The video starts from the business's own photo: keep its subject and colors, and bring it to life with motion." : ""}
 ${long ? "The owner wrote a detailed description: keep EVERY element, detail, color and the exact order of events they asked for. Describe the timeline second by second (0-1s, 1-2s… up to 6s)." : ""}
-If the owner wants a TRANSFORMATION between two different states (something that comes apart into its parts / exploded view, opens, assembles, transforms, is revealed), also write two still-image prompts in English, so the video can go exactly from the first to the last image:
+If the owner wants a TRANSFORMATION between two different states (something that comes apart into its parts / exploded view, opens, assembles or stacks up, transforms, is revealed), also write two still-image prompts in English, so the video can go exactly from the first to the last image:
 - "start": a photorealistic premium product photo of the FIRST frame (vertical 9:16, subject centered, dark studio background, same style as the video), 40 to 90 words.
 - "end": an edit instruction that turns that first image into the LAST frame, keeping the same subject, background, lighting and camera (e.g. "Separate the burger into its layers floating one above the other in this order from top to bottom: ... with small gaps, like a premium exploded view"), 30 to 90 words.
+For STACKING / ASSEMBLING (a burger or a cake built layer by layer): "start" = only the base (e.g. the bottom bun alone on a board), "end" = the complete product with every layer in the requested order.
+When several elements appear, make them appear ONE AT A TIME, in order, at regular intervals across the 6 seconds (each scroll step on the website shows the next one).
 Otherwise leave "start" and "end" empty.
 Also list the main elements the viewer sees appear, in order of appearance, as short French labels (1 to 3 words, capitalized, e.g. "Avocat", "Steak haché", "Pain brioché"). 0 to 6 labels; none if there are no distinct elements.
 Answer ONLY with JSON: {"prompt": "<the prompt in English, ${long ? "120 to 260" : "60 to 110"} words>", "labels": ["..."], "start": "", "end": ""}`,
