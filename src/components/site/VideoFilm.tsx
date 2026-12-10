@@ -21,14 +21,14 @@ type Props = {
   labels: { skip: string; scroll: string; replay: string };
   /** « play » : la vidéo se joue comme une vraie vidéo (fluide), le visiteur n'a rien à faire.
       « scroll » : elle avance au défilement (et toute seule si on ne touche à rien). */
-  mode?: "play" | "scroll" | "both";
+  mode?: "auto" | "play" | "scroll" | "both";
 };
 
 const clamp = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 /** Sans geste du visiteur pendant ce temps, le film reprend tout seul. */
 const IDLE_MS = 1600;
 
-export function VideoFilm({ src, poster, brand, words, title, text, cta, labels, mode = "play" }: Props) {
+export function VideoFilm({ src, poster, brand, words, title, text, cta, labels, mode: chosen = "auto" }: Props) {
   const ref = useRef<HTMLElement>(null);
   const list = words.filter((w) => w.trim()).slice(0, 8);
   /** Longueur du film en « écrans » de défilement. */
@@ -48,6 +48,8 @@ export function VideoFilm({ src, poster, brand, words, title, text, cta, labels,
     const wordEls = Array.from(root.querySelectorAll<HTMLElement>("[data-vfw]"));
     const indexEls = Array.from(root.querySelectorAll<HTMLElement>("[data-vfi]"));
     const giantEl = root.querySelector<HTMLElement>(".s-vf-giant");
+    // « auto » : présentation sur téléphone et tablette, défilement à la souris sur ordinateur.
+    const mode = chosen !== "auto" ? chosen : window.matchMedia("(hover: hover) and (pointer: fine)").matches && window.innerWidth >= 900 ? "scroll" : "play";
     if (reduce) return; // Moins d'animations : la vidéo tourne simplement en boucle (version sans programme).
 
     let scroller: HTMLElement | null = null;
@@ -92,6 +94,10 @@ export function VideoFilm({ src, poster, brand, words, title, text, cta, labels,
       scroller = scrollerOf(root);
       if (scroller) root.style.setProperty("--vf-vh", `${scroller.clientHeight}px`);
       else root.style.removeProperty("--vf-vh");
+      // Bandeau du site collé en haut (ordinateur) : la vidéo se centre dans la place qui reste, sans être coupée.
+      const hdr = root.closest(".site")?.querySelector<HTMLElement>("header");
+      const pos = hdr ? getComputedStyle(hdr).position : "";
+      root.style.setProperty("--vf-hdr", `${hdr && (pos === "fixed" || pos === "sticky") ? hdr.offsetHeight : 0}px`);
       const wide = stage.clientWidth > stage.clientHeight * 0.85;
       root.classList.toggle("is-wide", wide);
       const frameEl = root.querySelector<HTMLElement>(".s-vf-frame");
@@ -260,7 +266,7 @@ export function VideoFilm({ src, poster, brand, words, title, text, cta, labels,
       cancelAnimationFrame(frame);
       root.classList.remove("is-live");
     };
-  }, [src, list.length, mode]);
+  }, [src, list.length, chosen]);
 
   /** « Passer l'intro » : descend directement à la suite du site. */
   const skip = () => {
@@ -358,7 +364,7 @@ const VF_CSS = `
 .site .s-vf-giant,.site .s-vf-index{display:none}
 .site .s-vf.is-wide .s-vf-giant{display:block;position:absolute;z-index:0;left:50%;top:50%;margin:0;white-space:nowrap;pointer-events:none;
   font-size:clamp(120px,19vw,320px);line-height:.9;letter-spacing:-.03em;color:transparent;-webkit-text-stroke:1.5px rgba(255,255,255,.16);transform:translate(-50%,-50%);will-change:transform}
-.site .s-vf.is-wide .s-vf-frame{height:min(88%,940px);box-shadow:0 50px 140px rgba(0,0,0,.7),0 0 0 1px rgba(255,255,255,.1),0 0 120px -20px var(--accent,#ff5b1f)}
+.site .s-vf.is-wide .s-vf-frame{top:calc(50% + var(--vf-hdr,0px) / 2);height:min(calc(88% - var(--vf-hdr,0px)),940px);box-shadow:0 50px 140px rgba(0,0,0,.7),0 0 0 1px rgba(255,255,255,.1),0 0 120px -20px var(--accent,#ff5b1f)}
 .site .s-vf.is-wide .s-vf-word span{font-size:clamp(44px,6vw,104px)}
 .site .s-vf.is-wide .s-vf-words{height:200px}
 .site .s-vf.is-wide .s-vf-index{display:block;position:absolute;z-index:2;left:calc(50% + var(--vf-fw,300px) / 2 + 56px);top:50%;translate:0 -50%;margin:0;padding:0;list-style:none;transition:opacity .6s}
@@ -368,6 +374,9 @@ const VF_CSS = `
 .site .s-vf-index li.is-on{color:#fff;transform:translateX(10px)}
 .site .s-vf-index li.is-on small{color:var(--accent,#ff5b1f);opacity:1}
 .site .s-vf.is-end .s-vf-index li{color:rgba(255,255,255,.7);transform:none}
+.site .s-vf.is-wide .s-vf-index li{opacity:0;transform:translateY(12px);transition:opacity .5s,transform .5s,color .5s}
+.site .s-vf.is-wide .s-vf-index li.is-on,.site .s-vf.is-wide .s-vf-index li.is-past,.site .s-vf.is-wide.is-end .s-vf-index li{opacity:1;transform:none}
+.site .s-vf.is-wide .s-vf-index li.is-on{transform:translateX(10px)}
 /* Téléphone : au-dessus de la barre « Réserver · Appeler » du bas. */
 .site .s-vf:not(.is-wide) .s-vf-end{bottom:calc(92px + 4svh)}
 .site .s-vf:not(.is-wide) .s-vf-words,.site .s-vf:not(.is-wide) .s-vf-brand{bottom:calc(100px + 5svh)}

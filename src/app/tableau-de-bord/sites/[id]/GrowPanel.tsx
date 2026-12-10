@@ -428,23 +428,37 @@ function WishWriter({ id, wish, setWish }: { id: string; wish: string; setWish: 
   const [state, setState] = useState<"" | "busy">("");
   const [msg, setMsg] = useState("");
   const [before, setBefore] = useState<string | null>(null);
-  async function write() {
+  // « 🎤 Parler à l'IA » : on parle librement, comme à quelqu'un ; dès qu'on a fini, l'IA écrit la description.
+  const talking = useRef(false);
+  const talk = useDictation(setWish, (said) => {
+    if (!talking.current) return;
+    talking.current = false;
+    if (said.trim().length >= 3) void write(said);
+  });
+  async function write(idea = wish) {
     setState("busy");
     setMsg("");
-    const res = await fetch(`/api/sites/${id}/video-intro/ecrire`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ idea: wish.trim() }) }).catch(() => null);
+    const res = await fetch(`/api/sites/${id}/video-intro/ecrire`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ idea: idea.trim() }) }).catch(() => null);
     const data = (await res?.json().catch(() => null)) as { text?: string; left?: number | null; error?: string } | null;
     setState("");
     if (!res?.ok || !data?.text) { setMsg(data?.error ?? "L'IA ne répond pas. Réessayez."); return; }
-    setBefore(wish);
+    setBefore(idea);
     setWish(data.text);
     const left = typeof data.left === "number" ? ` Il vous reste ${data.left} aide${data.left > 1 ? "s" : ""}.` : "";
     setMsg(`Voilà votre description ✓ Relisez-la, changez ce que vous voulez, puis « Créer ma vidéo ».${left}`);
   }
   return (
     <div className="mt-2 rounded-xl border border-dashed border-clic/50 bg-cream/60 p-2.5">
-      <p className="text-[11px] leading-snug text-muted">💡 Dites votre idée comme elle vient, même en vrac (🎤). L&apos;IA en fait une description précise, plan par plan, comme un pro.</p>
+      <p className="text-[11px] leading-snug text-muted">💡 Parlez à l&apos;IA comme à quelqu&apos;un : racontez votre vidéo comme elle vient, même en vrac. Quand vous avez fini, elle écrit une description précise, plan par plan, comme un pro.</p>
+      {talk.supported && (
+        <button type="button" disabled={state === "busy"}
+          onClick={() => { if (talk.listening) talk.stop(); else { talking.current = true; setWish(""); talk.start("", "long"); } }}
+          className={`mt-2 flex w-full items-center justify-center gap-2 rounded-full py-2.5 text-sm font-medium transition disabled:opacity-40 ${talk.listening ? "bg-clic text-white" : "border border-clic text-ink"}`}>
+          {talk.listening ? <><span className="h-2 w-2 animate-pulse rounded-full bg-white" /> Je vous écoute… appuyez quand vous avez fini</> : "🎤 Parler à l'IA"}
+        </button>
+      )}
       <div className="mt-1.5 flex flex-wrap items-center gap-2">
-        <button type="button" onClick={write} disabled={state === "busy" || wish.trim().length < 3}
+        <button type="button" onClick={() => write()} disabled={state === "busy" || talk.listening || wish.trim().length < 3}
           className="rounded-full bg-ink px-4 py-1.5 text-xs font-medium text-cream disabled:opacity-40">
           {state === "busy" ? "L'IA écrit…" : "✨ L'IA écrit ma description"}
         </button>
@@ -603,12 +617,12 @@ function CinemaCard(p: P) {
           {c.aiIntro?.status === "ready" && c.aiIntro.src && (c.film ?? "video") === "video" && (
             <>
               <p className={label}>Comment elle avance</p>
-              <div className="mt-1.5 grid grid-cols-3 gap-2">
-                {([["play", "▶ Présentation", "Elle se joue toute seule, comme une vidéo. Rien à faire."], ["scroll", "↕ Défilement", "Chaque geste vers le bas joue l'étape suivante, en rythme."], ["both", "✨ Les deux", "On peut défiler ; sans rien toucher, elle se joue toute seule."]] as const).map(([k, t, d]) => {
-                  const on = (c.play ?? "play") === k;
+              <div className="mt-1.5 grid grid-cols-2 gap-2">
+                {([["auto", "📱🖱 Automatique", "Présentation sur téléphone, défilement étape par étape sur ordinateur. Conseillé."], ["play", "▶ Présentation", "Elle se joue toute seule, comme une vidéo. Rien à faire."], ["scroll", "↕ Défilement", "Chaque geste vers le bas joue l'étape suivante, en rythme."], ["both", "✨ Les deux", "On peut défiler ; sans rien toucher, elle se joue toute seule."]] as const).map(([k, t, d]) => {
+                  const on = (c.play ?? "auto") === k;
                   return (
                     <button key={k} type="button" disabled={busy} aria-pressed={on}
-                      onClick={() => put({ play: k }, k === "play" ? "La vidéo se joue toute seule ✓" : k === "scroll" ? "La vidéo avance au défilement, en rythme ✓" : "Défilement + lecture toute seule ✓")}
+                      onClick={() => put({ play: k }, k === "auto" ? "Présentation sur téléphone, défilement sur ordinateur ✓" : k === "play" ? "La vidéo se joue toute seule ✓" : k === "scroll" ? "La vidéo avance au défilement, en rythme ✓" : "Défilement + lecture toute seule ✓")}
                       className={`rounded-xl border px-3 py-2 text-left transition ${on ? "border-clic bg-clic/10" : "border-line"}`}>
                       <span className="block text-xs font-medium">{t}</span>
                       <span className="block text-[10px] leading-snug text-muted">{d}</span>
