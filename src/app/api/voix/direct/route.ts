@@ -13,7 +13,8 @@ import { signVoice } from "@/lib/voice-server";
    Ce serveur prépare la conversation (consignes, infos du site, outil de réservation) et donne au téléphone
    une clé temporaire (1 minute pour se connecter). Le son va ensuite directement du téléphone à OpenAI :
    l'IA entend en continu, répond dès que la personne s'arrête, et peut être coupée comme un humain.
-   Coût ≈ 3 à 5 centimes pour un appel de réservation d'une minute et demie. Compté comme une conversation. */
+   Coût ≈ 3 centimes pour un appel de réservation d'une minute et demie ; appel limité à 3 minutes (≈ 7 centimes au pire).
+   Compté comme une conversation. */
 
 export const maxDuration = 30;
 
@@ -102,6 +103,8 @@ export async function POST(request: Request) {
         model: MODEL,
         instructions: `${system}\n\n${now}`,
         output_modalities: ["audio"],
+        // Réponses courtes (une ou deux phrases) : plus rapide et moins cher.
+        max_output_tokens: 600,
         tools,
         tool_choice: "auto",
         audio: {
