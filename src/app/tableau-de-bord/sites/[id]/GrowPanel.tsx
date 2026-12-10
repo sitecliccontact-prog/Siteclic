@@ -8,6 +8,7 @@ import { applyLook } from "@/lib/site/colors";
 import type { SiteContent } from "@/lib/site/schema";
 import { dateLong } from "@/lib/site/dates";
 import { CINEMA_INTROS, canUpgradeVideo } from "@/lib/site/cinema-intros";
+import { FLAVOR_COLORS } from "@/components/site/FlavorShow";
 import { uploadVideo } from "@/lib/site/videos";
 import { useDictation } from "@/lib/hooks/useDictation";
 import { upcomingHolidays } from "@/lib/site/moments";
@@ -579,6 +580,8 @@ function CinemaCard(p: P) {
         onClick={() => put({ enabled: !c.enabled }, c.enabled ? "Mode cinéma retiré." : "Mode cinéma activé ✓ Faites défiler l'aperçu pour le voir.")} />}>
       {c.enabled && (
         <>
+          <EffectsAtelier c={c} busy={busy} hasVideo={Boolean(c.aiIntro?.status === "ready" && c.aiIntro.src)} put={put} />
+          {c.film === "gouts" && <FlavorEditor content={content} busy={busy} c={c} put={put} />}
           <p className={label}>Style</p>
           <div className="mt-1.5 flex flex-wrap gap-1.5">
             {CINEMA_LOOKS.map((l) => (
@@ -673,6 +676,153 @@ function CinemaCard(p: P) {
         </>
       )}
     </Card>
+  );
+}
+
+/* ---------- Mode cinéma : atelier des effets (comme l'atelier des reliefs) ---------- */
+
+type CineSettings = NonNullable<SiteContent["cinema"]>;
+type Put = (patch: Partial<CineSettings>, ok: string) => void;
+
+/** 12 effets tout prêts : un appui règle le style, le passage, la vitesse et le type de film. */
+const CINE_EFFECTS: { id: string; name: string; hint: string; patch: Partial<CineSettings>; video?: boolean }[] = [
+  { id: "gouts", name: "Défilé des saveurs", hint: "Un produit à la fois en grand, son nom géant derrière, la couleur change. Idéal burgers, pizzas, gâteaux.", patch: { film: "gouts" } },
+  { id: "video", name: "Vidéo seule", hint: "Votre vidéo d'ouverture en grand, les ingrédients apparaissent un par un.", patch: { film: "video" }, video: true },
+  { id: "loupe", name: "Loupe élégante", hint: "Chaque photo s'ouvre en rond, comme une loupe.", patch: { film: "photos", look: "elegance", transition: "rond", speed: "normale" } },
+  { id: "rideau", name: "Rideau de lumière", hint: "Un trait de lumière balaie l'écran entre les photos.", patch: { film: "photos", look: "energie", transition: "rideau", speed: "normale" } },
+  { id: "portes", name: "Portes qui s'ouvrent", hint: "La photo s'ouvre en deux comme une porte.", patch: { film: "photos", look: "elegance", transition: "portes", speed: "normale" } },
+  { id: "plongee", name: "Plongée", hint: "On plonge dans la photo suivante. Rapide et moderne.", patch: { film: "photos", look: "energie", transition: "zoom", speed: "rapide" } },
+  { id: "fondu", name: "Fondu tout doux", hint: "Les photos se fondent lentement. Calme et chic.", patch: { film: "photos", look: "elegance", transition: "fondu", speed: "lente" } },
+  { id: "carte", name: "Carte qui grandit", hint: "Une petite carte photo grandit jusqu'à remplir l'écran.", patch: { film: "photos", look: "magazine", transition: "carte", speed: "normale" } },
+  { id: "decoupe", name: "Découpage", hint: "La photo se découpe en bandes qui glissent.", patch: { film: "photos", look: "energie", transition: "decoupage", speed: "normale" } },
+  { id: "magazine", name: "Magazine", hint: "Page claire, photo glissée entre les lettres de votre nom.", patch: { film: "photos", look: "magazine", transition: "auto", speed: "normale" } },
+  { id: "grand", name: "Grand écran", hint: "Grandes photos lentes, textes fins. Effet salle de cinéma.", patch: { film: "photos", look: "elegance", transition: "auto", speed: "lente" } },
+  { id: "energie", name: "Énergie pure", hint: "Capitales, repères d'écran, tout va vite.", patch: { film: "photos", look: "energie", transition: "auto", speed: "rapide" } },
+];
+
+function EffectsAtelier({ c, busy, hasVideo, put }: { c: CineSettings; busy: boolean; hasVideo: boolean; put: Put }) {
+  const film = c.film ?? (hasVideo ? "video" : "photos");
+  const now = { ...c, film } as Record<string, unknown>;
+  const active = CINE_EFFECTS.find((e) => Object.entries(e.patch).every(([k, v]) => now[k] === v));
+  return (
+    <div className="mt-3">
+      <p className="text-[11px] font-medium uppercase tracking-wider text-muted">Atelier des effets</p>
+      <p className="mt-0.5 text-[11px] text-muted">Touchez un effet : l&apos;aperçu change tout de suite.</p>
+      <style>{FX_CSS}</style>
+      <div className="mt-2 grid grid-cols-3 gap-2">
+        {CINE_EFFECTS.map((e) => {
+          const on = active?.id === e.id;
+          const off = e.video && !hasVideo;
+          return (
+            <button key={e.id} type="button" disabled={busy} aria-pressed={on} title={e.hint}
+              onClick={() => put(e.patch, off ? `Effet « ${e.name} » choisi : créez votre vidéo juste en dessous pour le voir.` : `Effet « ${e.name} » ✓ Regardez l'aperçu.`)}
+              className={`overflow-hidden rounded-xl border text-left transition ${on ? "border-clic ring-2 ring-clic/40" : "border-line hover:border-clic/60"}`}>
+              <span className={`fx fx-${e.id}`} aria-hidden><i /><b /></span>
+              <span className="block px-2 pb-1.5 pt-1 text-[11px] font-medium leading-tight">{e.name}</span>
+            </button>
+          );
+        })}
+      </div>
+      {active && <p className="mt-2 text-[11px] leading-relaxed text-muted">{active.hint}</p>}
+    </div>
+  );
+}
+
+/** Petites vignettes animées des effets (aucune image : de simples formes). */
+const FX_CSS = `
+.fx{position:relative;display:block;aspect-ratio:16/11;overflow:hidden;background:linear-gradient(135deg,#3a1d10,#b5571c)}
+.fx i,.fx b{position:absolute;display:block}
+.fx-gouts{animation:fx-bg 4.8s infinite steps(1)}
+@keyframes fx-bg{0%{background:#f2b632}33%{background:#d7263d}66%{background:#2f9e44}}
+.fx-gouts i{left:50%;top:58%;width:46%;aspect-ratio:1;border-radius:50%;translate:-50% -50%;background:radial-gradient(circle at 40% 35%,#ffd9a0,#c2561d 60%,#6b2a10);animation:fx-spin 1.6s cubic-bezier(.2,.8,.2,1) infinite;box-shadow:0 8px 16px rgba(0,0,0,.35)}
+@keyframes fx-spin{0%{transform:translateY(60%) rotate(-140deg) scale(.6);opacity:0}30%,85%{transform:none;opacity:1}100%{transform:translateY(-50%) rotate(90deg);opacity:0}}
+.fx-gouts b{left:0;right:0;top:14%;height:22%;background:repeating-linear-gradient(90deg,rgba(255,255,255,.9) 0 9%,transparent 9% 12%);opacity:.85}
+.fx-video{background:#0b0b0b}
+.fx-video i{left:38%;right:38%;top:10%;bottom:10%;border-radius:5px;background:linear-gradient(180deg,#e0a040,#8a3a10);box-shadow:0 0 18px rgba(255,140,40,.6)}
+.fx-video b{left:6%;top:44%;width:24%;height:10%;background:#fff;border-radius:2px;animation:fx-word 1.8s infinite}
+@keyframes fx-word{0%{opacity:0;transform:translateY(6px)}25%,70%{opacity:1;transform:none}100%{opacity:0;transform:translateY(-6px)}}
+.fx-loupe i{inset:0;background:linear-gradient(135deg,#f7d9a8,#e07a2e);clip-path:circle(0% at 50% 50%);animation:fx-circle 2.4s infinite}
+@keyframes fx-circle{0%{clip-path:circle(0% at 50% 50%)}60%,100%{clip-path:circle(75% at 50% 50%)}}
+.fx-rideau i{top:0;bottom:0;width:18%;background:linear-gradient(90deg,transparent,#fff,transparent);animation:fx-sweep 1.8s infinite}
+@keyframes fx-sweep{from{left:-20%}to{left:110%}}
+.fx-portes i,.fx-portes b{top:0;bottom:0;width:50%;background:linear-gradient(135deg,#2b1408,#6b3420);animation:fx-doorl 2.4s infinite}
+.fx-portes i{left:0}.fx-portes b{right:0;animation-name:fx-doorr}
+@keyframes fx-doorl{0%,20%{transform:none}70%,100%{transform:translateX(-100%)}}
+@keyframes fx-doorr{0%,20%{transform:none}70%,100%{transform:translateX(100%)}}
+.fx-plongee i{left:50%;top:50%;width:30%;aspect-ratio:16/11;translate:-50% -50%;background:linear-gradient(135deg,#ffd48a,#d7263d);animation:fx-zoom 1.6s infinite ease-in}
+@keyframes fx-zoom{from{transform:scale(.3);opacity:.4}to{transform:scale(4);opacity:1}}
+.fx-fondu i{inset:0;background:linear-gradient(135deg,#e9d5c0,#9c6b4a);animation:fx-fade 3s infinite}
+@keyframes fx-fade{0%,100%{opacity:0}50%{opacity:1}}
+.fx-carte{background:#f3ede4}
+.fx-carte i{left:50%;top:50%;width:22%;aspect-ratio:3/4;translate:-50% -50%;border-radius:3px;background:linear-gradient(135deg,#e0a040,#8a3a10);animation:fx-grow 2.4s infinite}
+@keyframes fx-grow{0%,25%{width:22%;border-radius:3px}75%,100%{width:110%;border-radius:0}}
+.fx-decoupe i{inset:0;background:repeating-linear-gradient(90deg,#f2b632 0 20%,#d7263d 20% 40%);animation:fx-strips 1.8s infinite}
+@keyframes fx-strips{0%{clip-path:inset(0 0 100% 0)}60%,100%{clip-path:inset(0 0 0 0)}}
+.fx-magazine{background:#f6f1e8}
+.fx-magazine i{left:10%;right:10%;top:30%;height:30%;background:linear-gradient(90deg,#1b1b1b 0 15%,transparent 15% 20%,#1b1b1b 20% 35%,transparent 35% 40%,#1b1b1b 40% 55%,transparent 55% 60%,#1b1b1b 60% 75%,transparent 75% 80%,#1b1b1b 80%)}
+.fx-magazine b{left:42%;top:22%;width:16%;height:46%;background:linear-gradient(135deg,#e0a040,#8a3a10);animation:fx-slide 2.4s infinite}
+@keyframes fx-slide{0%{transform:translateY(40%);opacity:0}40%,100%{transform:none;opacity:1}}
+.fx-grand{background:#050505}
+.fx-grand i{left:0;right:0;top:16%;bottom:16%;background:linear-gradient(135deg,#7a4a2a,#e3b27a);animation:fx-ken 4s infinite alternate}
+@keyframes fx-ken{from{transform:scale(1)}to{transform:scale(1.15)}}
+.fx-energie{background:#111}
+.fx-energie i{inset:12%;border:2px solid #ff5b1f;border-radius:2px;animation:fx-blink .5s infinite alternate}
+.fx-energie b{left:20%;top:40%;width:60%;height:18%;background:#fff;animation:fx-shake .35s infinite alternate}
+@keyframes fx-blink{to{opacity:.35}}
+@keyframes fx-shake{to{transform:translateX(4px)}}
+@media (prefers-reduced-motion:reduce){.fx,.fx i,.fx b{animation:none!important}}
+`;
+
+/** Les produits du « Défilé des saveurs » : nom, photo, petite phrase, prix, couleur de fond. */
+function FlavorEditor({ content, busy, c, put }: { content: SiteContent; busy: boolean; c: CineSettings; put: Put }) {
+  const photos = content.photos.filter((u) => /^https?:\/\//.test(u));
+  const fromMenu = () => content.offer.categories.flatMap((cat) => cat.items).filter((it) => it.name.trim()).slice(0, Math.min(6, photos.length))
+    .map((it, k) => ({ name: it.name.slice(0, 40), text: it.description.slice(0, 200), price: it.price.slice(0, 20), photo: photos[k], color: FLAVOR_COLORS[k % FLAVOR_COLORS.length] }));
+  const [list, setList] = useState(() => (c.flavors?.length ? c.flavors : fromMenu()));
+  const set = (k: number, patch: Partial<(typeof list)[number]>) => setList((l) => l.map((f, j) => (j === k ? { ...f, ...patch } : f)));
+  const nextPhoto = (cur: string) => photos[(photos.indexOf(cur) + 1) % photos.length] ?? cur;
+  const field = "w-full rounded-lg border border-line bg-cream px-2 py-1.5 text-xs outline-none focus:border-ink/60";
+  if (photos.length < 2) return <p className="mt-3 text-xs text-clic">Ajoutez au moins 2 photos de vos produits (une par goût) pour le Défilé des saveurs.</p>;
+  return (
+    <div className="mt-3 rounded-2xl border border-line p-3">
+      <p className="text-sm font-medium">🍔 Vos produits du défilé</p>
+      <p className="mt-0.5 text-[11px] leading-snug text-muted">Un produit par goût (8 maximum). Touchez la photo pour en changer. Des photos vues de dessus, bien nettes, rendent le mieux.</p>
+      <div className="mt-2 space-y-2.5">
+        {list.map((f, k) => (
+          <div key={k} className="flex gap-2">
+            <button type="button" onClick={() => set(k, { photo: nextPhoto(f.photo) })} aria-label="Changer la photo" className="relative h-16 w-16 shrink-0 overflow-hidden rounded-full border-4" style={{ borderColor: f.color || FLAVOR_COLORS[k % 8] }}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={f.photo} alt="" className="h-full w-full object-cover" />
+              <span className="absolute inset-x-0 bottom-0 bg-black/55 text-[9px] text-white">changer</span>
+            </button>
+            <div className="min-w-0 flex-1 space-y-1">
+              <div className="flex gap-1">
+                <input value={f.name} maxLength={40} onChange={(e) => set(k, { name: e.target.value })} placeholder="Nom (ex. Smoky)" className={field} />
+                <input value={f.price} maxLength={20} onChange={(e) => set(k, { price: e.target.value })} placeholder="Prix" className={`${field} w-20 shrink-0`} />
+              </div>
+              <input value={f.text} maxLength={200} onChange={(e) => set(k, { text: e.target.value })} placeholder="Petite phrase (ex. cheddar fumé, oignons confits)" className={field} />
+              <div className="flex items-center gap-1">
+                {FLAVOR_COLORS.map((col) => (
+                  <button key={col} type="button" aria-label={`Couleur ${col}`} onClick={() => set(k, { color: col })}
+                    className={`h-4 w-4 rounded-full ${f.color === col ? "ring-2 ring-ink ring-offset-1" : ""}`} style={{ background: col }} />
+                ))}
+                <button type="button" onClick={() => setList((l) => l.filter((_, j) => j !== k))} className="ml-auto text-[11px] text-muted underline">Retirer</button>
+              </div>
+            </div>
+          </div>
+        ))}
+      </div>
+      <div className="mt-2.5 flex flex-wrap gap-2">
+        {list.length < 8 && (
+          <button type="button" onClick={() => setList((l) => [...l, { name: "", text: "", price: "", photo: photos[l.length % photos.length], color: FLAVOR_COLORS[l.length % FLAVOR_COLORS.length] }])}
+            className="rounded-full border border-line px-3 py-1.5 text-xs">+ Ajouter un produit</button>
+        )}
+        <button type="button" onClick={() => setList(fromMenu())} className="rounded-full border border-line px-3 py-1.5 text-xs">↺ Reprendre ma carte</button>
+        <button type="button" disabled={busy || list.filter((f) => f.name.trim()).length < 2}
+          onClick={() => put({ flavors: list.filter((f) => f.name.trim()).map((f) => ({ ...f, name: f.name.trim(), text: f.text.trim(), price: f.price.trim() })) }, "Défilé des saveurs enregistré ✓ Regardez l'aperçu.")}
+          className="rounded-full bg-clic px-4 py-1.5 text-xs font-medium text-white disabled:opacity-40">Enregistrer le défilé</button>
+      </div>
+    </div>
   );
 }
 

@@ -127,7 +127,11 @@ const Body = z.object({
     speed: z.enum(CINEMA_SPEEDS).default("normale"), giant: z.enum(CINEMA_GIANTS).default("auto"),
     giantText: z.string().trim().max(20).default(""),
     intro: z.enum(CINEMA_INTRO_IDS).default("auto"),
-    film: z.enum(["video", "photos"]).optional(),
+    film: z.enum(["video", "photos", "gouts"]).optional(),
+    flavors: z.array(z.object({
+      name: z.string().trim().max(40), text: z.string().trim().max(200).default(""), price: z.string().trim().max(20).default(""),
+      photo: z.string().trim().max(500), color: z.string().trim().regex(/^(#[0-9a-fA-F]{6})?$/).default(""),
+    })).max(8).optional(),
     play: z.enum(["auto", "play", "scroll", "both"]).optional(),
   }).optional(),
   pizza: PizzaSettingsSchema.optional(),
@@ -274,6 +278,8 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
   if (parsed.data.festive) patch.festive = parsed.data.festive;
   if (parsed.data.festiveZones) patch.festiveZones = [...new Set(parsed.data.festiveZones)];
   // La vidéo faite par l'IA est écrite seulement par le serveur : on la garde telle quelle.
+  // Défilé des saveurs : seulement des photos déjà dans le site.
+  if (parsed.data.cinema?.flavors) parsed.data.cinema.flavors = parsed.data.cinema.flavors.filter((f) => f.name && content.photos.includes(f.photo));
   if (parsed.data.cinema) patch.cinema = { ...parsed.data.cinema, aiIntro: content.cinema?.aiIntro, clips: content.cinema?.clips, writes: content.cinema?.writes };
   if (parsed.data.pizza) {
     const z0 = parsed.data.pizza;

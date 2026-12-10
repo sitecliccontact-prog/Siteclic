@@ -298,7 +298,12 @@ export const SiteExtrasSchema = z.object({
     }).optional(),
     /** Le film : « video » = la vidéo d'ouverture seule (les photos restent dans la galerie), « photos » = vidéo puis photos.
         Absent = « video » dès qu'il y a une vidéo d'ouverture (09/12). */
-    film: z.enum(["video", "photos"]).optional(),
+    film: z.enum(["video", "photos", "gouts"]).optional(),
+    /** « Défilé des saveurs » (film = gouts) : un produit à la fois en grand, nom géant derrière, couleur de fond par produit. */
+    flavors: z.array(z.object({
+      name: z.string().max(40), text: z.string().max(200).default(""), price: z.string().max(20).default(""),
+      photo: z.string().max(500), color: z.string().max(9).default(""),
+    })).max(8).optional(),
     /** Aides à l'écriture de la description vidéo utilisées (limite liée aux crédits vidéo). Écrit seulement par le serveur. */
     writes: z.object({ day: z.string().max(10), n: z.number().int().min(0).max(999) }).optional(),
     /** Comment avance la vidéo seule : « auto » (par défaut) = présentation sur téléphone, défilement sur ordinateur ; « play » = se joue comme une vraie vidéo (fluide), « scroll » = au défilement (chaque étape joue la suite), « both » = au défilement + se joue toute seule si on ne touche à rien. */
