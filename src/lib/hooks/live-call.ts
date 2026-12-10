@@ -22,8 +22,10 @@ type Handlers = {
   onEnd: (reason: "erreur" | "option") => void;
 };
 
-/** Durée maximale d'un appel (protège le crédit). */
-const MAX_MS = 5 * 60 * 1000;
+/** Durée maximale d'un appel (protège le crédit) : 3 minutes, soit au pire ≈ 7 centimes. Une réservation prend 1 à 2 minutes. */
+const MAX_MS = 3 * 60 * 1000;
+/** 25 secondes avant la fin, l'assistant conclut poliment. */
+const WRAP_MS = MAX_MS - 25 * 1000;
 
 /**
  * Démarre l'appel en direct. Renvoie null si ce mode n'est pas disponible (on garde alors l'appel classique),
@@ -67,6 +69,7 @@ export async function startLiveCall(where: Where, voice: "homme" | "femme", hell
   let heard = "";
   let saying = "";
   let timer = 0;
+  let wrap = 0;
   let meter = 0;
   let actx: AudioContext | null = null;
 
@@ -75,6 +78,7 @@ export async function startLiveCall(where: Where, voice: "homme" | "femme", hell
     if (closed) return;
     closed = true;
     window.clearTimeout(timer);
+    window.clearTimeout(wrap);
     window.clearInterval(meter);
     try { dc.close(); } catch { /* déjà fermé */ }
     pc.close();
@@ -184,6 +188,9 @@ export async function startLiveCall(where: Where, voice: "homme" | "femme", hell
     hangUp();
     return null;
   }
+  wrap = window.setTimeout(() => {
+    send({ type: "response.create", response: { instructions: "L'appel doit se terminer dans quelques secondes. Termine en une phrase : si la réservation n'est pas finie, propose de la finir par écrit ou par téléphone, puis dis au revoir chaleureusement." } });
+  }, WRAP_MS);
   timer = window.setTimeout(() => { if (!closed) { hangUp(); h.onEnd("erreur"); } }, MAX_MS);
   return { hangUp };
 }
