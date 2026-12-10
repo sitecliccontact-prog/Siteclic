@@ -33,10 +33,12 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   if (used >= allowed) return NextResponse.json({ error: credits && credits.total > 0 ? "Vous avez utilisé toutes vos aides à l'écriture. Un nouveau pack vidéo en redonne (onglet « Packs »), ou modifiez le texte vous-même." : "Vous avez utilisé vos 3 aides d'essai. Les packs vidéo en donnent d'autres (onglet « Packs », dès 3 €)." }, { status: 429 });
 
   const business = [content.brand.name, content.brand.tagline, content.hero.eyebrow].filter(Boolean).join(" · ");
+  // La carte du site : « le burger Guacamole » suffit, l'IA retrouve ses ingrédients.
+  const menu = content.offer.categories.flatMap((cat) => cat.items.map((it) => `- ${it.name}${it.description ? ` : ${it.description}` : ""}`)).join("\n").slice(0, 1500);
   try {
     const res = await new Anthropic().messages.create({
       model: "claude-haiku-5-5",
-      max_tokens: 1200,
+      max_tokens: 1400,
       output_config: { effort: "low" },
       system: `Tu aides un commerçant à décrire la vidéo d'ouverture de son site (vidéo verticale de 6 secondes, sans son, tournée par une IA, qui s'affiche en haut du site).
 Il a souvent dicté son idée à voix haute : phrases en vrac, « euh », répétitions, hésitations, mots mal compris par la dictée.
@@ -48,9 +50,24 @@ Règles :
 - Écris le déroulé seconde par seconde : « 0-1 s : … », « 1-2 s : … » jusqu'à 6 s. Puis une ligne « Style : … ».
 - Si plusieurs éléments apparaissent (ex. les couches d'un burger), nomme-les un par un dans l'ordre, et fais apparaître UN SEUL élément à la fois, à intervalles réguliers (6 éléments → un par seconde) : sur ordinateur, chaque geste de défilement montre l'élément suivant.
 - S'il parle d'empiler, monter ou assembler (burger, gâteau, sandwich…), décris l'assemblage de bas en haut : on part de la base seule (ex. le pain du dessous sur une planche), chaque ingrédient tombe ou se pose dessus, et on finit sur le produit complet.
+- S'il cite un produit de la carte (ci-dessous), reprends EXACTEMENT ses ingrédients, dans l'ordre normal de montage (burger : pain du dessous, viande ou poisson ou poulet, fromage, galette éventuelle, sauce, salade et tomate, pain du dessus). N'ajoute aucun ingrédient absent de la carte.
+- Rends chaque étape spectaculaire : la viande grille (petites flammes, fumée, jus qui grésille, marques de grill), le pané est croustillant (miettes qui volent, vapeur), le fromage tombe puis fond au chalumeau (il coule sur les bords, petites étincelles), la sauce coule doucement, les légumes sont frais et croquants, le pain du dessus parsemé de sésame descend et ferme. Dernière seconde : produit complet, parfait.
+- Caméra fixe, produit bien au centre, pas de mains.
 - Pas de texte, lettres ni logo dans l'image. Pas de visage.
-- 500 à 1400 caractères. Réponds UNIQUEMENT avec la description, sans titre ni commentaire.`,
-      messages: [{ role: "user", content: `Commerce : ${business}\nCe que le commerçant a dit :\n${parsed.data.idea}` }],
+- 500 à 1400 caractères.
+
+Exemple de très bonne description (burger Guacamole : bœuf, cheddar, salade, tomate, sauce guacamole) :
+Vidéo verticale, fond noir de studio, lumière chaude de côté, gros plan, ralenti, caméra fixe, le burger reste bien au centre. Le burger se construit de bas en haut, un élément à la fois, toujours dans cet ordre :
+0-1 s : seulement le pain brioché du dessous, doré et brillant, posé sur une planche en bois sombre.
+1-2 s : un steak de bœuf épais se pose dessus, il grille : petites flammes, fumée, jus qui grésille, belles marques de grill.
+2-3 s : une tranche de cheddar tombe sur le steak, un chalumeau la fait fondre, elle coule sur les bords, petites étincelles orange.
+3-4 s : une généreuse couche de sauce guacamole vert vif coule doucement sur le cheddar.
+4-5 s : une feuille de salade verte croquante, puis deux rondelles de tomate rouge bien fraîches se posent.
+5-6 s : le pain brioché du dessus, parsemé de sésame, descend et ferme le burger. Burger complet, parfait, légère fumée.
+Style : publicité haut de gamme, couleurs riches, très appétissant. Aucun texte, aucun logo, pas de mains, pas de visage.
+
+Réponds dans ce même format. Réponds UNIQUEMENT avec la description, sans titre ni commentaire.`,
+      messages: [{ role: "user", content: `Commerce : ${business}\n${menu ? `Carte du site :\n${menu}\n` : ""}Ce que le commerçant a dit :\n${parsed.data.idea}` }],
     });
     const text = res.content.map((b) => (b.type === "text" ? b.text : "")).join("").trim().slice(0, 2000);
     if (!text) throw new Error("réponse vide");
