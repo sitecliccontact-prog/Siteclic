@@ -27,13 +27,16 @@ const MAX_MS = 3 * 60 * 1000;
 /** 25 secondes avant la fin, l'assistant conclut poliment. */
 const WRAP_MS = MAX_MS - 25 * 1000;
 
+/** Bonjour déjà dit par le téléphone (enregistré, même voix) : l'IA ne le redit pas, elle écoute. */
+export type Said = { text: string; done: Promise<boolean> };
+
 /** Ligne préparée à l'avance (pendant que la personne choisit la langue) : l'IA décroche tout de suite après. */
 export type PreparedCall = {
   lang: string;
   /** true = ligne prête ; null = mode direct indisponible (appel classique) ; false = option IA terminée. */
   ready: Promise<boolean | null>;
   /** Branche l'appel préparé : l'assistant dit bonjour aussitôt. */
-  attach: (hello: string, h: Handlers) => LiveCall;
+  attach: (hello: string, h: Handlers, said?: Said) => LiveCall;
   cancel: () => void;
 };
 
@@ -59,6 +62,7 @@ export function prepareLiveCall(where: Where, voice: "homme" | "femme"): Prepare
   let lineUp = false; // la ligne OpenAI est prête (session créée ou canal ouvert)
   let helloText = "";
   let greeted = false;
+  let saidHello: Said | undefined;
 
   const send = (ev: Record<string, unknown>) => { if (dc?.readyState === "open") dc.send(JSON.stringify(ev)); };
   const setMic = (on: boolean) => {
@@ -87,6 +91,19 @@ export function prepareLiveCall(where: Where, voice: "homme" | "femme"): Prepare
   const greet = () => {
     if (greeted || closed || !attached || !lineUp || !session) return;
     greeted = true;
+    if (saidHello) {
+      // Le bonjour a déjà été joué : on le dit à l'IA, puis on ouvre le micro quand il est fini.
+      const said = saidHello;
+      void said.done.then((ok) => {
+        if (closed) return;
+        if (!ok) { saidHello = undefined; greeted = false; greet(); return; } // pas pu le jouer : l'IA le dit elle-même
+        window.clearTimeout(micBackup);
+        setMic(true);
+        attached?.onState("listening");
+      });
+      send({ type: "conversation.item.create", item: { type: "message", role: "system", content: [{ type: "input_text", text: `Tu as déjà décroché et dit au client : « ${saidHello.text} ». Ne redis pas bonjour : écoute sa demande et réponds-y directement.` }] } });
+      return;
+    }
     const instructions = helloText
       ? `En français uniquement. Décroche en disant exactement, d'une voix souriante et vive : « ${helloText} »`
       : session.greet;
@@ -208,9 +225,10 @@ export function prepareLiveCall(where: Where, voice: "homme" | "femme"): Prepare
     return !closed;
   })();
 
-  function attach(hello: string, h: Handlers): LiveCall {
+  function attach(hello: string, h: Handlers, said?: Said): LiveCall {
     attached = h;
     helloText = hello;
+    saidHello = said;
     // Animation du cercle avec le volume du micro.
     if (h.onLevel && mic) {
       try {

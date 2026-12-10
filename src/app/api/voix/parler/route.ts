@@ -10,7 +10,12 @@ const Body = z.object({
   text: z.string().trim().min(1).max(900),
   sig: z.string().max(64),
   voice: z.enum(["homme", "femme"]).default("femme"),
+  /** Bonjour de l'appel en direct : même voix que l'IA en direct (marin / cedar), dans la langue choisie. */
+  live: z.enum(["fr", "en", "es", "de", "it"]).optional(),
 });
+
+const LIVE_VOICES = { femme: "marin", homme: "cedar" } as const;
+const LIVE_LANG = { fr: "français de France", en: "anglais", es: "espagnol", de: "allemand", it: "italien" } as const;
 
 export async function POST(request: Request) {
   return speech(await request.json().catch(() => null));
@@ -20,7 +25,7 @@ export async function POST(request: Request) {
     au lieu d'attendre le fichier entier (réponse parlée beaucoup plus rapide). */
 export async function GET(request: Request) {
   const q = new URL(request.url).searchParams;
-  return speech({ text: q.get("t") ?? "", sig: q.get("s") ?? "", voice: q.get("v") ?? undefined });
+  return speech({ text: q.get("t") ?? "", sig: q.get("s") ?? "", voice: q.get("v") ?? undefined, live: q.get("l") ?? undefined });
 }
 
 async function speech(input: unknown) {
@@ -28,16 +33,18 @@ async function speech(input: unknown) {
   if (!key) return new Response("voix-indisponible", { status: 503 });
   const parsed = Body.safeParse(input);
   if (!parsed.success || !checkVoice(parsed.data.text, parsed.data.sig)) return new Response("refuse", { status: 403 });
-  const { text, voice } = parsed.data;
+  const { text, voice, live } = parsed.data;
 
   const res = await fetch("https://api.openai.com/v1/audio/speech", {
     method: "POST",
     headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
     body: JSON.stringify({
       model: "gpt-4o-mini-tts",
-      voice: VOICES[voice],
+      voice: live ? LIVE_VOICES[voice] : VOICES[voice],
       input: text,
-      instructions: voice === "femme"
+      instructions: live
+        ? `Parle en ${LIVE_LANG[live]}, sans accent étranger. Tu décroches le téléphone d'un restaurant : voix souriante, vive et chaleureuse, débit naturel, articulation nette.`
+        : voice === "femme"
         ? "Parle en français de France, sans accent étranger. Jeune femme à la voix claire, nette et lumineuse, souriante et dynamique. Débit vif et rythmé, comme une hôtesse efficace au téléphone : pas de lenteur, pas de pauses longues, pas de voix traînante ni molle. Articulation très nette, chaque mot bien détaché."
         : "Parle en français de France, sans accent étranger. Voix claire, naturelle et chaleureuse, comme une personne souriante à l'accueil d'un restaurant au téléphone. Débit vif et rythmé, sans lenteur ni pauses longues, articulation très nette.",
       response_format: "mp3",
