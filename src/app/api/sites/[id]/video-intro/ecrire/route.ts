@@ -54,7 +54,7 @@ Règles :
 - Rends chaque étape spectaculaire : la viande grille (petites flammes, fumée, jus qui grésille, marques de grill), le pané est croustillant (miettes qui volent, vapeur), le fromage tombe puis fond au chalumeau (il coule sur les bords, petites étincelles), la sauce coule doucement, les légumes sont frais et croquants, le pain du dessus parsemé de sésame descend et ferme. Dernière seconde : produit complet, parfait.
 - Caméra fixe, produit bien au centre, pas de mains.
 - S'il parle de grill, de barbecue ou de flammes en dessous : le produit est posé sur une grille de barbecue en fonte, avec de belles flammes qui montent EN DESSOUS de la grille pendant toute la vidéo (jamais sur le pain). Une seule base : le pain du bas est posé directement sur la grille.
-- Burger : la base est TOUJOURS la moitié du bas du pain, face coupée vers le haut (jamais un pain entier). Écris toujours « pain à burger » (rond, tranché, parsemé de sésame pour celui du dessus) : jamais « brioche » ni « brioché », même si la carte ou lui le disent, car l'IA vidéo dessine alors une brioche. Le fromage se pose toujours SUR la viande. Les effets restent petits et près de leur élément (rien d'autre ne brûle).
+- Burger : la base est TOUJOURS la moitié du bas du pain, face coupée vers le haut (jamais un pain entier). Écris toujours « pain à burger » (rond, coupé en deux). Si la carte ou lui disent « pain brioché », garde l'idée en écrivant « pain à burger brioché, doré et brillant », jamais « brioche » tout seul, pour que l'IA vidéo ne le confonde pas avec une brioche. Le fromage se pose toujours SUR la viande. Les effets restent petits et près de leur élément (rien d'autre ne brûle).
 - Pas de texte, lettres ni logo dans l'image. Pas de visage.
 - 500 à 1700 caractères.
 

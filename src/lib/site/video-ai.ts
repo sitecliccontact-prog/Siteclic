@@ -58,7 +58,7 @@ If the owner wants a TRANSFORMATION between two different states (something that
 For STACKING / ASSEMBLING (a burger, sandwich, cake, bowl… built layer by layer), ALSO fill "stack" (otherwise leave it empty):
 - "product": the product in English (e.g. "gourmet burger").
 - "layers": every layer from the BOTTOM to the TOP, in the exact order the owner asked (if the owner names a product from the menu, use its ingredients; for a burger the normal order is bottom bun, meat, cheese, sauce, salad and tomato, top bun). 3 to 7 layers. Merge things that land together into one layer (e.g. "Salade et tomate").
-  Burger buns are ALWAYS classic round sliced sesame burger buns: never write 'brioche' in English, never show a brioche loaf, a sweet bread or a pastry, even if the French text says 'brioché'.
+  A burger bun is ALWAYS a round hamburger bun sliced in two halves. If the French text says 'pain brioché' or 'brioche', it means a soft, glossy golden hamburger bun: write 'glossy golden burger bun', never the word 'brioche' (the image model then draws a brioche loaf or pastry instead of a burger bun).
   Each layer: {"fr": "<short French label, 1-3 words, capitalized>", "en": "<precise visual description in English, e.g. 'the bottom half of a classic round sesame burger bun, sliced, flat cut side facing up'>", "fx": "<optional small effect in English, max 14 words, e.g. 'seared with a brief burst of flame and smoke'>"}.
   The FIRST layer is the base alone: for a burger it is ALWAYS the flat bottom half of the bun, cut side up (never a whole bun). The cheese always lands ON the meat. A kitchen torch only touches the cheese, briefly. Effects stay small and close to their layer.
   Up to 8 layers. Keep separate the things the owner wants to see land one after the other (e.g. "Salade", then "Tomate", or each tomato slice).
@@ -93,7 +93,7 @@ type Layer = { fr: string; en: string; fx: string };
 /** Le produit se monte de bas en haut : une couche à la fois, chacune prend environ une seconde pour descendre et se poser.
     Vidéo de 8 secondes (au lieu de 6) : avec 6 à 8 couches, chaque étape a le temps d'être vue. */
 /** « Brioche » makes the image model draw a brioche loaf: always a plain burger bun. */
-const noBrioche = (t: string) => t.replace(/\b(toasted\s+)?brioche(\s+burger)?\s+bun/gi, "$1burger bun").replace(/\bbrioche\b/gi, "burger bun");
+const noBrioche = (t: string) => t.replace(/\b(toasted\s+)?brioche(\s+burger)?\s+buns?\b/gi, "$1glossy golden burger bun").replace(/\bbrioche\b/gi, "glossy golden burger bun");
 
 function stackPlan(product: string, layers: Layer[], surface: string): VideoPlan {
   product = noBrioche(product);
