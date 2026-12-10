@@ -358,9 +358,8 @@ function AiVideoBox({ id, content, busy, onContent }: P) {
     setStopping(false);
     if (!res?.ok || !data?.content) { setMsg(data?.error ?? "Arrêt impossible. Réessayez."); return; }
     onContent?.(data.content);
-    setMsg(data.stopped === "removed" ? "Vidéo arrêtée ✓ Elle n'avait pas commencé : le tournage ne vous coûte rien."
-      : data.stopped === "asked" ? "Vidéo arrêtée ✓ Le tournage avait déjà commencé : l'arrêt est demandé, mais il peut quand même être compté."
-      : "Vidéo arrêtée ✓ Elle était presque finie : elle a peut-être déjà été comptée.");
+    // Le crédit n'est jamais rendu : les images et la demande de tournage sont déjà payées au service vidéo.
+    setMsg("Vidéo arrêtée ✓ Votre ancienne vidéo reste en place. Le crédit utilisé pour cette vidéo n'est pas rendu.");
   }
 
   async function create(upgrade = false) {
@@ -432,7 +431,7 @@ function AiVideoBox({ id, content, busy, onContent }: P) {
               {stopping ? "Arrêt…" : "✖ Arrêter cette vidéo"}
             </button>
           )}
-          {pending && !done && <p className="mt-1 text-[10px] leading-snug text-muted">Arrêtée pendant « En file d&apos;attente » : rien n&apos;est facturé pour le tournage. Une fois le tournage commencé, l&apos;arrêt est demandé mais peut quand même compter.</p>}
+          {pending && !done && <p className="mt-1 text-[10px] leading-snug text-muted">Attention : une vidéo arrêtée compte quand même ses crédits (ils ne sont pas rendus).</p>}
         </>
       ) : (
         <button type="button" disabled={busy || sending || wish.trim().length < 3}
