@@ -53,14 +53,15 @@ Règles :
 - S'il cite un produit de la carte (ci-dessous), reprends EXACTEMENT ses ingrédients, dans l'ordre normal de montage (burger : pain du dessous, viande ou poisson ou poulet, fromage, galette éventuelle, sauce, salade et tomate, pain du dessus). N'ajoute aucun ingrédient absent de la carte.
 - Rends chaque étape spectaculaire : la viande grille (petites flammes, fumée, jus qui grésille, marques de grill), le pané est croustillant (miettes qui volent, vapeur), le fromage tombe puis fond au chalumeau (il coule sur les bords, petites étincelles), la sauce coule doucement, les légumes sont frais et croquants, le pain du dessus parsemé de sésame descend et ferme. Dernière seconde : produit complet, parfait.
 - Caméra fixe, produit bien au centre, pas de mains.
+- Burger : la base est TOUJOURS la moitié du bas du pain, face coupée vers le haut (jamais un pain entier). Le fromage se pose toujours SUR la viande. Les effets restent petits et près de leur élément (rien d'autre ne brûle).
 - Pas de texte, lettres ni logo dans l'image. Pas de visage.
 - 500 à 1400 caractères.
 
 Exemple de très bonne description (burger Guacamole : bœuf, cheddar, salade, tomate, sauce guacamole) :
 Vidéo verticale, fond noir de studio, lumière chaude de côté, gros plan, ralenti, caméra fixe, le burger reste bien au centre. Le burger se construit de bas en haut, un élément à la fois, toujours dans cet ordre :
-0-1 s : seulement le pain brioché du dessous, doré et brillant, posé sur une planche en bois sombre.
-1-2 s : un steak de bœuf épais se pose dessus, il grille : petites flammes, fumée, jus qui grésille, belles marques de grill.
-2-3 s : une tranche de cheddar tombe sur le steak, un chalumeau la fait fondre, elle coule sur les bords, petites étincelles orange.
+0-1 s : seulement la moitié du bas d'un pain brioché, face coupée vers le haut, posée sur une planche en bois sombre.
+1-2 s : un steak de bœuf épais se pose dessus, il grille : petites flammes juste sous le steak, fumée, belles marques de grill.
+2-3 s : une tranche de cheddar se pose SUR le steak, un petit chalumeau la fait fondre un instant, elle coule sur les bords.
 3-4 s : une généreuse couche de sauce guacamole vert vif coule doucement sur le cheddar.
 4-5 s : une feuille de salade verte croquante, puis deux rondelles de tomate rouge bien fraîches se posent.
 5-6 s : le pain brioché du dessus, parsemé de sésame, descend et ferme le burger. Burger complet, parfait, légère fumée.

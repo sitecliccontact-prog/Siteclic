@@ -280,7 +280,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
   // La vidéo faite par l'IA est écrite seulement par le serveur : on la garde telle quelle.
   // Défilé des saveurs : seulement des photos déjà dans le site.
   if (parsed.data.cinema?.flavors) parsed.data.cinema.flavors = parsed.data.cinema.flavors.filter((f) => f.name && content.photos.includes(f.photo));
-  if (parsed.data.cinema) patch.cinema = { ...parsed.data.cinema, aiIntro: content.cinema?.aiIntro, clips: content.cinema?.clips, writes: content.cinema?.writes };
+  if (parsed.data.cinema) patch.cinema = { ...parsed.data.cinema, aiIntro: content.cinema?.aiIntro, library: content.cinema?.library, clips: content.cinema?.clips, writes: content.cinema?.writes };
   if (parsed.data.pizza) {
     const z0 = parsed.data.pizza;
     const seen = new Set<string>();

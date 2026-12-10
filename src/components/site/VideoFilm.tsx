@@ -48,9 +48,14 @@ export function VideoFilm({ src, poster, brand, words, title, text, cta, labels,
     const wordEls = Array.from(root.querySelectorAll<HTMLElement>("[data-vfw]"));
     const indexEls = Array.from(root.querySelectorAll<HTMLElement>("[data-vfi]"));
     const giantEl = root.querySelector<HTMLElement>(".s-vf-giant");
+    const veil = root.querySelector<HTMLElement>(".s-vf-veil");
+    // Décor de fêtes (neige…) : caché pendant que la vidéo d'ouverture est à l'écran, pour ne pas tomber sur le produit.
+    const fx = new IntersectionObserver(([en]) => document.documentElement.classList.toggle("vf-on", en.isIntersecting && en.intersectionRatio > 0.3), { threshold: [0, 0.3, 0.6] });
+    fx.observe(root.querySelector<HTMLElement>(".s-vf-stage")!);
+    const stopFx = () => { fx.disconnect(); document.documentElement.classList.remove("vf-on"); };
     // « auto » : présentation sur téléphone et tablette, défilement à la souris sur ordinateur.
     const mode = chosen !== "auto" ? chosen : window.matchMedia("(hover: hover) and (pointer: fine)").matches && window.innerWidth >= 900 ? "scroll" : "play";
-    if (reduce) return; // Moins d'animations : la vidéo tourne simplement en boucle (version sans programme).
+    if (reduce) { root.classList.add("is-still"); return stopFx; } // Moins d'animations : la vidéo tourne simplement en boucle (version sans programme).
 
     let scroller: HTMLElement | null = null;
     let frame = 0;
@@ -60,13 +65,18 @@ export function VideoFilm({ src, poster, brand, words, title, text, cta, labels,
     /** Dessine le film à l'instant u (0 = début, 1 = fin) : marque, mots, titre de fin, barre. */
     const draw = (at: number) => {
       u = at;
-      if (brandEl) brandEl.style.opacity = String(clamp(1 - u * (wordEls.length ? 7 : 3)));
+      // Avec des mots (ingrédients), le nom ne s'affiche pas au début : il se mélangerait au 1er mot.
+      if (brandEl) brandEl.style.opacity = wordEls.length ? "0" : String(clamp(1 - u * 3));
       if (hint) hint.style.opacity = String(clamp(1 - u * 10));
       if (wordEls.length) {
-        const a = 0.1, b = 0.78, seg = (b - a) / wordEls.length;
+        // Chaque mot s'affiche pendant que SON élément arrive dans la vidéo : élément k entre k/n et (k+1)/n du film
+        // (c'est ainsi que l'IA monte la vidéo, un élément à intervalles réguliers). Jamais deux mots en même temps.
+        const n = wordEls.length, seg = 1 / n;
         wordEls.forEach((el, k) => {
-          const x = (u - (a + k * seg)) / seg;
-          const inn = clamp(x / 0.22), out = k === wordEls.length - 1 ? clamp((u - b) / 0.05) : clamp((x - 0.8) / 0.2);
+          // Présentation : le dernier mot reste jusqu'à la fin de la vidéo, le texte de fin vient juste après.
+          const s0 = k * seg, s1 = k === n - 1 ? (play ? 1.5 : END_AT - 0.02) : (k + 1) * seg;
+          const inn = k === 0 ? 1 : clamp((u - s0) / (seg * 0.25));
+          const out = clamp((u - (s1 - seg * 0.2)) / (seg * 0.2));
           const o = Math.min(inn, 1 - out);
           el.style.opacity = String(o);
           el.style.transform = `translateY(${(1 - inn) * 24 - out * 18}px)`;
@@ -75,14 +85,15 @@ export function VideoFilm({ src, poster, brand, words, title, text, cta, labels,
       }
       // Ordinateur : la liste des éléments à droite (celui qu'on voit est allumé) et le grand nom qui glisse derrière.
       if (indexEls.length) {
-        const a = 0.1, b = 0.78, seg = (b - a) / indexEls.length;
-        const cur = u < a ? -1 : Math.min(indexEls.length - 1, Math.floor((u - a) / seg));
+        const cur = Math.min(indexEls.length - 1, Math.floor(u * indexEls.length));
         indexEls.forEach((el, k) => { el.classList.toggle("is-on", k === cur); el.classList.toggle("is-past", k < cur); });
       }
       if (giantEl) giantEl.style.transform = `translate(calc(-50% + ${(0.5 - u) * 14}vw), -50%)`;
       if (end) {
-        const e = clamp((u - (wordEls.length ? 0.8 : 0.55)) / 0.15);
+        const e = play ? (u >= 0.999 ? 1 : 0) : clamp((u - (wordEls.length ? END_AT : 0.55)) / 0.07);
         end.style.opacity = String(e);
+        // Voile sombre derrière le texte de fin : le titre reste lisible au-dessus du produit.
+        if (veil) veil.style.opacity = String(e);
         end.style.transform = `translateY(${(1 - e) * 26}px)`;
         end.style.pointerEvents = e > 0.6 ? "auto" : "none";
       }
@@ -149,6 +160,7 @@ export function VideoFilm({ src, poster, brand, words, title, text, cta, labels,
         ro?.disconnect();
         cancelAnimationFrame(frame);
         root.classList.remove("is-play");
+        stopFx();
       };
     }
 
@@ -172,7 +184,8 @@ export function VideoFilm({ src, poster, brand, words, title, text, cta, labels,
       video.addEventListener("loadedmetadata", () => { video.currentTime = t; }, { once: true });
     }).catch(() => {});
 
-    const steps = Math.max(3, wordEls.length + 1);
+    // Une étape de défilement = un élément de plus dans la vidéo (le mot affiché correspond toujours à l'image).
+    const steps = Math.max(3, wordEls.length);
     const run = () => Math.max(1, root.offsetHeight - stage.offsetHeight);
     const offset = () => {
       const r = root.getBoundingClientRect();
@@ -188,7 +201,7 @@ export function VideoFilm({ src, poster, brand, words, title, text, cta, labels,
       const at = clamp(offset() / run());
       // Une étape commence dès qu'on a parcouru un tiers de son défilement : la réaction est immédiate.
       const k = Math.min(steps, Math.floor(at * steps + 0.66));
-      const fromScroll = at >= 0.995 ? d : (d * k) / steps;
+      const fromScroll = at >= 0.995 || k >= steps ? d : k === 0 ? 0 : (d * (k + 0.8)) / steps;
       target = auto ? Math.max(fromScroll, d) : fromScroll;
     };
     const loop = () => {
@@ -265,6 +278,7 @@ export function VideoFilm({ src, poster, brand, words, title, text, cta, labels,
       ro?.disconnect();
       cancelAnimationFrame(frame);
       root.classList.remove("is-live");
+      stopFx();
     };
   }, [src, list.length, chosen]);
 
@@ -287,6 +301,7 @@ export function VideoFilm({ src, poster, brand, words, title, text, cta, labels,
         <div className="s-vf-frame">
           <video className="s-vf-main" src={src} poster={poster || undefined} muted playsInline autoPlay loop preload="auto" disablePictureInPicture aria-hidden />
           <span className="s-vf-shade" aria-hidden />
+          <span className="s-vf-veil" aria-hidden />
         </div>
         <p className="s-display s-vf-brand">{brand}</p>
         {list.length > 0 && (
@@ -318,7 +333,17 @@ export function VideoFilm({ src, poster, brand, words, title, text, cta, labels,
   );
 }
 
+/** Moment du film où arrive le texte de fin (le dernier élément a eu le temps de se poser). */
+const END_AT = 0.92;
+
 const VF_CSS = `
+html.vf-on .fx-rain{opacity:0}
+.fx-rain{transition:opacity .6s}
+.site .s-vf.is-play .s-vf-end,.site .s-vf.is-play .s-vf-veil{transition:opacity .7s ease,transform .7s ease}
+.site .s-vf-words{transition:opacity .5s}
+.site .s-vf.is-play.is-end .s-vf-words{opacity:0}
+.site .s-vf-veil{position:absolute;inset:0;pointer-events:none;opacity:0;background:linear-gradient(180deg,rgba(0,0,0,.25) 0%,rgba(0,0,0,.45) 35%,rgba(0,0,0,.82) 70%,rgba(0,0,0,.9) 100%)}
+.site .s-vf.is-wide .s-vf-veil{background:rgba(0,0,0,.35)}
 .site .s-vf{position:relative;background:#050505;color:#fff;--vf-h:var(--vf-vh,100svh)}
 .site .s-vf-stage{position:relative;height:max(560px,var(--vf-h));overflow:hidden;isolation:isolate}
 .site .s-vf.is-live{height:calc(var(--vf-h) * (1 + var(--vf-len)))}
@@ -379,15 +404,19 @@ const VF_CSS = `
 .site .s-vf.is-wide .s-vf-index li.is-on{transform:translateX(10px)}
 /* Téléphone : au-dessus de la barre « Réserver · Appeler » du bas. */
 .site .s-vf:not(.is-wide) .s-vf-end{bottom:calc(92px + 4svh)}
+.site .s-vf:not(.is-wide) .s-vf-end h1{font-size:clamp(30px,8.4cqi,64px)}
+.site .s-vf:not(.is-wide) .s-vf-end p{font-size:14px;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
 .site .s-vf:not(.is-wide) .s-vf-words,.site .s-vf:not(.is-wide) .s-vf-brand{bottom:calc(100px + 5svh)}
 /* Mode « vidéo » : un seul écran, la vidéo se joue toute seule. */
 .site .s-vf.is-play .s-vf-stage{height:calc(var(--vf-h) - var(--vf-top,0px));min-height:420px}
 .site .s-vf.is-play .s-vf-brand{animation:none}
 .site .s-vf.is-play .s-vf-hint{display:none}
-.site .s-vf-replay{display:none;position:absolute;z-index:5;right:var(--pad);top:calc(70px + 3svh);padding:8px 14px;border-radius:99px;cursor:pointer;font:600 10px/1 inherit;font-family:inherit;letter-spacing:.14em;text-transform:uppercase;color:#fff;background:rgba(0,0,0,.38);border:1px solid rgba(255,255,255,.35);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.site .s-vf-replay{display:none;position:absolute;z-index:5;left:var(--pad);top:calc(70px + 3svh);padding:8px 14px;border-radius:99px;cursor:pointer;font:600 10px/1 inherit;font-family:inherit;letter-spacing:.14em;text-transform:uppercase;color:#fff;background:rgba(0,0,0,.38);border:1px solid rgba(255,255,255,.35);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
 .site .s-vf.is-play.is-end .s-vf-replay{display:inline-block}
-.site .s-vf.is-wide .s-vf-replay{top:28px}
-.site .s-vf:not(.is-live):not(.is-play) .s-vf-end{opacity:1;pointer-events:auto}
+.site .s-vf.is-wide .s-vf-replay{left:auto;right:var(--pad);top:28px}
+/* Sans programme (site téléchargé) ou « moins d'animations » : le texte tout de suite. Pas pendant le chargement (sinon il clignote). */
+@media (scripting:none){.site .s-vf:not(.is-live):not(.is-play) .s-vf-end{opacity:1;pointer-events:auto}}
+.site .s-vf.is-still .s-vf-end{opacity:1;pointer-events:auto}
 .site .s-vf:not(.is-live):not(.is-play) .s-vf-brand{display:none}
 @media (prefers-reduced-motion:reduce){.site .s-vf-brand,.site .s-vf-hint i{animation:none}}
 `;

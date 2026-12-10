@@ -45,22 +45,50 @@ ${long ? "The owner wrote a detailed description: keep EVERY element, detail, co
 If the owner wants a TRANSFORMATION between two different states (something that comes apart into its parts / exploded view, opens, assembles or stacks up, transforms, is revealed), also write two still-image prompts in English, so the video can go exactly from the first to the last image:
 - "start": a photorealistic premium product photo of the FIRST frame (vertical 9:16, subject centered, dark studio background, same style as the video), 40 to 90 words.
 - "end": an edit instruction that turns that first image into the LAST frame, keeping the same subject, background, lighting and camera (e.g. "Separate the burger into its layers floating one above the other in this order from top to bottom: ... with small gaps, like a premium exploded view"), 30 to 90 words.
-For STACKING / ASSEMBLING (a burger or a cake built layer by layer): "start" = only the base (e.g. the bottom bun alone on a board), "end" = the complete product with every layer in the requested order.
+For STACKING / ASSEMBLING (a burger, sandwich, cake, bowl… built layer by layer), ALSO fill "stack" (otherwise leave it empty):
+- "product": the product in English (e.g. "gourmet burger").
+- "layers": every layer from the BOTTOM to the TOP, in the exact order the owner asked (if the owner names a product from the menu, use its ingredients; for a burger the normal order is bottom bun, meat, cheese, sauce, salad and tomato, top bun). 3 to 7 layers. Merge things that land together into one layer (e.g. "Salade et tomate").
+  Each layer: {"fr": "<short French label, 1-3 words, capitalized>", "en": "<precise visual description in English, e.g. 'the bottom half of a toasted brioche bun, flat cut side facing up'>", "fx": "<optional small effect in English, max 14 words, e.g. 'seared with a brief burst of flame and smoke'>"}.
+  The FIRST layer is the base alone: for a burger it is ALWAYS the flat bottom half of the bun, cut side up (never a whole bun). The cheese always lands ON the meat. A kitchen torch only touches the cheese, briefly. Effects stay small and close to their layer.
 When several elements appear, make them appear ONE AT A TIME, in order, at regular intervals across the 6 seconds (each scroll step on the website shows the next one).
 Otherwise leave "start" and "end" empty.
 Also list the main elements the viewer sees appear, in order of appearance, as short French labels (1 to 3 words, capitalized, e.g. "Avocat", "Steak haché", "Pain brioché"). 0 to 6 labels; none if there are no distinct elements.
-Answer ONLY with JSON: {"prompt": "<the prompt in English, ${long ? "120 to 260" : "60 to 110"} words>", "labels": ["..."], "start": "", "end": ""}`,
+Answer ONLY with JSON: {"prompt": "<the prompt in English, ${long ? "120 to 260" : "60 to 110"} words>", "labels": ["..."], "start": "", "end": "", "stack": {"product": "", "layers": []}}`,
     messages: [{ role: "user", content: `Business: ${business}\nWhat the owner wants (in French): ${wish}` }],
   });
   const text = res.content.map((b) => (b.type === "text" ? b.text : "")).join("").trim();
   try {
-    const json = JSON.parse(text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1)) as { prompt?: unknown; labels?: unknown; start?: unknown; end?: unknown };
+    const json = JSON.parse(text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1)) as { prompt?: unknown; labels?: unknown; start?: unknown; end?: unknown; stack?: unknown };
     const str = (v: unknown) => (typeof v === "string" ? v.trim().slice(0, 1200) : "");
+    // Montage couche par couche : les images et la consigne sont écrites par le programme, toujours de la même façon,
+    // pour que l'ordre, les images de départ/arrivée et les mots affichés soient parfaitement cohérents.
+    const st = json.stack as { product?: unknown; layers?: unknown } | undefined;
+    const layers = Array.isArray(st?.layers)
+      ? (st.layers as { fr?: unknown; en?: unknown; fx?: unknown }[]).map((l) => ({ fr: str(l?.fr).slice(0, 40), en: str(l?.en).slice(0, 200), fx: str(l?.fx).slice(0, 120) })).filter((l) => l.fr && l.en).slice(0, 7)
+      : [];
+    if (layers.length >= 3) return stackPlan(str(st?.product).slice(0, 60) || "product", layers);
     const prompt = typeof json.prompt === "string" ? json.prompt.trim() : "";
     const labels = Array.isArray(json.labels) ? json.labels.filter((l): l is string => typeof l === "string" && !!l.trim()).map((l) => l.trim().slice(0, 40)).slice(0, 6) : [];
     if (prompt) return { prompt: prompt.slice(0, 2400), labels, start: str(json.start), end: str(json.end) };
   } catch { /* réponse sans JSON : on garde le texte tel quel */ }
   return { prompt: text.slice(0, 2400), labels: [] };
+}
+
+type Layer = { fr: string; en: string; fx: string };
+
+/** Le produit se monte de bas en haut : une couche par moment, à intervalles réguliers sur les 6 secondes. */
+function stackPlan(product: string, layers: Layer[]): VideoPlan {
+  const n = layers.length;
+  const base = layers[0];
+  const at = (k: number) => Math.round(((k * 6) / n) * 10) / 10;
+  const order = layers.map((l, k) => `${k + 1}. ${l.en}`).join("; ");
+  const start = `Ultra realistic premium food advertising photo, vertical 9:16. Dark studio, deep black background, warm soft side light, shallow depth of field. On a dark wooden board, perfectly centered in the lower half of the frame: ONLY ${base.en}, alone, with nothing on top of it and nothing around it. Large empty dark space above it. No hands, no people, no text, no logo.`;
+  const end = `Keep exactly the same board, background, lighting, camera angle, framing and the same ${base.en} at the same place. On top of it, build the complete ${product}, seen from the side, every layer clearly visible, neatly and perfectly stacked and centered, from BOTTOM to TOP in exactly this order: ${order}. Nothing else is added. No hands, no text, no logo.`;
+  const timeline = layers.map((l, k) => k === 0
+    ? `0-${at(1)}s: only ${l.en} on the board${l.fx ? `, ${l.fx}` : ""}.`
+    : `At ${at(k)}s: ${l.en} gently lands ON TOP of the previous layer${l.fx ? `, ${l.fx}` : ""}; everything below stays exactly the same.`).join(" ");
+  const prompt = `One single continuous shot, locked-off camera, slow motion, premium food commercial. Dark studio, deep black background, warm side light, ultra realistic, rich textures. A ${product} is assembled from the bottom up on a dark wooden board, ONE layer at a time, in this exact order, never two layers at once, never changing the order: ${timeline} The last second shows the complete ${product}, perfect and still, light steam. The product stays centered and the same size. Effects stay small and close to their layer; nothing else burns. No hands, no people, no text, no letters, no logo.`;
+  return { prompt: prompt.slice(0, 2400), labels: layers.map((l) => l.fr), start, end };
 }
 
 /** Fait une image (ou en modifie une) et renvoie son adresse. Appel direct : quelques secondes. */

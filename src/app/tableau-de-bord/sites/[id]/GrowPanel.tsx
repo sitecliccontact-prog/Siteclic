@@ -471,6 +471,74 @@ function AiVideoBox({ id, content, busy, onContent }: P) {
         </div>
       )}
       {ai?.status === "ready" && ai.src && <IntroWords key={(ai.labels ?? []).join("|")} id={id} labels={ai.labels ?? []} onContent={onContent} />}
+      <MyVideos id={id} content={content} onContent={onContent} onEdit={(prompt) => { setWish(prompt); setEditBase(prompt || null); boxRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }); }} />
+    </div>
+  );
+}
+
+/** « Mes vidéos » : toutes les anciennes vidéos sont gardées. On choisit celle qui est sur le site ; on supprime seulement si on veut. */
+function MyVideos({ id, content, onContent, onEdit }: { id: string; content: SiteContent; onContent?: (c: SiteContent) => void; onEdit: (prompt: string) => void }) {
+  const cur = content.cinema?.aiIntro;
+  const list = (content.cinema?.library ?? []).filter((v) => v.src && v.src !== cur?.src);
+  const [busy, setBusy] = useState("");
+  const [armed, setArmed] = useState("");
+  const [msg, setMsg] = useState("");
+  // Une fois : on retrouve les vidéos faites avant « Mes vidéos » (encore rangées chez nous).
+  useEffect(() => {
+    const key = `vf-lost-${id}`;
+    if (typeof window === "undefined" || sessionStorage.getItem(key)) return;
+    sessionStorage.setItem(key, "1");
+    fetch(`/api/sites/${id}/video-intro?library=1`).then((r) => r.json()).then((d: { content?: SiteContent; found?: number }) => {
+      if (d.found && d.content) { onContent?.(d.content); setMsg(`${d.found} ancienne${d.found > 1 ? "s" : ""} vidéo${d.found > 1 ? "s" : ""} retrouvée${d.found > 1 ? "s" : ""} ✓`); }
+    }).catch(() => {});
+  }, [id, onContent]);
+  useEffect(() => {
+    if (!armed) return;
+    const t = setTimeout(() => setArmed(""), 4000);
+    return () => clearTimeout(t);
+  }, [armed]);
+  async function act(src: string, how: "use" | "del") {
+    setBusy(src);
+    setMsg("");
+    const res = how === "use"
+      ? await fetch(`/api/sites/${id}/video-intro`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ use: src }) }).catch(() => null)
+      : await fetch(`/api/sites/${id}/video-intro?lib=${encodeURIComponent(src)}`, { method: "DELETE" }).catch(() => null);
+    const data = (await res?.json().catch(() => null)) as { content?: SiteContent; error?: string } | null;
+    setBusy("");
+    if (!res?.ok || !data?.content) { setMsg(data?.error ?? "Ça n'a pas marché. Réessayez."); return; }
+    onContent?.(data.content);
+    setMsg(how === "use" ? "Cette vidéo ouvre maintenant votre site ✓ L'autre est gardée ici." : "Vidéo supprimée.");
+  }
+  if (!list.length && !msg) return null;
+  return (
+    <div className="mt-4 border-t border-line pt-3">
+      <p className="text-sm font-medium">🎞 Mes vidéos</p>
+      <p className="mt-0.5 text-[11px] leading-snug text-muted">Toutes vos anciennes vidéos sont gardées ici. Choisissez celle qui ouvre votre site.</p>
+      {msg && <p className="mt-1.5 text-xs text-muted">{msg}</p>}
+      <div className="mt-2 flex gap-2.5 overflow-x-auto pb-1">
+        {list.map((v) => (
+          <div key={v.src} className="w-32 shrink-0">
+            <video src={`${v.src}#t=0.5`} muted playsInline preload="metadata" loop
+              onMouseEnter={(e) => void e.currentTarget.play().catch(() => {})} onMouseLeave={(e) => e.currentTarget.pause()}
+              onClick={(e) => (e.currentTarget.paused ? void e.currentTarget.play().catch(() => {}) : e.currentTarget.pause())}
+              className="aspect-[9/16] w-full rounded-xl bg-black object-cover" />
+            <p className="mt-1 truncate text-[10px] text-muted">{v.at ? new Date(v.at).toLocaleDateString("fr-FR", { day: "numeric", month: "short" }) : ""}{v.quality === "max" ? " · Qualité max" : v.quality === "essai" ? " · Essai" : ""}</p>
+            <button type="button" disabled={!!busy || cur?.status === "pending"} onClick={() => act(v.src, "use")}
+              className="mt-1 w-full rounded-full bg-clic px-2 py-1.5 text-[11px] font-medium text-white disabled:opacity-40">
+              {busy === v.src ? "…" : "Mettre sur le site"}
+            </button>
+            <div className="mt-1 flex gap-1">
+              {v.prompt && (
+                <button type="button" onClick={() => onEdit(v.prompt)} className="flex-1 rounded-full border border-line px-1 py-1 text-[10px]">✏️ Reprendre</button>
+              )}
+              <button type="button" disabled={!!busy} onClick={() => (armed === v.src ? (setArmed(""), void act(v.src, "del")) : setArmed(v.src))}
+                className={`flex-1 rounded-full border px-1 py-1 text-[10px] ${armed === v.src ? "border-red-500 bg-red-500 text-white" : "border-line text-muted"}`}>
+                {armed === v.src ? "Sûr ?" : "🗑"}
+              </button>
+            </div>
+          </div>
+        ))}
+      </div>
     </div>
   );
 }

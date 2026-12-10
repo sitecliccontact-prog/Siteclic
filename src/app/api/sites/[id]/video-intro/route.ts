@@ -38,17 +38,24 @@ async function load(id: string) {
 type Loaded = Exclude<Awaited<ReturnType<typeof load>>, { error: NextResponse }>;
 
 /** Enregistre la vidéo du site (brouillon + site en ligne, comme les autres réglages). */
-async function saveAi({ supabase, row, content }: Loaded, id: string, aiIntro: NonNullable<SiteContent["cinema"]>["aiIntro"], intro?: "ia") {
+async function saveAi({ supabase, row, content }: Loaded, id: string, aiIntro: NonNullable<SiteContent["cinema"]>["aiIntro"], intro?: "ia", library?: AiIntro[]) {
   const cine = content.cinema ?? { enabled: true, look: "energie" as const, transition: "auto" as const, speed: "normale" as const, giant: "auto" as const, giantText: "", intro: "auto" as const };
-  const cinema = { ...cine, aiIntro, ...(intro ? { intro } : {}) };
+  const cinema = { ...cine, aiIntro, ...(intro ? { intro } : {}), ...(library ? { library } : {}) };
   const next = { ...content, cinema };
   const update: Record<string, unknown> = { content: next };
   const published = parseStoredContent(row.published_content);
-  if (published?.cinema) update.published_content = { ...published, cinema: { ...published.cinema, aiIntro, ...(intro ? { intro } : {}) } };
+  if (published?.cinema) update.published_content = { ...published, cinema: { ...published.cinema, aiIntro, ...(intro ? { intro } : {}), ...(library ? { library } : {}) } };
   const { error } = await supabase.from("sites").update(update).eq("id", id);
   if (error) throw error;
   if (row.status === "en_ligne" && row.slug) revalidatePath(publicPath(row.slug));
   return next;
+}
+
+/** Range une vidéo dans « Mes vidéos » (la plus récente en premier, sans doublon, 12 max). */
+function shelve(list: AiIntro[] | undefined, ai: AiIntro | undefined): AiIntro[] {
+  const out = (list ?? []).filter((v) => v.src && v.src !== ai?.src);
+  if (ai?.src) out.unshift({ ...ai, status: "ready", upgrade: undefined });
+  return out.slice(0, 12);
 }
 
 export async function POST(request: Request, { params }: Ctx) {
@@ -88,7 +95,7 @@ export async function POST(request: Request, { params }: Ctx) {
       const shot = await startVideo(prompt, photo, { start, end }, quality);
       // Les crédits ne sont comptés qu'une fois le tournage vraiment lancé.
       await recordVideo(ctx.supabase, ctx.user, cost);
-      next = await saveAi(ctx, id, { status: "pending", src: prev?.src ?? "", job: shot.job, prompt: wish, at: new Date().toISOString(), labels, quality, veo: prompt, first: shot.first, last: shot.last, image: shot.image, ...(upgrade ? { upgrade: true } : {}) });
+      next = await saveAi(ctx, id, { status: "pending", src: prev?.src ?? "", job: shot.job, prompt: wish, at: new Date().toISOString(), labels, quality, veo: prompt, first: shot.first, last: shot.last, image: shot.image, ...(upgrade ? { upgrade: true } : {}) }, undefined, !upgrade && prev?.status === "ready" ? shelve(c.cinema?.library, prev) : undefined);
     }
     return NextResponse.json({ content: next });
   } catch (err) {
@@ -119,10 +126,11 @@ function failed(ai: AiIntro): AiIntro {
   return ai.upgrade && ai.src ? { ...ai, status: "ready", quality: "essai", upgrade: undefined } : { ...ai, status: "error", upgrade: undefined };
 }
 
-export async function GET(_request: Request, { params }: Ctx) {
+export async function GET(request: Request, { params }: Ctx) {
   const { id } = await params;
   const ctx = await load(id);
   if ("error" in ctx) return ctx.error;
+  if (new URL(request.url).searchParams.get("library")) return findLost(ctx, id);
   const ai = ctx.content.cinema?.aiIntro;
   if (!ai || ai.status !== "pending") return NextResponse.json({ content: ctx.content });
   try {
@@ -189,6 +197,22 @@ export async function PUT(request: Request, { params }: Ctx) {
   const ctx = await load(id);
   if ("error" in ctx) return ctx.error;
   const body = await request.json().catch(() => null);
+  // « Mes vidéos » : remettre une ancienne vidéo sur le site (celle d'avant retourne dans « Mes vidéos »).
+  const use = typeof (body as { use?: unknown })?.use === "string" ? (body as { use: string }).use : "";
+  if (use) {
+    const cur = ctx.content.cinema?.aiIntro;
+    if (cur?.status === "pending") return NextResponse.json({ error: "Attendez la fin de la vidéo en cours (ou arrêtez-la)." }, { status: 409 });
+    const lib = ctx.content.cinema?.library ?? [];
+    const pick = lib.find((v) => v.src === use);
+    if (!pick) return NextResponse.json({ error: "Vidéo introuvable." }, { status: 404 });
+    try {
+      const rest = shelve(lib.filter((v) => v.src !== use), cur?.status === "ready" ? cur : undefined);
+      return NextResponse.json({ content: await saveAi(ctx, id, { ...pick, status: "ready", upgrade: undefined }, "ia", rest) });
+    } catch (err) {
+      console.error("Mes vidéos : choix", err);
+      return NextResponse.json({ error: "Enregistrement impossible. Réessayez." }, { status: 500 });
+    }
+  }
   // Les mots qui s'affichent pendant la vidéo, modifiés par le commerçant.
   const words = Labels.safeParse(body);
   if (words.success && !(body as { src?: unknown })?.src) {
@@ -207,7 +231,8 @@ export async function PUT(request: Request, { params }: Ctx) {
   if (!isOwnVideo(src) || !src.includes(`/public/videos/${ctx.user.id}/intro/`)) return NextResponse.json({ error: "Vidéo non reconnue. Réessayez." }, { status: 400 });
   try {
     if (parsed.data?.slot) return NextResponse.json({ content: await saveClips(ctx, id, parsed.data.slot, src) });
-    return NextResponse.json({ content: await saveAi(ctx, id, { status: "ready", src, job: "", prompt: "", at: new Date().toISOString() }, "ia") });
+    const cur = ctx.content.cinema?.aiIntro;
+    return NextResponse.json({ content: await saveAi(ctx, id, { status: "ready", src, job: "", prompt: "", at: new Date().toISOString() }, "ia", cur?.status === "ready" ? shelve(ctx.content.cinema?.library, cur) : undefined) });
   } catch (err) {
     console.error("Vidéo d'intro perso", err);
     return NextResponse.json({ error: "Enregistrement impossible. Réessayez." }, { status: 500 });
@@ -219,6 +244,22 @@ export async function DELETE(request: Request, { params }: Ctx) {
   const { id } = await params;
   const ctx = await load(id);
   if ("error" in ctx) return ctx.error;
+  // « Mes vidéos » : supprimer une ancienne vidéo (seulement sur demande du commerçant).
+  const lib = new URL(request.url).searchParams.get("lib");
+  if (lib) {
+    const list = ctx.content.cinema?.library ?? [];
+    if (!list.some((v) => v.src === lib)) return NextResponse.json({ error: "Vidéo introuvable." }, { status: 404 });
+    try {
+      const content = await saveAi(ctx, id, ctx.content.cinema?.aiIntro, undefined, list.filter((v) => v.src !== lib));
+      // Le fichier lui-même, s'il est rangé dans le dossier de ce commerçant.
+      const m = lib.match(/\/storage\/v1\/object\/public\/videos\/(.+)$/);
+      if (m && decodeURIComponent(m[1]).startsWith(`${ctx.user.id}/intro/`)) await ctx.supabase.storage.from("videos").remove([decodeURIComponent(m[1])]).catch(() => null);
+      return NextResponse.json({ content });
+    } catch (err) {
+      console.error("Mes vidéos : suppression", err);
+      return NextResponse.json({ error: "Suppression impossible. Réessayez." }, { status: 500 });
+    }
+  }
   if (new URL(request.url).searchParams.get("stop")) {
     const ai = ctx.content.cinema?.aiIntro;
     if (!ai || ai.status !== "pending") return NextResponse.json({ content: ctx.content, stopped: "too-late" });
@@ -241,5 +282,25 @@ export async function DELETE(request: Request, { params }: Ctx) {
   } catch (err) {
     console.error("Vidéo de scène", err);
     return NextResponse.json({ error: "Enregistrement impossible. Réessayez." }, { status: 500 });
+  }
+}
+
+/** Retrouve les vidéos IA de ce site encore rangées chez nous mais plus dans la liste (faites avant « Mes vidéos »). */
+async function findLost(ctx: Loaded, id: string) {
+  const cine = ctx.content.cinema;
+  const known = new Set([cine?.aiIntro?.src, ...(cine?.library ?? []).map((v) => v.src), ...(cine?.clips ?? [])].filter(Boolean));
+  const { data } = await ctx.supabase.storage.from("videos").list(`${ctx.user.id}/intro`, { limit: 100, sortBy: { column: "created_at", order: "desc" } });
+  const found: AiIntro[] = (data ?? [])
+    .filter((f) => f.name.startsWith(`ia-${id.slice(0, 8)}-`))
+    .map((f) => ({ name: f.name, src: ctx.supabase.storage.from("videos").getPublicUrl(`${ctx.user.id}/intro/${f.name}`).data.publicUrl, at: f.created_at ?? "" }))
+    .filter((f) => !known.has(f.src))
+    .map((f) => ({ status: "ready" as const, src: f.src, job: "", prompt: "", at: f.at }));
+  if (!found.length) return NextResponse.json({ content: ctx.content, found: 0 });
+  const library = [...(cine?.library ?? []), ...found].slice(0, 12);
+  try {
+    return NextResponse.json({ content: await saveAi(ctx, id, cine?.aiIntro, undefined, library), found: found.length });
+  } catch (err) {
+    console.error("Mes vidéos : recherche", err);
+    return NextResponse.json({ content: ctx.content, found: 0 });
   }
 }
