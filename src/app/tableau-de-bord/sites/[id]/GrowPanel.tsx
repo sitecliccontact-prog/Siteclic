@@ -357,12 +357,18 @@ function AiVideoBox({ id, content, busy, onContent }: P) {
       <div className="relative mt-2">
         <textarea value={wish} onChange={(e) => setWish(e.target.value.slice(0, 2000))} rows={wish.length > 200 ? 8 : 3} disabled={pending}
           placeholder={voice.listening ? "Je vous écoute…" : "Ex. : un burger grillé à la flamme, le fromage qui fond, des étincelles"}
-          className="w-full resize-none rounded-xl border border-line bg-cream px-3 py-2.5 pr-12 text-[15px] outline-none focus:border-ink/60" />
+          className="w-full resize-none rounded-xl border border-line bg-cream px-3 py-2.5 pr-12 pb-10 text-[15px] outline-none focus:border-ink/60" />
         {voice.supported && !pending && (
           <button type="button" onClick={() => (voice.listening ? voice.stop() : voice.start(wish, "long"))}
             aria-label={voice.listening ? "Arrêter la dictée" : "Dire ma vidéo"}
             className={`absolute right-2 top-2 grid h-9 w-9 place-items-center rounded-full border transition ${voice.listening ? "border-clic bg-clic text-white" : "border-line text-muted hover:text-ink"}`}>
             {voice.listening ? "■" : "🎤"}
+          </button>
+        )}
+        {wish && !pending && !voice.listening && (
+          <button type="button" onClick={() => setWish("")} aria-label="Effacer la description"
+            className="absolute bottom-3 right-2 rounded-full border border-line bg-cream px-2.5 py-1 text-[11px] text-muted hover:border-red-400 hover:text-red-600">
+            🗑 Effacer
           </button>
         )}
       </div>
