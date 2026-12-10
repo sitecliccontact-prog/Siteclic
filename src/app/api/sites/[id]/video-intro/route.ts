@@ -92,7 +92,7 @@ export async function POST(request: Request, { params }: Ctx) {
       const plan = await videoPrompt(wish, business, Boolean(photo));
       const { prompt, start, end } = plan;
       const labels = upgrade && prev?.labels?.length ? prev.labels : plan.labels;
-      const shot = await startVideo(prompt, photo, { start, end }, quality, undefined, plan.secs ?? 6);
+      const shot = await startVideo(prompt, photo, { start, end, reverse: plan.reverse }, quality, undefined, plan.secs ?? 6);
       // Les crédits ne sont comptés qu'une fois le tournage vraiment lancé.
       await recordVideo(ctx.supabase, ctx.user, cost);
       next = await saveAi(ctx, id, { status: "pending", src: prev?.src ?? "", job: shot.job, prompt: wish, at: new Date().toISOString(), labels, quality, veo: prompt, secs: plan.secs, first: shot.first, last: shot.last, image: shot.image, ...(upgrade ? { upgrade: true } : {}) }, undefined, !upgrade && prev?.status === "ready" ? shelve(c.cinema?.library, prev) : undefined);
