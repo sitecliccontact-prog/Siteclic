@@ -263,6 +263,7 @@ export async function DELETE(request: Request, { params }: Ctx) {
   if (new URL(request.url).searchParams.get("stop")) {
     const ai = ctx.content.cinema?.aiIntro;
     if (!ai || ai.status !== "pending") return NextResponse.json({ content: ctx.content, stopped: "too-late" });
+    // Les crédits du commerçant ne sont JAMAIS rendus à l'arrêt : images et tournage sont déjà payés au service vidéo.
     const stopped = await cancelVideo(ai.job);
     // L'ancienne vidéo revient sur le site (ou rien s'il n'y en avait pas).
     const back: AiIntro = ai.upgrade && ai.src
