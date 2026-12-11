@@ -159,7 +159,7 @@ export async function GET(request: Request, { params }: Ctx) {
       src = ctx.supabase.storage.from("photos").getPublicUrl(alt).data.publicUrl;
     }
     const [first, last] = ai.quality === "essai" ? await Promise.all([keepFrame(ctx, id, ai.first, "debut"), keepFrame(ctx, id, ai.last, "fin")]) : [ai.first, ai.last];
-    return NextResponse.json({ content: await saveAi(ctx, id, { ...ai, status: "ready", src, first, last, upgrade: undefined }, "ia") });
+    return NextResponse.json({ content: await saveAi(ctx, id, { ...ai, status: "ready", src, first, last, upgrade: undefined, marks: undefined }, "ia") });
   } catch (err) {
     console.error("Vidéo IA : récupération impossible", err);
     // Après 20 minutes de soucis, on arrête d'attendre : le commerçant voit un message et peut réessayer.

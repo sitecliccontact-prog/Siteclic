@@ -15,6 +15,8 @@ type Props = {
   poster?: string;
   brand: string;
   words: string[];
+  /** Moment (0 à 1) où chaque élément apparaît vraiment dans la vidéo (relevé par l'IA) ; sinon partage régulier. */
+  marks?: number[];
   title: string;
   text: string;
   cta?: { label: string; href: string } | null;
@@ -28,11 +30,14 @@ const clamp = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 /** Sans geste du visiteur pendant ce temps, le film reprend tout seul. */
 const IDLE_MS = 1600;
 
-export function VideoFilm({ src, poster, brand, words, title, text, cta, labels, mode: chosen = "auto" }: Props) {
+export function VideoFilm({ src, poster, brand, words, marks, title, text, cta, labels, mode: chosen = "auto" }: Props) {
   const ref = useRef<HTMLElement>(null);
   const list = words.filter((w) => w.trim()).slice(0, 8);
   /** Longueur du film en « écrans » de défilement. */
   const L = Math.max(1.6, 0.55 * list.length + 1);
+  /** Début de chaque élément dans le film (0 à 1) : moments relevés sur la vraie vidéo, ou parts égales. */
+  const starts = marks && marks.length === list.length ? marks : list.map((_, k) => k / Math.max(1, list.length));
+  const startsKey = starts.join(",");
 
   useEffect(() => {
     const root = ref.current;
@@ -57,6 +62,7 @@ export function VideoFilm({ src, poster, brand, words, title, text, cta, labels,
     const mode = chosen !== "auto" ? chosen : window.matchMedia("(hover: hover) and (pointer: fine)").matches && window.innerWidth >= 900 ? "scroll" : "play";
     if (reduce) { root.classList.add("is-still"); return stopFx; } // Moins d'animations : la vidéo tourne simplement en boucle (version sans programme).
 
+    const at0 = startsKey.split(",").map(Number);
     let scroller: HTMLElement | null = null;
     let frame = 0;
     let u = 0;
@@ -71,10 +77,12 @@ export function VideoFilm({ src, poster, brand, words, title, text, cta, labels,
       if (wordEls.length) {
         // Chaque mot s'affiche pendant que SON élément arrive dans la vidéo : élément k entre k/n et (k+1)/n du film
         // (c'est ainsi que l'IA monte la vidéo, un élément à intervalles réguliers). Jamais deux mots en même temps.
-        const n = wordEls.length, seg = 1 / n;
+        const n = wordEls.length;
         wordEls.forEach((el, k) => {
           // Présentation : le dernier mot reste jusqu'à la fin de la vidéo, le texte de fin vient juste après.
-          const s0 = k * seg, s1 = k === n - 1 ? (play ? 1.5 : END_AT - 0.02) : (k + 1) * seg;
+          const s0 = at0[k] ?? k / n, s1 = k === n - 1 ? (play ? 1.5 : END_AT - 0.02) : (at0[k + 1] ?? (k + 1) / n);
+          // Durée de CE mot (les éléments n'arrivent pas toujours à intervalles réguliers), fondus courts et sans chevauchement.
+          const seg = Math.max(0.03, Math.min(s1, 1) - s0);
           const inn = k === 0 ? 1 : clamp((u - s0) / (seg * 0.25));
           const out = clamp((u - (s1 - seg * 0.2)) / (seg * 0.2));
           const o = Math.min(inn, 1 - out);
@@ -85,7 +93,8 @@ export function VideoFilm({ src, poster, brand, words, title, text, cta, labels,
       }
       // Ordinateur : la liste des éléments à droite (celui qu'on voit est allumé) et le grand nom qui glisse derrière.
       if (indexEls.length) {
-        const cur = Math.min(indexEls.length - 1, Math.floor(u * indexEls.length));
+        let cur = 0;
+        at0.forEach((a, k) => { if (u >= a) cur = k; });
         indexEls.forEach((el, k) => { el.classList.toggle("is-on", k === cur); el.classList.toggle("is-past", k < cur); });
       }
       if (giantEl) giantEl.style.transform = `translate(calc(-50% + ${(0.5 - u) * 14}vw), -50%)`;
@@ -201,7 +210,9 @@ export function VideoFilm({ src, poster, brand, words, title, text, cta, labels,
       const at = clamp(offset() / run());
       // Une étape commence dès qu'on a parcouru un tiers de son défilement : la réaction est immédiate.
       const k = Math.min(steps, Math.floor(at * steps + 0.66));
-      const fromScroll = at >= 0.995 || k >= steps ? d : k === 0 ? 0 : (d * (k + 0.8)) / steps;
+      // Étape k : on joue jusqu'à juste avant l'arrivée de l'élément suivant (l'élément k a eu le temps de se poser).
+      const stepEnd = wordEls.length >= 3 && k < wordEls.length - 1 ? d * Math.max(at0[k] + 0.02, (at0[k + 1] ?? 1) - 0.015) : (d * (k + 0.8)) / steps;
+      const fromScroll = at >= 0.995 || k >= steps ? d : k === 0 ? 0 : stepEnd;
       target = auto ? Math.max(fromScroll, d) : fromScroll;
     };
     const loop = () => {
@@ -280,7 +291,7 @@ export function VideoFilm({ src, poster, brand, words, title, text, cta, labels,
       root.classList.remove("is-live");
       stopFx();
     };
-  }, [src, list.length, chosen]);
+  }, [src, list.length, chosen, startsKey]);
 
   /** « Passer l'intro » : descend directement à la suite du site. */
   const skip = () => {
@@ -342,7 +353,7 @@ html.vf-on .fx-rain{opacity:0}
 .site .s-vf.is-play .s-vf-end,.site .s-vf.is-play .s-vf-veil{transition:opacity .7s ease,transform .7s ease}
 .site .s-vf-words{transition:opacity .5s}
 .site .s-vf.is-play.is-end .s-vf-words{opacity:0}
-.site .s-vf-veil{position:absolute;inset:0;pointer-events:none;opacity:0;background:linear-gradient(180deg,rgba(0,0,0,.25) 0%,rgba(0,0,0,.45) 35%,rgba(0,0,0,.82) 70%,rgba(0,0,0,.9) 100%)}
+.site .s-vf-veil{position:absolute;inset:0;pointer-events:none;opacity:0;background:linear-gradient(180deg,rgba(0,0,0,.08) 0%,rgba(0,0,0,.12) 38%,rgba(0,0,0,.72) 62%,rgba(0,0,0,.93) 100%)}
 .site .s-vf.is-wide .s-vf-veil{background:rgba(0,0,0,.35)}
 .site .s-vf{position:relative;background:#050505;color:#fff;--vf-h:var(--vf-vh,100svh)}
 .site .s-vf-stage{position:relative;height:max(560px,var(--vf-h));overflow:hidden;isolation:isolate}
@@ -359,7 +370,7 @@ html.vf-on .fx-rain{opacity:0}
 .site .s-vf-word{position:absolute;inset:auto 0 0 0;margin:0;opacity:0;text-align:center;will-change:opacity,transform}
 .site .s-vf-word small{display:block;margin-bottom:8px;font-size:11px;letter-spacing:.3em;opacity:.75;font-variant-numeric:tabular-nums}
 .site .s-vf-word small::before,.site .s-vf-word small::after{content:"";display:inline-block;vertical-align:middle;width:22px;height:1px;margin:0 10px;background:var(--accent,#ff5b1f)}
-.site .s-vf-word span{display:block;font-size:clamp(34px,10cqi,96px);line-height:.95;letter-spacing:-.02em;text-shadow:0 4px 40px rgba(0,0,0,.5)}
+.site .s-vf-word span{display:block;font-size:clamp(34px,10cqi,96px);line-height:.95;letter-spacing:-.02em;text-shadow:0 2px 6px rgba(0,0,0,.55),0 4px 40px rgba(0,0,0,.7)}
 .site .s-vf-end{position:absolute;left:var(--pad);right:var(--pad);bottom:calc(56px + 5svh);text-align:center;opacity:0;pointer-events:none}
 .site .s-vf-end h1{margin:0 auto;max-width:16ch;font-size:clamp(34px,9cqi,84px);line-height:1;letter-spacing:-.02em;text-shadow:0 4px 40px rgba(0,0,0,.5)}
 .site .s-vf-end p{margin:14px auto 0;max-width:40ch;font-size:15px;opacity:.85}
@@ -405,7 +416,7 @@ html.vf-on .fx-rain{opacity:0}
 /* Téléphone : au-dessus de la barre « Réserver · Appeler » du bas. */
 .site .s-vf:not(.is-wide) .s-vf-end{bottom:calc(92px + 4svh)}
 .site .s-vf:not(.is-wide) .s-vf-end h1{font-size:clamp(30px,8.4cqi,64px)}
-.site .s-vf:not(.is-wide) .s-vf-end p{font-size:14px;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+.site .s-vf:not(.is-wide) .s-vf-end p{font-size:14px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 .site .s-vf:not(.is-wide) .s-vf-words,.site .s-vf:not(.is-wide) .s-vf-brand{bottom:calc(100px + 5svh)}
 /* Mode « vidéo » : un seul écran, la vidéo se joue toute seule. */
 .site .s-vf.is-play .s-vf-stage{height:calc(var(--vf-h) - var(--vf-top,0px));min-height:420px}
