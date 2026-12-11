@@ -158,7 +158,8 @@ export async function GET(request: Request, { params }: Ctx) {
       if (up2.error) throw up2.error;
       src = ctx.supabase.storage.from("photos").getPublicUrl(alt).data.publicUrl;
     }
-    const [first, last] = ai.quality === "essai" ? await Promise.all([keepFrame(ctx, id, ai.first, "debut"), keepFrame(ctx, id, ai.last, "fin")]) : [ai.first, ai.last];
+    // Gardées chez nous (les adresses du service d'images expirent) : qualité max, et image d'attente sur le site.
+    const [first, last] = await Promise.all([keepFrame(ctx, id, ai.first, "debut"), keepFrame(ctx, id, ai.last, "fin")]);
     return NextResponse.json({ content: await saveAi(ctx, id, { ...ai, status: "ready", src, first, last, upgrade: undefined, marks: undefined }, "ia") });
   } catch (err) {
     console.error("Vidéo IA : récupération impossible", err);

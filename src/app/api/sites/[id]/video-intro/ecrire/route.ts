@@ -48,7 +48,7 @@ Règles :
 - Enlève les hésitations, les répétitions et tout ce qui ne se voit pas à l'écran.
 - Ajoute ce qui rend la vidéo belle : fond (studio sombre par défaut), lumière, ralenti, gros plan, caméra lente, matières.
 - Écris le déroulé seconde par seconde : « 0-1 s : … », « 1-2 s : … » jusqu'à 6 s (jusqu'à 8 s pour un montage). Puis une ligne « Style : … ».
-- Si plusieurs éléments apparaissent (ex. les couches d'un burger), UN SEUL élément par seconde, jamais deux dans la même seconde : chaque élément descend lentement et se pose pendant sa seconde, on le voit bien arriver. Au plus 8 éléments en tout (base comprise). Si la salade et la tomate sont prévues, la salade a sa seconde, puis la tomate a la sienne (ou chaque rondelle de tomate a sa seconde s'il reste de la place). Sur ordinateur, chaque geste de défilement montre l'élément suivant.
+- Si plusieurs éléments apparaissent (ex. les couches d'un burger), UN SEUL élément par seconde, jamais deux dans la même seconde : chaque élément descend lentement et se pose pendant sa seconde, on le voit bien arriver. Au plus 8 éléments en tout (base comprise). Si la salade et la tomate sont prévues, la salade a sa seconde, puis les rondelles de tomate ont la leur (toutes ensemble, posées côte à côte). Sur ordinateur, chaque geste de défilement montre l'élément suivant.
 - S'il parle d'empiler, monter ou assembler (burger, gâteau, sandwich…), décris l'assemblage de bas en haut : on part de la base seule (ex. le pain du dessous sur une planche), chaque ingrédient tombe ou se pose dessus, et on finit sur le produit complet.
 - S'il cite un produit de la carte (ci-dessous), reprends EXACTEMENT ses ingrédients, dans l'ordre normal de montage (burger : pain du dessous, viande ou poisson ou poulet, fromage, galette éventuelle, sauce, salade et tomate, pain du dessus). N'ajoute aucun ingrédient absent de la carte.
 - Rends chaque étape spectaculaire : la viande grille (petites flammes, fumée, jus qui grésille, marques de grill), le pané est croustillant (miettes qui volent, vapeur), le fromage tombe puis fond au chalumeau (il coule sur les bords, petites étincelles), la sauce coule doucement, les légumes sont frais et croquants, le pain du dessus parsemé de sésame descend et ferme. Dernière seconde : produit complet, parfait.
@@ -65,9 +65,9 @@ Vidéo verticale, fond noir de studio, lumière chaude de côté, gros plan, ral
 2-3 s : une tranche de cheddar se pose SUR le steak, un petit chalumeau la fait fondre un instant, elle coule sur les bords.
 3-4 s : une généreuse couche de sauce guacamole vert vif coule doucement sur le cheddar.
 4-5 s : une feuille de salade verte croquante descend lentement et se pose sur le guacamole.
-5-6 s : une première rondelle de tomate rouge bien fraîche descend et se pose sur la salade.
-6-7 s : une deuxième rondelle de tomate se pose à côté de la première.
-7-8 s : le pain à burger du dessus, parsemé de sésame, descend lentement et ferme le burger. Burger complet, parfait, légère fumée.
+5-6 s : deux rondelles de tomate rouge bien fraîche descendent ensemble et se posent côte à côte sur la salade.
+6-7,5 s : le pain à burger du dessus, parsemé de sésame, descend lentement et se pose bien à plat : il ferme le burger, rien ne flotte.
+7,5-8 s : le burger complet, parfait, reste immobile, légère fumée.
 Style : publicité haut de gamme, couleurs riches, très appétissant. Aucun texte, aucun logo, pas de mains, pas de visage.
 
 Réponds dans ce même format. Réponds UNIQUEMENT avec la description, sans titre ni commentaire.`,
