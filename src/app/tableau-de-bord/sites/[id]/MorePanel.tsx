@@ -3,7 +3,7 @@
 import { friendlyError } from "@/lib/errors";
 import { useEffect, useState } from "react";
 import { uploadPhoto } from "@/lib/site/photos";
-import { PRACTICAL, type SiteContent } from "@/lib/site/schema";
+import { type SiteContent } from "@/lib/site/schema";
 import { ShowcaseCard } from "./ShowcaseCard";
 
 /* Offre du moment, notre équipe, avant/après, services et accès, avis laissés par les visiteurs. */
@@ -257,25 +257,16 @@ function BeforeAfterCard({ id, content, busy, save }: P) {
 /* ---------- Services et accès ---------- */
 
 function PracticalCard({ content, busy, save }: P) {
-  const [items, setItems] = useState<string[]>(content.practical?.items ?? []);
+  const [text, setText] = useState((content.practical?.items ?? []).join("\n"));
   const [access, setAccess] = useState(content.practical?.access ?? "");
-  const toggle = (it: string) => setItems((l) => (l.includes(it) ? l.filter((x) => x !== it) : [...l, it]));
+  const items = [...new Set(text.split(/[\n,;]+/).map((x) => x.trim().slice(0, 60)).filter(Boolean))].slice(0, 20);
   const live = Boolean(content.practical?.items.length || content.practical?.access.trim());
   return (
     <Card hot={live} badge="Nouveau" title="Services et accès"
-      text="Terrasse, accès fauteuil, parking, tickets resto… Touchez ce que vous proposez : ça s'affiche dans « Infos pratiques », et Google aime ces détails."
+      text="Écrivez ce que vous proposez, un service par ligne (ex. Terrasse, Parking gratuit, Tickets resto). Ça s'affiche dans « Infos pratiques », et Google aime ces détails."
       right={live ? <Live /> : undefined}>
-      <div className="mt-3 flex flex-wrap gap-1.5">
-        {PRACTICAL.map((it) => {
-          const on = items.includes(it);
-          return (
-            <button key={it} type="button" aria-pressed={on} onClick={() => toggle(it)}
-              className={`rounded-full border px-3 py-1.5 text-xs transition ${on ? "border-clic bg-clic/15 text-ink" : "border-line text-muted hover:text-ink"}`}>
-              {on ? "✓ " : ""}{it}
-            </button>
-          );
-        })}
-      </div>
+      <textarea value={text} onChange={(e) => setText(e.target.value)} rows={5} maxLength={1200}
+        placeholder={"Terrasse\nAccès fauteuil roulant\nParking gratuit\nWi-Fi gratuit\nTickets restaurant"} className={`${input} mt-3`} />
       <textarea value={access} onChange={(e) => setAccess(e.target.value)} maxLength={300} rows={2}
         placeholder="Comment venir ? (ex. Parking du port à 2 minutes, bus ligne 8 arrêt Mairie)" className={`${input} mt-3`} />
       <button type="button" disabled={busy} className={`${primary} mt-2`}

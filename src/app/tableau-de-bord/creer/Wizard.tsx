@@ -23,15 +23,15 @@ const PAYMENTS = ["Carte bancaire", "Sans contact", "Espèces", "Titres-restaura
 type Brief = {
   trade: string; name: string; city: string; address: string; phone: string; email: string;
   offer: string; hours: string; story: string; mood: string;
-  specialties: string; services: string[]; payments: string[]; audience: string; since: string;
+  specialties: string; services: string; payments: string; audience: string; since: string;
   languages: string; instagram: string; facebook: string;
   video: "non" | "auto" | "perso"; videoUrl: string; videoClips: string[];
 };
-type TextKey = Exclude<keyof Brief, "services" | "payments" | "video" | "videoClips">;
+type TextKey = Exclude<keyof Brief, "video" | "videoClips">;
 
 const EMPTY: Brief = {
   trade: "", name: "", city: "", address: "", phone: "", email: "", offer: "", hours: "", story: "", mood: "",
-  specialties: "", services: [], payments: [], audience: "", since: "", languages: "", instagram: "", facebook: "",
+  specialties: "", services: "", payments: "", audience: "", since: "", languages: "", instagram: "", facebook: "",
   video: "auto", videoUrl: "", videoClips: [],
 };
 
@@ -61,7 +61,9 @@ export function Wizard({ defaultName }: { defaultName: string }) {
     try {
       const saved = JSON.parse(localStorage.getItem(DRAFT_KEY) ?? "null");
       if (saved?.b && typeof saved.step === "number") {
-        setB({ ...EMPTY, ...saved.b });
+        const d = saved.b;
+        const txt = (v: unknown) => (Array.isArray(v) ? v.join("\n") : typeof v === "string" ? v : "");
+        setB({ ...EMPTY, ...d, services: txt(d.services), payments: txt(d.payments) });
         setStep(Math.min(Math.max(0, saved.step), STEPS.length - 1));
       }
     } catch {}
@@ -72,8 +74,13 @@ export function Wizard({ defaultName }: { defaultName: string }) {
     try { localStorage.setItem(DRAFT_KEY, JSON.stringify({ b, step })); } catch {}
   }, [b, step]);
   const set = (k: TextKey) => (v: string) => setB((p) => ({ ...p, [k]: v }));
-  const toggle = (k: "services" | "payments", v: string) =>
-    setB((p) => ({ ...p, [k]: p[k].includes(v) ? p[k].filter((x) => x !== v) : [...p[k], v] }));
+  // Une suggestion touchée s'ajoute à la case (sur une nouvelle ligne) ; on peut aussi tout écrire ou coller soi-même.
+  const addTo = (k: "services" | "payments", v: string) =>
+    setB((p) => {
+      const cur = p[k].trim();
+      if (cur.toLowerCase().split(/\n|,/).map((x) => x.trim()).includes(v.toLowerCase())) return p;
+      return { ...p, [k]: cur ? `${cur}\n${v}` : v };
+    });
 
   const canNext = [
     b.trade.trim().length > 0,
@@ -164,23 +171,15 @@ export function Wizard({ defaultName }: { defaultName: string }) {
           <Section title="Quelques détails en plus" subtitle="Facultatif, mais plus vous en dites, plus votre site sera précis et convaincant. Vous pouvez aussi passer.">
             <Area label="Vos spécialités ou produits phares" optional rows={3} value={b.specialties} onChange={set("specialties")}
               placeholder="Ex. Notre fougasse aux olives, la tarte tropézienne maison, le pain au levain cuit au feu de bois…" />
-            <div>
-              <Label label="Vos services" optional />
-              <div className="flex flex-wrap gap-2">
-                {SERVICES.map((v) => <Chip key={v} active={b.services.includes(v)} onClick={() => toggle("services", v)}>{v}</Chip>)}
-              </div>
-            </div>
-            <div>
-              <Label label="Paiements acceptés" optional />
-              <div className="flex flex-wrap gap-2">
-                {PAYMENTS.map((v) => <Chip key={v} active={b.payments.includes(v)} onClick={() => toggle("payments", v)}>{v}</Chip>)}
-              </div>
-            </div>
-            <div className="grid gap-4 sm:grid-cols-2">
-              <Input label="Ouvert depuis" optional value={b.since} onChange={set("since")} placeholder="Ex. 1998" />
-              <Input label="Langues parlées" optional value={b.languages} onChange={set("languages")} placeholder="Ex. anglais, italien" />
-            </div>
-            <Input label="Vos clients" optional value={b.audience} onChange={set("audience")} placeholder="Ex. familles du quartier, touristes l'été, travailleurs le midi" />
+            <Area label="Vos services" optional rows={4} value={b.services} onChange={set("services")}
+              placeholder={"Écrivez ou collez vos services, un par ligne. Ex.\nTerrasse\nÀ emporter\nLivraison"} />
+            <Suggest list={SERVICES} onPick={(v) => addTo("services", v)} />
+            <Area label="Paiements acceptés" optional rows={3} value={b.payments} onChange={set("payments")}
+              placeholder={"Ex.\nCarte bancaire\nEspèces\nTitres-restaurant"} />
+            <Suggest list={PAYMENTS} onPick={(v) => addTo("payments", v)} />
+            <Area label="Ouvert depuis" optional rows={2} value={b.since} onChange={set("since")} placeholder="Ex. 1998, ou : ouvert en 2015 par la famille Martin" />
+            <Area label="Langues parlées" optional rows={2} value={b.languages} onChange={set("languages")} placeholder="Ex. français, anglais, italien, kabyle" />
+            <Area label="Vos clients" optional rows={2} value={b.audience} onChange={set("audience")} placeholder="Ex. familles du quartier, touristes l'été, travailleurs le midi" />
           </Section>
         )}
 
@@ -233,7 +232,7 @@ export function Wizard({ defaultName }: { defaultName: string }) {
         {step < STEPS.length - 1 ? (
           <button disabled={!canNext} onClick={() => setStep(step + 1)}
             className="rounded-full bg-ink px-7 py-3.5 font-medium text-cream transition disabled:opacity-30">
-            {step === 3 && !b.specialties && !b.services.length && !b.payments.length && !b.since && !b.languages && !b.audience ? "Passer" : "Continuer"}
+            {step === 3 && !b.specialties && !b.services.trim() && !b.payments.trim() && !b.since && !b.languages && !b.audience ? "Passer" : "Continuer"}
           </button>
         ) : (
           <button disabled={!canNext} onClick={submit}
@@ -432,12 +431,17 @@ function MoodCard({ mood, index, active, onClick }: { mood: (typeof MOODS)[numbe
   );
 }
 
-function Chip({ active, onClick, children }: { active: boolean; onClick: () => void; children: React.ReactNode }) {
+function Suggest({ list, onPick }: { list: readonly string[]; onPick: (v: string) => void }) {
   return (
-    <button type="button" onClick={onClick} aria-pressed={active}
-      className={`rounded-full border px-3.5 py-2 text-sm transition ${active ? "border-clic bg-clic/15 text-ink" : "border-line text-muted hover:border-ink/40 hover:text-ink"}`}>
-      {active && "✓ "}{children}
-    </button>
+    <div className="-mt-2">
+      <p className="mb-1.5 text-xs text-muted">Idées à ajouter d&apos;un toucher :</p>
+      <div className="flex flex-wrap gap-1.5">
+        {list.map((v) => (
+          <button key={v} type="button" onClick={() => onPick(v)}
+            className="rounded-full border border-line px-2.5 py-1 text-xs text-muted transition hover:text-ink">+ {v}</button>
+        ))}
+      </div>
+    </div>
   );
 }
 
