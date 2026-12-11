@@ -113,8 +113,8 @@ function briefToText(b: Brief) {
     b.specialties && `Nos spécialités / produits phares :\n${b.specialties}`,
     b.since && `Ouvert depuis : ${b.since}`,
     b.audience && `Notre clientèle : ${b.audience}`,
-    b.services.length && `Services : ${b.services.join(", ")}`,
-    b.payments.length && `Moyens de paiement acceptés : ${b.payments.join(", ")}`,
+    b.services.trim() && `Services :\n${b.services.trim()}`,
+    b.payments.trim() && `Moyens de paiement acceptés :\n${b.payments.trim()}`,
     b.languages && `Langues parlées : ${b.languages}`,
     b.mood && `Ambiance souhaitée pour le site : ${b.mood}`,
   ];

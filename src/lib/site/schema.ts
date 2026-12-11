@@ -276,7 +276,7 @@ export const SiteExtrasSchema = z.object({
   }).nullable().optional(),
   /** Services et accès (terrasse, accès fauteuil, parking…) affichés dans « Infos pratiques ». */
   practical: z.object({
-    items: z.array(z.string().max(40)).max(20).default([]),
+    items: z.array(z.string().max(60)).max(20).default([]),
     access: z.string().max(300).default(""),
   }).optional(),
   /** Horaires des fêtes et jours exceptionnels (Noël, jours fériés, congés) : priment sur les horaires habituels ce jour-là. */
@@ -430,11 +430,12 @@ export const BriefSchema = z.object({
   mood: z.string().max(40).default(""),
   // Détails facultatifs (questionnaire « Plus de détails »)
   specialties: z.string().max(1500).default(""),
-  services: z.array(z.string().max(40)).max(20).default([]),
-  payments: z.array(z.string().max(40)).max(10).default([]),
-  audience: z.string().max(300).default(""),
-  since: z.string().max(40).default(""),
-  languages: z.string().max(120).default(""),
+  // Cases à écrire librement (anciennement des choix à cocher : un ancien brouillon peut encore envoyer une liste).
+  services: z.preprocess((v) => (Array.isArray(v) ? v.join("\n") : v), z.string().max(1500)).default(""),
+  payments: z.preprocess((v) => (Array.isArray(v) ? v.join("\n") : v), z.string().max(600)).default(""),
+  audience: z.string().max(600).default(""),
+  since: z.string().max(300).default(""),
+  languages: z.string().max(400).default(""),
   instagram: z.string().max(200).default(""),
   facebook: z.string().max(200).default(""),
   // Vidéo de présentation : "non", "auto" (film fait par SiteClic avec les photos et videoClips) ou "perso" (videoUrl envoyée)
