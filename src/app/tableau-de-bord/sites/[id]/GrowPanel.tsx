@@ -302,17 +302,22 @@ function AiVideoBox({ id, content, busy, onContent }: P) {
   // Mots calés sur la vidéo (11/12) : quand la vidéo est prête, l'IA la regarde une fois (une vingtaine de petites images)
   // et note à quel moment chaque élément apparaît vraiment. Les mots du site tombent alors pile avec l'image.
   const calibrated = useRef("");
+  const [calib, setCalib] = useState<"" | "run" | "fail">("");
   useEffect(() => {
     const n = ai?.labels?.filter((l) => l.trim()).length ?? 0;
-    if (ai?.status !== "ready" || !ai.src || n < 2 || n !== ai.labels?.length || ai.marks?.length === n || calibrated.current === ai.src) return;
+    const key = `${ai?.src}|${ai?.labels?.join("|")}`;
+    if (ai?.status !== "ready" || !ai.src || n < 2 || n !== ai.labels?.length || ai.marks?.length === n || calibrated.current === key) return;
     const src = ai.src;
-    calibrated.current = src;
+    calibrated.current = key;
+    setCalib("run");
     (async () => {
       const { dur, frames } = await grabFrames(src);
       const res = await fetch(`/api/sites/${id}/video-intro/caler`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ src, dur, frames }) });
       const data = (await res.json().catch(() => null)) as { content?: SiteContent | null } | null;
-      if (data?.content) onContent?.(data.content);
-    })().catch((err) => console.warn("Mots calés sur la vidéo : pas cette fois", err));
+      if (!res.ok || !data?.content) throw new Error(`réponse ${res.status}`);
+      onContent?.(data.content);
+      setCalib("");
+    })().catch((err) => { console.warn("Mots calés sur la vidéo : pas cette fois", err); setCalib("fail"); });
   }, [ai?.status, ai?.src, ai?.labels, ai?.marks, id, onContent]);
 
   // Pendant le tournage, on regarde toutes les 5 secondes où en est la vidéo.
@@ -486,7 +491,8 @@ function AiVideoBox({ id, content, busy, onContent }: P) {
           )}
         </div>
       )}
-      {ai?.status === "ready" && ai.src && <IntroWords key={(ai.labels ?? []).join("|")} id={id} labels={ai.labels ?? []} onContent={onContent} />}
+      {ai?.status === "ready" && ai.src && <IntroWords key={(ai.labels ?? []).join("|")} id={id} labels={ai.labels ?? []} onContent={onContent}
+        sync={calib === "run" ? "run" : ai.marks?.length && ai.marks.length === ai.labels?.length ? "ok" : calib === "fail" ? "fail" : ""} />}
       <MyVideos id={id} content={content} onContent={onContent} onEdit={(prompt) => { setWish(prompt); setEditBase(prompt || null); boxRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }); }} />
     </div>
   );
@@ -620,7 +626,7 @@ function WishWriter({ id, wish, setWish, editBase }: { id: string; wish: string;
 }
 
 /** Les mots qui s'affichent un par un pendant la vidéo (trouvés par l'IA, modifiables). */
-function IntroWords({ id, labels, onContent }: { id: string; labels: string[]; onContent?: (c: SiteContent) => void }) {
+function IntroWords({ id, labels, onContent, sync }: { id: string; labels: string[]; onContent?: (c: SiteContent) => void; sync: "" | "run" | "ok" | "fail" }) {
   const [text, setText] = useState(labels.join(", "));
   const [state, setState] = useState("");
   async function save() {
@@ -640,6 +646,13 @@ function IntroWords({ id, labels, onContent }: { id: string; labels: string[]; o
         <button type="button" onClick={save} disabled={text === labels.join(", ")} className="rounded-full border border-line px-4 py-1.5 text-xs font-medium disabled:opacity-40">Enregistrer les mots</button>
         {state && <span className="text-[11px] text-muted">{state}</span>}
       </div>
+      {labels.length > 1 && sync && (
+        <p className={`mt-1.5 text-[11px] ${sync === "ok" ? "text-emerald-600" : "text-muted"}`}>
+          {sync === "run" ? "⏳ L'IA regarde votre vidéo pour faire tomber chaque mot pile avec son ingrédient…"
+            : sync === "ok" ? "✓ Mots calés sur la vidéo : chaque mot s'affiche quand son ingrédient tombe."
+            : "Les mots n'ont pas pu être calés cette fois : ils s'affichent à intervalles réguliers. Rouvrez l'éditeur pour réessayer."}
+        </p>
+      )}
     </div>
   );
 }
