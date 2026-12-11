@@ -84,6 +84,8 @@ const AI_INTRO = z.object({
       at: z.string().max(40).default(""),
       /** Mots qui s'affichent un par un pendant que la vidéo avance (« Avocat », « Steak »…). */
       labels: z.array(z.string().max(40)).max(8).optional(),
+      /** Moment (0 à 1 du film) où chaque élément apparaît VRAIMENT dans la vidéo, relevé par l'IA en regardant la vidéo finie : les mots tombent pile avec l'image. Écrit seulement par le serveur. */
+      marks: z.array(z.number().min(0).max(1)).max(8).optional(),
       /** Pour « Passer en Qualité max » : qualité tournée, consigne envoyée à l'IA vidéo et images de départ/arrivée (ou photo). */
       quality: z.enum(["essai", "max"]).optional(),
       veo: z.string().max(2400).optional(),

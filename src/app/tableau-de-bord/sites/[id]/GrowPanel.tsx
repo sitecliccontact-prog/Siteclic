@@ -13,6 +13,7 @@ import { uploadVideo } from "@/lib/site/videos";
 import { useDictation } from "@/lib/hooks/useDictation";
 import { upcomingHolidays } from "@/lib/site/moments";
 import { DEFAULT_ZONES, FESTIVE, FESTIVE_INFO, festiveOn, nextFestive, type FestiveMode, type FestiveZone } from "@/lib/site/festive";
+import { grabFrames } from "@/lib/site/video-frames";
 
 /* Fermeture exceptionnelle, carte de fidélité, rendez-vous, « complet ce soir », mini-boutique, posts Instagram, fiche Google. */
 
@@ -297,6 +298,22 @@ function AiVideoBox({ id, content, busy, onContent }: P) {
 
   const [phase, setPhase] = useState<{ step: "queue" | "shoot" | "store"; position?: number }>({ step: "shoot" });
   const [done, setDone] = useState(false);
+
+  // Mots calés sur la vidéo (11/12) : quand la vidéo est prête, l'IA la regarde une fois (une vingtaine de petites images)
+  // et note à quel moment chaque élément apparaît vraiment. Les mots du site tombent alors pile avec l'image.
+  const calibrated = useRef("");
+  useEffect(() => {
+    const n = ai?.labels?.filter((l) => l.trim()).length ?? 0;
+    if (ai?.status !== "ready" || !ai.src || n < 2 || n !== ai.labels?.length || ai.marks?.length === n || calibrated.current === ai.src) return;
+    const src = ai.src;
+    calibrated.current = src;
+    (async () => {
+      const { dur, frames } = await grabFrames(src);
+      const res = await fetch(`/api/sites/${id}/video-intro/caler`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ src, dur, frames }) });
+      const data = (await res.json().catch(() => null)) as { content?: SiteContent | null } | null;
+      if (data?.content) onContent?.(data.content);
+    })().catch((err) => console.warn("Mots calés sur la vidéo : pas cette fois", err));
+  }, [ai?.status, ai?.src, ai?.labels, ai?.marks, id, onContent]);
 
   // Pendant le tournage, on regarde toutes les 5 secondes où en est la vidéo.
   useEffect(() => {

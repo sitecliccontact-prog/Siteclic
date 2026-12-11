@@ -229,7 +229,7 @@ export function SiteRenderer({ content, credit = false, slug, siteId, lang = "fr
         <FlavorShow items={flavors} brand={brand.name} cta={ctaLabel ? { label: ctaLabel, href: ctaHref } : null}
           labels={{ skip: T("Passer l'intro"), next: T("Suivant") }} mode={cinemaOn?.play ?? "auto"} />
       ) : videoFilm ? (
-        <VideoFilm src={videoFilm.src} poster={videoFilm.poster} brand={brand.name} words={videoFilm.labels ?? []}
+        <VideoFilm src={videoFilm.src} poster={videoFilm.poster} brand={brand.name} words={videoFilm.labels ?? []} marks={videoFilm.marks}
           title={hero.title} text={hero.subtitle} cta={ctaLabel ? { label: ctaLabel, href: ctaHref } : null}
           labels={{ skip: T("Passer l'intro"), scroll: T("Faites défiler"), replay: T("Revoir") }} mode={cinemaOn?.play ?? "auto"} />
       ) : cinema ? (

@@ -30,10 +30,15 @@ export const isOwnVideo = (src: string | undefined) => !!src && (
   || /^https:\/\/[a-z0-9]+\.supabase\.co\/storage\/v1\/object\/public\/videos\/[\w-]+\/intro\/[\w.-]+\.(mp4|webm|mov)$/.test(src));
 
 /** L'intro à montrer : celle choisie par le commerçant, sinon devinée d'après son métier (« auto »). */
-export function pickIntro(choice: string | undefined, text: string, ai?: { status: string; src: string; labels?: string[]; upgrade?: boolean }): { src: string; poster: string; labels?: string[] } | null {
+export function pickIntro(choice: string | undefined, text: string, ai?: { status: string; src: string; labels?: string[]; marks?: number[]; upgrade?: boolean }): { src: string; poster: string; labels?: string[]; marks?: number[] } | null {
   if (choice === "aucune") return null;
   // La vidéo faite par l'IA pour ce commerce passe avant les vidéos de métier.
-  if ((choice === "ia" || choice === "auto" || !choice) && (ai?.status === "ready" || (ai?.status === "pending" && ai.upgrade)) && isOwnVideo(ai.src)) return { src: ai.src, poster: "", labels: ai.labels?.filter((l) => l.trim()) };
+  if ((choice === "ia" || choice === "auto" || !choice) && (ai?.status === "ready" || (ai?.status === "pending" && ai.upgrade)) && isOwnVideo(ai.src)) {
+    const labels = ai.labels?.filter((l) => l.trim());
+    // Les moments relevés ne valent que pour la liste de mots d'origine (si le commerçant a changé les mots, on revient au partage régulier).
+    const marks = labels && ai.marks && ai.marks.length === labels.length && labels.length === ai.labels?.length ? ai.marks : undefined;
+    return { src: ai.src, poster: "", labels, ...(marks ? { marks } : {}) };
+  }
   if (choice === "ia") return null;
   const ready = CINEMA_INTROS.filter((i) => i.ready);
   const hit = choice && choice !== "auto" ? ready.find((i) => i.id === choice) : ready.find((i) => i.match.test(text));
