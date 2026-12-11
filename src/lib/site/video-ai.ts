@@ -95,8 +95,20 @@ type Layer = { fr: string; en: string; fx: string };
 /** « Brioche » makes the image model draw a brioche loaf: always a plain burger bun. */
 const noBrioche = (t: string) => t.replace(/\b(toasted\s+)?brioche(\s+burger)?\s+buns?\b/gi, "$1glossy golden burger bun").replace(/\bbrioche\b/gi, "glossy golden burger bun");
 
-function stackPlan(product: string, layers: Layer[], surface: string): VideoPlan {
+/** Deux couches de suite du même nom (« Tomate », « Tomate ») = une seule étape : un seul mot, et l'IA vidéo les fait tomber ensemble de toute façon. */
+function mergeSame(layers: Layer[]): Layer[] {
+  const out: Layer[] = [];
+  for (const l of layers) {
+    const prev = out[out.length - 1];
+    if (prev && prev.fr.trim().toLowerCase() === l.fr.trim().toLowerCase()) out[out.length - 1] = { ...prev, en: `${prev.en}, together with ${l.en}`.slice(0, 260), fx: prev.fx || l.fx };
+    else out.push(l);
+  }
+  return out;
+}
+
+function stackPlan(product: string, all: Layer[], surface: string): VideoPlan {
   product = noBrioche(product);
+  const layers = mergeSame(all);
   const n = layers.length;
   const T = 8;
   const base = layers[0];

@@ -83,8 +83,10 @@ export function VideoFilm({ src, poster, brand, words, marks, title, text, cta, 
           const s0 = at0[k] ?? k / n, s1 = k === n - 1 ? (play ? 1.5 : END_AT - 0.02) : (at0[k + 1] ?? (k + 1) / n);
           // Durée de CE mot (les éléments n'arrivent pas toujours à intervalles réguliers), fondus courts et sans chevauchement.
           const seg = Math.max(0.03, Math.min(s1, 1) - s0);
-          const inn = k === 0 ? 1 : clamp((u - s0) / (seg * 0.25));
-          const out = clamp((u - (s1 - seg * 0.2)) / (seg * 0.2));
+          // Fondus courts (≈ 0,15 s) : au défilement, la vidéo s'arrête juste avant l'élément suivant et le mot reste net.
+          const fin = Math.min(seg * 0.25, 0.03), fout = Math.min(seg * 0.2, 0.018);
+          const inn = k === 0 ? 1 : clamp((u - s0) / fin);
+          const out = clamp((u - (s1 - fout)) / fout);
           const o = Math.min(inn, 1 - out);
           el.style.opacity = String(o);
           el.style.transform = `translateY(${(1 - inn) * 24 - out * 18}px)`;
@@ -211,7 +213,7 @@ export function VideoFilm({ src, poster, brand, words, marks, title, text, cta, 
       // Une étape commence dès qu'on a parcouru un tiers de son défilement : la réaction est immédiate.
       const k = Math.min(steps, Math.floor(at * steps + 0.66));
       // Étape k : on joue jusqu'à juste avant l'arrivée de l'élément suivant (l'élément k a eu le temps de se poser).
-      const stepEnd = wordEls.length >= 3 && k < wordEls.length - 1 ? d * Math.max(at0[k] + 0.02, (at0[k + 1] ?? 1) - 0.015) : (d * (k + 0.8)) / steps;
+      const stepEnd = wordEls.length >= 3 && k < wordEls.length - 1 ? d * Math.max(at0[k] + 0.025, (at0[k + 1] ?? 1) - 0.035) : (d * (k + 0.8)) / steps;
       const fromScroll = at >= 0.995 || k >= steps ? d : k === 0 ? 0 : stepEnd;
       target = auto ? Math.max(fromScroll, d) : fromScroll;
     };
@@ -388,7 +390,7 @@ html.vf-on .fx-rain{opacity:0}
 /* Ordinateur : la vidéo entière dans un cadre au centre, pas trop grande, sur un fond flou fait de la même vidéo. */
 .site .s-vf.is-wide .s-vf-bg{display:block;position:absolute;inset:0;filter:blur(48px) brightness(.4) saturate(1.2);transform:scale(1.25)}
 .site .s-vf.is-wide .s-vf-frame{inset:auto;left:50%;top:50%;translate:-50% -50%;height:min(84%,880px);aspect-ratio:9/16;border-radius:22px;box-shadow:0 40px 120px rgba(0,0,0,.65),0 0 0 1px rgba(255,255,255,.08)}
-.site .s-vf.is-wide .s-vf-brand,.site .s-vf.is-wide .s-vf-words,.site .s-vf.is-wide .s-vf-end{left:auto;right:calc(50% + var(--vf-fw,300px) / 2 + 48px);width:min(34vw,520px);text-align:right;bottom:auto;top:50%;translate:0 -50%}
+.site .s-vf.is-wide .s-vf-brand,.site .s-vf.is-wide .s-vf-words,.site .s-vf.is-wide .s-vf-end{left:auto;right:calc(50% + var(--vf-fw,300px) / 2 + 48px);width:min(520px,calc(50% - var(--vf-fw,300px) / 2 - 48px - var(--pad)));text-align:right;bottom:auto;top:50%;translate:0 -50%}
 .site .s-vf.is-wide .s-vf-words{height:160px}
 .site .s-vf.is-wide .s-vf-word{text-align:right}
 .site .s-vf.is-wide .s-vf-end h1{margin-right:0;max-width:none;font-size:clamp(32px,4.4vw,68px)}
@@ -401,7 +403,7 @@ html.vf-on .fx-rain{opacity:0}
 .site .s-vf.is-wide .s-vf-giant{display:block;position:absolute;z-index:0;left:50%;top:50%;margin:0;white-space:nowrap;pointer-events:none;
   font-size:clamp(120px,19vw,320px);line-height:.9;letter-spacing:-.03em;color:transparent;-webkit-text-stroke:1.5px rgba(255,255,255,.16);transform:translate(-50%,-50%);will-change:transform}
 .site .s-vf.is-wide .s-vf-frame{top:calc(50% + var(--vf-hdr,0px) / 2);height:min(calc(88% - var(--vf-hdr,0px)),940px);box-shadow:0 50px 140px rgba(0,0,0,.7),0 0 0 1px rgba(255,255,255,.1),0 0 120px -20px var(--accent,#ff5b1f)}
-.site .s-vf.is-wide .s-vf-word span{font-size:clamp(44px,6vw,104px)}
+.site .s-vf.is-wide .s-vf-word span{font-size:clamp(38px,5vw,96px);overflow-wrap:break-word;text-wrap:balance}
 .site .s-vf.is-wide .s-vf-words{height:200px}
 .site .s-vf.is-wide .s-vf-index{display:block;position:absolute;z-index:2;left:calc(50% + var(--vf-fw,300px) / 2 + 56px);top:50%;translate:0 -50%;margin:0;padding:0;list-style:none;transition:opacity .6s}
 .site .s-vf-index li{display:flex;align-items:baseline;gap:14px;padding:9px 0;font-size:clamp(15px,1.25vw,20px);letter-spacing:.02em;color:rgba(255,255,255,.38);transition:color .5s,transform .5s;border-bottom:1px solid rgba(255,255,255,.08)}
