@@ -151,7 +151,9 @@ export const SiteExtrasSchema = z.object({
     /** Titre de la section choisi par le commerçant (sinon « Ils en parlent »). */
     title: z.string().max(60).optional(),
     googleUrl: z.string().max(400).default(""),
-    items: z.array(z.object({ name: z.string().max(60), text: z.string().max(400), stars: z.number().int().min(1).max(5) })).max(12).default([]),
+    items: z.array(z.object({ name: z.string().max(60), text: z.string().max(400), stars: z.number().int().min(1).max(5), google: z.boolean().optional() })).max(12).default([]),
+    /** Fiche Google reliée (« Relier ma fiche Google ») : note moyenne et nombre d'avis, mis à jour à chaque relecture. */
+    google: z.object({ placeId: z.string().max(300), name: z.string().max(120), rating: z.number().min(0).max(5), count: z.number().int().min(0), at: z.string().max(40) }).optional(),
   }).optional(),
   /** Version anglaise du site (traduite une fois par l'IA, gardée). */
   translations: z.object({

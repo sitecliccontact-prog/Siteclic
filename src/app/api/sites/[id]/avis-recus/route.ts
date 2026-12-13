@@ -40,7 +40,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     if (!row || !content) return NextResponse.json({ error: "Site introuvable." }, { status: 404 });
     const item = { name: review.name.slice(0, 60), text: review.text.slice(0, 400), stars: Math.min(5, Math.max(1, review.stars)) };
     // Le plus récent en premier ; 12 avis au plus sur le site.
-    const reviews = { title: content.reviews?.title, googleUrl: content.reviews?.googleUrl ?? "", items: [item, ...(content.reviews?.items ?? [])].slice(0, 12) };
+    const reviews = { ...content.reviews, title: content.reviews?.title, googleUrl: content.reviews?.googleUrl ?? "", items: [item, ...(content.reviews?.items ?? [])].slice(0, 12) };
     next = { ...content, reviews };
     const update: Record<string, unknown> = { content: next };
     const published = parseStoredContent(row.published_content);

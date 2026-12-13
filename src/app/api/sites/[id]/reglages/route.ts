@@ -32,7 +32,8 @@ const Body = z.object({
   reviews: z.object({
     title: z.string().trim().max(60).optional(),
     googleUrl: z.string().trim().max(400).refine((u) => !u || /^https:\/\/[^\s]+$/.test(u)),
-    items: z.array(z.object({ name: z.string().trim().min(1).max(60), text: z.string().trim().min(1).max(400), stars: z.number().int().min(1).max(5) })).max(12),
+    items: z.array(z.object({ name: z.string().trim().min(1).max(60), text: z.string().trim().min(1).max(400), stars: z.number().int().min(1).max(5), google: z.boolean().optional() })).max(12),
+    google: z.object({ placeId: z.string().max(300), name: z.string().max(120), rating: z.number().min(0).max(5), count: z.number().int().min(0), at: z.string().max(40) }).nullable().optional(),
   }).optional(),
   order: z.object({ enabled: z.boolean(), online: z.boolean() }).optional(),
   notice: z.object({ text: z.string().trim().min(1).max(200), until: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional() }).nullable().optional(),
@@ -227,7 +228,12 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
   }
   if (parsed.data.floor) patch.floor = parsed.data.floor;
   if (parsed.data.video) patch.video = parsed.data.video;
-  if (parsed.data.reviews) patch.reviews = parsed.data.reviews;
+  if (parsed.data.reviews) {
+    // google absent = on garde la fiche reliée ; null = on la détache.
+    const { google, ...rest } = parsed.data.reviews;
+    const keep = google === undefined ? content.reviews?.google : google ?? undefined;
+    patch.reviews = { ...rest, ...(keep ? { google: keep } : {}) };
+  }
   if (parsed.data.notice !== undefined) patch.notice = parsed.data.notice;
   if (parsed.data.loyalty) patch.loyalty = parsed.data.loyalty;
   if (parsed.data.appointments) patch.appointments = parsed.data.appointments;
