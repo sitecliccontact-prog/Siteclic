@@ -6,6 +6,7 @@ import { verifiedAccount } from "@/lib/billing/connect";
 import { billingEnabled, stripe } from "@/lib/billing/stripe";
 import { BOOKING_FEE } from "@/lib/pricing";
 import { getPublishedSite } from "@/lib/site/published";
+import { openingProblem } from "@/lib/site/booking-check";
 
 /* Demande de réservation envoyée depuis le site public d'un commerçant. */
 
@@ -26,6 +27,10 @@ export async function POST(request: Request) {
   const parsed = Body.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: "Vérifiez votre nom, votre téléphone, la date et l'heure." }, { status: 400 });
   const b = parsed.data;
+  // Jour de fermeture ou heure hors horaires : on le dit tout de suite au client (comme l'assistant IA).
+  const site = await getPublishedSite(b.slug).catch(() => null);
+  const closed = site ? openingProblem(site.content, b.day, b.time, true) : null;
+  if (closed) return NextResponse.json({ error: closed }, { status: 400 });
   const supabase = await createClient();
   const { error } = await bookTable(supabase, b);
   if (!error) {

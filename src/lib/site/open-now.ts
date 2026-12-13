@@ -56,6 +56,8 @@ export function parseWeek(rows: Row[]): Week | null {
   for (const r of rows) {
     const days = parseDays(r.days);
     const times = parseTimes(r.time);
+    // Ligne « 25 décembre et 1er janvier : Fermé » : pas un jour de la semaine, rien à ouvrir → on l'ignore sans tout perdre.
+    if (!days.length && times !== null && times.length === 0) { understood++; continue; }
     if (!days.length || times === null) continue;
     understood++;
     for (const d of days) week[d].push(...times);

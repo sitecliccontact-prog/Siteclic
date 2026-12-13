@@ -263,7 +263,7 @@ export function BookingDialog({ slug, brand, phone, phoneHref, floor = [], guara
                   </p>
                 )}
                 <button className="s-btn s-btn-full" disabled={busy}>{busy ? L("Envoi…", "Sending…") : waiting ? L("Rejoindre la liste d'attente", "Join the waiting list") : guarantee ? L("Garantir ma table", "Guarantee my table") : L("Envoyer la demande", "Send request")}</button>
-                <p className="s-modal-note">{guarantee ? L("Paiement sécurisé par Stripe. ", "Secure payment by Stripe. ") : ""}{L("Le restaurant vous rappelle pour confirmer.", "The restaurant will call you back to confirm.")}</p>
+                <p className="s-modal-note">{guarantee ? L("Paiement sécurisé par Stripe. ", "Secure payment by Stripe. ") : ""}{L("Nous vous rappelons pour confirmer.", "We will call you back to confirm.")}</p>
               </form>
             )}
           </div>
