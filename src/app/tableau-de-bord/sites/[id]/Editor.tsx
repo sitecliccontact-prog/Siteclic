@@ -16,10 +16,11 @@ import { OptionSearch } from "./OptionSearch";
 import { celebrate } from "@/components/Celebration";
 import { friendlyError } from "@/lib/errors";
 import { SiteRenderer } from "@/components/site/SiteRenderer";
+import { THEME_LABELS } from "@/lib/site/theme-labels";
 import { useDictation } from "@/lib/hooks/useDictation";
 import { speak, stopSpeaking } from "@/lib/hooks/speak";
 import { MAX_PHOTOS, uploadPhoto } from "@/lib/site/photos";
-import { keepExtras, type SiteContent, type ThemeName } from "@/lib/site/schema";
+import { keepExtras, type SiteContent } from "@/lib/site/schema";
 
 // Les gros panneaux de « Modifier moi-même » ne sont téléchargés qu'au besoin : l'éditeur s'ouvre plus vite sur téléphone.
 const loadDaily = () => import("./DailyPanel");
@@ -50,16 +51,6 @@ const FAQ_IDEAS = [
   "Faites-vous des cartes cadeaux ?",
 ];
 
-const THEME_LABELS: { id: ThemeName; label: string; colors: [string, string] }[] = [
-  { id: "bistrot", label: "Bistrot", colors: ["#13261f", "#c9a45c"] },
-  { id: "atelier", label: "Atelier", colors: ["#ffffff", "#e63312"] },
-  { id: "terracotta", label: "Terracotta", colors: ["#f5ece0", "#bf5b2c"] },
-  { id: "minuit", label: "Minuit", colors: ["#0d1322", "#c8a96a"] },
-  { id: "jardin", label: "Jardin", colors: ["#eef0e7", "#5f7f63"] },
-  { id: "riviera", label: "Méditerranée", colors: ["#f7f4ee", "#1d5f8c"] },
-  { id: "galerie", label: "Minimaliste", colors: ["#fafaf7", "#121212"] },
-  { id: "retro", label: "Rétro", colors: ["#f3e9d7", "#8c1c1f"] },
-];
 
 export function Editor({ id, initial, publish, tab: firstTab }: { id: string; initial: SiteContent; publish: PublishState; tab?: Tab }) {
   const [content, setContent] = useState<SiteContent>(initial);
