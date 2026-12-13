@@ -57,6 +57,14 @@ export function HelpWidget() {
     return () => window.removeEventListener("siteclic:aide", onAsk);
   }, []);
 
+  // Sur téléphone, on laisse un peu de place en bas de page : le bouton « Aide » ne cache plus le dernier bouton.
+  const roomy = Boolean(page) && !(path.startsWith("/tableau-de-bord/sites/") && !/\/heberger$/.test(path)) && !path.startsWith("/apercu/");
+  useEffect(() => {
+    if (!roomy) return;
+    document.body.classList.add("help-space");
+    return () => document.body.classList.remove("help-space");
+  }, [roomy]);
+
   if (!page) return null;
   const hostingPage = /\/heberger$/.test(path);
   const editor = path.startsWith("/tableau-de-bord/sites/") && !hostingPage;
@@ -94,7 +102,7 @@ export function HelpWidget() {
   sendRef.current = send;
 
   const launcherPos = editor
-    ? "right-3 top-[128px] lg:top-auto lg:bottom-5 lg:right-5"
+    ? "right-3 top-[116px] lg:top-auto lg:bottom-5 lg:right-5"
     : preview
       ? "left-4 bottom-[88px] lg:bottom-5"
       : "right-4 bottom-5";

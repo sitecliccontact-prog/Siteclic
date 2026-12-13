@@ -100,7 +100,7 @@ export function OptionSearch({ root }: { root: React.RefObject<HTMLDivElement | 
   }
 
   return (
-    <div className="sticky top-0 z-30 -mx-4 -mt-4 mb-2 bg-cream/95 px-4 pb-2 pt-4 backdrop-blur">
+    <div className="sticky top-0 z-30 -mx-4 -mt-4 mb-2 bg-cream/95 pb-2 pl-4 pr-[60px] pt-4 backdrop-blur lg:pr-4">
       <div className="relative">
         <label className="flex items-center gap-2.5 rounded-2xl border-2 border-clic bg-card px-3.5 py-3 shadow-[0_10px_30px_-18px_var(--clic)]">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" className="shrink-0 text-clic" aria-hidden>

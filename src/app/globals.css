@@ -232,3 +232,8 @@ h1.font-display em {
 
 @media (max-width: 380px) { .hb-badge { right: -8px; } .hb-steps li { padding-right: 8px; font-size: 11px; } }
 .hb[data-still] *, .hb[data-still] *::before { animation: none !important; transition: none !important; }
+
+/* Place pour le bouton « Aide » en bas des pages, sur téléphone. */
+@media (max-width: 639px) {
+  body.help-space { padding-bottom: calc(76px + env(safe-area-inset-bottom)); }
+}

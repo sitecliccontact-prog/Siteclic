@@ -1,14 +1,14 @@
 import { Archivo, Cormorant_Garamond, DM_Sans, DM_Serif_Display, Fraunces, Inter, Outfit, Playfair_Display } from "next/font/google";
 import type { ThemeName } from "@/lib/site/schema";
 
-const cormorant = Cormorant_Garamond({ subsets: ["latin"], weight: ["500", "600", "700"], style: ["normal", "italic"], variable: "--s-display-cormorant" });
-const archivo = Archivo({ subsets: ["latin"], weight: ["500", "700", "800", "900"], variable: "--s-display-archivo" });
-const dmSerif = DM_Serif_Display({ subsets: ["latin"], weight: ["400"], style: ["normal", "italic"], variable: "--s-display-dmserif" });
-const playfair = Playfair_Display({ subsets: ["latin"], weight: ["500", "600", "700"], style: ["normal", "italic"], variable: "--s-display-playfair" });
-const fraunces = Fraunces({ subsets: ["latin"], weight: ["400", "500", "600"], style: ["normal", "italic"], variable: "--s-display-fraunces" });
-const inter = Inter({ subsets: ["latin"], variable: "--s-body-inter" });
-const dmSans = DM_Sans({ subsets: ["latin"], variable: "--s-body-dmsans" });
-const outfit = Outfit({ subsets: ["latin"], variable: "--s-body-outfit" });
+const cormorant = Cormorant_Garamond({ subsets: ["latin"], weight: ["500", "600", "700"], style: ["normal", "italic"], variable: "--s-display-cormorant" , preload: false });
+const archivo = Archivo({ subsets: ["latin"], weight: ["500", "700", "800", "900"], variable: "--s-display-archivo" , preload: false });
+const dmSerif = DM_Serif_Display({ subsets: ["latin"], weight: ["400"], style: ["normal", "italic"], variable: "--s-display-dmserif" , preload: false });
+const playfair = Playfair_Display({ subsets: ["latin"], weight: ["500", "600", "700"], style: ["normal", "italic"], variable: "--s-display-playfair" , preload: false });
+const fraunces = Fraunces({ subsets: ["latin"], weight: ["400", "500", "600"], style: ["normal", "italic"], variable: "--s-display-fraunces" , preload: false });
+const inter = Inter({ subsets: ["latin"], variable: "--s-body-inter" , preload: false });
+const dmSans = DM_Sans({ subsets: ["latin"], variable: "--s-body-dmsans" , preload: false });
+const outfit = Outfit({ subsets: ["latin"], variable: "--s-body-outfit" , preload: false });
 
 export type Theme = {
   fontClasses: string;

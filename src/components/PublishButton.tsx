@@ -83,7 +83,7 @@ export function PublishButton({ id, initial, beforePublish, onPublished, compact
   const label = busy === "publish"
     ? "Mise en ligne…"
     : state.online
-      ? state.hasChanges ? "Publier les modifications" : "En ligne"
+      ? state.hasChanges ? (compact ? "Publier" : "Publier les modifications") : "En ligne"
       : "Mettre en ligne";
 
   return (
@@ -92,7 +92,7 @@ export function PublishButton({ id, initial, beforePublish, onPublished, compact
         onClick={() => (state.online && !state.hasChanges ? (setJustPublished(false), setOpen(true)) : publish())}
         disabled={busy !== null}
         className={`inline-flex shrink-0 items-center gap-2 rounded-full font-medium transition disabled:opacity-60 ${
-          compact ? "px-3 py-1.5 text-xs" : "px-4 py-2 text-sm"
+          compact ? "h-9 px-3.5 text-[13px] sm:h-auto sm:py-1.5 sm:text-xs" : "px-4 py-2 text-sm"
         } ${state.online && !state.hasChanges ? "border border-white/15 bg-white/5 text-[#f5f4f0]" : "bg-[#ff5b1f] text-white hover:bg-[#e84a10]"}`}
       >
         {state.online && !state.hasChanges && <span className="h-2 w-2 rounded-full bg-emerald-400" />}
