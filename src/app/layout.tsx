@@ -4,6 +4,7 @@ import "./globals.css";
 import { Celebration } from "@/components/Celebration";
 import { HelpWidget } from "@/components/HelpWidget";
 import { ServiceWorker } from "@/components/ServiceWorker";
+import { AppMode } from "@/components/AppMode";
 
 const inter = Inter({ variable: "--font-inter", subsets: ["latin"] });
 const interTight = Inter_Tight({
@@ -43,6 +44,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
       <body className={`${inter.variable} ${interTight.variable} antialiased`}>
         {children}
         <ServiceWorker />
+        <AppMode />
         <Celebration />
         <HelpWidget />
       </body>

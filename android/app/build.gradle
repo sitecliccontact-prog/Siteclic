@@ -21,13 +21,14 @@ android {
         applicationId "fr.siteclic.app"
         minSdk 23
         targetSdk 36
-        // Augmenter versionCode de 1 à chaque envoi sur le Play Store.
-        versionCode 1
+        // Le Play Store exige un numéro plus grand à chaque envoi : on prend le numéro de construction GitHub (1, 2, 3…).
+        versionCode((System.getenv("GITHUB_RUN_NUMBER") ?: "1").toInteger())
         versionName "1.0"
 
         manifestPlaceholders = [
             hostName: SITE_HOST,
-            launchUrl: "https://" + SITE_HOST + START_PATH,
+            // ?app=android : le site sait qu'il est ouvert dans l'appli (achats coupés, règle Google Play).
+            launchUrl: "https://" + SITE_HOST + START_PATH + "?app=android",
         ]
         resValue "string", "siteUrl", "https://" + SITE_HOST
     }

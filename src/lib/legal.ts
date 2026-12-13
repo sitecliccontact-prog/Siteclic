@@ -6,7 +6,7 @@ export const LEGAL = {
   siret: "", // ex. « 123 456 789 00012 »
   address: "", // adresse du siège
   email: "siteclic.contact@gmail.com",
-  updated: "2 décembre 2026",
+  updated: "13 décembre 2026",
   /** Version des conditions de vente acceptée au paiement (à changer à chaque modification des CGV). */
   cgvVersion: "7 décembre 2026",
   /** Micro-entreprise en franchise de TVA : laisser tel quel. Si l'entreprise passe à la TVA, remplacer par "". */
