@@ -254,6 +254,7 @@ function settingsPatch(current: SiteContent, s: z.infer<typeof SettingsSchema>):
     patch.reviews = {
       ...(title ? { title } : {}),
       googleUrl: current.reviews?.googleUrl ?? "",
+      ...(current.reviews?.google ? { google: current.reviews.google } : {}),
       items: s.reviews.items
         .map((r) => ({ name: clip(r.name, 60), text: r.text.trim().replace(/^[«"“\s]+|[»"”\s]+$/g, "").slice(0, 400), stars: Math.min(5, Math.max(1, Math.round(r.stars) || 5)) }))
         .filter((r) => r.name && r.text)

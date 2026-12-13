@@ -495,6 +495,9 @@ export function SiteRenderer({ content, credit = false, slug, siteId, lang = "fr
             <div className="s-head" data-r>
               {ornament}
               <h2 className="s-display s-h2">{reviews.title?.trim() || T("Ils en parlent")}</h2>
+              {"google" in reviews && reviews.google && reviews.google.count > 0 && (
+                <p className="s-rv-score"><b>{reviews.google.rating.toLocaleString(lang === "fr" ? "fr-FR" : lang)}</b> <span className="s-stars" aria-hidden>{"★".repeat(Math.round(reviews.google.rating))}<i>{"★".repeat(5 - Math.round(reviews.google.rating))}</i></span> <span>{reviews.google.count} {T("avis sur Google")}</span></p>
+              )}
             </div>
             {reviews.items.length > 0 && (
               <div className="s-review-grid">
@@ -502,7 +505,7 @@ export function SiteRenderer({ content, credit = false, slug, siteId, lang = "fr
                   <figure key={i} className="s-review" data-r style={{ "--d": `${i * 90}ms` } as CSSProperties}>
                     <span className="s-stars" aria-label={`${r.stars} sur 5`}>{"★".repeat(r.stars)}<i>{"★".repeat(5 - r.stars)}</i></span>
                     <blockquote className="s-display">« {r.text} »</blockquote>
-                    <figcaption>{r.name}</figcaption>
+                    <figcaption>{r.name}{r.google && <span className="s-rv-src"> · Google</span>}</figcaption>
                   </figure>
                 ))}
               </div>
@@ -1449,6 +1452,10 @@ const SITE_CSS = `
 .site .s-review figcaption{font-size:13px;color:var(--muted);letter-spacing:.06em}
 .site .s-stars{color:var(--accent);letter-spacing:3px;font-size:15px}
 .site .s-stars i{font-style:normal;opacity:.25}
+.site .s-rv-score{margin:14px 0 0;font-size:15px;color:var(--muted)}
+.site .s-rv-score>*{vertical-align:middle;margin-right:8px}
+.site .s-rv-score b{font-size:28px;line-height:1;color:var(--ink);font-weight:600}
+.site .s-rv-src{opacity:.7}
 .site .s-gift-link{margin-top:22px;color:inherit;display:inline-block}
 .site .s-order-list{display:grid;gap:18px;margin:6px 0 20px;max-height:44vh;overflow:auto;padding-right:4px}
 .site .s-order-cat{font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--accent);margin:0 0 6px;font-weight:600}

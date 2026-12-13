@@ -26,7 +26,7 @@ export function ShopPanel({ id, content, busy, save, onTranslated }: {
       <QrCard id={id} />
       <PrintMenuCard id={id} />
       {/* key : la carte se remet à jour quand l'IA ajoute des avis. */}
-      <ReviewsCard key={JSON.stringify(content.reviews ?? null)} content={content} busy={busy} save={save} />
+      <ReviewsCard key={JSON.stringify(content.reviews ?? null)} id={id} content={content} busy={busy} save={save} />
       <OrderCard content={content} busy={busy} save={save} stripeReady={stripeReady} />
       <ComposeCard id={id} content={content} busy={busy} save={save}
         pizzaCard={<PizzaCard key={JSON.stringify(content.pizza ?? null)} content={content} busy={busy} save={save} />} />
@@ -117,7 +117,150 @@ function QrCard({ id }: { id: string }) {
   );
 }
 
-function ReviewsCard({ content, busy, save }: { content: SiteContent; busy: boolean; save: Save }) {
+type GPlace = { id: string; name: string; address: string };
+type GReview = { name: string; text: string; stars: number; when: string };
+type GInfo = NonNullable<NonNullable<SiteContent["reviews"]>["google"]>;
+type GFetched = { google: GInfo; googleUrl: string; reviews: GReview[] };
+
+async function askGoogle(id: string, body: object): Promise<{ places?: GPlace[] } & Partial<GFetched> & { error?: string }> {
+  const r = await fetch(`/api/sites/${id}/avis-google`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  return r.json().catch(() => ({ error: "Google n'a pas répondu. Réessayez." }));
+}
+
+/** Relier la fiche Google en 3 gestes : on tape le nom (pré-rempli), on choisit sa fiche, on coche ses avis préférés. */
+function GoogleLink({ id, content, busy, save }: { id: string; content: SiteContent; busy: boolean; save: Save }) {
+  const r = content.reviews ?? { googleUrl: "", items: [] };
+  const linked = r.google;
+  const [q, setQ] = useState([content.brand.name, content.contact.address].filter(Boolean).join(" ").slice(0, 200));
+  const [places, setPlaces] = useState<GPlace[] | null>(null);
+  const [got, setGot] = useState<GFetched | null>(null);
+  const [picked, setPicked] = useState<Set<number>>(new Set());
+  const [wait, setWait] = useState(false);
+  const [err, setErr] = useState("");
+
+  const load = async (placeId: string) => {
+    setWait(true); setErr("");
+    const j = await askGoogle(id, { placeId });
+    setWait(false);
+    if (!j.google || !j.reviews) return setErr(j.error ?? "Google n'a pas répondu. Réessayez.");
+    setPlaces(null);
+    setGot({ google: j.google, googleUrl: j.googleUrl ?? "", reviews: j.reviews });
+    // Déjà affichés → cochés ; sinon on coche les 4-5 étoiles.
+    const shown = new Set(r.items.filter((it) => it.google).map((it) => it.name));
+    setPicked(new Set(j.reviews.map((v, k) => (shown.size ? shown.has(v.name) : v.stars >= 4) ? k : -1).filter((k) => k >= 0)));
+  };
+
+  const search = async () => {
+    setWait(true); setErr(""); setGot(null);
+    const j = await askGoogle(id, { query: q });
+    setWait(false);
+    if (!j.places) return setErr(j.error ?? "Google ne trouve pas ce commerce.");
+    if (j.places.length === 1) return load(j.places[0].id);
+    setPlaces(j.places);
+  };
+
+  const apply = (g: GFetched, keep: Set<number>, msg: string) => {
+    const fromGoogle = g.reviews.filter((_, k) => keep.has(k)).map((v) => ({ name: v.name, text: v.text, stars: v.stars, google: true }));
+    const mine = r.items.filter((it) => !it.google);
+    const googleUrl = r.googleUrl && !/writereview\?placeid=/.test(r.googleUrl) ? r.googleUrl : g.googleUrl;
+    return save({ reviews: { title: r.title, googleUrl, items: [...fromGoogle, ...mine].slice(0, 12), google: g.google } }, msg);
+  };
+
+  // Google demande de relire les avis au moins tous les 30 jours : relecture silencieuse à l'ouverture.
+  useEffect(() => {
+    if (!linked || Date.now() - Date.parse(linked.at) < 25 * 86400000) return;
+    let off = false;
+    askGoogle(id, { placeId: linked.placeId }).then((j) => {
+      if (off || !j.google || !j.reviews) return;
+      const shown = new Set(r.items.filter((it) => it.google).map((it) => it.name));
+      void apply({ google: j.google, googleUrl: j.googleUrl ?? "", reviews: j.reviews }, new Set(j.reviews.map((v, k) => (shown.has(v.name) ? k : -1)).filter((k) => k >= 0)), "Avis Google à jour ✓");
+    });
+    return () => { off = true; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  if (got) {
+    return (
+      <div className="mt-3 rounded-xl border border-clic/40 bg-clic/5 p-3">
+        <p className="text-sm font-medium">{got.google.name}</p>
+        <p className="text-xs text-muted">{got.google.rating.toLocaleString("fr-FR")} ★ sur Google · {got.google.count} avis</p>
+        {got.reviews.length === 0 && <p className="mt-2 text-xs text-muted">Google n&apos;a encore aucun avis à montrer pour cette fiche.</p>}
+        {got.reviews.length > 0 && <p className="mt-2 text-xs text-muted">Touchez les avis à afficher sur votre site :</p>}
+        <ul className="mt-2 space-y-2">
+          {got.reviews.map((v, k) => {
+            const on = picked.has(k);
+            return (
+              <li key={k}>
+                <button type="button" aria-pressed={on} onClick={() => { const n = new Set(picked); if (on) n.delete(k); else n.add(k); setPicked(n); }}
+                  className={`flex w-full items-start gap-2 rounded-xl px-3 py-2 text-left text-sm transition ${on ? "bg-cream ring-1 ring-clic" : "bg-cream/40 opacity-60"}`}>
+                  <span className={`mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full text-xs ${on ? "bg-clic text-white" : "border border-line"}`}>{on ? "✓" : ""}</span>
+                  <span className="flex-1">
+                    <span className="block text-clic">{"★".repeat(v.stars)}<span className="text-white/20">{"★".repeat(5 - v.stars)}</span></span>
+                    <span className="mt-0.5 block leading-snug">« {v.text.length > 220 ? `${v.text.slice(0, 220)}…` : v.text} »</span>
+                    <span className="mt-0.5 block text-xs text-muted">{v.name}{v.when ? ` · ${v.when}` : ""}</span>
+                  </span>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+        <p className="mt-2 text-[11px] leading-relaxed text-muted">Google ne partage que les 5 avis qu&apos;il met en avant. Le bouton « Laisser un avis Google » est réglé tout seul.</p>
+        <button type="button" disabled={busy}
+          onClick={() => { void apply(got, picked, picked.size ? "Avis Google en ligne ✓" : "Fiche Google reliée ✓"); }}
+          className="mt-3 w-full rounded-full bg-clic py-2.5 text-sm font-medium text-white disabled:opacity-40">
+          {picked.size ? `Mettre ${picked.size > 1 ? `ces ${picked.size} avis` : "cet avis"} sur mon site` : "Relier sans afficher d'avis"}
+        </button>
+        <button type="button" onClick={() => setGot(null)} className="mt-2 w-full text-xs text-muted underline">Annuler</button>
+      </div>
+    );
+  }
+
+  if (linked && !places) {
+    return (
+      <div className="mt-3 flex items-center gap-3 rounded-xl border border-line bg-cream px-3 py-2.5">
+        <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-white text-sm font-bold text-[#4285F4]">G</span>
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-sm font-medium">{linked.name}</p>
+          <p className="text-xs text-muted">{linked.rating.toLocaleString("fr-FR")} ★ · {linked.count} avis · fiche reliée</p>
+        </div>
+        <button type="button" disabled={wait || busy} onClick={() => load(linked.placeId)} className="shrink-0 rounded-full border border-line px-3 py-1.5 text-xs disabled:opacity-40">
+          {wait ? "…" : "Choisir mes avis"}
+        </button>
+        {err && <p className="text-xs text-red-400">{err}</p>}
+      </div>
+    );
+  }
+
+  return (
+    <div className="mt-3 rounded-xl border border-clic/40 bg-clic/5 p-3">
+      <p className="text-sm font-medium">Relier ma fiche Google</p>
+      <p className="mt-0.5 text-xs leading-relaxed text-muted">Vos avis Google arrivent tout seuls : vous choisissez juste les plus beaux. Aucun compte à connecter.</p>
+      <label className="mt-2 block text-xs text-muted" htmlFor="g-q">Nom de votre commerce et ville (ou collez votre lien Google Maps)</label>
+      <input id="g-q" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Boulangerie Avy Sanary"
+        className="mt-1 w-full rounded-xl border border-line bg-cream px-3 py-2.5 text-[15px] outline-none focus:border-ink/60" />
+      {places && (
+        <ul className="mt-2 space-y-1.5">
+          <li className="text-xs text-muted">C&apos;est laquelle ?</li>
+          {places.map((p) => (
+            <li key={p.id}>
+              <button type="button" disabled={wait} onClick={() => load(p.id)} className="w-full rounded-xl bg-cream px-3 py-2 text-left text-sm disabled:opacity-40">
+                <span className="block font-medium">{p.name}</span>
+                <span className="block text-xs text-muted">{p.address}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      {err && <p className="mt-2 text-xs text-red-400">{err}</p>}
+      <button type="button" disabled={wait || busy || q.trim().length < 2} onClick={search}
+        className="mt-3 w-full rounded-full bg-clic py-2.5 text-sm font-medium text-white disabled:opacity-40">
+        {wait ? "Je cherche sur Google…" : "Trouver mes avis Google"}
+      </button>
+    </div>
+  );
+}
+
+function ReviewsCard({ id, content, busy, save }: { id: string; content: SiteContent; busy: boolean; save: Save }) {
   const r = content.reviews ?? { googleUrl: "", items: [] };
   const [url, setUrl] = useState(r.googleUrl);
   const [items, setItems] = useState(r.items);
@@ -125,7 +268,10 @@ function ReviewsCard({ content, busy, save }: { content: SiteContent; busy: bool
   const dirty = url !== r.googleUrl || JSON.stringify(items) !== JSON.stringify(r.items);
   const urlOk = !url || /^https:\/\/\S+$/.test(url);
   return (
-    <Card title="Avis clients" text="Affichez vos plus beaux avis sur votre site, avec un bouton « Laisser un avis Google ». Vous pouvez aussi les coller dans « Écrire à l'IA ». Depuis vos réservations, demandez un avis à vos clients en un geste.">
+    <Card title="Avis clients" text="Affichez vos plus beaux avis sur votre site, avec un bouton « Laisser un avis Google ». Depuis vos réservations, demandez un avis à vos clients en un geste.">
+      <GoogleLink id={id} content={content} busy={busy} save={save} />
+      <details className="mt-3">
+        <summary className="cursor-pointer text-xs text-muted">Ajouter un avis à la main ou changer le lien</summary>
       <label className="mt-3 block text-xs text-muted" htmlFor="g-url">Lien pour laisser un avis (Google Business → « Demander des avis » → copier le lien)</label>
       <input id="g-url" value={url} onChange={(e) => setUrl(e.target.value.trim())} placeholder="https://g.page/r/…/review"
         className="mt-1 w-full rounded-xl border border-line bg-cream px-3 py-2.5 text-[15px] outline-none focus:border-ink/60" />
@@ -165,8 +311,10 @@ function ReviewsCard({ content, busy, save }: { content: SiteContent; busy: bool
         </div>
       )}
       <button type="button" disabled={busy || !dirty || !urlOk}
-        onClick={() => save({ reviews: { googleUrl: url, items } }, "Avis en ligne ✓")}
+        onClick={() => save({ reviews: { title: r.title, googleUrl: url, items } }, "Avis en ligne ✓")}
         className="mt-3 w-full rounded-full bg-clic py-2.5 text-sm font-medium text-white disabled:opacity-40">Enregistrer les avis</button>
+      </details>
+      {items.length > 0 && <p className="mt-2 text-xs text-muted">{items.length} avis affiché{items.length > 1 ? "s" : ""} sur votre site.</p>}
     </Card>
   );
 }
