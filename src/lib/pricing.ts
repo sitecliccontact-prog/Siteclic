@@ -169,7 +169,7 @@ export const PLAN_OF: Record<string, PlanId> = {
 export const planName = (id: string) => PLANS.find((p) => p.id === PLAN_OF[id])?.name;
 /** Ce qui reste à part : payé seulement à l'usage. */
 export const APART = [
-  { name: "Assistant IA de réservation", price: "packs dès 10 €" },
+  { name: "Assistant IA de réservation", price: `packs dès ${AI_PLANS[0].price}` },
   { name: "Standard téléphonique IA", price: "49 €/mois" },
   { name: "Pub Instagram du quartier", price: "10 €/mois + votre budget" },
   { name: "Paiements reçus en ligne (acompte, billets, addition, pourboires)", price: "1 à 5 %, seulement si vous encaissez" },

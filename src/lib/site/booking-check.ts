@@ -7,7 +7,17 @@ import type { SiteContent } from "./schema";
 const DAY_FR = ["dimanche", "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi"];
 
 /** null = c'est bon (ou horaires illisibles) ; sinon, l'explication à donner au client. */
-export function openingProblem(c: SiteContent, day: string, time: string): string | null {
+export function openingProblem(c: SiteContent, day: string, time: string, forVisitor = false): string | null {
+  const msg = openingProblemText(c, day, time);
+  if (!msg || !forVisitor) return msg;
+  // Même explication, mais écrite pour le client qui remplit le formulaire du site.
+  return msg
+    .replace("Propose un autre jour.", "Choisissez un autre jour.")
+    .replace("Propose cette heure ou une autre.", "Choisissez cette heure ou une autre.")
+    .replace("Propose une heure dans ces horaires.", "Choisissez une heure dans ces horaires.");
+}
+
+function openingProblemText(c: SiteContent, day: string, time: string): string | null {
   const r = rangesOn(c.hours, c.specialHours, day);
   if (!r) return null;
   const [h, m] = time.split(":").map(Number);

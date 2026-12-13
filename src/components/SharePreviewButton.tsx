@@ -16,14 +16,15 @@ export function SharePreviewButton({ id, compact, iconOnPhone, className }: { id
       if (navigator.share) {
         await navigator.share({ title: "Aperçu du site", text: "Voici l'aperçu du site :", url: data.url }).catch(() => {});
       } else {
-        await navigator.clipboard?.writeText(data.url);
-        setMsg("Lien copié ✓");
+        // Copie impossible (ordinateur, navigateur intégré…) : on montre le lien pour le copier à la main.
+        const copied = await navigator.clipboard?.writeText(data.url).then(() => true, () => false);
+        setMsg(copied ? "Lien copié ✓" : `Votre lien : ${data.url}`);
       }
     } catch (e) {
       setMsg(e instanceof Error ? e.message : "Impossible de créer le lien.");
     } finally {
       setBusy(false);
-      setTimeout(() => setMsg(""), 4000);
+      setTimeout(() => setMsg(""), 15000);
     }
   }
 
@@ -38,7 +39,7 @@ export function SharePreviewButton({ id, compact, iconOnPhone, className }: { id
           </>
         ) : compact ? "Partager" : "Partager l'aperçu"}
       </button>
-      {msg && <span className="absolute right-0 top-full z-50 mt-2 w-max max-w-[260px] rounded-xl bg-[#141417] px-3 py-2 text-xs text-[#f5f4f0] shadow-xl">{msg}</span>}
+      {msg && <span className="absolute right-0 top-full z-50 mt-2 w-max max-w-[260px] select-all break-all rounded-xl bg-[#141417] px-3 py-2 text-xs text-[#f5f4f0] shadow-xl">{msg}</span>}
     </span>
   );
 }
