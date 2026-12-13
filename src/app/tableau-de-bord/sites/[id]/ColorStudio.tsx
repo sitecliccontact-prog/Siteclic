@@ -25,7 +25,7 @@ const SWATCHES: string[] = (() => {
   return out;
 })();
 
-export function ColorStudio({ siteId, base, look, onChange }: { siteId: string; base: Palette; look: Look | undefined; onChange: (l: Look | undefined) => void }) {
+export function ColorStudio({ siteId, base, look, onChange }: { /** Absent = aperçu partagé : pas de relief par l'IA. */ siteId?: string; base: Palette; look: Look | undefined; onChange: (l: Look | undefined) => void }) {
   const [target, setTarget] = useState<Target>("accent");
   const [sat, setSat] = useState(70);
   const [hex, setHex] = useState("");
@@ -172,7 +172,7 @@ export function ColorStudio({ siteId, base, look, onChange }: { siteId: string; 
         </div>
       </div>
 
-      <AiRelief siteId={siteId} onCreated={(custom) => onChange({ ...(look ?? {}), relief: "perso", custom })} />
+      {siteId && <AiRelief siteId={siteId} onCreated={(custom) => onChange({ ...(look ?? {}), relief: "perso", custom })} />}
 
       {look && (
         <button type="button" onClick={() => onChange(undefined)} className="w-full rounded-full border border-line py-2.5 text-xs text-muted">
