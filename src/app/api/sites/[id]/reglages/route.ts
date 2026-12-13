@@ -33,7 +33,7 @@ const Body = z.object({
     title: z.string().trim().max(60).optional(),
     googleUrl: z.string().trim().max(400).refine((u) => !u || /^https:\/\/[^\s]+$/.test(u)),
     items: z.array(z.object({ name: z.string().trim().min(1).max(60), text: z.string().trim().min(1).max(400), stars: z.number().int().min(1).max(5), google: z.boolean().optional() })).max(12),
-    google: z.object({ placeId: z.string().max(300), name: z.string().max(120), rating: z.number().min(0).max(5), count: z.number().int().min(0), at: z.string().max(40) }).nullable().optional(),
+    google: z.object({ placeId: z.string().max(300).default(""), name: z.string().max(120), rating: z.number().min(0).max(5), count: z.number().int().min(0), at: z.string().max(40) }).nullable().optional(),
   }).optional(),
   order: z.object({ enabled: z.boolean(), online: z.boolean() }).optional(),
   notice: z.object({ text: z.string().trim().min(1).max(200), until: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional() }).nullable().optional(),

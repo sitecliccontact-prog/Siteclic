@@ -17,8 +17,8 @@ const Body = z.union([
   z.object({ placeId: z.string().trim().min(5).max(300).regex(/^[\w-]+$/) }),
 ]);
 
-export type GooglePlace = { id: string; name: string; address: string };
-export type GoogleReview = { name: string; text: string; stars: number; when: string };
+type GooglePlace = { id: string; name: string; address: string };
+type GoogleReview = { name: string; text: string; stars: number; when: string };
 
 const MAPS_HOSTS = /^(maps\.app\.goo\.gl|goo\.gl|g\.page|g\.co|(www\.|maps\.)?google\.[a-z.]{2,6})$/i;
 
@@ -39,6 +39,11 @@ async function fromMapsLink(raw: string): Promise<{ text: string; lat?: number; 
   if (!q) return null;
   const at = final.pathname.match(/@(-?\d+\.\d+),(-?\d+\.\d+)/);
   return { text: q, ...(at ? { lat: Number(at[1]), lng: Number(at[2]) } : {}) };
+}
+
+/** La recherche Google est-elle active (clé mise dans Vercel) ? Sinon l'éditeur propose seulement la capture d'écran. */
+export async function GET() {
+  return NextResponse.json({ on: Boolean(KEY()) });
 }
 
 export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {

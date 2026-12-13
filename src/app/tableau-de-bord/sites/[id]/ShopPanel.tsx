@@ -127,21 +127,37 @@ async function askGoogle(id: string, body: object): Promise<{ places?: GPlace[] 
   return r.json().catch(() => ({ error: "Google n'a pas répondu. Réessayez." }));
 }
 
-/** Relier la fiche Google en 3 gestes : on tape le nom (pré-rempli), on choisit sa fiche, on coche ses avis préférés. */
+/** Réduit une capture (max 1800 px, JPEG) avant de l'envoyer à l'IA. */
+async function shrinkShot(file: File): Promise<string> {
+  const img = await createImageBitmap(file);
+  const k = Math.min(1, 1800 / Math.max(img.width, img.height));
+  const cv = document.createElement("canvas");
+  cv.width = Math.round(img.width * k);
+  cv.height = Math.round(img.height * k);
+  cv.getContext("2d")!.drawImage(img, 0, 0, cv.width, cv.height);
+  return cv.toDataURL("image/jpeg", 0.85);
+}
+
+/** Avis Google sans rien recopier : une capture d'écran que l'IA lit, ou (clé Google active) la fiche Google reliée. */
 function GoogleLink({ id, content, busy, save }: { id: string; content: SiteContent; busy: boolean; save: Save }) {
   const r = content.reviews ?? { googleUrl: "", items: [] };
-  const linked = r.google;
+  const linked = r.google?.placeId ? r.google : undefined;
+  const [searchOn, setSearchOn] = useState(false);
   const [q, setQ] = useState([content.brand.name, content.contact.address].filter(Boolean).join(" ").slice(0, 200));
   const [places, setPlaces] = useState<GPlace[] | null>(null);
-  const [got, setGot] = useState<GFetched | null>(null);
+  const [got, setGot] = useState<(GFetched & { photo?: boolean }) | null>(null);
   const [picked, setPicked] = useState<Set<number>>(new Set());
-  const [wait, setWait] = useState(false);
+  const [wait, setWait] = useState<"" | "photo" | "google">("");
   const [err, setErr] = useState("");
 
+  useEffect(() => {
+    fetch(`/api/sites/${id}/avis-google`).then((x) => x.json()).then((j) => setSearchOn(Boolean(j?.on))).catch(() => {});
+  }, [id]);
+
   const load = async (placeId: string) => {
-    setWait(true); setErr("");
+    setWait("google"); setErr("");
     const j = await askGoogle(id, { placeId });
-    setWait(false);
+    setWait("");
     if (!j.google || !j.reviews) return setErr(j.error ?? "Google n'a pas répondu. Réessayez.");
     setPlaces(null);
     setGot({ google: j.google, googleUrl: j.googleUrl ?? "", reviews: j.reviews });
@@ -151,22 +167,43 @@ function GoogleLink({ id, content, busy, save }: { id: string; content: SiteCont
   };
 
   const search = async () => {
-    setWait(true); setErr(""); setGot(null);
+    setWait("google"); setErr(""); setGot(null);
     const j = await askGoogle(id, { query: q });
-    setWait(false);
+    setWait("");
     if (!j.places) return setErr(j.error ?? "Google ne trouve pas ce commerce.");
     if (j.places.length === 1) return load(j.places[0].id);
     setPlaces(j.places);
   };
 
-  const apply = (g: GFetched, keep: Set<number>, msg: string) => {
-    const fromGoogle = g.reviews.filter((_, k) => keep.has(k)).map((v) => ({ name: v.name, text: v.text, stars: v.stars, google: true }));
-    const mine = r.items.filter((it) => !it.google);
-    const googleUrl = r.googleUrl && !/writereview\?placeid=/.test(r.googleUrl) ? r.googleUrl : g.googleUrl;
-    return save({ reviews: { title: r.title, googleUrl, items: [...fromGoogle, ...mine].slice(0, 12), google: g.google } }, msg);
+  const fromPhoto = async (files: FileList | null) => {
+    if (!files?.length) return;
+    setWait("photo"); setErr(""); setGot(null);
+    try {
+      const images = await Promise.all([...files].slice(0, 3).map(shrinkShot));
+      const res = await fetch(`/api/sites/${id}/avis-photo`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ images }) });
+      const j = await res.json().catch(() => ({}));
+      if (!res.ok || !j.reviews) return setErr(j.error ?? "L'IA n'a pas pu lire la capture. Réessayez.");
+      const g: GInfo = { placeId: r.google?.placeId ?? "", name: r.google?.name || content.brand.name, rating: j.rating || r.google?.rating || 0, count: j.count || r.google?.count || 0, at: new Date().toISOString() };
+      setGot({ google: g, googleUrl: "", reviews: j.reviews, photo: true });
+      setPicked(new Set((j.reviews as GReview[]).map((v, k) => (v.stars >= 4 ? k : -1)).filter((k) => k >= 0)));
+    } catch {
+      setErr("Cette image ne s'ouvre pas. Essayez une autre capture.");
+    } finally {
+      setWait("");
+    }
   };
 
-  // Google demande de relire les avis au moins tous les 30 jours : relecture silencieuse à l'ouverture.
+  const apply = (g: GFetched & { photo?: boolean }, keep: Set<number>, msg: string) => {
+    const chosen = g.reviews.filter((_, k) => keep.has(k)).map((v) => ({ name: v.name, text: v.text, stars: v.stars, google: true }));
+    const same = (a: { name: string; text: string }, b: { name: string; text: string }) => a.name === b.name && a.text.slice(0, 40) === b.text.slice(0, 40);
+    // Capture : on ajoute aux avis déjà affichés. Fiche reliée : la sélection Google remplace l'ancienne.
+    const others = g.photo ? r.items.filter((it) => !chosen.some((c) => same(c, it))) : r.items.filter((it) => !it.google);
+    const googleUrl = g.googleUrl && (!r.googleUrl || /writereview\?placeid=/.test(r.googleUrl)) ? g.googleUrl : r.googleUrl;
+    const google = g.google.count > 0 || g.google.placeId ? g.google : r.google;
+    return save({ reviews: { title: r.title, googleUrl, items: [...chosen, ...others].slice(0, 12), ...(google ? { google } : {}) } }, msg);
+  };
+
+  // Google demande de relire ses avis au moins tous les 30 jours : relecture silencieuse à l'ouverture.
   useEffect(() => {
     if (!linked || Date.now() - Date.parse(linked.at) < 25 * 86400000) return;
     let off = false;
@@ -182,8 +219,8 @@ function GoogleLink({ id, content, busy, save }: { id: string; content: SiteCont
   if (got) {
     return (
       <div className="mt-3 rounded-xl border border-clic/40 bg-clic/5 p-3">
-        <p className="text-sm font-medium">{got.google.name}</p>
-        <p className="text-xs text-muted">{got.google.rating.toLocaleString("fr-FR")} ★ sur Google · {got.google.count} avis</p>
+        <p className="text-sm font-medium">{got.photo ? `${got.reviews.length} avis trouvés sur votre capture` : got.google.name}</p>
+        {got.google.count > 0 && <p className="text-xs text-muted">{got.google.rating.toLocaleString("fr-FR")} ★ sur Google · {got.google.count} avis</p>}
         {got.reviews.length === 0 && <p className="mt-2 text-xs text-muted">Google n&apos;a encore aucun avis à montrer pour cette fiche.</p>}
         {got.reviews.length > 0 && <p className="mt-2 text-xs text-muted">Touchez les avis à afficher sur votre site :</p>}
         <ul className="mt-2 space-y-2">
@@ -204,58 +241,77 @@ function GoogleLink({ id, content, busy, save }: { id: string; content: SiteCont
             );
           })}
         </ul>
-        <p className="mt-2 text-[11px] leading-relaxed text-muted">Google ne partage que les 5 avis qu&apos;il met en avant. Le bouton « Laisser un avis Google » est réglé tout seul.</p>
-        <button type="button" disabled={busy}
-          onClick={() => { void apply(got, picked, picked.size ? "Avis Google en ligne ✓" : "Fiche Google reliée ✓"); }}
+        {!got.photo && <p className="mt-2 text-[11px] leading-relaxed text-muted">Google ne partage que les 5 avis qu&apos;il met en avant. Le bouton « Laisser un avis Google » est réglé tout seul.</p>}
+        <button type="button" disabled={busy || (got.photo && !picked.size)}
+          onClick={() => { void apply(got, picked, picked.size ? "Avis en ligne ✓" : "Fiche Google reliée ✓"); }}
           className="mt-3 w-full rounded-full bg-clic py-2.5 text-sm font-medium text-white disabled:opacity-40">
-          {picked.size ? `Mettre ${picked.size > 1 ? `ces ${picked.size} avis` : "cet avis"} sur mon site` : "Relier sans afficher d'avis"}
+          {picked.size ? `Mettre ${picked.size > 1 ? `ces ${picked.size} avis` : "cet avis"} sur mon site` : got.photo ? "Choisissez au moins un avis" : "Relier sans afficher d'avis"}
         </button>
         <button type="button" onClick={() => setGot(null)} className="mt-2 w-full text-xs text-muted underline">Annuler</button>
       </div>
     );
   }
 
+  const photoButton = (main: boolean) => (
+    <label className={`mt-3 block w-full cursor-pointer rounded-full py-2.5 text-center text-sm font-medium ${main ? "bg-clic text-white" : "border border-clic/60 text-ink"} ${wait ? "pointer-events-none opacity-40" : ""}`}>
+      {wait === "photo" ? "L'IA lit vos avis…" : "📸 Envoyer une capture de mes avis"}
+      <input type="file" accept="image/*" multiple className="sr-only" disabled={Boolean(wait) || busy} onChange={(e) => { void fromPhoto(e.target.files); e.target.value = ""; }} />
+    </label>
+  );
+
   if (linked && !places) {
     return (
-      <div className="mt-3 flex items-center gap-3 rounded-xl border border-line bg-cream px-3 py-2.5">
-        <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-white text-sm font-bold text-[#4285F4]">G</span>
-        <div className="min-w-0 flex-1">
-          <p className="truncate text-sm font-medium">{linked.name}</p>
-          <p className="text-xs text-muted">{linked.rating.toLocaleString("fr-FR")} ★ · {linked.count} avis · fiche reliée</p>
+      <>
+        <div className="mt-3 flex items-center gap-3 rounded-xl border border-line bg-cream px-3 py-2.5">
+          <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-white text-sm font-bold text-[#4285F4]">G</span>
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-sm font-medium">{linked.name}</p>
+            <p className="text-xs text-muted">{linked.rating.toLocaleString("fr-FR")} ★ · {linked.count} avis · fiche reliée</p>
+          </div>
+          <button type="button" disabled={Boolean(wait) || busy} onClick={() => load(linked.placeId)} className="shrink-0 rounded-full border border-line px-3 py-1.5 text-xs disabled:opacity-40">
+            {wait === "google" ? "…" : "Choisir mes avis"}
+          </button>
         </div>
-        <button type="button" disabled={wait || busy} onClick={() => load(linked.placeId)} className="shrink-0 rounded-full border border-line px-3 py-1.5 text-xs disabled:opacity-40">
-          {wait ? "…" : "Choisir mes avis"}
-        </button>
-        {err && <p className="text-xs text-red-400">{err}</p>}
-      </div>
+        {photoButton(false)}
+        {err && <p className="mt-2 text-xs text-red-400">{err}</p>}
+      </>
     );
   }
 
   return (
     <div className="mt-3 rounded-xl border border-clic/40 bg-clic/5 p-3">
-      <p className="text-sm font-medium">Relier ma fiche Google</p>
-      <p className="mt-0.5 text-xs leading-relaxed text-muted">Vos avis Google arrivent tout seuls : vous choisissez juste les plus beaux. Aucun compte à connecter.</p>
-      <label className="mt-2 block text-xs text-muted" htmlFor="g-q">Nom de votre commerce et ville (ou collez votre lien Google Maps)</label>
-      <input id="g-q" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Boulangerie Avy Sanary"
-        className="mt-1 w-full rounded-xl border border-line bg-cream px-3 py-2.5 text-[15px] outline-none focus:border-ink/60" />
-      {places && (
-        <ul className="mt-2 space-y-1.5">
-          <li className="text-xs text-muted">C&apos;est laquelle ?</li>
-          {places.map((p) => (
-            <li key={p.id}>
-              <button type="button" disabled={wait} onClick={() => load(p.id)} className="w-full rounded-xl bg-cream px-3 py-2 text-left text-sm disabled:opacity-40">
-                <span className="block font-medium">{p.name}</span>
-                <span className="block text-xs text-muted">{p.address}</span>
-              </button>
-            </li>
-          ))}
-        </ul>
+      <p className="text-sm font-medium">Mes avis Google, sans rien recopier</p>
+      <ol className="mt-1 list-decimal space-y-0.5 pl-4 text-xs leading-relaxed text-muted">
+        <li>Ouvrez Google Maps, cherchez votre commerce, touchez « Avis ».</li>
+        <li>Faites une capture d&apos;écran (jusqu&apos;à 3).</li>
+        <li>Envoyez-la ici : l&apos;IA recopie vos avis, vous choisissez les plus beaux.</li>
+      </ol>
+      {photoButton(true)}
+      {searchOn && (
+        <>
+          <p className="mt-4 text-xs text-muted">Ou reliez directement votre fiche Google : nom de votre commerce et ville (ou lien Google Maps)</p>
+          <input aria-label="Nom de votre commerce et ville" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Boulangerie Avy Sanary"
+            className="mt-1 w-full rounded-xl border border-line bg-cream px-3 py-2.5 text-[15px] outline-none focus:border-ink/60" />
+          {places && (
+            <ul className="mt-2 space-y-1.5">
+              <li className="text-xs text-muted">C&apos;est laquelle ?</li>
+              {places.map((p) => (
+                <li key={p.id}>
+                  <button type="button" disabled={Boolean(wait)} onClick={() => load(p.id)} className="w-full rounded-xl bg-cream px-3 py-2 text-left text-sm disabled:opacity-40">
+                    <span className="block font-medium">{p.name}</span>
+                    <span className="block text-xs text-muted">{p.address}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+          <button type="button" disabled={Boolean(wait) || busy || q.trim().length < 2} onClick={search}
+            className="mt-2 w-full rounded-full border border-clic/60 py-2.5 text-sm font-medium text-ink disabled:opacity-40">
+            {wait === "google" ? "Je cherche sur Google…" : "Trouver ma fiche Google"}
+          </button>
+        </>
       )}
       {err && <p className="mt-2 text-xs text-red-400">{err}</p>}
-      <button type="button" disabled={wait || busy || q.trim().length < 2} onClick={search}
-        className="mt-3 w-full rounded-full bg-clic py-2.5 text-sm font-medium text-white disabled:opacity-40">
-        {wait ? "Je cherche sur Google…" : "Trouver mes avis Google"}
-      </button>
     </div>
   );
 }
