@@ -24,16 +24,19 @@ export function PreviewShell({ id, publish, clean, children }: { id: string; pub
       onCopy={(e) => { if (!clean) e.preventDefault(); }}
       onDragStart={(e) => { if (!clean) e.preventDefault(); }}
     >
-      <div className="sticky top-0 z-50 flex items-center gap-3 border-b border-white/10 bg-[#0b0b0d] px-4 py-3 text-[#f5f4f0]">
-        <Link href="/tableau-de-bord" className="text-sm text-white/60 hover:text-white">← Mes sites</Link>
+      <div className="sticky top-0 z-50 flex items-center gap-1.5 border-b border-white/10 bg-[#0b0b0d] px-2.5 py-2 text-[#f5f4f0] sm:gap-3 sm:px-4 sm:py-3">
+        <Link href="/tableau-de-bord" aria-label="Mes sites" className="grid h-9 w-9 place-items-center rounded-full text-white/60 hover:text-white sm:h-auto sm:w-auto sm:text-sm">
+          <svg className="sm:hidden" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M15 18l-6-6 6-6" /></svg>
+          <span className="hidden sm:inline">← Mes sites</span>
+        </Link>
         <p className="mx-auto hidden text-sm sm:block">
           <span className="mr-2 inline-block h-2 w-2 rounded-full bg-[#ff5b1f]" />
           {clean ? "Aperçu de votre site" : "Aperçu gratuit de votre site"}
         </p>
-        <Link href={`/tableau-de-bord/sites/${id}`} className="ml-auto rounded-full border border-white/20 px-3 py-1.5 text-xs font-medium hover:border-white/50 sm:ml-0">
+        <Link href={`/tableau-de-bord/sites/${id}`} className="ml-auto inline-flex h-9 items-center rounded-full border border-white/20 px-3.5 text-[13px] font-medium hover:border-white/50 sm:ml-0 sm:h-auto sm:px-3 sm:py-1.5 sm:text-xs">
           Modifier
         </Link>
-        {!publish.online && <SharePreviewButton id={id} compact />}
+        {!publish.online && <SharePreviewButton id={id} compact iconOnPhone className="grid h-9 w-9 place-items-center rounded-full border border-white/20 text-xs font-medium hover:border-white/50 disabled:opacity-60 sm:h-auto sm:w-auto sm:px-3 sm:py-1.5" />}
         <PublishButton id={id} initial={publish} compact />
       </div>
       <div className="relative">

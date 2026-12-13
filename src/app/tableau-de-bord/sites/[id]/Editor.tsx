@@ -2,13 +2,12 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ColorStudio } from "./ColorStudio";
+import dynamic from "next/dynamic";
 import { THEMES } from "@/components/site/themes";
 import { useEffect, useRef, useState } from "react";
 import { TrialPassButton } from "@/components/BillingButtons";
 import { PublishButton, type PublishState } from "@/components/PublishButton";
 import { SharePreviewButton } from "@/components/SharePreviewButton";
-import { DailyPanel } from "./DailyPanel";
 import { EditPacksPanel } from "./EditPacksPanel";
 import { DownloadSite } from "./DownloadSite";
 import { SelfHostCard } from "./SelfHostCard";
@@ -21,6 +20,13 @@ import { useDictation } from "@/lib/hooks/useDictation";
 import { speak, stopSpeaking } from "@/lib/hooks/speak";
 import { MAX_PHOTOS, uploadPhoto } from "@/lib/site/photos";
 import { keepExtras, type SiteContent, type ThemeName } from "@/lib/site/schema";
+
+// Les gros panneaux de « Modifier moi-même » ne sont téléchargés qu'au besoin : l'éditeur s'ouvre plus vite sur téléphone.
+const loadDaily = () => import("./DailyPanel");
+const loadColors = () => import("./ColorStudio");
+const PanelLoading = () => <div className="mx-auto my-10 h-6 w-6 animate-spin rounded-full border-2 border-white/15 border-t-clic" aria-label="Chargement…" />;
+const DailyPanel = dynamic(() => loadDaily().then((m) => m.DailyPanel), { loading: PanelLoading });
+const ColorStudio = dynamic(() => loadColors().then((m) => m.ColorStudio), { loading: PanelLoading });
 
 type Tab = "ia" | "main" | "packs" | "apercu";
 type Msg = { from: "moi" | "ia"; text: string; subscribe?: boolean; pass?: boolean; packs?: boolean; image?: string };
@@ -59,6 +65,14 @@ export function Editor({ id, initial, publish, tab: firstTab }: { id: string; in
   const [content, setContent] = useState<SiteContent>(initial);
   const [history, setHistory] = useState<SiteContent[]>([]);
   const [tab, setTab] = useState<Tab>(firstTab ?? "ia");
+  // « Modifier moi-même » n'est construit qu'à la première ouverture (puis reste ouvert).
+  const [mainSeen, setMainSeen] = useState(firstTab === "main");
+  useEffect(() => { if (tab === "main") setMainSeen(true); }, [tab]);
+  // Une fois l'éditeur affiché, on prépare ces panneaux en arrière-plan : l'onglet s'ouvrira sans attendre.
+  useEffect(() => {
+    const t = setTimeout(() => { loadDaily().catch(() => null); loadColors().catch(() => null); }, 2500);
+    return () => clearTimeout(t);
+  }, []);
   const [save, setSave] = useState<SaveState>("ok");
   const [changed, setChanged] = useState(publish.hasChanges);
   const [online, setOnline] = useState(publish.online);
@@ -135,28 +149,35 @@ export function Editor({ id, initial, publish, tab: firstTab }: { id: string; in
 
   return (
     <div className="flex h-dvh flex-col">
-      {/* Barre du haut */}
-      <header className="flex items-center gap-3 border-b border-line px-4 py-3">
-        <Link href="/tableau-de-bord" className="shrink-0 whitespace-nowrap text-sm text-muted hover:text-ink">← Mes sites</Link>
-        <p className="min-w-0 flex-1 truncate text-center font-display font-bold">{content.brand.name}</p>
-        {save === "error" ? (
-          <button onClick={() => unsaved.current && saveNow(unsaved.current)} role="alert"
-            className="shrink-0 rounded-full bg-red-500/15 px-3 py-1.5 text-xs font-medium text-red-300">
-            Non enregistré · Réessayer
-          </button>
-        ) : (
-          <span className="shrink-0 text-xs text-muted" aria-live="polite">
-            <span className={`inline-block h-2 w-2 rounded-full sm:hidden ${save === "saving" ? "animate-pulse bg-amber-400" : "bg-emerald-400"}`}
-              title={save === "saving" ? "Enregistrement…" : "Enregistré"} />
-            <span className="hidden sm:inline">{save === "saving" ? "Enregistrement…" : "Enregistré ✓"}</span>
-          </span>
-        )}
-        <button onClick={undo} disabled={!history.length}
-          className="rounded-full border border-line px-3 py-1.5 text-xs font-medium disabled:opacity-30">
-          Annuler
+      {/* Barre du haut : tient sur une ligne même sur un petit téléphone (icônes sur téléphone, textes sur ordinateur). */}
+      <header className="flex items-center gap-1.5 border-b border-line px-2.5 py-2 sm:gap-3 sm:px-4 sm:py-3">
+        <Link href="/tableau-de-bord" aria-label="Mes sites"
+          className="grid h-9 w-9 shrink-0 place-items-center rounded-full text-muted transition hover:bg-white/5 hover:text-ink sm:h-auto sm:w-auto sm:whitespace-nowrap sm:rounded-none sm:text-sm sm:hover:bg-transparent">
+          <svg className="sm:hidden" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M15 18l-6-6 6-6" /></svg>
+          <span className="hidden sm:inline">← Mes sites</span>
+        </Link>
+        <div className="flex min-w-0 flex-1 items-center gap-2 sm:justify-center">
+          <p className="min-w-0 truncate font-display text-[15px] font-bold sm:text-base">{content.brand.name}</p>
+          {save === "error" ? (
+            <button onClick={() => unsaved.current && saveNow(unsaved.current)} role="alert"
+              className="shrink-0 rounded-full bg-red-500/15 px-2.5 py-1 text-xs font-medium text-red-300">
+              <span className="sm:hidden">Réessayer</span><span className="hidden sm:inline">Non enregistré · Réessayer</span>
+            </button>
+          ) : (
+            <span className="shrink-0 text-xs text-muted" aria-live="polite">
+              <span className={`inline-block h-2 w-2 rounded-full sm:hidden ${save === "saving" ? "animate-pulse bg-amber-400" : "bg-emerald-400"}`}
+                title={save === "saving" ? "Enregistrement…" : "Enregistré"} />
+              <span className="hidden sm:inline">{save === "saving" ? "Enregistrement…" : "Enregistré ✓"}</span>
+            </span>
+          )}
+        </div>
+        <button onClick={undo} disabled={!history.length} aria-label="Annuler la dernière modification" title="Annuler"
+          className="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-line text-xs font-medium transition disabled:opacity-30 sm:h-auto sm:w-auto sm:px-3 sm:py-1.5">
+          <svg className="sm:hidden" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M9 14L4 9l5-5" /><path d="M4 9h10.5a5.5 5.5 0 010 11H11" /></svg>
+          <span className="hidden sm:inline">Annuler</span>
         </button>
         <Link href={`/apercu/${id}`} className="hidden rounded-full border border-line px-3 py-1.5 text-xs font-medium sm:inline-block">Aperçu</Link>
-        {!online && <SharePreviewButton id={id} compact className="rounded-full border border-line px-3 py-1.5 text-xs font-medium disabled:opacity-60" />}
+        {!online && <SharePreviewButton id={id} compact iconOnPhone className="grid h-9 w-9 place-items-center rounded-full border border-line text-xs font-medium disabled:opacity-60 sm:h-auto sm:w-auto sm:px-3 sm:py-1.5" />}
         <PublishButton id={id} initial={{ ...publish, hasChanges: changed }}
           beforePublish={flush} onPublished={() => { setChanged(false); setOnline(true); }} compact />
       </header>
@@ -184,9 +205,9 @@ export function Editor({ id, initial, publish, tab: firstTab }: { id: string; in
           </div>
           {/* Les deux panneaux restent ouverts : la discussion avec l'IA n'est pas perdue en changeant d'onglet. */}
           <div className={`${tab === "main" ? "flex" : "hidden"} min-h-0 flex-1 flex-col`}>
-            <ManualPanel id={id} content={content} score={<SiteScore content={content} online={online} />} edit={(fn) => { remember(); edit(fn); }} addPhotos={addPhotos}
+            {(mainSeen || tab === "main") && <ManualPanel id={id} content={content} score={<SiteScore content={content} online={online} />} edit={(fn) => { remember(); edit(fn); }} addPhotos={addPhotos}
               daily={<DailyPanel id={id} content={content} beforeSave={flush}
-                onSaved={(c) => setContent((prev) => ({ ...keepExtras(c, prev), look: prev.look, links: prev.links, faq: prev.faq }))} />} />
+                onSaved={(c) => setContent((prev) => ({ ...keepExtras(c, prev), look: prev.look, links: prev.links, faq: prev.faq }))} />} />}
           </div>
           {tab === "packs" && (
             <div className="flex min-h-0 flex-1 flex-col">

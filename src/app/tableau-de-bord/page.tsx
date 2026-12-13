@@ -91,8 +91,9 @@ export default async function Dashboard() {
       <header className="mx-auto flex max-w-5xl items-center justify-between">
         <Logo />
         <div className="flex items-center gap-2">
-          <Link href="/tableau-de-bord/compte" className="rounded-full px-4 py-2 text-sm font-medium text-ink/80 transition hover:text-ink">Mon compte</Link>
-          <SignOutButton />
+          <Link href="/tableau-de-bord/compte" className="whitespace-nowrap rounded-full border border-line px-4 py-2 text-sm font-medium text-ink/90 transition hover:border-ink hover:text-ink sm:border-transparent">Mon compte</Link>
+          {/* Sur téléphone, « Se déconnecter » est dans « Mon compte » : la barre reste nette sur une ligne. */}
+          <span className="hidden sm:contents"><SignOutButton /></span>
         </div>
       </header>
 

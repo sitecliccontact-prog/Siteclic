@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { scrollerOf } from "./CinemaHero";
+import { FLAVOR_COLORS } from "@/lib/site/flavors";
 
 /* Mode cinéma « Défilé des saveurs » (10/12) : comme les sites de pizzerias « à 2500 $ ».
    Un produit à la fois en grand au centre (burger, pizza, gâteau…), son nom en lettres géantes derrière,
@@ -20,7 +21,7 @@ type Props = {
 };
 
 /** Couleurs de fond proposées, dans l'ordre (comme une boîte de pastels). */
-export const FLAVOR_COLORS = ["#f2b632", "#d7263d", "#2f9e44", "#6b3420", "#2b3a55", "#e8590c", "#7048e8", "#0c8599"];
+export { FLAVOR_COLORS };
 
 const clamp = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const light = (hex: string) => {

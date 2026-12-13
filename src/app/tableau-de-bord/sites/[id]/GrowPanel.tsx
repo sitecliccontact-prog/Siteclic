@@ -8,7 +8,7 @@ import { applyLook } from "@/lib/site/colors";
 import type { SiteContent } from "@/lib/site/schema";
 import { dateLong } from "@/lib/site/dates";
 import { CINEMA_INTROS, canUpgradeVideo } from "@/lib/site/cinema-intros";
-import { FLAVOR_COLORS } from "@/components/site/FlavorShow";
+import { FLAVOR_COLORS } from "@/lib/site/flavors";
 import { uploadVideo } from "@/lib/site/videos";
 import { useDictation } from "@/lib/hooks/useDictation";
 import { upcomingHolidays } from "@/lib/site/moments";
