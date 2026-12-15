@@ -75,6 +75,9 @@ function Hero() {
             </a>
           </div>
           <p className="mt-5 text-sm text-muted">Aperçu offert · Sans engagement · Aucune compétence technique</p>
+          <p className="mt-2 inline-flex items-center gap-1.5 text-xs text-muted">
+            <span aria-hidden className="text-clic">✓</span> Zéro faux avis : notre IA n&apos;invente jamais d&apos;avis, de prix ni d&apos;horaires.
+          </p>
         </div>
         <div className="rise rise-2">
           <HeroBuilder />
@@ -236,6 +239,7 @@ function Faq() {
     ["Mon site actuel peut-il être repris ?", "Oui. Donnez son adresse, l'IA récupère vos textes et vos photos et les met en valeur dans un nouveau design."],
     ["Je n'ai pas de belles photos, c'est grave ?", "Non. Votre site est déjà élégant sans photo, et vous pouvez en ajouter plus tard, directement depuis votre téléphone."],
     ["Mes clients peuvent-ils réserver ou commander ?", "Oui. Réservation de table avec plan de salle, prise de rendez-vous, commande à emporter, cartes cadeaux : vous activez ce dont vous avez besoin."],
+    ["L'IA peut-elle inventer des avis ou des infos ?", "Non, jamais. Les avis affichés sur votre site sont uniquement ceux que vous donnez ou que vos clients laissent, et l'IA ne crée ni prix, ni horaires, ni téléphone. Un même avis ne peut pas apparaître deux fois."],
     ["Puis-je arrêter quand je veux ?", "Oui, les formules sont sans engagement. Vous arrêtez ou changez de formule en un clic depuis votre espace."],
   ];
   return (
