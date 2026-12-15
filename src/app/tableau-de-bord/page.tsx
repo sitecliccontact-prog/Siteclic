@@ -13,6 +13,7 @@ import { SignOutButton } from "./SignOutButton";
 import { NotifyCard, ReferralCard } from "./Extras";
 import { WeekCard, type WeekRow } from "./WeekCard";
 import { MomentsCard } from "./MomentsCard";
+import { ContactTeamCard } from "@/components/ContactTeam";
 import { serverKeyHash } from "@/lib/push";
 import { APP_URL, emailEnabled, sendEmail } from "@/lib/email";
 
@@ -199,6 +200,10 @@ export default async function Dashboard() {
             text="Collez l'adresse de votre site, l'IA en fait une version plus belle et plus moderne."
             icon="import"
           />
+        </div>
+
+        <div className="mt-10">
+          <ContactTeamCard />
         </div>
 
         <p className="mt-12 text-sm text-muted">

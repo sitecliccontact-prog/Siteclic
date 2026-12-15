@@ -104,5 +104,5 @@ PROBLÈMES FRÉQUENTS
 - L'import ne marche pas : vérifier l'adresse ; certains sites protégés ou faits uniquement d'images ne peuvent pas être lus : créer le site avec le questionnaire à la place.
 - Page blanche ou bouton qui ne réagit pas : recharger la page ; sinon se déconnecter et se reconnecter ; mettre Chrome à jour.
 - Déconnecté sans raison : se reconnecter avec le même e-mail.
-- Pour un vrai bug : écrire à siteclic.contact@gmail.com avec une capture d'écran et ce qui s'est passé.
+- Pour un vrai bug ou tout problème : envoyer un message à siteclic.contact@gmail.com (carte « Un problème ? Envoyez-nous un message » en bas de « Mes sites » et dans cette aide), avec une capture d'écran et ce qui s'est passé. Réponse le plus rapidement possible.
 `;
