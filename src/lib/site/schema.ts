@@ -397,6 +397,15 @@ export const SiteExtrasSchema = z.object({
   ideas: z.object({ enabled: z.boolean(), question: z.string().max(140).default(""), choices: z.array(z.string().max(60)).max(5).default([]) }).optional(),
   /** Visite de la salle en photos (entrée, salle, terrasse…). */
   tour: z.object({ enabled: z.boolean(), rooms: z.array(z.object({ name: z.string().max(40), photo: z.string().max(400) })).max(8).default([]) }).optional(),
+  /** Mentions légales (obligatoires) : identité de l'entreprise, trouvée dans l'annuaire officiel au moment de la mise en ligne.
+      Objet présent mais vide = le commerçant a passé l'étape (la page utilise alors le nom et l'adresse du site). */
+  legal: z.object({
+    company: z.string().max(160).default(""),
+    form: z.string().max(80).default(""),
+    siret: z.string().max(20).default(""),
+    address: z.string().max(240).default(""),
+    director: z.string().max(120).default(""),
+  }).optional(),
   /** Vidéo de présentation : celle du commerçant (url) ou, sans url, un petit film animé fait à partir de ses photos. */
   video: z.object({
     enabled: z.boolean(),
@@ -416,7 +425,7 @@ export type SiteExtras = z.infer<typeof SiteExtrasSchema>;
 export function keepExtras(from: SiteContent, to: SiteContent): SiteContent {
   return { ...to, special: from.special, booking: from.booking, assistant: from.assistant, links: from.links, video: from.video, floor: from.floor, look: from.look, reviews: from.reviews, translations: from.translations, order: from.order, gift: from.gift, notice: from.notice, loyalty: from.loyalty, appointments: from.appointments, waitlist: from.waitlist, shop: from.shop, events: from.events, sessions: from.sessions, jobs: from.jobs, newsletter: from.newsletter, allergens: from.allergens, faq: from.faq, team: from.team, beforeAfter: from.beforeAfter, showcase: from.showcase, promo: from.promo, practical: from.practical, askReviews: from.askReviews, specialHours: from.specialHours, festive: from.festive, festiveZones: from.festiveZones, cinema: from.cinema, pizza: from.pizza, compose: from.compose,
     reminders: from.reminders, cakes: from.cakes, wheel: from.wheel, birthday: from.birthday, winback: from.winback, news: from.news, seoLocal: from.seoLocal, groups: from.groups, happy: from.happy, screen: from.screen, feedback: from.feedback, plans: from.plans, stay: from.stay, quote: from.quote, phoneAi: from.phoneAi, ticketAccount: from.ticketAccount,
-    payTable: from.payTable, tips: from.tips, payAccount: from.payAccount, tonight: from.tonight, soldOut: from.soldOut, pairings: from.pairings, business: from.business, ideas: from.ideas, tour: from.tour };
+    payTable: from.payTable, tips: from.tips, payAccount: from.payAccount, tonight: from.tonight, soldOut: from.soldOut, pairings: from.pairings, business: from.business, ideas: from.ideas, tour: from.tour, legal: from.legal };
 }
 
 /** Questions fréquentes complètes (question et réponse remplies). */

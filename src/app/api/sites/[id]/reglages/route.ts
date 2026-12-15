@@ -120,6 +120,11 @@ const Body = z.object({
     access: z.string().trim().max(300),
   }).optional(),
   askReviews: z.boolean().optional(),
+  legal: z.object({
+    company: z.string().trim().max(160), form: z.string().trim().max(80),
+    siret: z.string().trim().max(20).refine((v) => v === "" || /^\d{14}$/.test(v.replace(/\s/g, ""))),
+    address: z.string().trim().max(240), director: z.string().trim().max(120),
+  }).optional(),
   festive: z.enum(FESTIVE_MODES).optional(),
   festiveZones: z.array(z.enum(FESTIVE_ZONES)).min(1).max(4).optional(),
   cinema: z.object({
@@ -304,6 +309,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
   if (parsed.data.promo !== undefined) patch.promo = parsed.data.promo;
   if (parsed.data.practical) patch.practical = { items: [...new Set(parsed.data.practical.items)], access: parsed.data.practical.access };
   if (parsed.data.askReviews !== undefined) patch.askReviews = parsed.data.askReviews;
+  if (parsed.data.legal) patch.legal = { ...parsed.data.legal, siret: parsed.data.legal.siret.replace(/\s/g, "") };
   if (parsed.data.festive) patch.festive = parsed.data.festive;
   if (parsed.data.festiveZones) patch.festiveZones = [...new Set(parsed.data.festiveZones)];
   // La vidéo faite par l'IA est écrite seulement par le serveur : on la garde telle quelle.

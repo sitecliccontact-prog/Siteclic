@@ -3,8 +3,13 @@
 import { friendlyError } from "@/lib/errors";
 import { useEffect, useState } from "react";
 import { celebrate } from "./Celebration";
+import { LegalStep, type SiteLegal } from "./LegalStep";
 
-export type PublishState = { online: boolean; slug: string | null; hasChanges: boolean };
+export type PublishState = {
+  online: boolean; slug: string | null; hasChanges: boolean;
+  /** Mentions légales déjà réglées (null = jamais demandé : on les demande à la première mise en ligne). */
+  legal?: SiteLegal | null; brand?: string; city?: string;
+};
 
 type Props = {
   id: string;
@@ -25,6 +30,8 @@ export function PublishButton({ id, initial, beforePublish, onPublished, compact
   const [confirmRemove, setConfirmRemove] = useState(false);
   const [copied, setCopied] = useState(false);
   const [origin, setOrigin] = useState("");
+  const [legal, setLegal] = useState<SiteLegal | null>(initial.legal ?? null);
+  const [legalStep, setLegalStep] = useState<"publish" | "edit" | null>(null);
 
   useEffect(() => setOrigin(window.location.origin), []);
   useEffect(() => setState((s) => ({ ...s, hasChanges: initial.hasChanges || s.hasChanges })), [initial.hasChanges]);
@@ -32,7 +39,9 @@ export function PublishButton({ id, initial, beforePublish, onPublished, compact
   const url = state.slug ? `${origin}/s/${state.slug}` : "";
   const shownUrl = url.replace(/^https?:\/\//, "");
 
-  async function publish() {
+  async function publish(known = legal) {
+    // Première mise en ligne : on demande d'abord qui est derrière le site (mentions légales, une seule case).
+    if (!known) return setLegalStep("publish");
     setBusy("publish");
     setError("");
     try {
@@ -99,6 +108,19 @@ export function PublishButton({ id, initial, beforePublish, onPublished, compact
         {label}
       </button>
 
+      {legalStep && (
+        <LegalStep id={id} brand={initial.brand ?? ""} city={initial.city ?? ""} current={legal}
+          then={legalStep === "publish" ? "mettre en ligne" : "enregistrer"}
+          onClose={() => setLegalStep(null)}
+          onDone={(l) => {
+            setLegal(l);
+            const next = legalStep;
+            setLegalStep(null);
+            if (next === "publish") void publish(l);
+            else setOpen(true);
+          }} />
+      )}
+
       {open && (
         <div className="fixed inset-0 z-[100] flex items-end justify-center bg-black/60 p-4 backdrop-blur-sm sm:items-center"
           onClick={() => setOpen(false)}>
@@ -140,6 +162,11 @@ export function PublishButton({ id, initial, beforePublish, onPublished, compact
                 </div>
 
                 {error && <p className="mt-4 text-sm text-red-400">{error}</p>}
+
+                <p className="mt-5 text-center text-[13px] text-white/45">
+                  Mentions légales ajoutées en bas du site{legal?.company ? ` (${legal.company})` : ""}.{" "}
+                  <button onClick={() => { setOpen(false); setLegalStep("edit"); }} className="underline underline-offset-4 hover:text-white/70">Modifier</button>
+                </p>
 
                 <div className="mt-6 border-t border-white/10 pt-4 text-center text-sm">
                   {confirmRemove ? (
