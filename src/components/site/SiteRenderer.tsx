@@ -31,7 +31,7 @@ function guaranteeOf(c: SiteContent) {
 }
 
 /** Affiche le site d'un client à partir de son contenu. */
-export function SiteRenderer({ content, credit = false, slug, siteId, lang = "fr" }: { content: SiteContent; credit?: boolean; slug?: string; siteId?: string; lang?: Lang }) {
+export function SiteRenderer({ content, credit = false, slug, siteId, lang = "fr", legalHref }: { content: SiteContent; credit?: boolean; slug?: string; siteId?: string; lang?: Lang; /** Adresse complète de la page mentions légales (site hébergé ailleurs). */ legalHref?: string }) {
   const T = (fr: string) => tr(lang, fr);
   const t = THEMES[content.theme] ?? THEMES.bistrot;
   const c = applyLook(t.colors, content.look);
@@ -952,6 +952,11 @@ export function SiteRenderer({ content, credit = false, slug, siteId, lang = "fr
               {facebook && <a href={facebook} target="_blank" rel="noreferrer" className="s-link">Facebook</a>}
             </div>
           )}
+          {slug && (
+            <p className="s-legal-links">
+              <a href={legalHref ?? `/s/${slug}/mentions-legales`}>{T("Mentions légales")}</a>
+            </p>
+          )}
           {credit && (
             <p className="s-credit">
               <a href="https://siteclic.vercel.app" target="_blank" rel="noopener">Site créé avec SiteClic</a>
@@ -1243,6 +1248,9 @@ const SITE_CSS = `
 .site .s-wordmark{font-size:clamp(52px,12.5cqi,190px);color:var(--ink);margin:0 0 36px;line-height:.92;letter-spacing:calc(var(--dt) * 1.4);overflow-wrap:anywhere}
 .site .s-footer-row{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;border-top:1px solid var(--line);padding-top:24px}
 .site .s-credit{margin:22px 0 0;font-size:12px;opacity:.7}
+.site .s-legal-links{margin:22px 0 0;font-size:12px}
+.site .s-legal-links a{color:var(--muted);text-decoration:underline;text-underline-offset:3px}
+.site .s-legal-links + .s-credit{margin-top:8px}
 .site .s-credit a:hover{text-decoration:underline}
 
 /* Barre d'action téléphone */

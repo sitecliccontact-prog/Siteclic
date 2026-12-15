@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { SiteRenderer } from "@/components/site/SiteRenderer";
 import { parseStoredContent } from "@/lib/site/schema";
@@ -40,6 +41,9 @@ export default async function HostedVersion({ params }: Props) {
   const site = await load((await params).id);
   if (!site) notFound();
   const { content, slug } = site;
+  // Page envoyée chez Netlify : le lien des mentions légales doit pointer vers SiteClic.
+  const h = await headers();
+  const origin = `${h.get("x-forwarded-proto") ?? "https"}://${h.get("host") ?? "siteclic.vercel.app"}`;
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": "LocalBusiness",
@@ -53,7 +57,7 @@ export default async function HostedVersion({ params }: Props) {
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
-      <SiteRenderer content={content} credit slug={slug} />
+      <SiteRenderer content={content} credit slug={slug} legalHref={`${origin}/s/${slug}/mentions-legales`} />
     </>
   );
 }
