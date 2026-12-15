@@ -4,6 +4,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { useDictation } from "@/lib/hooks/useDictation";
 import { speak, stopSpeaking } from "@/lib/hooks/speak";
+import { CONTACT_EMAIL, contactHref } from "@/components/ContactTeam";
 
 /* Bouton « Aide » présent partout dans l'espace commerçant : une IA qui répond à l'écrit et à l'oral. */
 
@@ -162,6 +163,10 @@ export function HelpWidget() {
                   ))}
                 </div>
               )}
+              <a href={contactHref()} className="mt-2 flex items-center gap-3 rounded-2xl border border-white/10 bg-white/[.03] px-4 py-3 text-sm text-white/80 hover:border-[#ff5b1f]/60">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#ff5b1f" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden><rect x="3" y="5" width="18" height="14" rx="2" /><path d="m4 7 8 6 8-6" /></svg>
+                <span className="min-w-0 flex-1">Un problème ? Envoyez-nous un message : <span className="break-all underline underline-offset-4">{CONTACT_EMAIL}</span>, nous répondrons le plus rapidement possible.</span>
+              </a>
               <div ref={end} />
             </div>
 
