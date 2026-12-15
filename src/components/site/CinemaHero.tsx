@@ -53,6 +53,37 @@ const brandWord = (brand: string) => {
 };
 const giantWord = (title: string) => (title.split(/[\s,.;:!?«»"'’-]+/).filter((w) => w.length >= 4).sort((a, b) => b.length - a.length)[0] ?? "").toUpperCase();
 
+/** Amène une vidéo au moment voulu en la JOUANT (lecture native : fluide, image nette), au lieu de sauter
+    image par image à chaque cran de défilement (saccadé, image floue quand on s'arrête).
+    En avant : elle joue, plus vite si elle est en retard, et ralentit en arrivant. En arrière : petits sauts. */
+function chaser(v: HTMLVideoElement) {
+  let goal = 0, raf = 0, seeking = false;
+  const onSeeked = () => { seeking = false; };
+  v.addEventListener("seeked", onSeeked);
+  const tick = () => {
+    raf = 0;
+    const d = v.duration;
+    if (!d || !Number.isFinite(d) || v.readyState < 2) { raf = requestAnimationFrame(tick); return; }
+    const want = Math.min(d - 0.05, Math.max(0, goal));
+    const diff = want - v.currentTime;
+    if (diff > 0.03) {
+      const rate = Math.min(4, Math.max(0.5, diff * 2.6));
+      if (Math.abs(v.playbackRate - rate) > 0.04) v.playbackRate = rate;
+      if (v.paused) v.play().catch(() => {});
+      raf = requestAnimationFrame(tick);
+    } else if (diff < -0.08) {
+      // Les navigateurs ne jouent pas à l'envers : on recule par sauts, un à la fois (le suivant attend la fin du précédent).
+      if (!v.paused) v.pause();
+      if (!seeking) { seeking = true; v.currentTime = Math.max(want, v.currentTime - Math.max(0.12, -diff / 3)); }
+      raf = requestAnimationFrame(tick);
+    } else if (!v.paused) v.pause();
+  };
+  return {
+    set(t: number) { goal = t; if (!raf) raf = requestAnimationFrame(tick); },
+    stop() { cancelAnimationFrame(raf); raf = 0; v.removeEventListener("seeked", onSeeked); v.pause(); },
+  };
+}
+
 /** Le conteneur qui défile (la fenêtre sur le vrai site, la colonne d'aperçu dans l'éditeur). */
 export function scrollerOf(el: HTMLElement): HTMLElement | null {
   let p = el.parentElement;
@@ -129,6 +160,7 @@ export function CinemaHero({ look, transition = "auto", speed = "normale", giant
     const imgs = els.map((l) => l.querySelector<HTMLElement>(":scope > video") ?? l.querySelector<HTMLElement>("img"));
     const clips = els.map((l) => l.querySelector<HTMLVideoElement>(":scope > video"));
     const cuts = els.map((l) => Array.from(l.querySelectorAll<HTMLElement>(".s-cine-cut")));
+    const clipRuns = clips.map((v) => (v ? chaser(v) : null));
     clips.forEach((v) => {
       if (!v) return;
       const prime = () => { v.play().then(() => v.pause()).catch(() => {}); };
@@ -151,6 +183,8 @@ export function CinemaHero({ look, transition = "auto", speed = "normale", giant
     const backdrop = root.querySelector<HTMLVideoElement>(".s-cine-video .s-cine-video-bg");
     const introTitle = root.querySelector<HTMLElement>(".s-cine-introtitle");
     const words = Array.from(root.querySelectorAll<HTMLElement>("[data-word]"));
+    const videoRun = video ? chaser(video) : null;
+    const backdropRun = backdrop?.getAttribute("src") ? chaser(backdrop) : null;
     if (video) {
       // Certains téléphones n'autorisent l'avance image par image qu'après une première lecture (muette).
       const prime = () => { video.play().then(() => video.pause()).catch(() => {}); };
@@ -203,8 +237,8 @@ export function CinemaHero({ look, transition = "auto", speed = "normale", giant
         const d = video.duration;
         if (d && Number.isFinite(d)) {
           const want = Math.min(d - 0.04, u * d);
-          if (Math.abs(video.currentTime - want) > 0.015) video.currentTime = want;
-          if (backdrop?.getAttribute("src") && backdrop.readyState >= 1 && Math.abs(backdrop.currentTime - want) > 0.08) backdrop.currentTime = want;
+          videoRun?.set(want);
+          backdropRun?.set(want);
         }
         const wrap = video.parentElement!;
         wrap.style.opacity = u < 0.78 ? "1" : String(clamp(1 - (u - 0.78) / 0.22));
@@ -247,7 +281,7 @@ export function CinemaHero({ look, transition = "auto", speed = "normale", giant
           const d = clip.duration;
           if (d && Number.isFinite(d)) {
             const want = Math.min(d - 0.04, clamp((t - (i - 1) - 0.25) / 1.55) * d);
-            if (Math.abs(clip.currentTime - want) > 0.015) clip.currentTime = want;
+            clipRuns[i]?.set(want);
           }
         }
         // Mouvement de la photo : zoom lent pendant toute sa vie, petit recul quand la suivante arrive.
@@ -369,6 +403,9 @@ export function CinemaHero({ look, transition = "auto", speed = "normale", giant
       window.removeEventListener("resize", onResize);
       ro?.disconnect();
       cancelAnimationFrame(frame);
+      videoRun?.stop();
+      backdropRun?.stop();
+      clipRuns.forEach((r) => r?.stop());
       root.classList.remove("is-live");
     };
   }, [mode, last, mag, I, clipKey]);
