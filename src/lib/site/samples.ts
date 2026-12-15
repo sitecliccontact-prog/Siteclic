@@ -164,6 +164,7 @@ const karting: SiteContent = {
     days: [0, 1, 2, 3, 4, 5, 6], open: "14:00", close: "19:00", every: 30, weeks: 3, closed: [], blocked: [],
   },
 };
+const sampleToday = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Paris" }).format(new Date());
 
 export const SAMPLE_SITES: Record<string, SiteContent> = {
   bistrot: restaurant,
@@ -252,5 +253,18 @@ export const SAMPLE_SITES: Record<string, SiteContent> = {
     ] },
     order: { enabled: true, online: false },
     pizza: defaultPizza(),
+  },
+  // Options du 04/12 soir (aperçus). Les photos de la visite sont des images d'exemple servies en local par les captures.
+  soir: {
+    ...restaurant,
+    tonight: { date: sampleToday, text: "terrasse chauffée, dès 19h" },
+    soldOut: { date: sampleToday, items: [restaurant.offer.categories[0]?.items[1]?.name ?? ""] },
+    pairings: Object.fromEntries(restaurant.offer.categories.slice(0, 2).flatMap((c) => c.items).slice(0, 4).map((it, k) => [it.name, ["Bandol rosé, frais et épicé", "Côtes-de-Provence blanc, minéral", "Bandol rouge, tanins soyeux", "Cassis blanc, iodé et floral"][k]])),
+    business: { enabled: true, min: 5, text: "Plateaux repas, petits-déjeuners et buffets pour vos réunions. Commande la veille avant 16 h.", delivery: true },
+    ideas: { enabled: true, question: "Qu'aimeriez-vous voir à la carte ?", choices: ["Un brunch le dimanche", "Plus de plats végétariens", "Des soirées à thème"] },
+    tour: { enabled: true, rooms: [{ name: "La salle", photo: "https://photos.exemple.test/salle.jpg" }, { name: "La terrasse", photo: "https://photos.exemple.test/terrasse.jpg" }, { name: "Le salon privé", photo: "https://photos.exemple.test/salon.jpg" }] },
+    payTable: { enabled: true, tables: 6 },
+    tips: { enabled: true, text: "Merci ! Le pourboire est partagé entre toute l'équipe." },
+    payAccount: "acct_exemple",
   },
 };

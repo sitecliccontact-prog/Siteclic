@@ -15,17 +15,16 @@ const parisDay = (offset = 0) => new Intl.DateTimeFormat("en-CA", { timeZone: "E
 const input = "w-full rounded-xl border border-line bg-cream px-3 py-2.5 text-[15px] outline-none focus:border-ink/60";
 const primary = "w-full rounded-full bg-clic py-2.5 text-sm font-medium text-white disabled:opacity-40";
 
-export function MorePanel(p: P) {
-  return (
-    <>
-      <PromoCard key={`promo-${JSON.stringify(p.content.promo ?? null)}`} {...p} />
-      <VisitorReviewsCard {...p} />
-      <TeamCard key={`team-${JSON.stringify(p.content.team ?? null)}`} {...p} />
-      <ShowcaseCard key={`sc-${JSON.stringify(p.content.showcase ?? null)}`} {...p} />
-      <BeforeAfterCard key={`ba-${JSON.stringify(p.content.beforeAfter ?? null)}`} {...p} />
-      <PracticalCard key={`pr-${JSON.stringify(p.content.practical ?? null)}`} {...p} />
-    </>
-  );
+/** Les cartes de ce fichier, rangées ensuite par ordre d'importance dans DailyPanel. */
+export function useMoreCards(p: P) {
+  return {
+    promo: <PromoCard key={`promo-${JSON.stringify(p.content.promo ?? null)}`} {...p} />,
+    visitorReviews: <VisitorReviewsCard {...p} />,
+    team: <TeamCard key={`team-${JSON.stringify(p.content.team ?? null)}`} {...p} />,
+    showcase: <ShowcaseCard key={`sc-${JSON.stringify(p.content.showcase ?? null)}`} {...p} />,
+    beforeAfter: <BeforeAfterCard key={`ba-${JSON.stringify(p.content.beforeAfter ?? null)}`} {...p} />,
+    practical: <PracticalCard key={`pr-${JSON.stringify(p.content.practical ?? null)}`} {...p} />,
+  };
 }
 
 function Card({ title, text, right, children, hot, badge }: { title: string; text?: string; right?: React.ReactNode; children?: React.ReactNode; hot?: boolean; badge?: string }) {

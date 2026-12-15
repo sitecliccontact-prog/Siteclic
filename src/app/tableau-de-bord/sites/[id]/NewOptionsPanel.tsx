@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import type { SiteContent } from "@/lib/site/schema";
-import { Badge, Card, ghost, input, primary, TEAM, Toggle } from "./OptionsPanel";
+import { Badge, Card, ghost, input, primary, Toggle } from "./OptionsPanel";
 
 /* Nouvelles options du 04/12/2026, côté commerçant. Chaque carte s'enregistre tout de suite (sans « Publier »). */
 
@@ -65,39 +65,29 @@ export function SlatePhoto({ id, onRead }: { id: string; onRead: (title: string,
 
 /* ---------- Panneau ---------- */
 
-export function NewOptionsPanel(p: Omit<P, "team">) {
-  const [team, setTeam] = useState(false);
-  useEffect(() => {
-    createClient().auth.getUser().then(({ data }) => setTeam(TEAM.test(data.user?.email ?? ""))).catch(() => {});
-  }, []);
-  const q = { ...p, team };
-  return (
-    <>
-      <p className="mt-4 text-xs font-medium uppercase tracking-[0.18em] text-muted">Nouveautés</p>
-      <RemindersCard {...q} />
-      <LanguagesCard {...q} />
-      <ReviewReplyCard {...q} />
-      <CakesCard {...q} />
-      <p className="mt-4 text-xs font-medium uppercase tracking-[0.18em] text-muted">Faire venir des clients</p>
-      <WheelCard {...q} />
-      <BirthdayCard {...q} />
-      <WinbackCard {...q} />
-      <NewsCard {...q} />
-      <GoogleCard {...q} />
-      <LinksCard {...q} />
-      <p className="mt-4 text-xs font-medium uppercase tracking-[0.18em] text-muted">Restos et commerces</p>
-      <GroupsCard {...q} />
-      <HappyCard {...q} />
-      <ScreenCard {...q} />
-      <FeedbackCard {...q} />
-      <PlansCard {...q} />
-      <p className="mt-4 text-xs font-medium uppercase tracking-[0.18em] text-muted">Autres métiers</p>
-      <StayCard {...q} />
-      <QuoteCard {...q} />
-      <StaffCard {...q} />
-      <PhoneCard {...q} />
-    </>
-  );
+/** Les cartes de ce fichier, rangées ensuite par ordre d'importance dans DailyPanel. */
+export function useNewOptionsCards(q: P) {
+  return {
+    reminders: <RemindersCard {...q} />,
+    languages: <LanguagesCard {...q} />,
+    reviewReply: <ReviewReplyCard {...q} />,
+    cakes: <CakesCard {...q} />,
+    wheel: <WheelCard {...q} />,
+    birthday: <BirthdayCard {...q} />,
+    winback: <WinbackCard {...q} />,
+    news: <NewsCard {...q} />,
+    googleSeo: <GoogleCard {...q} />,
+    links: <LinksCard {...q} />,
+    groups: <GroupsCard {...q} />,
+    happy: <HappyCard {...q} />,
+    screen: <ScreenCard {...q} />,
+    feedback: <FeedbackCard {...q} />,
+    plans: <PlansCard {...q} />,
+    stay: <StayCard {...q} />,
+    quote: <QuoteCard {...q} />,
+    staff: <StaffCard {...q} />,
+    phone: <PhoneCard {...q} />,
+  };
 }
 
 /* ---------- Rappels automatiques ---------- */
