@@ -12,28 +12,26 @@ import { ComposeCard } from "./ComposePanel";
 type Save = (body: object, ok: string) => Promise<void>;
 type Stats = { ready: boolean; days?: { day: string; visits: number }[]; reservations?: number; orders?: number };
 
-export function ShopPanel({ id, content, busy, save, onTranslated }: {
+/** Les cartes de ce fichier, rangées ensuite par ordre d'importance dans DailyPanel. */
+export function useShopCards({ id, content, busy, save, onTranslated }: {
   id: string; content: SiteContent; busy: boolean; save: Save; onTranslated: (c: SiteContent) => void;
 }) {
   const [stripeReady, setStripeReady] = useState<boolean | null>(null);
   useEffect(() => {
     fetch("/api/paiements").then((r) => r.json()).then((s) => setStripeReady(Boolean(s?.enabled && s?.ready))).catch(() => setStripeReady(false));
   }, []);
-
-  return (
-    <>
-      <StatsCard id={id} />
-      <QrCard id={id} />
-      <PrintMenuCard id={id} />
-      {/* key : la carte se remet à jour quand l'IA ajoute des avis. */}
-      <ReviewsCard key={JSON.stringify(content.reviews ?? null)} content={content} busy={busy} save={save} />
-      <OrderCard content={content} busy={busy} save={save} stripeReady={stripeReady} />
-      <ComposeCard id={id} content={content} busy={busy} save={save}
-        pizzaCard={<PizzaCard key={JSON.stringify(content.pizza ?? null)} content={content} busy={busy} save={save} />} />
-      <GiftCard content={content} busy={busy} save={save} stripeReady={stripeReady} />
-      <EnglishCard id={id} content={content} busy={busy} onTranslated={onTranslated} />
-    </>
-  );
+  return {
+    stats: <StatsCard id={id} />,
+    qr: <QrCard id={id} />,
+    printMenu: <PrintMenuCard id={id} />,
+    // key : la carte se remet à jour quand l'IA ajoute des avis.
+    reviews: <ReviewsCard key={JSON.stringify(content.reviews ?? null)} content={content} busy={busy} save={save} />,
+    order: <OrderCard content={content} busy={busy} save={save} stripeReady={stripeReady} />,
+    compose: <ComposeCard id={id} content={content} busy={busy} save={save}
+      pizzaCard={<PizzaCard key={JSON.stringify(content.pizza ?? null)} content={content} busy={busy} save={save} />} />,
+    gift: <GiftCard content={content} busy={busy} save={save} stripeReady={stripeReady} />,
+    english: <EnglishCard id={id} content={content} busy={busy} onTranslated={onTranslated} />,
+  };
 }
 
 function Card({ title, text, children, right }: { title: string; text?: string; children?: React.ReactNode; right?: React.ReactNode }) {

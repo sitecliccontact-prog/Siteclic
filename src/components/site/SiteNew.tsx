@@ -168,7 +168,7 @@ export function BirthdayForm({ slug, brand, lang }: { slug?: string; brand: stri
 
 /* ---------- Demandes : gâteau, groupe, séjour, devis, abonnement ---------- */
 
-type Kind = "gateau" | "groupe" | "sejour" | "devis" | "abonnement";
+type Kind = "gateau" | "groupe" | "sejour" | "devis" | "abonnement" | "entreprise";
 
 export function RequestDialog({ slug, brand, content, lang }: { slug?: string; brand: string; content: SiteContent; lang?: string }) {
   const L = pick(lang);
@@ -187,7 +187,7 @@ export function RequestDialog({ slug, brand, content, lang }: { slug?: string; b
     fetch(`/api/demande?slug=${slug}`).then((r) => r.json()).then((d) => setBusyNights(d.busy ?? [])).catch(() => {});
   }, [kind, slug]);
 
-  const cakes = content.cakes, groups = content.groups, stay = content.stay, quote = content.quote, plans = content.plans;
+  const cakes = content.cakes, groups = content.groups, stay = content.stay, quote = content.quote, plans = content.plans, business = content.business;
   const minCakeDay = isoDay(cakes?.leadDays ?? 0);
   const title = useMemo(() => ({
     gateau: L("Commander un gâteau", "Order a cake"),
@@ -195,6 +195,7 @@ export function RequestDialog({ slug, brand, content, lang }: { slug?: string; b
     sejour: L("Réserver votre séjour", "Book your stay"),
     devis: L("Demander un devis", "Ask for a quote"),
     abonnement: L("Je m'abonne", "Subscribe"),
+    entreprise: L("Commande pour votre entreprise", "Order for your company"),
   }), [L]);
 
   async function submit(e: React.FormEvent<HTMLFormElement>) {
@@ -203,7 +204,7 @@ export function RequestDialog({ slug, brand, content, lang }: { slug?: string; b
     const f = new FormData(e.currentTarget);
     f.set("slug", slug ?? "");
     f.set("kind", kind);
-    f.set("people", String(people));
+    f.set("people", String(kind === "groupe" ? Math.max(people, groups?.min ?? 1) : kind === "entreprise" ? Math.max(people, business?.min ?? 1) : people));
     // Gâteau : on range taille, parfum et texte à écrire dans « service » et « message ».
     if (kind === "gateau") {
       f.set("service", [f.get("size"), f.get("flavor")].filter(Boolean).join(" · "));
@@ -213,6 +214,15 @@ export function RequestDialog({ slug, brand, content, lang }: { slug?: string; b
     if (kind === "sejour") f.set("service", String(f.get("room") ?? ""));
     if (kind === "devis") f.set("service", String(f.get("job") ?? ""));
     if (kind === "abonnement") f.set("service", sub ?? String(f.get("plan") ?? ""));
+    if (kind === "entreprise") {
+      f.set("service", [f.get("company"), f.get("what")].filter(Boolean).join(" · "));
+      f.set("message", [
+        f.get("where") ? `${L("Livraison", "Delivery")} : ${f.get("where")}` : L("Retrait sur place", "Pickup"),
+        f.get("siret") ? `SIRET : ${f.get("siret")}` : "",
+        f.get("invoice") === "on" ? L("Facture demandée", "Invoice requested") : "",
+        String(f.get("message") ?? ""),
+      ].filter(Boolean).join(" · "));
+    }
     setError("");
     if (preview(slug)) return setDone(L(`Ceci est un aperçu : une fois le site en ligne, ${brand} recevra cette demande.`, `This is a preview: once the site is live, ${brand} will receive this request.`));
     setBusy(true);
@@ -228,7 +238,7 @@ export function RequestDialog({ slug, brand, content, lang }: { slug?: string; b
     }
   }
 
-  const open = kind && ({ gateau: cakes, groupe: groups, sejour: stay, devis: quote, abonnement: plans } as const)[kind]?.enabled;
+  const open = kind && ({ gateau: cakes, groupe: groups, sejour: stay, devis: quote, abonnement: plans, entreprise: business } as const)[kind]?.enabled;
   if (!open) return null;
   return (
     <div className="s-modal" role="dialog" aria-modal="true" aria-label={title[kind]} onClick={close}>
@@ -323,6 +333,24 @@ export function RequestDialog({ slug, brand, content, lang }: { slug?: string; b
               </>
             )}
 
+            {kind === "entreprise" && business && (
+              <>
+                {business.text && <p className="s-modal-note">{business.text}</p>}
+                <label className="s-field"><span>{L("Entreprise", "Company")}</span><input name="company" required maxLength={80} autoComplete="organization" /></label>
+                <label className="s-field"><span>{L("Ce que vous souhaitez", "What you need")}</span>
+                  <select name="what">{[L("Plateaux repas", "Lunch boxes"), L("Petit-déjeuner", "Breakfast"), L("Buffet", "Buffet"), L("Apéritif, cocktail", "Drinks reception"), L("Autre", "Other")].map((o) => <option key={o}>{o}</option>)}</select>
+                </label>
+                <div className="s-field-row">
+                  <label className="s-field"><span>{L("Date", "Date")}</span><input name="day" type="date" required min={isoDay(1)} defaultValue={isoDay(1)} /></label>
+                  <label className="s-field"><span>{L("Heure", "Time")}</span><input name="time" type="time" defaultValue="12:00" /></label>
+                </div>
+                <label className="s-field"><span>{L("Nombre de personnes", "Number of people")}</span><input type="number" min={business.min} max={500} value={Math.max(people, business.min)} onChange={(e) => setPeople(Number(e.target.value) || business.min)} /></label>
+                {business.delivery && <label className="s-field"><span>{L("Adresse de livraison", "Delivery address")} <em>{L("(vide = retrait sur place)", "(empty = pickup)")}</em></span><input name="where" maxLength={200} autoComplete="street-address" /></label>}
+                <label className="s-field"><span>SIRET <em>{L("(facultatif, pour la facture)", "(optional)")}</em></span><input name="siret" maxLength={20} inputMode="numeric" /></label>
+                <label className="s-news-consent"><input type="checkbox" name="invoice" defaultChecked /> {L("Je souhaite une facture au nom de l'entreprise", "I need an invoice for the company")}</label>
+              </>
+            )}
+
             <div className="s-field-row">
               <label className="s-field"><span>{L("Nom", "Name")}</span><input name="name" autoComplete="name" required maxLength={80} /></label>
               <label className="s-field"><span>{L("Téléphone", "Phone")}</span><input name="phone" type="tel" autoComplete="tel" required minLength={6} maxLength={30} /></label>
@@ -338,6 +366,93 @@ export function RequestDialog({ slug, brand, content, lang }: { slug?: string; b
           </form>
         )}
       </div>
+    </div>
+  );
+}
+
+/* ---------- Options du 04/12 (soir) : boîte à idées, visite de la salle ---------- */
+
+export function IdeasBox({ slug, question, choices, lang }: { slug?: string; question: string; choices: string[]; lang?: string }) {
+  const L = pick(lang);
+  const [choice, setChoice] = useState("");
+  const [text, setText] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [done, setDone] = useState(false);
+  const [error, setError] = useState("");
+  async function send(e: React.FormEvent) {
+    e.preventDefault();
+    setError("");
+    if (preview(slug)) return setDone(true);
+    setBusy(true);
+    try {
+      const res = await fetch("/api/idees", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ slug, choice, text }) });
+      const d = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(d.error || L("Envoi impossible.", "Couldn't send."));
+      setDone(true);
+    } catch (err) {
+      setError(friendlyError(err, L("Envoi impossible.", "Couldn't send.")));
+    } finally {
+      setBusy(false);
+    }
+  }
+  if (done) return <p className="s-news-done s-display" role="status">{L("Merci ! Votre avis compte vraiment pour nous.", "Thank you! Your opinion really matters to us.")}</p>;
+  return (
+    <form className="s-ideas" onSubmit={send}>
+      {question && choices.length > 1 && (
+        <fieldset className="s-ideas-poll">
+          <legend className="s-display">{question}</legend>
+          {choices.map((ch) => (
+            <label key={ch} className={`s-ideas-choice ${choice === ch ? "on" : ""}`}>
+              <input type="radio" name="choice" value={ch} checked={choice === ch} onChange={() => setChoice(ch)} />{ch}
+            </label>
+          ))}
+        </fieldset>
+      )}
+      <label className="s-field"><span>{L("Une idée, une envie, une remarque ?", "An idea, a wish, a comment?")} <em>{L("(anonyme)", "(anonymous)")}</em></span>
+        <textarea rows={3} maxLength={600} value={text} onChange={(e) => setText(e.target.value)} placeholder={L("Ce serait génial si…", "It would be great if…")} />
+      </label>
+      {error && <p className="s-modal-error" role="alert">{error}</p>}
+      <button className="s-btn" disabled={busy || (!choice && text.trim().length < 2)}>{busy ? "…" : L("Envoyer", "Send")}</button>
+    </form>
+  );
+}
+
+type Room = { name: string; photo: string };
+
+/** Visite de la salle : grande photo qui glisse doucement, et des onglets pour passer d'une pièce à l'autre. */
+export function TourViewer({ rooms, lang }: { rooms: Room[]; lang?: string }) {
+  const L = pick(lang);
+  const [k, setK] = useState(0);
+  const [full, setFull] = useState(false);
+  const r = rooms[k] ?? rooms[0];
+  if (!r) return null;
+  const next = () => setK((x) => (x + 1) % rooms.length);
+  const prev = () => setK((x) => (x - 1 + rooms.length) % rooms.length);
+  const stage = (
+    <div className={`s-tour-stage ${full ? "is-full" : ""}`}>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img key={r.photo} src={r.photo} alt={r.name} referrerPolicy="no-referrer" className="s-tour-img" />
+      <span className="s-tour-name s-display">{r.name}</span>
+      {rooms.length > 1 && <>
+        <button type="button" className="s-tour-arrow l" onClick={prev} aria-label={L("Pièce précédente", "Previous")}>‹</button>
+        <button type="button" className="s-tour-arrow r" onClick={next} aria-label={L("Pièce suivante", "Next")}>›</button>
+      </>}
+      <button type="button" className="s-tour-full" onClick={() => setFull(!full)}>{full ? L("Fermer", "Close") : L("Plein écran", "Full screen")}</button>
+    </div>
+  );
+  return (
+    <div className="s-tour">
+      {full ? <div className="s-modal s-tour-modal" role="dialog" aria-modal="true" aria-label={r.name}>{stage}</div> : stage}
+      {rooms.length > 1 && (
+        <div className="s-tour-tabs" role="tablist">
+          {rooms.map((x, i) => (
+            <button key={x.name + i} type="button" role="tab" aria-selected={i === k} onClick={() => setK(i)} className={i === k ? "on" : ""}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={x.photo} alt="" referrerPolicy="no-referrer" /><span>{x.name}</span>
+            </button>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

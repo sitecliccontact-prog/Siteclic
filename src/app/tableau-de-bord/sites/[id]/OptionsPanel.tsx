@@ -17,23 +17,25 @@ export const ghost = "rounded-full border border-line px-4 py-2 text-sm disabled
 const parisDay = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Paris" }).format(new Date());
 export const TEAM = /^siteclic\.contact(\+[^@]*)?@gmail\.com$/i;
 
-export function OptionsPanel(p: Omit<P, "team">) {
+/** Équipe SiteClic (tout débloqué) : lu une fois, puis passé à toutes les cartes d'options. */
+export function useTeam() {
   const [team, setTeam] = useState(false);
   useEffect(() => {
     createClient().auth.getUser().then(({ data }) => setTeam(TEAM.test(data.user?.email ?? ""))).catch(() => {});
   }, []);
-  const q = { ...p, team };
-  return (
-    <>
-      <p className="mt-2 text-xs font-medium uppercase tracking-[0.18em] text-muted">Options en plus</p>
-      <AgendaCard {...q} />
-      <EventsCard {...q} />
-      <AllergensCard {...q} />
-      <NewsletterCard {...q} />
-      <JobsCard {...q} />
-      <DomainCard {...q} />
-    </>
-  );
+  return team;
+}
+
+/** Les cartes de ce fichier, rangées ensuite par ordre d'importance dans DailyPanel. */
+export function useOptionsCards(q: P) {
+  return {
+    agenda: <AgendaCard {...q} />,
+    events: <EventsCard {...q} />,
+    allergens: <AllergensCard {...q} />,
+    newsletter: <NewsletterCard {...q} />,
+    jobs: <JobsCard {...q} />,
+    domain: <DomainCard {...q} />,
+  };
 }
 
 export function Badge({ id, team }: { id: OptionId; team: boolean }) {

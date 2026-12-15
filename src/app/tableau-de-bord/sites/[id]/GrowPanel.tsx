@@ -24,21 +24,20 @@ const parisDay = (offset = 0) => new Intl.DateTimeFormat("en-CA", { timeZone: "E
 const input = "w-full rounded-xl border border-line bg-cream px-3 py-2.5 text-[15px] outline-none focus:border-ink/60";
 const primary = "w-full rounded-full bg-clic py-2.5 text-sm font-medium text-white disabled:opacity-40";
 
-export function GrowPanel(p: P) {
-  return (
-    <>
-      <NoticeCard key={JSON.stringify(p.content.notice ?? null)} {...p} />
-      <HolidayHoursCard key={JSON.stringify(p.content.specialHours ?? null)} {...p} />
-      <CinemaCard {...p} />
-      <FestiveCard {...p} />
-      <WaitlistCard {...p} />
-      <AppointmentsCard {...p} />
-      <LoyaltyCardOwner {...p} />
-      <ShopCard {...p} />
-      <InstagramCard {...p} />
-      <GoogleCard {...p} />
-    </>
-  );
+/** Les cartes de ce fichier, rangées ensuite par ordre d'importance dans DailyPanel. */
+export function useGrowCards(p: P) {
+  return {
+    notice: <NoticeCard key={JSON.stringify(p.content.notice ?? null)} {...p} />,
+    holidayHours: <HolidayHoursCard key={JSON.stringify(p.content.specialHours ?? null)} {...p} />,
+    cinema: <CinemaCard {...p} />,
+    festive: <FestiveCard {...p} />,
+    waitlist: <WaitlistCard {...p} />,
+    appointments: <AppointmentsCard {...p} />,
+    loyalty: <LoyaltyCardOwner {...p} />,
+    shop: <ShopCard {...p} />,
+    instagram: <InstagramCard {...p} />,
+    googleListing: <GoogleCard {...p} />,
+  };
 }
 
 function Card({ title, text, right, children, hot }: { title: string; text?: string; right?: React.ReactNode; children?: React.ReactNode; hot?: boolean }) {

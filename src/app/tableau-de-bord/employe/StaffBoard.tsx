@@ -70,3 +70,33 @@ function SiteBlock({ s }: { s: StaffSite }) {
     </section>
   );
 }
+
+export type StaffWeek = { site_id: string; name: string; week: string; rows: { name: string; days: string[] }[] };
+const WEEK = ["Lun", "Mar", "Mer", "Jeu", "Ven", "Sam", "Dim"];
+
+/** Planning des employés : chaque semaine, en lecture seule. */
+export function StaffPlanning({ weeks }: { weeks: StaffWeek[]; email: string }) {
+  return (
+    <div className="mt-8 space-y-4">
+      {weeks.map((w) => (
+        <section key={w.site_id + w.week} className="rounded-2xl border border-line bg-card p-5">
+          <p className="text-xs uppercase tracking-widest text-muted">{w.name}</p>
+          <h2 className="mt-1 font-display text-xl font-semibold">Planning · semaine du {new Date(`${w.week}T12:00:00Z`).toLocaleDateString("fr-FR", { day: "numeric", month: "long", timeZone: "UTC" })}</h2>
+          <div className="mt-3 overflow-x-auto">
+            <table className="w-full min-w-[520px] text-sm">
+              <thead><tr><th className="text-left font-normal text-muted" />{WEEK.map((d) => <th key={d} className="font-normal text-muted">{d}</th>)}</tr></thead>
+              <tbody>
+                {w.rows.map((r) => (
+                  <tr key={r.name} className="border-t border-line">
+                    <td className="py-2 pr-2 font-medium">{r.name}</td>
+                    {r.days.map((d, k) => <td key={k} className={`py-2 text-center text-xs ${d ? "text-ink" : "text-muted"}`}>{d || "—"}</td>)}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      ))}
+    </div>
+  );
+}

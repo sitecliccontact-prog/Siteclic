@@ -1,7 +1,7 @@
 "use client";
 
 import { friendlyError } from "@/lib/errors";
-import { useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import { celebrate } from "@/components/Celebration";
 import { useDictation } from "@/lib/hooks/useDictation";
 import { bookingEnabled, specialIsFresh, type SiteContent } from "@/lib/site/schema";
@@ -9,11 +9,13 @@ import { uploadVideo } from "@/lib/site/videos";
 import { AiOfferCard } from "./AiOfferCard";
 import { GuaranteeCard } from "./GuaranteeCard";
 import { FloorEditor } from "./FloorEditor";
-import { ShopPanel } from "./ShopPanel";
-import { GrowPanel } from "./GrowPanel";
-import { OptionsPanel } from "./OptionsPanel";
-import { NewOptionsPanel, SlatePhoto } from "./NewOptionsPanel";
-import { MorePanel } from "./MorePanel";
+import { useShopCards } from "./ShopPanel";
+import { useGrowCards } from "./GrowPanel";
+import { useOptionsCards, useTeam } from "./OptionsPanel";
+import { useEveningCards } from "./EveningOptionsPanel";
+import { useNewOptionsCards, SlatePhoto } from "./NewOptionsPanel";
+import { useMoreCards } from "./MorePanel";
+import { OPTION_ORDER } from "./option-order";
 import { SAMPLE_FLOOR } from "@/lib/site/floor";
 import { speakNatural } from "@/lib/hooks/voice";
 
@@ -114,8 +116,17 @@ export function DailyPanel({ id, content, onSaved, beforeSave }: Props) {
     }
   }
 
-  return (
-    <div className="space-y-2">
+  const save = (body: object, ok: string) => run("notes", body, ok);
+  const team = useTeam();
+  const q = { id, content, busy: busy !== null, save, onSaved, team };
+  const more = useMoreCards(q);
+  const grow = useGrowCards({ ...q, onContent: onSaved });
+  const shop = useShopCards({ ...q, onTranslated: onSaved });
+  const opts = useOptionsCards(q);
+  const extra = useNewOptionsCards(q);
+  const evening = useEveningCards(q);
+  const own: Record<string, React.ReactNode> = {
+    menu: (
       <div className="rounded-2xl border border-clic/40 bg-card p-4">
         <div className="flex items-center justify-between gap-3">
           <p className="font-medium">Menu du jour</p>
@@ -152,15 +163,19 @@ export function DailyPanel({ id, content, onSaved, beforeSave }: Props) {
           )}
         </div>
       </div>
-
+    ),
+    booking: (
       <Switch title="Réservation de table" on={booking} disabled={busy !== null}
         text="Un bouton « Réserver » sur votre site. Les demandes arrivent dans votre tableau des réservations."
         onToggle={() => run("booking", { booking: { enabled: !booking } }, booking ? "Réservation désactivée." : "Réservation activée ✓")} />
+    ),
+    assistant: (
       <Switch title="Assistant IA pour vos clients" on={assistant} disabled={busy !== null}
         text="Un bouton « Une question ? » sur votre site : l'IA répond à l'écrit ou à l'oral (horaires, carte) et prend les réservations. 10 conversations offertes, puis des packs à partir de 10 € (ci-dessous)."
         onToggle={() => run("assistant", { assistant: { enabled: !assistant } }, assistant ? "Assistant désactivé." : "Assistant activé ✓ Essayez-le dans « Voir ».")} />
-      {(assistant || booking) && <AiOfferCard id={id} />}
-      {(assistant || booking) && (
+    ),
+    aiOffer: (assistant || booking) && <AiOfferCard id={id} />,
+    voice: (assistant || booking) && (
         <div className="rounded-2xl border border-line bg-card p-4">
           <p className="font-medium">Voix de l&apos;assistant</p>
           <div className="mt-2 flex flex-wrap items-center gap-2">
@@ -209,15 +224,16 @@ export function DailyPanel({ id, content, onSaved, beforeSave }: Props) {
             {busy === "notes" ? "Enregistrement…" : "Enregistrer"}
           </button>
         </div>
-      )}
-      {booking && (
+      ),
+    guarantee: booking && (
         <GuaranteeCard id={id} content={content} busy={busy !== null}
           onSave={(pay) => run("booking", { booking: { pay } }, pay.mode === "aucun" ? "Garantie retirée." : "Garantie des réservations enregistrée ✓")} />
-      )}
-      {booking && (
+      ),
+    floor: booking && (
         <FloorEditor key={content.floor?.tables.length ?? 0} enabled={content.floor?.enabled ?? false} tables={content.floor?.tables ?? []} busy={busy !== null}
           onSave={(floor) => run("floor", { floor }, floor.enabled ? "Plan de salle en ligne ✓" : "Plan de salle retiré.")} />
-      )}
+      ),
+    video: (
       <div className="rounded-2xl border border-line bg-card p-4">
         <div className="flex items-center justify-between gap-4">
           <div>
@@ -276,12 +292,18 @@ export function DailyPanel({ id, content, onSaved, beforeSave }: Props) {
         <input ref={fileRef} type="file" accept="video/*" hidden onChange={(e) => { void sendVideo(e.target.files?.[0]); e.target.value = ""; }} />
         <input ref={clipRef} type="file" accept="video/*" multiple hidden onChange={(e) => { void sendClips(e.target.files); e.target.value = ""; }} />
       </div>
-      <MorePanel id={id} content={content} busy={busy !== null} onSaved={onSaved} save={(body, ok) => run("notes", body, ok)} />
-      <GrowPanel id={id} content={content} busy={busy !== null} save={(body, ok) => run("notes", body, ok)} onContent={onSaved} />
-      <OptionsPanel id={id} content={content} busy={busy !== null} save={(body, ok) => run("notes", body, ok)} />
-      <NewOptionsPanel id={id} content={content} busy={busy !== null} onSaved={onSaved} save={(body, ok) => run("notes", body, ok)} />
-      <ShopPanel id={id} content={content} busy={busy !== null} onTranslated={onSaved}
-        save={(body, ok) => run("notes", body, ok)} />
+    ),
+  };
+  const cards: Record<string, React.ReactNode> = { ...own, ...more, ...grow, ...shop, ...opts, ...extra, ...evening };
+
+  return (
+    <div className="space-y-2">
+      {OPTION_ORDER.map(([section, keys]) => (
+        <Fragment key={section}>
+          <p className="!mt-6 px-1 text-xs font-medium uppercase tracking-[0.18em] text-muted">{section}</p>
+          {keys.map((k) => <Fragment key={k}>{cards[k]}</Fragment>)}
+        </Fragment>
+      ))}
       {msg && <p className="px-1 text-xs text-muted" role="status">{msg}</p>}
     </div>
   );

@@ -562,28 +562,8 @@ function ManualPanel({ id, content: c, edit, addPhotos, daily, score }: ManualPr
     <div ref={panel} className="flex-1 space-y-2 overflow-y-auto p-4 pb-16">
       <OptionSearch root={panel} />
       {score}
-      {daily}
-      <Block title="Style" open>
-        <div className="grid grid-cols-5 gap-2">
-          {THEME_LABELS.map((t) => (
-            <button key={t.id} onClick={() => edit((d) => { d.theme = t.id; })} aria-pressed={c.theme === t.id}
-              className={`rounded-xl border p-1.5 text-[11px] ${c.theme === t.id ? "border-clic" : "border-line"}`}>
-              <span className="mb-1 flex h-8 overflow-hidden rounded-lg">
-                <span className="flex-1" style={{ background: t.colors[0] }} />
-                <span className="w-1/3" style={{ background: t.colors[1] }} />
-              </span>
-              {t.label}
-            </button>
-          ))}
-        </div>
-      </Block>
-
-      <Block title="Couleurs et relief">
-        <ColorStudio siteId={id} base={THEMES[c.theme]?.colors ?? THEMES.bistrot.colors} look={c.look}
-          onChange={(look) => edit((d) => { d.look = look; })} />
-      </Block>
-
-      <Block title="Nom et accroche" open>
+      <p className="!mt-5 px-1 text-xs font-medium uppercase tracking-[0.18em] text-muted">Votre site</p>
+      <Block title="Nom et accroche">
         <Field label="Nom du commerce" value={c.brand.name} onChange={(v) => edit((d) => { d.brand.name = v; })} />
         <Field label="Signature" value={c.brand.tagline} onChange={(v) => edit((d) => { d.brand.tagline = v; })} />
         <Field label="Petite ligne au-dessus du titre" value={c.hero.eyebrow} onChange={(v) => edit((d) => { d.hero.eyebrow = v; })} />
@@ -592,7 +572,7 @@ function ManualPanel({ id, content: c, edit, addPhotos, daily, score }: ManualPr
         <Field label="Texte du bouton" value={c.hero.cta} onChange={(v) => edit((d) => { d.hero.cta = v; })} />
       </Block>
 
-      <Block title="Photos" open>
+      <Block title="Photos">
         <div className="relative overflow-hidden rounded-2xl border border-line">
           {c.photos[0] ? (
             // eslint-disable-next-line @next/next/no-img-element
@@ -646,22 +626,6 @@ function ManualPanel({ id, content: c, edit, addPhotos, daily, score }: ManualPr
         {photoError && <p role="alert" className="text-sm text-red-400">{photoError}</p>}
       </Block>
 
-      <Block title="Points forts">
-        {c.highlights.map((h, i) => (
-          <div key={i} className="space-y-2 rounded-xl border border-line p-3">
-            <Field label={`Point fort ${i + 1}`} value={h.title} onChange={(v) => edit((d) => { d.highlights[i].title = v; })} />
-            <Field label="Texte" area value={h.text} onChange={(v) => edit((d) => { d.highlights[i].text = v; })} />
-          </div>
-        ))}
-      </Block>
-
-      <Block title="Votre histoire">
-        <Field label="Titre" value={c.about.title} onChange={(v) => edit((d) => { d.about.title = v; })} />
-        {c.about.paragraphs.map((p, i) => (
-          <Field key={i} label={`Paragraphe ${i + 1}`} area value={p} onChange={(v) => edit((d) => { d.about.paragraphs[i] = v; })} />
-        ))}
-      </Block>
-
       <Block title={c.offer.title || "Votre offre"}>
         <Field label="Titre de la section" value={c.offer.title} onChange={(v) => edit((d) => { d.offer.title = v; })} />
         <Field label="Introduction" area value={c.offer.intro} onChange={(v) => edit((d) => { d.offer.intro = v; })} />
@@ -711,6 +675,42 @@ function ManualPanel({ id, content: c, edit, addPhotos, daily, score }: ManualPr
         <Field label="WhatsApp (numéro de portable, facultatif)" type="tel" value={c.links?.whatsapp ?? ""} onChange={(v) => edit((d) => { d.links = { ...d.links, whatsapp: v.slice(0, 30) }; })} />
       </Block>
 
+      <Block title="Style">
+        <div className="grid grid-cols-5 gap-2">
+          {THEME_LABELS.map((t) => (
+            <button key={t.id} onClick={() => edit((d) => { d.theme = t.id; })} aria-pressed={c.theme === t.id}
+              className={`rounded-xl border p-1.5 text-[11px] ${c.theme === t.id ? "border-clic" : "border-line"}`}>
+              <span className="mb-1 flex h-8 overflow-hidden rounded-lg">
+                <span className="flex-1" style={{ background: t.colors[0] }} />
+                <span className="w-1/3" style={{ background: t.colors[1] }} />
+              </span>
+              {t.label}
+            </button>
+          ))}
+        </div>
+      </Block>
+
+      <Block title="Couleurs et relief">
+        <ColorStudio siteId={id} base={THEMES[c.theme]?.colors ?? THEMES.bistrot.colors} look={c.look}
+          onChange={(look) => edit((d) => { d.look = look; })} />
+      </Block>
+
+      <Block title="Points forts">
+        {c.highlights.map((h, i) => (
+          <div key={i} className="space-y-2 rounded-xl border border-line p-3">
+            <Field label={`Point fort ${i + 1}`} value={h.title} onChange={(v) => edit((d) => { d.highlights[i].title = v; })} />
+            <Field label="Texte" area value={h.text} onChange={(v) => edit((d) => { d.highlights[i].text = v; })} />
+          </div>
+        ))}
+      </Block>
+
+      <Block title="Votre histoire">
+        <Field label="Titre" value={c.about.title} onChange={(v) => edit((d) => { d.about.title = v; })} />
+        {c.about.paragraphs.map((p, i) => (
+          <Field key={i} label={`Paragraphe ${i + 1}`} area value={p} onChange={(v) => edit((d) => { d.about.paragraphs[i] = v; })} />
+        ))}
+      </Block>
+
       <Block title="Questions fréquentes">
         <p className="text-xs leading-relaxed text-muted">Les questions que vos clients posent souvent au téléphone. Elles s&apos;affichent sur votre site et aident aussi Google à mieux vous présenter.</p>
         {(c.faq ?? []).map((f, i) => (
@@ -741,6 +741,9 @@ function ManualPanel({ id, content: c, edit, addPhotos, daily, score }: ManualPr
         <Field label="Texte" area value={c.closing.text} onChange={(v) => edit((d) => { d.closing.text = v; })} />
       </Block>
 
+      {daily}
+
+      <p className="!mt-6 px-1 text-xs font-medium uppercase tracking-[0.18em] text-muted">Votre compte</p>
       <Versions id={id} />
 
       <SelfHostCard id={id} />
