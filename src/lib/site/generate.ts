@@ -1,4 +1,5 @@
 import "server-only";
+import { keepRealReviews } from "./reviews-guard";
 import Anthropic from "@anthropic-ai/sdk";
 import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
 import { z } from "zod";
@@ -247,7 +248,7 @@ function forAi(c: SiteContent) {
 const clip = (v: string, max: number) => v.trim().slice(0, max);
 
 /** Transforme les réglages demandés à l'IA en réglages enregistrables (vérifiés et bornés). */
-function settingsPatch(current: SiteContent, s: z.infer<typeof SettingsSchema>): Partial<SiteContent> {
+function settingsPatch(current: SiteContent, s: z.infer<typeof SettingsSchema>, instruction: string, hasCapture: boolean): Partial<SiteContent> {
   const patch: Partial<SiteContent> = {};
   if (s.reviews) {
     const title = clip(s.reviews.title, 60) || current.reviews?.title;
@@ -256,9 +257,10 @@ function settingsPatch(current: SiteContent, s: z.infer<typeof SettingsSchema>):
       googleUrl: current.reviews?.googleUrl ?? "",
       items: s.reviews.items
         .map((r) => ({ name: clip(r.name, 60), text: r.text.trim().replace(/^[«"“\s]+|[»"”\s]+$/g, "").slice(0, 400), stars: Math.min(5, Math.max(1, Math.round(r.stars) || 5)) }))
-        .filter((r) => r.name && r.text)
-        .slice(0, 12),
+        .filter((r) => r.name && r.text),
     };
+    // Zéro faux avis : un avis que le commerçant n'a pas donné (ou en double) n'est jamais ajouté.
+    patch.reviews.items = keepRealReviews(current.reviews?.items ?? [], patch.reviews.items, instruction, hasCapture).slice(0, 12);
   }
   if (s.faq) patch.faq = s.faq.map((f) => ({ q: clip(f.q, 140), a: clip(f.a, 700) })).filter((f) => f.q).slice(0, 12);
   if (s.links) {
@@ -369,7 +371,7 @@ export async function editSiteContent(current: SiteContent, instruction: string,
     // Les réglages ne doivent jamais faire échouer la modification du contenu.
     wantsSettings ? editSettings(current, instruction, shot).catch((e) => { console.error("Réglages IA échoués", e); return null; }) : null,
   ]);
-  const patch = settings ? settingsPatch(current, settings) : {};
+  const patch = settings ? settingsPatch(current, settings, instruction, shot.length > 0) : {};
   const settingsReply = Object.keys(patch).length ? settings?.reply.trim() || "C'est fait." : "";
   // Contenu réellement changé ? (sinon on ne garde que la réponse des réglages)
   const { photos: _p, ...before } = SiteContentSchema.parse(current);
