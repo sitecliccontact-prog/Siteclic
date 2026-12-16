@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, type CSSProperties } from "react";
+import { measureMarks } from "@/lib/site/video-frames";
 import { scrollerOf } from "./CinemaHero";
 
 /* Mode cinéma « vidéo seule » (09/12) : le haut du site est UNE vraie vidéo (faite par l'IA ou envoyée par le commerçant).
@@ -38,6 +39,7 @@ export function VideoFilm({ src, poster, brand, words, marks, title, text, cta, 
   /** Début de chaque élément dans le film (0 à 1) : moments relevés sur la vraie vidéo, ou parts égales. */
   const starts = marks && marks.length === list.length ? marks : list.map((_, k) => k / Math.max(1, list.length));
   const startsKey = starts.join(",");
+  const calibrated = Boolean(marks && marks.length === list.length);
 
   useEffect(() => {
     const root = ref.current;
@@ -63,6 +65,19 @@ export function VideoFilm({ src, poster, brand, words, marks, title, text, cta, 
     if (reduce) { root.classList.add("is-still"); return stopFx; } // Moins d'animations : la vidéo tourne simplement en boucle (version sans programme).
 
     const at0 = startsKey.split(",").map(Number);
+    // Vidéo pas encore calée (calage fait dans l'éditeur) : on la cale ici même, en regardant où ça bouge.
+    let alive = true;
+    // Présentation : on attend le calage (2,5 s au plus, la 1re image est déjà affichée) avant de lancer la vidéo.
+    let gate = calibrated || wordEls.length < 2;
+    let onGate = () => {};
+    const openGate = () => { if (!gate) { gate = true; onGate(); } };
+    const gateTimer = window.setTimeout(openGate, 2500);
+    if (!calibrated && wordEls.length >= 2) {
+      measureMarks(src, wordEls.length).then((m) => {
+        if (alive && m?.length === at0.length) m.forEach((x, k) => { at0[k] = x; });
+        openGate();
+      });
+    }
     let scroller: HTMLElement | null = null;
     let frame = 0;
     let u = 0;
@@ -149,7 +164,8 @@ export function VideoFilm({ src, poster, brand, words, marks, title, text, cta, 
         const d = video.duration;
         if (d && Number.isFinite(d)) draw(video.ended ? 1 : clamp(video.currentTime / d));
       };
-      const start = () => { if (visible && !video.ended) video.play().catch(() => {}); };
+      const start = () => { if (gate && visible && !video.ended) video.play().catch(() => {}); };
+      onGate = start;
       const io = new IntersectionObserver(([en]) => {
         visible = en.isIntersecting && en.intersectionRatio >= 0.45;
         if (visible) start(); else video.pause();
@@ -168,6 +184,8 @@ export function VideoFilm({ src, poster, brand, words, marks, title, text, cta, 
       const ro = "ResizeObserver" in window ? new ResizeObserver(onResize) : null;
       ro?.observe(stage);
       return () => {
+        alive = false;
+        window.clearTimeout(gateTimer);
         io.disconnect();
         video.removeEventListener("ended", onEnded);
         replay?.removeEventListener("click", again);
@@ -286,6 +304,8 @@ export function VideoFilm({ src, poster, brand, words, marks, title, text, cta, 
     const ro = "ResizeObserver" in window ? new ResizeObserver(onResize) : null;
     ro?.observe(stage);
     return () => {
+      alive = false;
+      window.clearTimeout(gateTimer);
       ctrl.abort();
       if (blobUrl) URL.revokeObjectURL(blobUrl);
       listenOn?.removeEventListener("scroll", onScroll);
@@ -297,7 +317,7 @@ export function VideoFilm({ src, poster, brand, words, marks, title, text, cta, 
       root.classList.remove("is-live");
       stopFx();
     };
-  }, [src, list.length, chosen, startsKey]);
+  }, [src, list.length, chosen, startsKey, calibrated]);
 
   /** « Passer l'intro » : descend directement à la suite du site. */
   const skip = () => {
@@ -316,7 +336,7 @@ export function VideoFilm({ src, poster, brand, words, marks, title, text, cta, 
         <video className="s-vf-bg" muted playsInline preload="auto" disablePictureInPicture aria-hidden />
         <p className="s-display s-vf-giant" aria-hidden>{brand}</p>
         <div className="s-vf-frame">
-          <video className="s-vf-main" src={src} poster={poster || undefined} muted playsInline autoPlay loop preload="auto" disablePictureInPicture aria-hidden />
+          <video className="s-vf-main" src={src} crossOrigin="anonymous" poster={poster || undefined} muted playsInline autoPlay loop preload="auto" disablePictureInPicture aria-hidden />
           <span className="s-vf-shade" aria-hidden />
           <span className="s-vf-veil" aria-hidden />
         </div>

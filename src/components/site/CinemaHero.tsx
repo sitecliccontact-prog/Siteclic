@@ -2,6 +2,7 @@
 
 import { Fragment, useEffect, useRef, type CSSProperties } from "react";
 import { responsive } from "@/lib/site/photo-sizes";
+import { measureMarks } from "@/lib/site/video-frames";
 
 /* « Mode cinéma » : le haut du site devient un petit film qui avance quand on fait défiler.
    Les photos du commerçant passent en plein écran l'une après l'autre (zoom lent, passage en rond
@@ -227,6 +228,11 @@ export function CinemaHero({ look, transition = "auto", speed = "normale", giant
     // Mots de l'intro vidéo : chaque mot s'affiche quand SON élément tombe (moments calés sur la vidéo s'il y en a,
     // sinon à intervalles réguliers), un tout petit peu avant pour qu'on ait le temps de le lire.
     const marksAt = marksKey ? marksKey.split(",").map(Number) : [];
+    // Vidéo pas encore calée : on la cale ici même, en regardant où ça bouge (sans IA).
+    let alive = true;
+    if (!marksKey && video && words.length >= 2 && intro?.src) {
+      measureMarks(intro.src, words.length).then((m) => { if (alive && m?.length === words.length && !marksAt.length) { marksAt.push(...m); drawWords(); } });
+    }
     let introU = 0;
     const drawWords = () => {
       const n = words.length;
@@ -428,6 +434,7 @@ export function CinemaHero({ look, transition = "auto", speed = "normale", giant
       ro?.disconnect();
       cancelAnimationFrame(frame);
       cancelAnimationFrame(wordsRaf);
+      alive = false;
       video?.removeEventListener("play", onPlay);
       video?.removeEventListener("seeked", drawWords);
       videoRun?.stop();
@@ -435,7 +442,7 @@ export function CinemaHero({ look, transition = "auto", speed = "normale", giant
       clipRuns.forEach((r) => r?.stop());
       root.classList.remove("is-live");
     };
-  }, [mode, last, mag, I, clipKey, marksKey]);
+  }, [mode, last, mag, I, clipKey, marksKey, intro?.src]);
 
   /** Bouton « Passer l'intro » / « Voir la suite » : saute le film et descend au reste du site. */
   const skip = () => {
@@ -485,7 +492,7 @@ export function CinemaHero({ look, transition = "auto", speed = "normale", giant
         {intro && (
           <div className="s-cine-video" aria-hidden>
             <video className="s-cine-video-bg" muted playsInline preload="auto" disablePictureInPicture />
-            <video className="s-cine-video-main" src={intro.src} poster={intro.poster} muted playsInline preload="auto" disablePictureInPicture />
+            <video className="s-cine-video-main" src={intro.src} crossOrigin="anonymous" poster={intro.poster} muted playsInline preload="auto" disablePictureInPicture />
             <span className="s-cine-shade" />
             <p className="s-display s-cine-introtitle">{brand}</p>
             {introWords.length > 0 && (
