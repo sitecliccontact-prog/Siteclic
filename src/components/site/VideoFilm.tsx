@@ -69,8 +69,11 @@ export function VideoFilm({ src, poster, brand, words, marks, title, text, cta, 
     const play = mode === "play";
 
     /** Dessine le film à l'instant u (0 = début, 1 = fin) : marque, mots, titre de fin, barre. */
+    let lead = 0.015;
     const draw = (at: number) => {
       u = at;
+      const dd = video.duration;
+      if (dd && Number.isFinite(dd)) lead = Math.min(0.03, 0.12 / dd);
       // Avec des mots (ingrédients), le nom ne s'affiche pas au début : il se mélangerait au 1er mot.
       if (brandEl) brandEl.style.opacity = wordEls.length ? "0" : String(clamp(1 - u * 3));
       if (hint) hint.style.opacity = String(clamp(1 - u * 10));
@@ -80,7 +83,8 @@ export function VideoFilm({ src, poster, brand, words, marks, title, text, cta, 
         const n = wordEls.length;
         wordEls.forEach((el, k) => {
           // Présentation : le dernier mot reste jusqu'à la fin de la vidéo, le texte de fin vient juste après.
-          const s0 = at0[k] ?? k / n, s1 = k === n - 1 ? (play ? 1.5 : END_AT - 0.02) : (at0[k + 1] ?? (k + 1) / n);
+          // Un tout petit peu avant que l'élément apparaisse (≈ 0,12 s) : le mot est lisible quand il tombe.
+          const s0 = k === 0 ? 0 : (at0[k] ?? k / n) - lead, s1 = k === n - 1 ? (play ? 1.5 : END_AT - 0.02) : (at0[k + 1] ?? (k + 1) / n) - lead;
           // Durée de CE mot (les éléments n'arrivent pas toujours à intervalles réguliers), fondus courts et sans chevauchement.
           const seg = Math.max(0.03, Math.min(s1, 1) - s0);
           // Fondus courts (≈ 0,15 s) : au défilement, la vidéo s'arrête juste avant l'élément suivant et le mot reste net.
@@ -96,7 +100,7 @@ export function VideoFilm({ src, poster, brand, words, marks, title, text, cta, 
       // Ordinateur : la liste des éléments à droite (celui qu'on voit est allumé) et le grand nom qui glisse derrière.
       if (indexEls.length) {
         let cur = 0;
-        at0.forEach((a, k) => { if (u >= a) cur = k; });
+        at0.forEach((a, k) => { if (u >= a - lead) cur = k; });
         indexEls.forEach((el, k) => { el.classList.toggle("is-on", k === cur); el.classList.toggle("is-past", k < cur); });
       }
       if (giantEl) giantEl.style.transform = `translate(calc(-50% + ${(0.5 - u) * 14}vw), -50%)`;

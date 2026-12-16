@@ -34,7 +34,7 @@ type Props = {
   cta?: { label: string; href: string } | null;
   labels: { scroll: string; skip?: string; more?: string };
   /** Intro vidéo du métier (burger qui s'assemble…) : le défilement la fait avancer image par image, avant les photos. */
-  intro?: { src: string; poster: string; labels?: string[] } | null;
+  intro?: { src: string; poster: string; labels?: string[]; marks?: number[] } | null;
   /** Décor de fêtes éventuel, posé au-dessus de la première photo. */
   children?: React.ReactNode;
 };
@@ -146,6 +146,7 @@ export function CinemaHero({ look, transition = "auto", speed = "normale", giant
   const mag = look === "magazine";
   /** Longueur de l'intro vidéo, en « écrans » de défilement. */
   const introWords = intro?.labels?.filter((w) => w.trim()).slice(0, 8) ?? [];
+  const marksKey = intro?.marks && intro.marks.length === introWords.length && introWords.length === intro.labels?.length ? intro.marks.join(",") : "";
   const I = intro ? Math.max(1.5, 0.55 * introWords.length + 0.6) : 0;
   // En Magazine, le grand mot vit dans la page d'ouverture (la photo glissée entre ses lettres).
   const giants = giant === null || mag ? [] : scenes.map((sc) => (giant ? giant.toUpperCase() : giantWord(sc.title)));
@@ -223,6 +224,37 @@ export function CinemaHero({ look, transition = "auto", speed = "normale", giant
       }
     };
 
+    // Mots de l'intro vidéo : chaque mot s'affiche quand SON élément tombe (moments calés sur la vidéo s'il y en a,
+    // sinon à intervalles réguliers), un tout petit peu avant pour qu'on ait le temps de le lire.
+    const marksAt = marksKey ? marksKey.split(",").map(Number) : [];
+    let introU = 0;
+    const drawWords = () => {
+      const n = words.length;
+      if (!n) return;
+      const d = video?.duration;
+      // Moment du film réellement affiché ; au-delà de l'intro (u = 1), on suit le défilement.
+      const at = video && d && Number.isFinite(d) && video.readyState >= 2 && introU < 1 ? clamp(video.currentTime / d) : introU;
+      const b = 0.9;
+      const st = (k: number) => k === 0 ? 0 : Math.max(0, (marksAt.length === n ? marksAt[k] : 0.1 + (k * (b - 0.1)) / n) - 0.015);
+      words.forEach((el, k) => {
+        const s0 = st(k), s1 = k === n - 1 ? 2 : st(k + 1);
+        // Le 1er mot arrive quand le titre d'ouverture s'est effacé (on a commencé à descendre).
+        const inn = k === 0 ? clamp((introU - 0.1) / 0.05) : clamp((at - s0) / 0.03);
+        const out = k === n - 1 ? clamp((introU - b) / 0.06) : clamp((at - (s1 - 0.02)) / 0.02);
+        const o = Math.min(inn, 1 - out);
+        el.style.opacity = String(o);
+        el.style.transform = `translateY(${(1 - inn) * 24 - out * 18}px)`;
+        el.style.filter = `blur(${(1 - o) * 6}px)`;
+      });
+    };
+    let wordsRaf = 0;
+    const wordsLoop = () => { drawWords(); wordsRaf = video && !video.paused ? requestAnimationFrame(wordsLoop) : 0; };
+    const onPlay = () => { if (!wordsRaf) wordsRaf = requestAnimationFrame(wordsLoop); };
+    if (video && words.length) {
+      video.addEventListener("play", onPlay);
+      video.addEventListener("seeked", drawWords);
+    }
+
     const paint = () => {
       frame = 0;
       const vh = stage.offsetHeight;
@@ -249,18 +281,10 @@ export function CinemaHero({ look, transition = "auto", speed = "normale", giant
         if (u > 0.01) introTitle.style.animation = "none";
         introTitle.style.opacity = String(clamp(1 - u * (words.length ? 6 : 2.2)));
       }
-      // Les mots de la vidéo (« Avocat », « Steak »…) : un à la fois, au fil du défilement.
-      if (words.length) {
-        const a = 0.12, b = 0.88, seg = (b - a) / words.length;
-        words.forEach((el, k) => {
-          const x = (u - (a + k * seg)) / seg; // 0 → 1 pendant le passage de ce mot
-          const inn = clamp(x / 0.22), out = k === words.length - 1 ? clamp((u - b) / 0.06) : clamp((x - 0.8) / 0.2);
-          const o = Math.min(inn, 1 - out);
-          el.style.opacity = String(o);
-          el.style.transform = `translateY(${(1 - inn) * 24 - out * 18}px)`;
-          el.style.filter = `blur(${(1 - o) * 6}px)`;
-        });
-      }
+      // Les mots de la vidéo (« Avocat », « Steak »…) : un à la fois, calés sur l'IMAGE qu'on voit (la vidéo rattrape le doigt
+      // en se jouant, elle a parfois un peu de retard : les mots suivent la vidéo, pas le doigt).
+      introU = u;
+      drawWords();
       root.classList.toggle("is-intro", I > 0 && u < 0.9);
       const w = stage.clientWidth, h = stage.clientHeight;
       const ref = Math.hypot(w, h) / Math.SQRT2; // base des pourcentages de circle()
@@ -403,12 +427,15 @@ export function CinemaHero({ look, transition = "auto", speed = "normale", giant
       window.removeEventListener("resize", onResize);
       ro?.disconnect();
       cancelAnimationFrame(frame);
+      cancelAnimationFrame(wordsRaf);
+      video?.removeEventListener("play", onPlay);
+      video?.removeEventListener("seeked", drawWords);
       videoRun?.stop();
       backdropRun?.stop();
       clipRuns.forEach((r) => r?.stop());
       root.classList.remove("is-live");
     };
-  }, [mode, last, mag, I, clipKey]);
+  }, [mode, last, mag, I, clipKey, marksKey]);
 
   /** Bouton « Passer l'intro » / « Voir la suite » : saute le film et descend au reste du site. */
   const skip = () => {

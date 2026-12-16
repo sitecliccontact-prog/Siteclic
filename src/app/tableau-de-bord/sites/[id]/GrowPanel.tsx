@@ -13,6 +13,7 @@ import { uploadVideo } from "@/lib/site/videos";
 import { useDictation } from "@/lib/hooks/useDictation";
 import { upcomingHolidays } from "@/lib/site/moments";
 import { DEFAULT_ZONES, FESTIVE, FESTIVE_INFO, festiveOn, nextFestive, type FestiveMode, type FestiveZone } from "@/lib/site/festive";
+import { motionMarks } from "@/lib/site/motion-marks";
 import { grabFrames } from "@/lib/site/video-frames";
 
 /* Fermeture exceptionnelle, carte de fidélité, rendez-vous, « complet ce soir », mini-boutique, posts Instagram, fiche Google. */
@@ -310,8 +311,10 @@ function AiVideoBox({ id, content, busy, onContent }: P) {
     calibrated.current = key;
     setCalib("run");
     (async () => {
-      const { dur, frames } = await grabFrames(src);
-      const res = await fetch(`/api/sites/${id}/video-intro/caler`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ src, dur, frames }) });
+      const { dur, frames, motion } = await grabFrames(src);
+      // Où ça bouge dans la vidéo (sans IA) : indice pour l'IA, et repli si elle ne répond pas.
+      const hint = motionMarks(motion.times, motion.diffs, dur, n);
+      const res = await fetch(`/api/sites/${id}/video-intro/caler`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ src, dur, frames, ...(hint ? { motion: hint } : {}) }) });
       const data = (await res.json().catch(() => null)) as { content?: SiteContent | null } | null;
       if (!res.ok || !data?.content) throw new Error(`réponse ${res.status}`);
       onContent?.(data.content);

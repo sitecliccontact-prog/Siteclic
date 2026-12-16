@@ -23,6 +23,8 @@ const Body = z.object({
   dur: z.number().min(1).max(30),
   /** Petites images de la vidéo, dans l'ordre, avec leur moment (secondes). */
   frames: z.array(z.object({ t: z.number().min(0).max(30), data: z.string().max(90_000).regex(FRAME) })).min(6).max(28),
+  /** Moments (0 à 1) où un élément commence à tomber, trouvés sans IA en mesurant le mouvement (lib/site/motion-marks.ts). */
+  motion: z.array(z.number().min(0).max(1)).max(12).optional(),
 });
 
 export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
@@ -32,7 +34,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   if (!user) return NextResponse.json({ error: "Veuillez vous reconnecter." }, { status: 401 });
   const parsed = Body.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: "Images illisibles." }, { status: 400 });
-  const { src, dur, frames } = parsed.data;
+  const { src, dur, frames, motion } = parsed.data;
   const { data: row } = await supabase.from("sites").select("content, published_content, status, slug").eq("id", id).maybeSingle();
   const content = parseStoredContent(row?.content);
   if (!row || !content?.cinema) return NextResponse.json({ error: "Site introuvable." }, { status: 404 });
@@ -45,6 +47,9 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   if (ai.marks?.length === labels.length) return NextResponse.json({ marks: ai.marks });
 
   const list = labels.map((l, k) => `${k + 1}. ${l}`).join("\n");
+  const guess = motion?.length === labels.length ? motion : null;
+  const hint = guess ? `\nMeasured motion (a hint, not always right): something starts falling at ${guess.slice(1).map((x) => `${(x * dur).toFixed(2)} s`).join(", ")}.` : "";
+  let marks: number[] | null = null;
   try {
     const res = await new Anthropic().messages.create({
       model: "claude-haiku-5-5",
@@ -61,7 +66,7 @@ Answer with JSON only: {"t":[<one number per element, in list order>]}`,
             { type: "text" as const, text: `t = ${f.t.toFixed(2)} s` },
             { type: "image" as const, source: { type: "base64" as const, media_type: "image/jpeg" as const, data: f.data.slice(f.data.indexOf(",") + 1) } },
           ]),
-          { type: "text" as const, text: `Video length: ${dur.toFixed(2)} s. Elements, bottom to top (French names):\n${list}` },
+          { type: "text" as const, text: `Video length: ${dur.toFixed(2)} s. Elements, bottom to top (French names):\n${list}${hint}` },
         ],
       }],
     });
@@ -69,13 +74,21 @@ Answer with JSON only: {"t":[<one number per element, in list order>]}`,
     const json = JSON.parse(raw.slice(raw.indexOf("{"), raw.lastIndexOf("}") + 1)) as { t?: unknown };
     const t = Array.isArray(json.t) ? json.t.map(Number) : [];
     if (t.length !== labels.length || t.some((x) => !Number.isFinite(x))) throw new Error(`réponse inattendue : ${raw.slice(0, 200)}`);
-    const marks = tidy(t.map((x) => x / dur));
+    marks = tidy(t.map((x) => x / dur));
+  } catch (err) {
+    // L'IA n'a pas répondu : on garde les moments mesurés sur le mouvement (bien mieux que des intervalles réguliers).
+    console.error("Mots calés sur la vidéo (IA)", err);
+    if (guess) marks = tidy(guess);
+  }
+  if (!marks) return NextResponse.json({ marks: null }, { status: 502 });
+  const done = marks;
+  try {
 
     // Relu juste avant d'écrire : on ne touche qu'aux moments de CETTE vidéo (sur le site et dans « Mes vidéos »).
     const { data: fresh } = await supabase.from("sites").select("content, published_content").eq("id", id).maybeSingle();
     const put = (c: SiteContent | null) => {
       if (!c?.cinema) return null;
-      const set = (v?: AiIntro) => (v && v.src === src ? { ...v, marks } : v);
+      const set = (v?: AiIntro) => (v && v.src === src ? { ...v, marks: done } : v);
       return { ...c, cinema: { ...c.cinema, aiIntro: set(c.cinema.aiIntro), ...(c.cinema.library ? { library: c.cinema.library.map((v) => set(v)!) } : {}) } };
     };
     const update: Record<string, unknown> = {};
@@ -88,7 +101,7 @@ Answer with JSON only: {"t":[<one number per element, in list order>]}`,
       if (error) throw error;
     }
     if (row.status === "en_ligne" && row.slug) revalidatePath(publicPath(row.slug));
-    return NextResponse.json({ marks, content: draft });
+    return NextResponse.json({ marks: done, content: draft });
   } catch (err) {
     console.error("Mots calés sur la vidéo", err);
     return NextResponse.json({ marks: null }, { status: 502 });
