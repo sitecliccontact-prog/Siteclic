@@ -4,6 +4,7 @@ import { billingEnabled } from "@/lib/billing/stripe";
 import { Logo } from "@/components/Logo";
 import { HeroBuilder } from "@/components/HeroBuilder";
 import { HowItWorksVideo } from "@/components/HowItWorksVideo";
+import { SHOWCASES } from "@/lib/site/showcase";
 
 const trades = ["Restaurants", "Boulangeries", "Coiffeurs", "Fleuristes", "Instituts de beauté", "Cafés", "Artisans", "Boutiques"];
 
@@ -13,12 +14,13 @@ export default function Home() {
       <Nav />
       <Hero />
       <Trades />
+      <Examples />
+      <HowItWorksVideo />
       <HowItWorks />
       <TwoWays />
       <EditByWriting />
       <Pricing />
       <Faq />
-      <HowItWorksVideo />
       <FinalCta />
       <Footer />
     </main>
@@ -32,6 +34,7 @@ function Nav() {
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-5">
         <Logo />
         <nav className="hidden items-center gap-8 text-sm text-muted md:flex">
+          <a href="#exemples" className="hover:text-ink">Exemples</a>
           <a href="#comment" className="hover:text-ink">Comment ça marche</a>
           <a href="#tarif" className="hover:text-ink">Tarifs</a>
           <a href="#questions" className="hover:text-ink">Questions</a>
@@ -70,8 +73,8 @@ function Hero() {
             <Link href="/inscription" className="rounded-full bg-clic px-7 py-4 text-center font-medium text-white shadow-[0_10px_30px_-10px_rgba(255,91,31,.6)] transition hover:bg-clic-dark">
               Créer mon site gratuitement
             </Link>
-            <a href="#comment" className="rounded-full border border-ink/15 px-7 py-4 text-center font-medium transition hover:border-ink">
-              Voir comment ça marche
+            <a href="#exemples" className="rounded-full border border-ink/15 px-7 py-4 text-center font-medium transition hover:border-ink">
+              Voir des exemples
             </a>
           </div>
           <p className="mt-5 text-sm text-muted">Aperçu offert · Sans engagement · Aucune compétence technique</p>
@@ -93,6 +96,37 @@ function Trades() {
           <span key={t} className="font-display text-base italic">{t}</span>
         ))}
       </div>
+    </section>
+  );
+}
+
+/* ---------- Sites d'exemple ---------- */
+function Examples() {
+  return (
+    <section id="exemples" className="mx-auto max-w-6xl scroll-mt-20 px-5 pb-10 pt-20">
+      <SectionTitle eyebrow="Exemples" title="Voyez à quoi ressemble un site SiteClic." />
+      <p className="mx-auto mt-4 max-w-xl text-center text-lg text-muted">Ouvrez-les, faites défiler, essayez les boutons : ce sont de vrais sites.</p>
+      <div className="mt-12 grid gap-5 md:grid-cols-3">
+        {SHOWCASES.map((s) => (
+          <Link key={s.slug} href={`/exemples/${s.slug}`} className="group block overflow-hidden rounded-3xl border border-line bg-card transition hover:-translate-y-1 hover:shadow-[0_30px_60px_-35px_rgba(18,19,26,.45)]">
+            <div className="relative aspect-[4/5] overflow-hidden bg-ink">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={s.cover} alt={`Site d'exemple ${s.content.brand.name}`} loading="lazy" className="h-full w-full object-cover transition duration-700 group-hover:scale-105" />
+              <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/10 to-transparent" />
+              <div className="absolute inset-x-0 bottom-0 p-6 text-white">
+                <p className="text-xs font-medium uppercase tracking-[0.18em] text-white/70">{s.trade} · {s.city}</p>
+                <p className="mt-2 font-display text-3xl font-semibold">{s.content.brand.name}</p>
+                <p className="mt-1 text-white/75">{s.content.brand.tagline}</p>
+              </div>
+            </div>
+            <div className="flex items-center justify-between px-6 py-4 text-sm">
+              <span className="font-medium">Voir le site</span>
+              <span className="text-clic transition group-hover:translate-x-1">→</span>
+            </div>
+          </Link>
+        ))}
+      </div>
+      <p className="mt-5 text-center text-xs text-muted">Commerces fictifs, créés pour l&apos;exemple. Photos libres de droits (Pexels).</p>
     </section>
   );
 }
