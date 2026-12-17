@@ -124,8 +124,9 @@ export async function POST(request: Request) {
               language: lang,
               prompt: `Appel au restaurant « ${content.brand.name} » : réservation, date, heure, nombre de personnes, nom, numéro de téléphone, s'il vous plaît, merci.${content.offer.categories.flatMap((cat) => cat.items.map((i) => i.name)).slice(0, 25).join(", ").replace(/^/, " Carte : ")}`.slice(0, 800),
             },
-            // Comprend quand la personne a fini sa phrase (pas seulement un silence) : répond vite sans couper.
-            turn_detection: { type: "semantic_vad", eagerness: "high", create_response: true, interrupt_response: true },
+            // Fin de phrase = 0,5 s de silence : réponse rapide et régulière (l'ancien réglage « intelligent »
+            // attendait parfois jusqu'à 2 s). Seuil un peu bas : entend aussi une voix faible du premier coup.
+            turn_detection: { type: "server_vad", threshold: 0.4, prefix_padding_ms: 300, silence_duration_ms: 500, create_response: true, interrupt_response: true },
           },
           output: { voice: LIVE_VOICES[voice] },
         },
