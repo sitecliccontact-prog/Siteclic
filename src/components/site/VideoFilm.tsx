@@ -229,8 +229,11 @@ export function VideoFilm({ src, poster, brand, words, marks, title, text, cta, 
     const FPS = 12;
     const seq = root.querySelector<HTMLCanvasElement>(".s-vf-seq");
     const ctx2d = seq?.getContext("2d") ?? null;
-    let pics: (ImageBitmap | undefined)[] = [];
+    // Images gardées en JPEG (légères, ≈ 60 Ko) à la taille réelle du cadre : NETTES. On ne décode que celles qu'on montre.
+    let pics: (Blob | undefined)[] = [];
     let picsReady = false;
+    const decoded = new Map<number, ImageBitmap>();
+    let decoding = false;
     let grabber: HTMLVideoElement | null = null;
     const grab = (url: string) => {
       if (!seq || !ctx2d || !("requestVideoFrameCallback" in HTMLVideoElement.prototype) || !("createImageBitmap" in window)) return;
@@ -240,10 +243,14 @@ export function VideoFilm({ src, poster, brand, words, marks, title, text, cta, 
       g.style.cssText = "position:fixed;left:0;top:0;width:2px;height:2px;opacity:0;pointer-events:none";
       document.body.appendChild(g);
       let w = 0, h = 0, n = 0;
+      const asked: boolean[] = [];
+      let pending = 0, waited = 0;
       const fin = () => {
         if (!alive || !n) return;
+        // Les dernières images sont encore en train d'être rangées : on attend un peu (10 s au plus).
+        if (pending > 0 && waited++ < 50) { window.setTimeout(fin, 200); return; }
         // Trous éventuels (image sautée par le navigateur) : on reprend la plus proche.
-        let last: ImageBitmap | undefined;
+        let last: Blob | undefined;
         for (let i = 0; i < n; i++) { if (pics[i]) last = pics[i]; else pics[i] = last; }
         for (let i = n - 1; i >= 0; i--) { if (pics[i]) last = pics[i]; else pics[i] = last; }
         picsReady = pics.every(Boolean);
@@ -252,7 +259,17 @@ export function VideoFilm({ src, poster, brand, words, marks, title, text, cta, 
       const onFrame = (_: number, meta: { mediaTime: number }) => {
         if (!alive) return;
         const i = Math.round(meta.mediaTime * FPS);
-        if (i < n && !pics[i]) createImageBitmap(g, { resizeWidth: w, resizeHeight: h, resizeQuality: "medium" }).then((b) => { if (alive) pics[i] = b; else b.close(); }).catch(() => {});
+        if (i < n && !asked[i]) {
+          asked[i] = true;
+          pending++;
+          createImageBitmap(g, { resizeWidth: w, resizeHeight: h, resizeQuality: "high" }).then((b) => {
+            const c = document.createElement("canvas");
+            c.width = w; c.height = h;
+            c.getContext("2d")?.drawImage(b, 0, 0);
+            b.close();
+            c.toBlob((bl) => { pending--; if (alive && bl) pics[i] = bl; }, "image/jpeg", 0.88);
+          }).catch(() => { pending--; });
+        }
         if (!g.ended) g.requestVideoFrameCallback(onFrame);
       };
       g.addEventListener("loadedmetadata", () => {
@@ -260,15 +277,17 @@ export function VideoFilm({ src, poster, brand, words, marks, title, text, cta, 
         if (!d || !Number.isFinite(d) || !g.videoWidth) return;
         n = Math.ceil(d * FPS) + 1;
         pics = new Array(n);
-        // Assez net pour une image en mouvement, sans prendre trop de mémoire (≈ 1 Mo par image).
-        const sc = Math.min(1, 640 / Math.max(g.videoWidth, g.videoHeight));
+        // Taille réelle du cadre à l'écran (écran net / Retina compris), jamais plus que la vidéo elle-même.
+        const fr = root.querySelector<HTMLElement>(".s-vf-frame");
+        const need = Math.max(960, Math.round((fr?.offsetHeight || 900) * (window.devicePixelRatio || 1)));
+        const sc = Math.min(1, Math.min(need, 1920) / Math.max(g.videoWidth, g.videoHeight));
         w = Math.round(g.videoWidth * sc); h = Math.round(g.videoHeight * sc);
         seq.width = w; seq.height = h;
         g.playbackRate = 1.5;
         g.requestVideoFrameCallback(onFrame);
         g.play().catch(() => {});
       }, { once: true });
-      g.addEventListener("ended", () => window.setTimeout(fin, 300), { once: true });
+      g.addEventListener("ended", () => window.setTimeout(fin, 600), { once: true });
     };
 
     // Une étape de défilement = un élément de plus dans la vidéo (le mot affiché correspond toujours à l'image).
@@ -323,7 +342,20 @@ export function VideoFilm({ src, poster, brand, words, marks, title, text, cta, 
           disp += (stop - disp) * Math.min(1, dt * 14);
           if (Math.abs(stop - disp) < 0.01) disp = stop;
           const i = Math.max(0, Math.min(pics.length - 1, Math.round(disp * FPS)));
-          if (i !== shownPic && pics[i]) { ctx2d.drawImage(pics[i]!, 0, 0, seq!.width, seq!.height); shownPic = i; }
+          if (i !== shownPic) {
+            const b = decoded.get(i);
+            if (b) { ctx2d.drawImage(b, 0, 0, seq!.width, seq!.height); shownPic = i; }
+            else if (!decoding && pics[i]) {
+              // Décodage de l'image voulue (quelques ms) ; en attendant, la précédente reste affichée.
+              decoding = true;
+              createImageBitmap(pics[i]!).then((bm) => {
+                decoding = false;
+                if (!alive) { bm.close(); return; }
+                decoded.set(i, bm);
+                if (decoded.size > 16) { const k = decoded.keys().next().value as number; decoded.get(k)?.close(); decoded.delete(k); }
+              }).catch(() => { decoding = false; });
+            }
+          }
           showSeq(true);
           if (disp === stop) {
             // Arrivé : la vraie vidéo se met à la même image, puis reprend la main (nette).
@@ -401,7 +433,9 @@ export function VideoFilm({ src, poster, brand, words, marks, title, text, cta, 
       window.clearTimeout(gateTimer);
       ctrl.abort();
       if (grabber) { grabber.pause(); grabber.remove(); }
-      pics.forEach((b, i) => { if (b && pics.indexOf(b) === i) b.close(); });
+      decoded.forEach((b) => b.close());
+      decoded.clear();
+      pics = [];
       if (blobUrl) URL.revokeObjectURL(blobUrl);
       listenOn?.removeEventListener("scroll", onScroll);
       window.removeEventListener("resize", onResize);
