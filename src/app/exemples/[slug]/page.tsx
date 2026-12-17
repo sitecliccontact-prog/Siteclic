@@ -30,7 +30,7 @@ export default async function ExamplePage({ params }: Props) {
       <div className="flex items-center justify-between gap-3 bg-[#0b0b0d] px-4 py-2.5 text-[13px] text-white/80">
         <p className="min-w-0 truncate">
           <span className="mr-2 rounded-full bg-[#ff5b1f] px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-white">Exemple fictif</span>
-          Site créé avec SiteClic
+          <span className="hidden sm:inline">Site créé avec SiteClic</span>
         </p>
         <div className="flex shrink-0 items-center gap-3">
           <Link href="/#exemples" className="hidden hover:text-white sm:inline">Autres exemples</Link>
