@@ -24,7 +24,7 @@ export default function Page() {
 
       <Section title="2. À quoi servent ces conditions" id="objet">
         <p>Ces conditions générales de vente (CGV) s&apos;appliquent à toutes les ventes faites par SiteClic : création de sites, hébergement et options. Le service s&apos;adresse aux commerçants, artisans et professionnels pour leur activité.</p>
-        <p>Le Client les accepte en cochant la case prévue avant chaque paiement. La version acceptée est enregistrée avec le paiement. Elles priment sur tout autre document du Client.</p>
+        <p>Elles valent aussi conditions d&apos;utilisation de l&apos;application. Le Client les accepte en touchant le bouton « J&apos;accepte » à sa première utilisation (et de nouveau à chaque nouvelle version), puis en cochant la case prévue avant chaque paiement. La version acceptée, la date et l&apos;appareil sont enregistrés. Elles priment sur tout autre document du Client.</p>
       </Section>
 
       <Section title="3. Le service" id="service">
@@ -111,17 +111,20 @@ export default function Page() {
 
       <Section title="15. Intelligence artificielle" id="ia">
         <p>Les textes, images, réponses et modifications proposés par l&apos;intelligence artificielle sont des propositions. Le Client les vérifie avant de mettre son site en ligne, en particulier les prix, horaires, allergènes et informations légales.</p>
-        <p>L&apos;assistant de réservation répond aux visiteurs à partir des informations données par le Client. SiteClic fait son possible pour qu&apos;il soit juste, sans pouvoir garantir l&apos;absence d&apos;erreur.</p>
+        <p>L&apos;assistant de réservation (par écrit ou à la voix) est une intelligence artificielle. Il se présente toujours comme un assistant virtuel dès sa première phrase, pour que les visiteurs sachent qu&apos;ils ne parlent pas à une personne. Il répond à partir des informations données par le Client. SiteClic fait son possible pour qu&apos;il soit juste, sans pouvoir garantir l&apos;absence d&apos;erreur : il peut mal comprendre, se tromper de date, d&apos;heure ou de nombre de personnes, ou ne pas enregistrer une demande.</p>
+        <p>Le Client reste seul responsable de l&apos;accueil de ses propres clients. Il consulte régulièrement ses réservations dans son espace, confirme celles qui doivent l&apos;être et garde un autre moyen d&apos;être joint (téléphone). SiteClic n&apos;est pas responsable d&apos;une réservation manquée, en double, mal notée ou non reçue, d&apos;une table vide, d&apos;un surbooking ou d&apos;un client mécontent.</p>
       </Section>
 
       <Section title="16. Engagements du Client" id="client">
         <p>Le Client est responsable de ce qu&apos;il publie sur son site. Il garantit avoir le droit d&apos;utiliser les textes, photos, logos et marques qu&apos;il y met, que ses informations sont exactes (prix, horaires, allergènes, mentions obligatoires) et que son activité est légale.</p>
+        <p>Si un de ses propres clients ou un tiers réclame quelque chose à SiteClic à cause du site, des réservations ou des informations du Client, le Client s&apos;engage à prendre en charge cette réclamation et ses frais, sauf si elle vient d&apos;une faute de SiteClic.</p>
         <p>Il s&apos;engage à ne pas utiliser SiteClic pour des contenus illicites, trompeurs ou choquants, ni à essayer de détourner l&apos;application. En cas de manquement grave, SiteClic peut retirer le contenu en cause ou suspendre le compte, après avoir prévenu le Client sauf urgence.</p>
       </Section>
 
       <Section title="17. Disponibilité et responsabilité" id="responsabilite">
         <p>SiteClic fait tout son possible pour que les sites restent en ligne en permanence. Des interruptions courtes peuvent arriver (maintenance, panne d&apos;un prestataire) ; SiteClic les limite au maximum.</p>
-        <p>SiteClic n&apos;est responsable que des dommages directs causés par sa faute. Sa responsabilité est limitée au montant payé par le Client au cours des 12 derniers mois. Il n&apos;est pas responsable des pertes indirectes (chiffre d&apos;affaires, clientèle…), ni des contenus publiés par le Client.</p>
+        <p>Le service est fourni tel quel, avec une obligation de moyens (et non de résultat). SiteClic n&apos;est responsable que des dommages directs causés par sa faute prouvée. Sa responsabilité, toutes causes confondues, est limitée au montant payé par le Client à SiteClic au cours des 12 derniers mois. Il n&apos;est pas responsable des pertes indirectes (chiffre d&apos;affaires, réservations ou clients perdus, image…), des erreurs de l&apos;intelligence artificielle que le Client pouvait vérifier, des pannes de ses prestataires (article 10), ni des contenus publiés par le Client.</p>
+        <p>Ces limites ne s&apos;appliquent pas en cas de faute lourde ou intentionnelle, ni lorsque la loi interdit de limiter la responsabilité.</p>
       </Section>
 
       <Section title="18. Données personnelles" id="donnees">
