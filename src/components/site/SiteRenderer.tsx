@@ -1046,7 +1046,8 @@ export function SiteRenderer({ content, credit = false, slug, siteId, lang = "fr
           launcher={content.assistant?.enabled ?? false} voiceKind={content.assistant?.voice ?? "femme"} lang={lang} />
       )}
       {booking && <BookingDialog slug={slug} brand={brand.name} phone={contact.phone} phoneHref={phoneHref}
-        floor={siteFloor(content)} guarantee={guaranteeOf(content)} fullDay={content.waitlist?.fullDay || ""} lang={lang} reminders={Boolean(content.reminders?.enabled)} />}
+        floor={siteFloor(content)} guarantee={guaranteeOf(content)} fullDay={content.waitlist?.fullDay || ""} lang={lang} reminders={Boolean(content.reminders?.enabled)}
+        hours={{ hours: content.hours, specialHours: content.specialHours }} />}
     </div>
   );
 }
@@ -1356,6 +1357,7 @@ const SITE_CSS = `
 .site .s-field em{font-style:normal;text-transform:none;letter-spacing:0}
 .site .s-field input,.site .s-field textarea,.site .s-field select{width:100%;font:inherit;font-size:16px;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:13px 14px;outline:none;color-scheme:light dark;min-width:0;max-width:100%;-webkit-appearance:none;appearance:none;min-height:50px}
 .site .s-field input:focus,.site .s-field textarea:focus{border-color:var(--accent)}
+.site .s-field select{background-image:linear-gradient(45deg,transparent 50%,currentColor 50%),linear-gradient(135deg,currentColor 50%,transparent 50%);background-position:calc(100% - 20px) 50%,calc(100% - 14px) 50%;background-size:6px 6px;background-repeat:no-repeat;padding-right:36px}
 .site .s-field-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
 .site .s-floor{position:relative;aspect-ratio:4/3;border:1px solid var(--line);border-radius:var(--radius);background:
   radial-gradient(circle at 1px 1px,color-mix(in srgb,var(--ink) 14%,transparent) 1px,transparent 0) 0 0/18px 18px,var(--surface);overflow:hidden}

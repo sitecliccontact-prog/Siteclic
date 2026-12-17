@@ -32,3 +32,42 @@ export function openingAgenda(c: SiteContent, days: { iso: string; label: string
   }
   return lines.join(" ; ");
 }
+
+/** Le service (midi, soir…) qui contient cette heure, en minutes. null si horaires illisibles ou hors service. */
+function serviceOf(c: SiteContent, day: string, time: string): [number, number] | null {
+  const r = rangesOn(c.hours, c.specialHours, day);
+  if (!r) return null;
+  const min = toMin(time);
+  return r.find(([a, b]) => min >= a && min < b) ?? null;
+}
+
+const toMin = (t: string) => { const [h, m] = t.split(":").map(Number); return h * 60 + (m || 0); };
+
+/** Restaurant complet ? (réglage « places max par service ») null = c'est bon ; sinon l'explication. (jury n°6) */
+export function capacityProblem(c: SiteContent, day: string, time: string, people: number, load: { day: string; time: string; people: number }[]): string | null {
+  const max = c.booking?.maxPerService ?? 0;
+  if (!max) return null;
+  const svc = serviceOf(c, day, time);
+  const same = load.filter((l) => l.day === day && (svc
+    ? toMin(l.time) >= svc[0] && toMin(l.time) < svc[1]
+    : Math.abs(toMin(l.time) - toMin(time)) < 180));
+  const taken = same.reduce((n, l) => n + (l.people || 0), 0);
+  if (taken + people <= max) return null;
+  const left = Math.max(0, max - taken);
+  return left > 0
+    ? `Il ne reste que ${left} place${left > 1 ? "s" : ""} pour ce service. Propose moins de personnes ou un autre service.`
+    : "Ce service est complet. Propose un autre service ou un autre jour.";
+}
+
+/** Heures proposées dans le formulaire (toutes les 15 min, jusqu'à 30 min avant la fermeture de chaque service).
+    null = horaires illisibles (on laisse l'heure libre) ; [] = fermé ce jour-là. */
+export function bookingSlots(c: Pick<SiteContent, "hours" | "specialHours">, day: string): string[] | null {
+  const r = rangesOn(c.hours, c.specialHours, day);
+  if (!r) return null;
+  const out: string[] = [];
+  for (const [a, b] of r) for (let m = Math.ceil(a / 15) * 15; m <= b - 30; m += 15) {
+    const h = Math.floor(m / 60) % 24;
+    out.push(`${String(h).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`);
+  }
+  return [...new Set(out)];
+}

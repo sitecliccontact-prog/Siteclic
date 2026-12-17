@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { PriceCards } from "@/components/PriceCards";
+import { SimplePricing } from "@/components/PriceCards";
 import { billingEnabled } from "@/lib/billing/stripe";
 import { Logo } from "@/components/Logo";
 import { HeroBuilder } from "@/components/HeroBuilder";
@@ -214,14 +214,14 @@ function Pricing() {
           <p className="text-sm font-medium uppercase tracking-[0.18em] text-clic">Tarifs</p>
           <h2 className="mt-3 font-display text-4xl font-semibold tracking-tight sm:text-5xl">Un site. Une formule. Tout est clair.</h2>
           <p className="mt-5 max-w-md text-lg leading-relaxed text-muted">
-            Créez votre site et regardez-le gratuitement. Vous ne payez que le jour où vous décidez de le mettre en ligne.
+            Vous ne payez que le jour où vous décidez de mettre votre site en ligne.
           </p>
         </div>
         <div className="mt-12">
-          <PriceCards trialPass={billingEnabled()} />
+          <SimplePricing trialPass={billingEnabled()} />
         </div>
         <Link href="/inscription" className="mx-auto mt-10 block max-w-sm rounded-full bg-ink py-4 text-center font-medium text-cream transition hover:opacity-90">
-          Créer mon site gratuitement
+          Essayer gratuitement
         </Link>
       </div>
     </section>

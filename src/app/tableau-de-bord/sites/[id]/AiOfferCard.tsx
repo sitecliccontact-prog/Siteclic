@@ -1,7 +1,10 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { QtyStepper } from "@/components/QtyStepper";
 import { AI_FREE, AI_PLANS } from "@/lib/pricing";
+
+const BIG = AI_PLANS[AI_PLANS.length - 1];
 
 type Offer = { ready: boolean; plan: string | null; quota: number; used: number };
 
@@ -9,6 +12,7 @@ type Offer = { ready: boolean; plan: string | null; quota: number; used: number 
 export function AiOfferCard({ id }: { id: string }) {
   const [offer, setOffer] = useState<Offer | null>(null);
   const [asked, setAsked] = useState("");
+  const [qty, setQty] = useState(1);
 
   useEffect(() => {
     fetch(`/api/sites/${id}/offre-ia`).then((r) => r.json()).then(setOffer).catch(() => setOffer(null));
@@ -43,6 +47,9 @@ export function AiOfferCard({ id }: { id: string }) {
           {left === 0 && (
             <p className="mt-2 text-xs text-amber-200">Plus de conversations : vos clients réservent avec le formulaire. Reprenez un pack pour rallumer l&apos;assistant.</p>
           )}
+          {left > 0 && left <= Math.max(5, offer.quota * 0.1) && (
+            <p className="mt-2 text-xs text-amber-200">Bientôt épuisé : rechargez maintenant pour que l&apos;assistant ne s&apos;arrête pas.</p>
+          )}
         </>
       ) : null}
 
@@ -59,6 +66,7 @@ export function AiOfferCard({ id }: { id: string }) {
               <span className="font-display text-2xl font-semibold tracking-tight">{p.price}</span>
             </button>
           ))}
+          {asked === BIG.id && <QtyStepper qty={qty} setQty={setQty} unit={BIG.quota} cents={BIG.cents} label="conversations" />}
           <p className="text-[11px] text-muted">Paiement une fois, sans abonnement. Les conversations ne périment pas.</p>
         </div>
       )}

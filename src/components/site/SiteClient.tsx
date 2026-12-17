@@ -9,7 +9,8 @@ import { prepareLiveCall, type LiveCall, type PreparedCall } from "@/lib/hooks/l
 import { LANG_NAMES, type Lang } from "@/lib/site/i18n";
 import { listenOnce, naturalVoiceAvailable, releaseMic, speakNatural, stopVoice, transcribeAndAsk, type Listening } from "@/lib/hooks/voice";
 import { floorZones } from "@/lib/site/floor";
-import type { FloorTable } from "@/lib/site/schema";
+import type { FloorTable, SiteContent } from "@/lib/site/schema";
+import { bookingSlots } from "@/lib/site/booking-check";
 
 /* Parties interactives des sites clients : animations au défilement et formulaire de réservation. */
 
@@ -100,7 +101,7 @@ function canTalk() {
 }
 
 /** Fenêtre « Réserver une table ». S'ouvre avec tout lien vers #reserver. */
-export function BookingDialog({ slug, brand, phone, phoneHref, floor = [], guarantee: pay = null, fullDay = "", lang, reminders = false }: BookingProps & { fullDay?: string; lang?: string; reminders?: boolean }) {
+export function BookingDialog({ slug, brand, phone, phoneHref, floor = [], guarantee: pay = null, fullDay = "", lang, reminders = false, hours }: BookingProps & { fullDay?: string; lang?: string; reminders?: boolean; hours?: Pick<SiteContent, "hours" | "specialHours"> }) {
   const en = Boolean(lang && lang !== "fr");
   const L = (fr: string, english: string) => (en ? english : fr);
   const [open, setOpen] = useState(false);
@@ -116,6 +117,15 @@ export function BookingDialog({ slug, brand, phone, phoneHref, floor = [], guara
   const [day, setDay] = useState(today);
   const [time, setTime] = useState("20:00");
   const [table, setTable] = useState("");
+  // Jury n°6 : seulement les heures d'ouverture de ce jour-là (null = horaires illisibles → heure libre ; [] = fermé).
+  const nowHm = (() => { const d = new Date(Date.now() + 30 * 60000); return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`; })();
+  const allSlots = hours ? bookingSlots(hours, day) : null;
+  // Aujourd'hui : pas d'heure déjà passée (30 min de marge).
+  const slots = allSlots && day === today ? allSlots.filter((s) => s >= nowHm) : allSlots;
+  const closedDay = slots !== null && slots.length === 0;
+  useEffect(() => {
+    if (slots && slots.length && !slots.includes(time)) setTime(slots.find((s) => s >= "19:00") ?? slots[0]);
+  }, [day]); // eslint-disable-line react-hooks/exhaustive-deps -- seulement quand le jour change
   // Restaurant complet ce jour-là : la demande devient une inscription sur la liste d'attente.
   const waiting = Boolean(fullDay) && day === fullDay;
   const guarantee = waiting ? null : pay;
@@ -227,7 +237,16 @@ export function BookingDialog({ slug, brand, phone, phoneHref, floor = [], guara
                 </>)}
                 <div className="s-field-row">
                   <label className="s-field"><span>{L("Date", "Date")}</span><input name="day" type="date" min={today} value={day} onChange={(e) => { setDay(e.target.value); setTable(""); }} required /></label>
-                  <label className="s-field"><span>{L("Heure", "Time")}</span><input name="time" type="time" value={time} onChange={(e) => { setTime(e.target.value); setTable(""); }} step={900} required /></label>
+                  <label className="s-field"><span>{L("Heure", "Time")}</span>{slots && slots.length ? (
+                    <select name="time" value={slots.includes(time) ? time : ""} onChange={(e) => { setTime(e.target.value); setTable(""); }} required>
+                      {!slots.includes(time) && <option value="" disabled>{L("Choisir", "Choose")}</option>}
+                      {slots.map((s) => <option key={s} value={s}>{s.replace(":", "h")}</option>)}
+                    </select>
+                  ) : closedDay ? (
+                    <input value={L("Fermé ce jour-là", "Closed that day")} disabled readOnly />
+                  ) : (
+                    <input name="time" type="time" value={time} onChange={(e) => { setTime(e.target.value); setTable(""); }} step={900} required />
+                  )}</label>
                 </div>
                 <div className="s-field">
                   <span>{L("Personnes", "Guests")}</span>
@@ -243,8 +262,12 @@ export function BookingDialog({ slug, brand, phone, phoneHref, floor = [], guara
                 )}
                 <label className="s-field"><span>{L("Nom", "Name")}</span><input name="name" autoComplete="name" required maxLength={80} /></label>
                 <label className="s-field"><span>{L("Téléphone", "Phone")}</span><input name="phone" type="tel" autoComplete="tel" required minLength={6} maxLength={30} /></label>
-                {reminders && !waiting && (
-                  <label className="s-field"><span>{L("E-mail pour le rappel", "E-mail for a reminder")} <em>{L("(facultatif)", "(optional)")}</em></span><input name="email" type="email" autoComplete="email" maxLength={120} placeholder={L("Un petit rappel la veille", "A short reminder the day before")} /></label>
+                {closedDay && <p className="s-modal-error" role="alert">{allSlots?.length
+                  ? L("Plus de créneau aujourd'hui : choisissez une autre date.", "No more times today: please choose another date.")
+                  : L("Le restaurant est fermé ce jour-là : choisissez une autre date.", "The restaurant is closed that day: please choose another date.")}</p>}
+                {!waiting && (
+                  <label className="s-field"><span>{L("E-mail", "E-mail")} <em>{L("(facultatif)", "(optional)")}</em></span><input name="email" type="email" autoComplete="email" maxLength={120}
+                    placeholder={reminders ? L("Confirmation + petit rappel la veille", "Confirmation + a reminder the day before") : L("Pour recevoir la confirmation", "To receive the confirmation")} /></label>
                 )}
                 <label className="s-field"><span>{L("Message", "Message")} <em>{L("(facultatif)", "(optional)")}</em></span><textarea name="message" rows={2} maxLength={500} placeholder={L("Terrasse, anniversaire, allergie…", "Terrace, birthday, allergy…")} /></label>
                 {waiting && (
@@ -262,7 +285,7 @@ export function BookingDialog({ slug, brand, phone, phoneHref, floor = [], guara
                       : <>Pour garantir la table, un <b>acompte de {guarantee.perPerson * people} €</b> ({guarantee.perPerson} € par personne) est demandé. Il est déduit de l&apos;addition.</>}</span>
                   </p>
                 )}
-                <button className="s-btn s-btn-full" disabled={busy}>{busy ? L("Envoi…", "Sending…") : waiting ? L("Rejoindre la liste d'attente", "Join the waiting list") : guarantee ? L("Garantir ma table", "Guarantee my table") : L("Envoyer la demande", "Send request")}</button>
+                <button className="s-btn s-btn-full" disabled={busy || (closedDay && !waiting)}>{busy ? L("Envoi…", "Sending…") : waiting ? L("Rejoindre la liste d'attente", "Join the waiting list") : guarantee ? L("Garantir ma table", "Guarantee my table") : L("Envoyer la demande", "Send request")}</button>
                 <p className="s-modal-note">{guarantee ? L("Paiement sécurisé par Stripe. ", "Secure payment by Stripe. ") : ""}{L("Le restaurant vous rappelle pour confirmer.", "The restaurant will call you back to confirm.")}</p>
               </form>
             )}

@@ -19,6 +19,7 @@ const Body = z.object({
   booking: z.object({
     enabled: z.boolean().optional(),
     pay: z.object({ mode: z.enum(["aucun", "empreinte", "acompte"]), perPerson: z.number().min(0).max(500) }).optional(),
+    maxPerService: z.number().int().min(0).max(2000).optional(),
   }).optional(),
   assistant: z.object({ enabled: z.boolean().optional(), notes: z.string().max(3000).optional(), voice: z.enum(["homme", "femme"]).optional(), know: z.record(z.string().max(30), z.boolean()).optional() }).optional(),
   floor: z.object({
@@ -232,7 +233,8 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
       const acct = b.pay.mode === "aucun" ? null : await ownAccount(user).catch(() => null);
       pay = { mode: b.pay.mode, perPerson: Math.round(b.pay.perPerson), account: acct?.id };
     }
-    patch.booking = { enabled, ...(pay ? { pay } : {}) };
+    const maxPerService = b.maxPerService ?? content.booking?.maxPerService;
+    patch.booking = { enabled, ...(pay ? { pay } : {}), ...(maxPerService ? { maxPerService } : {}) };
     // Première activation : un plan de salle d'exemple, prêt à l'emploi (modifiable ensuite).
     if (b.enabled && !content.floor && !parsed.data.floor) patch.floor = { enabled: true, tables: SAMPLE_FLOOR };
   }

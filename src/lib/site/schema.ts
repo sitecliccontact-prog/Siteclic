@@ -114,6 +114,8 @@ export const SiteExtrasSchema = z.object({
       perPerson: z.number().min(0).max(500),
       account: z.string().max(60).optional(),
     }).optional(),
+    /** Places maximum par service (midi, soir…), toutes réservations confondues. 0 ou absent = pas de limite (jury n°6). */
+    maxPerService: z.number().int().min(0).max(2000).optional(),
   }).optional(),
   /** Assistant IA qui répond aux visiteurs (texte et voix). */
   assistant: z.object({

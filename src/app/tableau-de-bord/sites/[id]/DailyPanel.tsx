@@ -165,9 +165,15 @@ export function DailyPanel({ id, content, onSaved, beforeSave }: Props) {
       </div>
     ),
     booking: (
-      <Switch title="Réservation de table" on={booking} disabled={busy !== null}
-        text="Un bouton « Réserver » sur votre site. Les demandes arrivent dans votre tableau des réservations."
-        onToggle={() => run("booking", { booking: { enabled: !booking } }, booking ? "Réservation désactivée." : "Réservation activée ✓")} />
+      <div className="space-y-3">
+        <Switch title="Réservation de table" on={booking} disabled={busy !== null}
+          text="Un bouton « Réserver » sur votre site. Seules vos heures d'ouverture sont proposées. Les demandes arrivent dans votre tableau des réservations, et le client reçoit un e-mail quand vous confirmez."
+          onToggle={() => run("booking", { booking: { enabled: !booking } }, booking ? "Réservation désactivée." : "Réservation activée ✓")} />
+        {booking && (
+          <CapacityField key={content.booking?.maxPerService ?? 0} value={content.booking?.maxPerService ?? 0} busy={busy !== null}
+            onSave={(n) => run("booking", { booking: { maxPerService: n } }, n ? `C'est noté : ${n} couverts maximum par service ✓` : "Plus de limite de places.")} />
+        )}
+      </div>
     ),
     assistant: (
       <Switch title="Assistant IA pour vos clients" on={assistant} disabled={busy !== null}
@@ -350,3 +356,26 @@ const KNOW_LIST: [string, string][] = [
   ["presentation", "La présentation de la maison"],
   ["reseaux", "Les réseaux sociaux"],
 ];
+
+/** Jury n°6 : nombre de couverts maximum par service (midi, soir). Au-delà, le site et l'assistant disent « complet ». */
+function CapacityField({ value, busy, onSave }: { value: number; busy: boolean; onSave: (n: number) => void }) {
+  const [v, setV] = useState(value ? String(value) : "");
+  const n = Math.max(0, Math.min(2000, Math.floor(Number(v) || 0)));
+  return (
+    <div className="rounded-2xl border border-line bg-card p-4">
+      <p className="font-medium">Places maximum par service</p>
+      <p className="mt-1 text-xs leading-relaxed text-muted">
+        Combien de couverts au plus pour un service (le midi, le soir). Quand c&apos;est plein, votre site et l&apos;assistant disent que c&apos;est complet. Laissez vide pour ne pas limiter.
+      </p>
+      <div className="mt-3 flex items-center gap-2">
+        <input inputMode="numeric" value={v} onChange={(e) => setV(e.target.value.replace(/\D/g, "").slice(0, 4))} placeholder="Ex. 40"
+          className="w-28 rounded-xl border border-line bg-cream px-3 py-2.5 text-[15px] outline-none focus:border-ink/60" />
+        <span className="text-sm text-muted">couverts</span>
+        <button type="button" disabled={busy || n === value} onClick={() => onSave(n)}
+          className="ml-auto rounded-full bg-clic px-4 py-2.5 text-sm font-medium text-white disabled:opacity-40">
+          Enregistrer
+        </button>
+      </div>
+    </div>
+  );
+}

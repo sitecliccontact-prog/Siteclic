@@ -10,6 +10,7 @@ export const OFFERS = [
     cents: 2000,
     unit: "paiement unique",
     note: "",
+    sites: 1,
     edits: EDITS_PER_SITE,
     features: ["Créé ou repris de votre site actuel par l'IA", "Modifications à la main illimitées", "Mise en ligne en un clic"],
     highlight: false,
@@ -21,8 +22,10 @@ export const OFFERS = [
     cents: 5000,
     unit: "paiement unique",
     note: "soit 10 € le site",
+    sites: 5,
     edits: EDITS_PER_SITE * 5,
-    features: ["5 sites, pour vous ou vos commerces", `soit ${EDITS_PER_SITE} modifications par l'IA par site`, "Modifications à la main illimitées"],
+    /* 17/12 (rapport du jury n°4) : chaque site du pack paie sa propre formule (hébergement), sinon 5 sites pour le prix d'un seul. */
+    features: ["5 sites, pour vous ou vos commerces", `soit ${EDITS_PER_SITE} modifications par l'IA par site`, "Modifications à la main illimitées", "Formule (hébergement) comptée pour chaque site"],
     highlight: true,
   },
 ] as const;
@@ -183,7 +186,7 @@ export const PLAN_OF: Record<string, PlanId> = {
 export const planName = (id: string) => PLANS.find((p) => p.id === PLAN_OF[id])?.name;
 /** Ce qui reste à part : payé seulement à l'usage. */
 export const APART = [
-  { name: "Assistant IA de réservation", price: "packs dès 10 €" },
+  { name: "Assistant IA de réservation", price: `packs dès ${AI_PLANS[0].price}` },
   { name: "Standard téléphonique IA", price: "49 €/mois" },
   { name: "Pub Instagram du quartier", price: "10 €/mois + votre budget" },
   { name: "Paiements reçus en ligne (acompte, billets, addition, pourboires)", price: "1 à 5 %, seulement si vous encaissez" },
@@ -198,3 +201,8 @@ export const TICKET_FEE = 0.05;
 /** Rappels par SMS : nombre de SMS compris par mois dans l'option. */
 export const REMINDER_SMS_QUOTA = 100;
 export type OptionId = keyof typeof OPTIONS;
+
+/** Mois offerts quand on paie à l'année (calculé : jamais de promesse fausse). Hébergement 30 € = 12 × 2,50 € → 0. */
+export function monthsFree(p: { monthCents: number; yearCents: number }) {
+  return Math.max(0, Math.round(12 - p.yearCents / p.monthCents));
+}

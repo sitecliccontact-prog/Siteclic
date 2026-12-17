@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { HOSTING, OFFERS, PLANS, TRIAL_PASS, type HostingChoice, type OfferId, type PlanId } from "@/lib/pricing";
+import { HOSTING, monthsFree, OFFERS, PLANS, TRIAL_PASS, type HostingChoice, type OfferId, type PlanId } from "@/lib/pricing";
 
 function useRedirect(endpoint: string, body?: object) {
   const [busy, setBusy] = useState(false);
@@ -35,7 +35,10 @@ export function PlanPicker({ retour }: { retour?: string }) {
   // « Je l'héberge moi-même » n'existe qu'avec l'Hébergement simple (id "essentiel").
   const setPlan = (id: PlanId) => { setPlanRaw(id); if (id !== "essentiel" && hosting === "moi") setHosting("an"); };
   const [cgv, setCgv] = useState(false);
-  const total = OFFERS.find((o) => o.id === offer)?.price ?? "";
+  const chosenOffer = OFFERS.find((o) => o.id === offer) ?? OFFERS[0];
+  const total = chosenOffer.price;
+  // Pack 5 sites : la formule est payée pour chacun des 5 sites.
+  const times = chosenOffer.sites > 1 ? ` × ${chosenOffer.sites} sites` : "";
   const pill = (on: boolean) =>
     `flex-1 rounded-2xl border px-4 py-3 text-left transition ${on ? "border-clic bg-clic/10" : "border-line bg-card hover:border-ink/30"}`;
   return (
@@ -59,7 +62,7 @@ export function PlanPicker({ retour }: { retour?: string }) {
             <button key={p.id} type="button" aria-pressed={plan === p.id} onClick={() => setPlan(p.id)} className={pill(plan === p.id)}>
               <span className="block text-sm font-medium">{p.name}</span>
               <span className="font-display text-xl font-semibold">{p.month}</span>
-              <span className="block text-xs text-muted">par mois</span>
+              <span className="block text-xs text-muted">par mois{times && " et par site"}</span>
               {p.included && <span className="mt-1 block text-[11px] font-medium text-clic">{p.included}</span>}
             </button>
           ))}
@@ -70,12 +73,12 @@ export function PlanPicker({ retour }: { retour?: string }) {
         <div className="flex gap-2">
           <button type="button" aria-pressed={hosting === "an"} onClick={() => setHosting("an")} className={pill(hosting === "an")}>
             <span className="block text-sm font-medium">À l&apos;année</span>
-            <span className="font-display text-xl font-semibold">{chosen.year}</span>
-            <span className="block text-xs text-muted">2 mois offerts</span>
+            <span className="font-display text-xl font-semibold">{chosen.year}{times && <span className="text-sm font-normal text-muted">{times}</span>}</span>
+            <span className="block text-xs text-muted">{monthsFree(chosen) ? `${monthsFree(chosen)} mois offerts` : "un seul paiement par an"}</span>
           </button>
           <button type="button" aria-pressed={hosting === "mois"} onClick={() => setHosting("mois")} className={pill(hosting === "mois")}>
             <span className="block text-sm font-medium">Au mois</span>
-            <span className="font-display text-xl font-semibold">{chosen.month}</span>
+            <span className="font-display text-xl font-semibold">{chosen.month}{times && <span className="text-sm font-normal text-muted">{times}</span>}</span>
             <span className="block text-xs text-muted">sans engagement</span>
           </button>
         </div>
@@ -83,7 +86,7 @@ export function PlanPicker({ retour }: { retour?: string }) {
           <button type="button" aria-pressed={hosting === "moi"} onClick={() => setHosting("moi")} className={`${pill(hosting === "moi")} mt-2 w-full`}>
             <span className="flex items-baseline justify-between gap-3">
               <span className="text-sm font-medium">Je l&apos;héberge moi-même</span>
-              <span className="font-display text-xl font-semibold">{HOSTING.selfYear}<span className="text-sm font-normal text-muted"> / an</span></span>
+              <span className="font-display text-xl font-semibold">{HOSTING.selfYear}<span className="text-sm font-normal text-muted"> / an{times}</span></span>
             </span>
             <span className="block text-xs text-muted">Sur votre compte Netlify gratuit, à votre nom. On vous guide pas à pas.</span>
           </button>
@@ -97,7 +100,7 @@ export function PlanPicker({ retour }: { retour?: string }) {
         </span>
       </label>
       <SubscribeButton retour={retour} offer={offer} hosting={hosting} plan={plan} accepted={cgv}
-        label={`Payer ${total} + ${chosen.id === "essentiel" ? "hébergement" : `formule ${chosen.name}`}`} />
+        label={`Payer ${total} + ${chosen.id === "essentiel" ? "hébergement" : `formule ${chosen.name}`}${times}`} />
     </div>
   );
 }

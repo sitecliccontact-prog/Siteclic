@@ -50,7 +50,8 @@ export async function POST(request: Request) {
           },
         },
         {
-          quantity: 1,
+          // Une formule (hébergement) par site : le pack 5 sites paie 5 formules.
+          quantity: offer.sites,
           price_data: {
             currency: "eur",
             unit_amount: self ? HOSTING.selfCents : yearly ? plan.yearCents : plan.monthCents,
