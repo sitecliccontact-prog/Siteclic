@@ -411,7 +411,7 @@ export function AssistantWidget({ slug, siteId, brand, booking, special, launche
         if (l === "fr") fillers.current = Array.isArray(d.fillers) ? d.fillers : [];
         return { text: String(d.text), sig: String(d.sig ?? ""), voice: Boolean(d.voice) };
       })
-      .catch(() => ({ text: `Bonjour, ici l'assistant virtuel de ${brand}, je vous écoute !`, sig: "", voice: false }));
+      .catch(() => ({ text: `Bonjour, ${brand}, je vous écoute !`, sig: "", voice: false }));
   }
   function helloPlayer(l: Lang, text: string, sig: string) {
     if (!sig) return null;
@@ -493,7 +493,7 @@ export function AssistantWidget({ slug, siteId, brand, booking, special, launche
       if (ok === false) { ready.audio?.pause(); return giveUp("Notre assistant n'est pas disponible pour le moment. Je vous ouvre le formulaire de réservation."); }
       if (ok) {
         const hour = new Date().getHours();
-        const quick = `${hour >= 18 ? "Bonsoir" : "Bonjour"}, ici l'assistant virtuel de ${brand}, je vous écoute !`;
+        const quick = `${hour >= 18 ? "Bonsoir" : "Bonjour"}, ${brand}, je vous écoute !`;
         live.current = line.attach(chosen === "fr" ? quick : "", {
           onState: (s) => { if (callOn.current) { setCall(s); if (s === "listening") setSaying(""); } },
           onHeard: (t, final) => {
@@ -604,7 +604,7 @@ export function AssistantWidget({ slug, siteId, brand, booking, special, launche
             <span className="s-ai-dot" aria-hidden />
             <div>
               <p className="s-ai-title">{brand}</p>
-              <p className="s-ai-sub">Assistant virtuel (IA) · répond tout de suite</p>
+              <p className="s-ai-sub">Assistant IA · répond tout de suite</p>
             </div>
             {voice.supported && (
               <button type="button" onClick={startCall} className="s-ai-icon" aria-label="Appeler l'assistant (parler à voix haute)">
@@ -620,7 +620,7 @@ export function AssistantWidget({ slug, siteId, brand, booking, special, launche
             <button type="button" onClick={() => { setOpen(false); stopSpeaking(); }} className="s-ai-icon" aria-label="Fermer">×</button>
           </header>
           <div className="s-ai-body">
-            <p className="s-ai-msg bot">Bonjour ! Je suis l&apos;assistant virtuel de {brand} (une intelligence artificielle). Horaires, carte{booking ? ", réservation" : ""} : posez-moi votre question, par écrit ou au micro.</p>
+            <p className="s-ai-msg bot">Bonjour ! Je suis l&apos;assistant de {brand}. Horaires, carte{booking ? ", réservation" : ""} : posez-moi votre question, par écrit ou au micro.</p>
             {msgs.map((m, i) => <p key={i} className={`s-ai-msg ${m.role === "user" ? "me" : "bot"}`}>{m.text}</p>)}
             {busy && <p className="s-ai-msg bot s-ai-typing"><i /><i /><i /></p>}
             {!msgs.length && (
