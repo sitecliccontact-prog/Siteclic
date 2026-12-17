@@ -218,7 +218,58 @@ export function VideoFilm({ src, poster, brand, words, marks, title, text, cta, 
       blobUrl = URL.createObjectURL(b);
       video.src = blobUrl;
       video.addEventListener("loadedmetadata", () => { video.currentTime = t; }, { once: true });
+      grab(blobUrl);
     }).catch(() => {});
+
+    // ——— Images prêtes à l'avance (défilement TRÈS rapide, dans les 2 sens) ———
+    // Une vidéo ne sait pas sauter instantanément n'importe où (surtout en arrière) : elle doit redécoder.
+    // On prépare donc en tâche de fond une petite image tous les 1/12 s. Quand le visiteur défile très vite ou remonte,
+    // ces images s'affichent tout de suite par-dessus la vidéo (comme un flip-book) ; dès qu'il s'arrête, la vraie vidéo
+    // (nette) reprend la main à la même image.
+    const FPS = 12;
+    const seq = root.querySelector<HTMLCanvasElement>(".s-vf-seq");
+    const ctx2d = seq?.getContext("2d") ?? null;
+    let pics: (ImageBitmap | undefined)[] = [];
+    let picsReady = false;
+    let grabber: HTMLVideoElement | null = null;
+    const grab = (url: string) => {
+      if (!seq || !ctx2d || !("requestVideoFrameCallback" in HTMLVideoElement.prototype) || !("createImageBitmap" in window)) return;
+      const g = document.createElement("video");
+      grabber = g;
+      g.muted = true; g.playsInline = true; g.preload = "auto"; g.src = url;
+      g.style.cssText = "position:fixed;left:0;top:0;width:2px;height:2px;opacity:0;pointer-events:none";
+      document.body.appendChild(g);
+      let w = 0, h = 0, n = 0;
+      const fin = () => {
+        if (!alive || !n) return;
+        // Trous éventuels (image sautée par le navigateur) : on reprend la plus proche.
+        let last: ImageBitmap | undefined;
+        for (let i = 0; i < n; i++) { if (pics[i]) last = pics[i]; else pics[i] = last; }
+        for (let i = n - 1; i >= 0; i--) { if (pics[i]) last = pics[i]; else pics[i] = last; }
+        picsReady = pics.every(Boolean);
+        g.pause(); g.removeAttribute("src"); g.load(); g.remove(); grabber = null;
+      };
+      const onFrame = (_: number, meta: { mediaTime: number }) => {
+        if (!alive) return;
+        const i = Math.round(meta.mediaTime * FPS);
+        if (i < n && !pics[i]) createImageBitmap(g, { resizeWidth: w, resizeHeight: h, resizeQuality: "medium" }).then((b) => { if (alive) pics[i] = b; else b.close(); }).catch(() => {});
+        if (!g.ended) g.requestVideoFrameCallback(onFrame);
+      };
+      g.addEventListener("loadedmetadata", () => {
+        const d = g.duration;
+        if (!d || !Number.isFinite(d) || !g.videoWidth) return;
+        n = Math.ceil(d * FPS) + 1;
+        pics = new Array(n);
+        // Assez net pour une image en mouvement, sans prendre trop de mémoire (≈ 1 Mo par image).
+        const sc = Math.min(1, 640 / Math.max(g.videoWidth, g.videoHeight));
+        w = Math.round(g.videoWidth * sc); h = Math.round(g.videoHeight * sc);
+        seq.width = w; seq.height = h;
+        g.playbackRate = 1.5;
+        g.requestVideoFrameCallback(onFrame);
+        g.play().catch(() => {});
+      }, { once: true });
+      g.addEventListener("ended", () => window.setTimeout(fin, 300), { once: true });
+    };
 
     // Une étape de défilement = un élément de plus dans la vidéo (le mot affiché correspond toujours à l'image).
     const run = () => Math.max(1, root.offsetHeight - stage.offsetHeight);
@@ -249,12 +300,40 @@ export function VideoFilm({ src, poster, brand, words, marks, title, text, cta, 
       if (at >= 0.995) fromScroll = d;
       target = auto ? Math.max(fromScroll, d) : fromScroll;
     };
+    // Flip-book : true pendant un défilement très rapide ou une remontée (les images prêtes s'affichent), disp = instant montré.
+    let flip = false;
+    let disp = 0;
+    let lastNow = performance.now();
+    let shownPic = -1;
+    const showSeq = (on: boolean) => { if (seq) seq.style.opacity = on ? "1" : "0"; };
     const loop = () => {
       frame = requestAnimationFrame(loop);
       const d = video.duration;
       if (!d || !Number.isFinite(d)) return;
+      const now = performance.now();
+      const dt = Math.min(0.1, (now - lastNow) / 1000);
+      lastNow = now;
       const t = video.currentTime;
       const stop = Math.min(target, d - 0.05);
+      if (picsReady && ctx2d && !auto) {
+        // Très en retard, ou on remonte : flip-book (instantané), la vidéo attend.
+        if (!flip && (stop > t + 0.35 || stop < t - 0.08)) { flip = true; disp = t; video.pause(); }
+        if (flip) {
+          // Rattrape le défilement en douceur (≈ 0,15 s), quelle que soit la vitesse et le sens.
+          disp += (stop - disp) * Math.min(1, dt * 14);
+          if (Math.abs(stop - disp) < 0.01) disp = stop;
+          const i = Math.max(0, Math.min(pics.length - 1, Math.round(disp * FPS)));
+          if (i !== shownPic && pics[i]) { ctx2d.drawImage(pics[i]!, 0, 0, seq!.width, seq!.height); shownPic = i; }
+          showSeq(true);
+          if (disp === stop) {
+            // Arrivé : la vraie vidéo se met à la même image, puis reprend la main (nette).
+            if (Math.abs(t - stop) > 0.04 && !video.seeking) video.currentTime = stop;
+            else if (!video.seeking && video.readyState >= 2) { flip = false; showSeq(false); }
+          }
+          draw(disp >= d - 0.06 ? 1 : clamp(disp / d));
+          return;
+        }
+      }
       if (t < stop - 1 && !auto && !video.seeking) {
         // Très en retard (défilement très rapide) : on saute presque jusqu'au but (vidéo en mémoire, c'est instantané), puis on joue la fin.
         video.currentTime = stop - 0.35;
@@ -321,6 +400,8 @@ export function VideoFilm({ src, poster, brand, words, marks, title, text, cta, 
       alive = false;
       window.clearTimeout(gateTimer);
       ctrl.abort();
+      if (grabber) { grabber.pause(); grabber.remove(); }
+      pics.forEach((b, i) => { if (b && pics.indexOf(b) === i) b.close(); });
       if (blobUrl) URL.revokeObjectURL(blobUrl);
       listenOn?.removeEventListener("scroll", onScroll);
       window.removeEventListener("resize", onResize);
@@ -351,6 +432,7 @@ export function VideoFilm({ src, poster, brand, words, marks, title, text, cta, 
         <p className="s-display s-vf-giant" aria-hidden>{brand}</p>
         <div className="s-vf-frame">
           <video className="s-vf-main" src={src} crossOrigin="anonymous" poster={poster || undefined} muted playsInline autoPlay loop preload="auto" disablePictureInPicture aria-hidden />
+          <canvas className="s-vf-seq" aria-hidden />
           <span className="s-vf-shade" aria-hidden />
           <span className="s-vf-veil" aria-hidden />
         </div>
@@ -402,6 +484,8 @@ html.vf-on .fx-rain{opacity:0}
 .site .s-vf-frame{position:absolute;inset:0;overflow:hidden}
 .site .s-vf video{display:block;width:100%;height:100%;object-fit:cover}
 .site .s-vf-bg{display:none}
+.site .s-vf-seq{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;pointer-events:none}
+.site .s-vf:not(.is-live) .s-vf-seq{display:none}
 .site .s-vf-shade{position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,rgba(0,0,0,.5) 0%,rgba(0,0,0,0) 26%,rgba(0,0,0,0) 55%,rgba(0,0,0,.78) 100%)}
 .site .s-vf-brand{position:absolute;left:var(--pad);right:var(--pad);bottom:calc(64px + 6svh);margin:0;text-align:center;font-size:clamp(40px,11cqi,110px);line-height:.95;letter-spacing:-.02em;text-shadow:0 4px 40px rgba(0,0,0,.45);animation:s-vf-in 1.6s cubic-bezier(.2,.7,.2,1) both}
 .site .s-vf.is-live .s-vf-brand{animation:none}
