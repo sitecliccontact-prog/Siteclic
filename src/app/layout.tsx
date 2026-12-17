@@ -27,8 +27,8 @@ export const metadata: Metadata = {
     siteName: "SiteClic",
     title: "SiteClic · L'élégance d'une agence. La simplicité d'un clic.",
     description: "Le site de votre commerce, créé en quelques minutes avec l'IA. Modifiez-le simplement en écrivant ou en parlant.",
-    images: ["/icon-512.png"],
   },
+  twitter: { card: "summary_large_image" },
   formatDetection: { telephone: false },
 };
 

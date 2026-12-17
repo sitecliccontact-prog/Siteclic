@@ -1015,7 +1015,9 @@ export function SiteRenderer({ content, credit = false, slug, siteId, lang = "fr
           )}
           {credit && (
             <p className="s-credit">
-              <a href="https://siteclic.vercel.app" target="_blank" rel="noopener">Site créé avec SiteClic</a>
+              <a href={`https://siteclic.vercel.app/?ref=${encodeURIComponent(slug ?? "site")}`} target="_blank" rel="noopener">
+                <span className="s-credit-mark" aria-hidden="true">✦</span> {T("Site créé avec SiteClic")} <span className="s-credit-cta">· {T("Créez le vôtre")} →</span>
+              </a>
             </p>
           )}
         </div>
@@ -1304,7 +1306,10 @@ const SITE_CSS = `
 .site .s-footer{padding:clamp(64px,8cqi,112px) 0 clamp(96px,10cqi,48px);color:var(--muted);font-size:14px}
 .site .s-wordmark{font-size:clamp(52px,12.5cqi,190px);color:var(--ink);margin:0 0 36px;line-height:.92;letter-spacing:calc(var(--dt) * 1.4);overflow-wrap:anywhere}
 .site .s-footer-row{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;border-top:1px solid var(--line);padding-top:24px}
-.site .s-credit{margin:22px 0 0;font-size:12px;opacity:.7}
+.site .s-credit{margin:22px 0 0;font-size:12.5px;opacity:.85}
+.site .s-credit a{display:inline-flex;align-items:center;gap:6px;padding:6px 14px;border:1px solid var(--line);border-radius:999px;text-decoration:none}
+.site .s-credit-mark{color:var(--accent)}
+.site .s-credit-cta{font-weight:600}
 .site .s-legal-links{margin:22px 0 0;font-size:12px}
 .site .s-legal-links a{color:var(--muted);text-decoration:underline;text-underline-offset:3px}
 .site .s-legal-links + .s-credit{margin-top:8px}
