@@ -16,6 +16,7 @@ import { useEveningCards } from "./EveningOptionsPanel";
 import { useNewOptionsCards, SlatePhoto } from "./NewOptionsPanel";
 import { useMoreCards } from "./MorePanel";
 import { OPTION_ORDER } from "./option-order";
+import { isOn, shownFor, tradeOf, TRADE_NAMES } from "./option-trades";
 import { SAMPLE_FLOOR } from "@/lib/site/floor";
 import { speakNatural } from "@/lib/hooks/voice";
 
@@ -316,14 +317,35 @@ export function DailyPanel({ id, content, onSaved, beforeSave }: Props) {
   };
   const cards: Record<string, React.ReactNode> = { ...own, ...more, ...grow, ...shop, ...opts, ...extra, ...evening };
 
+  // Jury n°9 : d'abord les options de SON métier ; le reste derrière « Voir toutes les options ».
+  const trade = tradeOf(content);
+  const shown = shownFor(trade);
+  const first = (k: string) => !shown || shown.has(k) || isOn(content, k);
+  const sections = (pick: (k: string) => boolean) =>
+    OPTION_ORDER.map(([section, keys]) => [section, keys.filter((k) => pick(k) && cards[k])] as const).filter(([, keys]) => keys.length);
+  const main = sections(first);
+  const rest = shown ? sections((k) => !first(k)) : [];
+  const restCount = rest.reduce((n, [, keys]) => n + keys.length, 0);
+  const list = (groups: typeof main) => groups.map(([section, keys]) => (
+    <Fragment key={section}>
+      <p className="!mt-6 px-1 text-xs font-medium uppercase tracking-[0.18em] text-muted">{section}</p>
+      {keys.map((k) => <Fragment key={k}>{cards[k]}</Fragment>)}
+    </Fragment>
+  ));
+
   return (
     <div className="space-y-2">
-      {OPTION_ORDER.map(([section, keys]) => (
-        <Fragment key={section}>
-          <p className="!mt-6 px-1 text-xs font-medium uppercase tracking-[0.18em] text-muted">{section}</p>
-          {keys.map((k) => <Fragment key={k}>{cards[k]}</Fragment>)}
-        </Fragment>
-      ))}
+      {trade && <p className="px-1 pt-1 text-xs text-muted">Options choisies pour votre métier : <span className="text-ink">{TRADE_NAMES[trade]}</span>.</p>}
+      {list(main)}
+      {restCount > 0 && (
+        <details data-more-options className="group !mt-8">
+          <summary className="cursor-pointer list-none rounded-full border border-line px-5 py-3 text-center text-sm font-medium hover:border-ink/40">
+            <span className="group-open:hidden">Voir toutes les options ({restCount} de plus)</span>
+            <span className="hidden group-open:inline">Masquer les autres options</span>
+          </summary>
+          <div className="space-y-2">{list(rest)}</div>
+        </details>
+      )}
       {msg && <p className="px-1 text-xs text-muted" role="status">{msg}</p>}
     </div>
   );

@@ -50,7 +50,8 @@ function ownText(el: Element | null) {
 function cardsIn(root: HTMLElement) {
   const all = Array.from(root.querySelectorAll<HTMLElement>(".rounded-2xl.bg-card"));
   // Seulement les cartes « du haut » (pas les petits encadrés à l'intérieur d'une carte), et visibles.
-  return all.filter((el) => !el.parentElement?.closest(".rounded-2xl.bg-card") && el.getClientRects().length > 0);
+  // Les options rangées dans « Voir toutes les options » (fermé) sont trouvées aussi.
+  return all.filter((el) => !el.parentElement?.closest(".rounded-2xl.bg-card") && (el.getClientRects().length > 0 || el.closest("details[data-more-options]")));
 }
 
 function search(root: HTMLElement, query: string): Hit[] {
@@ -91,6 +92,8 @@ export function OptionSearch({ root }: { root: React.RefObject<HTMLDivElement | 
     setQ("");
     input.current?.blur();
     if (el instanceof HTMLDetailsElement) el.open = true;
+    const more = el.closest<HTMLDetailsElement>("details[data-more-options]");
+    if (more) more.open = true;
     el.style.scrollMarginTop = "88px";
     el.scrollIntoView({ behavior: "smooth", block: "start" });
     el.animate(
