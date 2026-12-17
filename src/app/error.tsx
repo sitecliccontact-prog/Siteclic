@@ -2,10 +2,20 @@
 
 import Link from "next/link";
 import { useEffect } from "react";
+import { rememberError } from "@/lib/last-error";
 
 /* Erreur inattendue : un écran calme avec « Réessayer », jamais une page blanche. */
 export default function Error({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
-  useEffect(() => console.error(error), [error]);
+  useEffect(() => {
+    console.error(error);
+    rememberError(error.message || "Écran d'erreur");
+    // Noté dans le journal des erreurs de SiteClic (on saura qu'il y a eu un souci, même sans réclamation).
+    fetch("/api/incident", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ message: (error.message || "Écran d'erreur").slice(0, 400), path: location.pathname.slice(0, 200), digest: error.digest ?? "" }),
+    }).catch(() => null);
+  }, [error]);
   return (
     <main className="grain flex min-h-dvh items-center justify-center px-5 py-16">
       <div className="rise max-w-md text-center">

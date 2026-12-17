@@ -9,7 +9,7 @@ export const LEGAL = {
   updated: "17 décembre 2026",
   /** Version des conditions acceptée au paiement ET avec le bouton « J'accepte » de l'espace commerçant
       (à changer à chaque modification des CGV : chaque compte devra ré-accepter une fois). */
-  cgvVersion: "17 décembre 2026",
+  cgvVersion: "17 décembre 2026 (v2)",
   /** Micro-entreprise en franchise de TVA : laisser tel quel. Si l'entreprise passe à la TVA, remplacer par "". */
   vatNote: "TVA non applicable, article 293 B du Code général des impôts.",
   /** Ville du tribunal compétent (celle du siège), ex. « Toulon ». */

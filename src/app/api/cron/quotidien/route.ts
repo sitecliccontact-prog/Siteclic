@@ -3,6 +3,7 @@ import { createClient } from "@supabase/supabase-js";
 import { serverKey } from "@/lib/push";
 import { APP_URL, emailEnabled, sendEmail } from "@/lib/email";
 import { sendSms } from "@/lib/sms";
+import { logIncident } from "@/lib/incidents";
 import { supabaseAnonKey, supabaseUrl } from "@/lib/supabase/config";
 
 /* Envois automatiques du jour, appelés par Vercel chaque fin d'après-midi (voir vercel.json) :
@@ -24,9 +25,13 @@ export async function GET(request: Request) {
   const secret = process.env.CRON_SECRET;
   if (secret && request.headers.get("authorization") !== `Bearer ${secret}`) return NextResponse.json({ ok: false }, { status: 401 });
   const db = createClient(supabaseUrl, supabaseAnonKey, { auth: { persistSession: false } });
+  // Effacement automatique des vieilles données (texte SQL 29) : réservations passées depuis plus d'1 an,
+  // journal des erreurs de plus de 90 jours. Si le texte SQL n'est pas encore lancé, rien ne se passe.
+  const { data: purged } = await db.rpc("purge_old_data", { p_key: serverKey() }).then((r) => r, () => ({ data: null }));
   const { data, error } = await db.rpc("daily_due", { p_key: serverKey() });
   if (error) {
     console.error("Envois du jour", error);
+    await logIncident({ source: "serveur", message: `Envois du jour impossibles (${error.code ?? "?"})`, path: "/api/cron/quotidien", detail: error.message });
     return NextResponse.json({ ok: false }, { status: 503 });
   }
   const rows = (data ?? []) as Row[];
@@ -58,5 +63,5 @@ export async function GET(request: Request) {
       })) sent++;
     }
   }
-  return NextResponse.json({ ok: true, due: rows.length, sent });
+  return NextResponse.json({ ok: true, due: rows.length, sent, efface: Array.isArray(purged) ? purged[0] : null });
 }

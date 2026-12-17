@@ -2,6 +2,8 @@ import "server-only";
 import Anthropic from "@anthropic-ai/sdk";
 import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
 import { z } from "zod";
+import { after } from "next/server";
+import { logIncident } from "@/lib/incidents";
 import { CINEMA_GIANTS, CINEMA_LOOKS, CINEMA_SPEEDS, CINEMA_TRANSITIONS, SiteContentSchema, bookingEnabled, type Brief, type SiteContent } from "./schema";
 import type { ImportedSite } from "./importer";
 import type { PreparedPhoto } from "./import-photos";
@@ -408,6 +410,17 @@ export async function editSiteContent(current: SiteContent, instruction: string,
 
 /** Message clair (et sans secret) pour comprendre une panne, affiché au client avec un petit code. */
 export function explainError(err: unknown, fallback: string): string {
+  const message = explainErrorText(err, fallback);
+  // Chaque panne est notée dans le journal (texte SQL 29) ; alerte e-mail si elle se répète.
+  try {
+    after(() => logIncident({ source: err instanceof Anthropic.APIError || err instanceof GenerationError ? "ia" : "serveur", message, detail: String((err as Error | null)?.stack ?? err).slice(0, 2000) }));
+  } catch {
+    /* hors d'une requête (tests) : rien à noter */
+  }
+  return message;
+}
+
+function explainErrorText(err: unknown, fallback: string): string {
   if (err instanceof GenerationError) return err.message;
   if (err instanceof Anthropic.APIError) {
     const detail = String((err.error as { error?: { message?: string } } | undefined)?.error?.message ?? err.message ?? "");

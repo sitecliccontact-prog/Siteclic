@@ -129,19 +129,27 @@ export default function Page() {
 
       <Section title="18. Données personnelles" id="donnees">
         <p>Les données du Client sont traitées comme expliqué dans la page <Link href="/confidentialite" className="text-clic">Confidentialité</Link>. Pour les données des visiteurs du site du Client (réservations, commandes, inscrits), le Client est responsable de leur traitement et SiteClic agit pour son compte, uniquement pour faire fonctionner le service, avec les mêmes garanties de sécurité.</p>
+        <p><strong>Sécurité :</strong> chaque Client n&apos;a accès qu&apos;à ses propres données (règles d&apos;accès vérifiées par la base de données elle-même), les échanges sont chiffrés (https) et les réservations sont effacées automatiquement 1 an après leur date. En cas de fuite de données touchant le Client ou ses visiteurs, SiteClic le prévient sans délai, et au plus tard dans les 72 heures, avec les informations utiles pour ses propres démarches.</p>
       </Section>
 
       <Section title="19. Modification des conditions" id="modification">
         <p>SiteClic peut faire évoluer ces conditions. Le Client est prévenu par e-mail au moins 1 mois avant qu&apos;une nouvelle version s&apos;applique à son hébergement ou à ses options en cours ; s&apos;il la refuse, il peut arrêter avant cette date, avec remboursement de la part payée et non utilisée. Les commandes déjà payées restent soumises à la version acceptée lors du paiement.</p>
       </Section>
 
-      <Section title="20. Litiges" id="litiges">
+      <Section title="20. Signaler un problème et réclamations" id="reclamations">
+        <p>Le Client signale un problème depuis son espace (bouton <strong>« Signaler un problème »</strong> sur « Mes sites » ou dans l&apos;Aide) ou par e-mail à {mail}. Il reçoit aussitôt un accusé de réception avec un numéro de suivi.</p>
+        <p><strong>SiteClic répond sous 48 heures ouvrées</strong> au plus tard (du lundi au vendredi, hors jours fériés), avec un diagnostic ou une première solution.</p>
+        <p>Si le problème vient de SiteClic, SiteClic le corrige le plus vite possible. Si le site du Client ou une option payée reste inutilisable par la faute de SiteClic <strong>plus de 72 heures d&apos;affilée</strong> après le signalement, le Client peut demander, à son choix, le <strong>remboursement au prorata</strong> de la période d&apos;indisponibilité (hébergement ou option concernée) ou un mois offert. C&apos;est la compensation due pour cette panne, dans les limites de l&apos;article 17.</p>
+        <p>Pour trouver la cause d&apos;une panne, SiteClic note automatiquement les erreurs techniques (page, type d&apos;appareil, message d&apos;erreur), jamais les mots de passe ni les moyens de paiement. Ces notes sont effacées au bout de 90 jours.</p>
+      </Section>
+
+      <Section title="21. Litiges" id="litiges">
         <p>Ces conditions sont soumises au droit français. En cas de désaccord, écrivez d&apos;abord à {mail} : nous cherchons une solution amiable dans les 30 jours.</p>
         {LEGAL.mediator && <p>Un Client consommateur peut aussi saisir gratuitement le médiateur de la consommation : {LEGAL.mediator}.</p>}
         <p>À défaut d&apos;accord, et si le Client est un professionnel, le litige sera porté devant le tribunal compétent {LEGAL.court ? `de ${LEGAL.court}` : "du lieu du siège de SiteClic"}.</p>
       </Section>
 
-      <Section title="21. Contact" id="contact">
+      <Section title="22. Contact" id="contact">
         <p>Pour toute question : {mail}</p>
       </Section>
     </LegalPage>

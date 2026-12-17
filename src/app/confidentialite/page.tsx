@@ -29,6 +29,7 @@ export default function Page() {
       </Section>
       <Section title="Durée de conservation">
         <p>Les données d&apos;un compte sont gardées tant que le compte existe. Vous pouvez supprimer votre compte et tout ce qu&apos;il contient à tout moment, vous-même, depuis <strong>Mes sites → Mon compte → Supprimer mon compte</strong> (voir <a href="/supprimer-mon-compte" className="text-clic">la marche à suivre</a>). Les factures sont conservées 10 ans chez notre prestataire de paiement, comme l&apos;exige la loi.</p>
+        <p>Les réservations et rendez-vous des visiteurs sont effacés automatiquement 1 an après leur date. Les notes techniques d&apos;erreurs (page, type d&apos;appareil, message d&apos;erreur) sont effacées au bout de 90 jours, et les messages « Signaler un problème » au bout de 2 ans.</p>
       </Section>
       <Section title="Vos droits">
         <p>Vous pouvez télécharger toutes vos données depuis <strong>Mon compte → Télécharger mes données</strong>. Vous pouvez aussi consulter, corriger ou supprimer vos données, ou vous opposer à leur utilisation, en écrivant à <a href={`mailto:${LEGAL.email}`} className="text-clic">{LEGAL.email}</a>. Vous pouvez aussi saisir la CNIL (cnil.fr).</p>
