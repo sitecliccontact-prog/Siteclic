@@ -68,7 +68,7 @@ export function prepareLiveCall(where: Where, voice: "homme" | "femme"): Prepare
   const setMic = (on: boolean) => {
     window.clearTimeout(micTimer);
     const tracks = mic?.getAudioTracks() ?? [];
-    if (on) micTimer = window.setTimeout(() => tracks.forEach((t) => { t.enabled = true; }), 300);
+    if (on) micTimer = window.setTimeout(() => tracks.forEach((t) => { t.enabled = true; }), 120);
     else tracks.forEach((t) => { t.enabled = false; });
   };
   const cancel = () => {
@@ -204,7 +204,11 @@ export function prepareLiveCall(where: Where, voice: "homme" | "femme"): Prepare
     dc = pc.createDataChannel("oai-events");
     dc.onmessage = (e) => { try { onEvent(JSON.parse(e.data)); } catch { /* ignoré */ } };
     // Au cas où « session.created » serait arrivé avant l'ouverture, ou pas du tout.
-    dc.onopen = () => { window.setTimeout(() => { lineUp = true; greet(); }, 400); };
+    dc.onopen = () => {
+      // Réflexion minimale : l'IA répond plus vite (les horaires et le numéro sont de toute façon vérifiés par le serveur).
+      send({ type: "session.update", session: { type: "realtime", reasoning: { effort: "minimal" } } });
+      window.setTimeout(() => { lineUp = true; greet(); }, 400);
+    };
     pc.onconnectionstatechange = () => { if (pc?.connectionState === "failed") fail(); };
     try {
       const offer = await pc.createOffer();
