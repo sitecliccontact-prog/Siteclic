@@ -85,6 +85,7 @@ export function VideoFilm({ src, poster, brand, words, marks, title, text, cta, 
 
     /** Dessine le film à l'instant u (0 = début, 1 = fin) : marque, mots, titre de fin, barre. */
     let lead = 0.015;
+    let shown = -2;
     const draw = (at: number) => {
       u = at;
       const dd = video.duration;
@@ -93,24 +94,23 @@ export function VideoFilm({ src, poster, brand, words, marks, title, text, cta, 
       if (brandEl) brandEl.style.opacity = wordEls.length ? "0" : String(clamp(1 - u * 3));
       if (hint) hint.style.opacity = String(clamp(1 - u * 10));
       if (wordEls.length) {
-        // Chaque mot s'affiche pendant que SON élément arrive dans la vidéo : élément k entre k/n et (k+1)/n du film
-        // (c'est ainsi que l'IA monte la vidéo, un élément à intervalles réguliers). Jamais deux mots en même temps.
+        // Un seul mot à la fois, TOUJOURS lisible : le mot de l'élément qu'on voit (dernier élément déjà arrivé, un tout petit
+        // peu avant pour qu'on le lise quand il tombe). L'apparition est une petite animation, même si on défile très vite.
         const n = wordEls.length;
-        wordEls.forEach((el, k) => {
-          // Présentation : le dernier mot reste jusqu'à la fin de la vidéo, le texte de fin vient juste après.
-          // Un tout petit peu avant que l'élément apparaisse (≈ 0,12 s) : le mot est lisible quand il tombe.
-          const s0 = k === 0 ? 0 : (at0[k] ?? k / n) - lead, s1 = k === n - 1 ? (play ? 1.5 : END_AT - 0.02) : (at0[k + 1] ?? (k + 1) / n) - lead;
-          // Durée de CE mot (les éléments n'arrivent pas toujours à intervalles réguliers), fondus courts et sans chevauchement.
-          const seg = Math.max(0.03, Math.min(s1, 1) - s0);
-          // Fondus courts (≈ 0,15 s) : au défilement, la vidéo s'arrête juste avant l'élément suivant et le mot reste net.
-          const fin = Math.min(seg * 0.25, 0.03), fout = Math.min(seg * 0.2, 0.018);
-          const inn = k === 0 ? 1 : clamp((u - s0) / fin);
-          const out = clamp((u - (s1 - fout)) / fout);
-          const o = Math.min(inn, 1 - out);
-          el.style.opacity = String(o);
-          el.style.transform = `translateY(${(1 - inn) * 24 - out * 18}px)`;
-          el.style.filter = `blur(${(1 - o) * 6}px)`;
-        });
+        let cur = 0;
+        for (let k = 1; k < n; k++) if (u >= (at0[k] ?? k / n) - lead) cur = k;
+        // Au défilement, les mots laissent la place au texte de fin.
+        if (!play && u >= END_AT - 0.02) cur = -1;
+        if (cur !== shown) {
+          wordEls.forEach((el, k) => {
+            const on = k === cur;
+            el.style.transition = on ? "opacity .28s ease-out, transform .38s cubic-bezier(.2,.8,.2,1), filter .28s" : "opacity .16s ease-in, transform .2s ease-in, filter .16s";
+            el.style.opacity = on ? "1" : "0";
+            el.style.transform = on ? "translateY(0)" : k < cur ? "translateY(-18px)" : "translateY(24px)";
+            el.style.filter = on ? "blur(0)" : "blur(6px)";
+          });
+          shown = cur;
+        }
       }
       // Ordinateur : la liste des éléments à droite (celui qu'on voit est allumé) et le grand nom qui glisse derrière.
       if (indexEls.length) {
@@ -252,7 +252,10 @@ export function VideoFilm({ src, poster, brand, words, marks, title, text, cta, 
       if (!d || !Number.isFinite(d)) return;
       const t = video.currentTime;
       const stop = Math.min(target, d - 0.05);
-      if (t < stop - 0.03) {
+      if (t < stop - 1 && !auto && !video.seeking) {
+        // Très en retard (défilement très rapide) : on saute presque jusqu'au but (vidéo en mémoire, c'est instantané), puis on joue la fin.
+        video.currentTime = stop - 0.35;
+      } else if (t < stop - 0.03) {
         // En retard : on joue, plus vite si le visiteur a beaucoup défilé d'un coup (rattrapage en ≈ 0,4 s).
         const rate = auto ? 1 : clamp((stop - t) * 2.6, 0.6, 3);
         if (Math.abs(video.playbackRate - rate) > 0.04) video.playbackRate = rate;
