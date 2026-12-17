@@ -25,7 +25,8 @@ async function bought(supabase: SupabaseClient, user: User, kind: string, amount
     const list = await stripe().checkout.sessions.list({ customer, limit: 100, starting_after });
     for (const s of list.data) {
       if (s.metadata?.kind !== kind || s.payment_status !== "paid") continue;
-      total += amount(s.metadata?.pack);
+      // Grand pack pris en plusieurs tranches (qty), sinon 1.
+      total += amount(s.metadata?.pack) * Math.max(1, Math.floor(Number(s.metadata?.qty) || 1));
     }
     if (!list.has_more || !list.data.length) break;
     starting_after = list.data[list.data.length - 1].id;

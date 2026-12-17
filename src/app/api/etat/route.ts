@@ -18,6 +18,8 @@ export async function GET(request: Request) {
     cleIA: Boolean(process.env.ANTHROPIC_API_KEY),
     stripe: Boolean(process.env.STRIPE_SECRET_KEY),
     voixNaturelle: Boolean(process.env.OPENAI_API_KEY),
+    // Clé serveur Supabase (anti-abus, jury n°5) : doit être true AVANT de lancer le SQL 30.
+    cleServeur: Boolean(process.env.SUPABASE_SECRET_KEY ?? process.env.SUPABASE_SERVICE_ROLE_KEY),
     limitesIA: await limitsReady(),
     videosEtAide: await videosReady(),
     antiAbus: await antiAbusReady(),

@@ -12,3 +12,10 @@ export async function upcomingLoad(supabase: Awaited<ReturnType<typeof createCli
   }));
   return rows.flat();
 }
+
+/** Réservations d'un jour (sans nom ni téléphone), pour vérifier s'il reste de la place. */
+export async function dayLoad(supabase: Awaited<ReturnType<typeof createClient>>, slug: string, day: string) {
+  const { data, error } = await supabase.rpc("booking_load", { p_slug: slug, p_day: day });
+  if (error || !Array.isArray(data)) return [];
+  return (data as { at_time: string; people: number }[]).map((r) => ({ day, time: r.at_time, people: r.people }));
+}

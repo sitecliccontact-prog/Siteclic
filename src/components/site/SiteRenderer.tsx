@@ -1015,7 +1015,9 @@ export function SiteRenderer({ content, credit = false, slug, siteId, lang = "fr
           )}
           {credit && (
             <p className="s-credit">
-              <a href="https://siteclic.vercel.app" target="_blank" rel="noopener">Site créé avec SiteClic</a>
+              <a href={`https://siteclic.vercel.app/?ref=${encodeURIComponent(slug ?? "site")}`} target="_blank" rel="noopener">
+                <span className="s-credit-mark" aria-hidden="true">✦</span> {T("Site créé avec SiteClic")} <span className="s-credit-cta">· {T("Créez le vôtre")} →</span>
+              </a>
             </p>
           )}
         </div>
@@ -1046,7 +1048,8 @@ export function SiteRenderer({ content, credit = false, slug, siteId, lang = "fr
           launcher={content.assistant?.enabled ?? false} voiceKind={content.assistant?.voice ?? "femme"} lang={lang} />
       )}
       {booking && <BookingDialog slug={slug} brand={brand.name} phone={contact.phone} phoneHref={phoneHref}
-        floor={siteFloor(content)} guarantee={guaranteeOf(content)} fullDay={content.waitlist?.fullDay || ""} lang={lang} reminders={Boolean(content.reminders?.enabled)} />}
+        floor={siteFloor(content)} guarantee={guaranteeOf(content)} fullDay={content.waitlist?.fullDay || ""} lang={lang} reminders={Boolean(content.reminders?.enabled)}
+        hours={{ hours: content.hours, specialHours: content.specialHours }} />}
     </div>
   );
 }
@@ -1303,7 +1306,10 @@ const SITE_CSS = `
 .site .s-footer{padding:clamp(64px,8cqi,112px) 0 clamp(96px,10cqi,48px);color:var(--muted);font-size:14px}
 .site .s-wordmark{font-size:clamp(52px,12.5cqi,190px);color:var(--ink);margin:0 0 36px;line-height:.92;letter-spacing:calc(var(--dt) * 1.4);overflow-wrap:anywhere}
 .site .s-footer-row{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;border-top:1px solid var(--line);padding-top:24px}
-.site .s-credit{margin:22px 0 0;font-size:12px;opacity:.7}
+.site .s-credit{margin:22px 0 0;font-size:12.5px;opacity:.85}
+.site .s-credit a{display:inline-flex;align-items:center;gap:6px;padding:6px 14px;border:1px solid var(--line);border-radius:999px;text-decoration:none}
+.site .s-credit-mark{color:var(--accent)}
+.site .s-credit-cta{font-weight:600}
 .site .s-legal-links{margin:22px 0 0;font-size:12px}
 .site .s-legal-links a{color:var(--muted);text-decoration:underline;text-underline-offset:3px}
 .site .s-legal-links + .s-credit{margin-top:8px}
@@ -1356,6 +1362,7 @@ const SITE_CSS = `
 .site .s-field em{font-style:normal;text-transform:none;letter-spacing:0}
 .site .s-field input,.site .s-field textarea,.site .s-field select{width:100%;font:inherit;font-size:16px;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:13px 14px;outline:none;color-scheme:light dark;min-width:0;max-width:100%;-webkit-appearance:none;appearance:none;min-height:50px}
 .site .s-field input:focus,.site .s-field textarea:focus{border-color:var(--accent)}
+.site .s-field select{background-image:linear-gradient(45deg,transparent 50%,currentColor 50%),linear-gradient(135deg,currentColor 50%,transparent 50%);background-position:calc(100% - 20px) 50%,calc(100% - 14px) 50%;background-size:6px 6px;background-repeat:no-repeat;padding-right:36px}
 .site .s-field-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
 .site .s-floor{position:relative;aspect-ratio:4/3;border:1px solid var(--line);border-radius:var(--radius);background:
   radial-gradient(circle at 1px 1px,color-mix(in srgb,var(--ink) 14%,transparent) 1px,transparent 0) 0 0/18px 18px,var(--surface);overflow:hidden}

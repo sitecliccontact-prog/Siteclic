@@ -1,6 +1,8 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { assistantReply, type ChatMessage } from "@/lib/site/assistant";
 import { bookTable } from "@/lib/site/booking";
+import { capacityProblem, openingProblem } from "@/lib/site/booking-check";
+import { dayLoad } from "@/lib/site/load";
 import { getPublishedSite } from "@/lib/site/published";
 import { createClient } from "@/lib/supabase/server";
 
@@ -71,6 +73,14 @@ export async function POST(request: Request) {
     let answer = reply;
     if (reservation) {
       const supabase = await createClient();
+      // Jury n°6 : mêmes règles que le formulaire (horaires d'ouverture, places par service).
+      const t = reservation.time.padStart(5, "0");
+      const problem = openingProblem(c, reservation.day, t)
+        ?? capacityProblem(c, reservation.day, t, reservation.people, await dayLoad(supabase, slug, reservation.day));
+      if (problem) {
+        const ask = problem.replace(/ Propose[^.]*\.$/, " Quel autre moment vous irait ?");
+        return twiml(gather([...talk, { role: "assistant", text: ask }], ask));
+      }
       const { error } = await bookTable(supabase, {
         slug, name: reservation.name, phone: reservation.phone || caller, day: reservation.day, time: reservation.time,
         people: reservation.people, message: `${reservation.message ? `${reservation.message} · ` : ""}par téléphone (IA)`, table: reservation.table,
