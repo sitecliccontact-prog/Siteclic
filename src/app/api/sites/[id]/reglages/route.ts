@@ -20,7 +20,7 @@ const Body = z.object({
     enabled: z.boolean().optional(),
     pay: z.object({ mode: z.enum(["aucun", "empreinte", "acompte"]), perPerson: z.number().min(0).max(500) }).optional(),
   }).optional(),
-  assistant: z.object({ enabled: z.boolean().optional(), notes: z.string().max(3000).optional(), voice: z.enum(["homme", "femme"]).optional() }).optional(),
+  assistant: z.object({ enabled: z.boolean().optional(), notes: z.string().max(3000).optional(), voice: z.enum(["homme", "femme"]).optional(), know: z.record(z.string().max(30), z.boolean()).optional() }).optional(),
   floor: z.object({
     enabled: z.boolean(),
     tables: z.array(z.object({
@@ -242,6 +242,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
       enabled: a.enabled ?? content.assistant?.enabled ?? false,
       notes: a.notes ?? content.assistant?.notes ?? "",
       voice: a.voice ?? content.assistant?.voice ?? "femme",
+      know: a.know ? { ...content.assistant?.know, ...a.know } : content.assistant?.know,
     };
   }
   if (parsed.data.floor) patch.floor = parsed.data.floor;

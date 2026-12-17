@@ -195,7 +195,21 @@ export function DailyPanel({ id, content, onSaved, beforeSave }: Props) {
               ▶ Écouter
             </button>
           </div>
-          <p className="mt-5 font-medium">Ce que l&apos;assistant doit savoir</p>
+          <p className="mt-5 font-medium">L&apos;assistant connaît…</p>
+          <p className="mt-1 text-xs leading-relaxed text-muted">Tout est coché : il le sait déjà, rien à recopier. Décochez ce qu&apos;il ne doit pas dire.</p>
+          <div className="mt-2 grid gap-1.5">
+            {KNOW_LIST.map(([key, label]) => {
+              const on = content.assistant?.know?.[key] !== false;
+              return (
+                <label key={key} className="flex cursor-pointer items-center gap-3 rounded-xl border border-line bg-cream px-3 py-2.5 text-[15px]">
+                  <input type="checkbox" checked={on} disabled={busy !== null} className="h-5 w-5 accent-[var(--clic,#f97316)]"
+                    onChange={() => run("notes", { assistant: { know: { [key]: !on } } }, on ? `${label} : l'assistant n'en parlera plus.` : `${label} : l'assistant le sait ✓`)} />
+                  <span>{label}</span>
+                </label>
+              );
+            })}
+          </div>
+          <p className="mt-5 font-medium">Ce que l&apos;assistant doit savoir en plus</p>
           <p className="mt-1 text-xs leading-relaxed text-muted">
             L&apos;assistant connaît déjà tout votre site : carte, prix, horaires, menu du jour. Ajoutez ici le reste, comme vous l&apos;expliqueriez à un nouveau serveur : allergènes, parking, groupes, chiens, plats végétariens…
           </p>
@@ -323,3 +337,16 @@ function Switch({ title, text, on, disabled, onToggle }: { title: string; text: 
     </div>
   );
 }
+
+/** Cases « L'assistant connaît… » : la même liste pour tous les commerces. */
+const KNOW_LIST: [string, string][] = [
+  ["horaires", "Les horaires d'ouverture"],
+  ["fermetures", "Les fermetures et horaires des fêtes"],
+  ["menu_du_jour", "Le menu du jour (ou l'offre du jour)"],
+  ["carte", "La carte, les prestations et les prix"],
+  ["adresse", "L'adresse"],
+  ["telephone", "Le numéro de téléphone"],
+  ["email", "L'adresse e-mail"],
+  ["presentation", "La présentation de la maison"],
+  ["reseaux", "Les réseaux sociaux"],
+];

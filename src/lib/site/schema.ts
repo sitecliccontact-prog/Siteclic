@@ -122,6 +122,8 @@ export const SiteExtrasSchema = z.object({
     notes: z.string().max(3000).default(""),
     /** Voix de l'assistant au téléphone. */
     voice: z.enum(["homme", "femme"]).default("femme"),
+    /** Ce que l'assistant connaît (cases à cocher). Case absente = cochée. */
+    know: z.record(z.string(), z.boolean()).optional(),
   }).optional(),
   /** Plan de salle : le visiteur choisit sa table en réservant (positions en % du plan). */
   floor: z.object({
