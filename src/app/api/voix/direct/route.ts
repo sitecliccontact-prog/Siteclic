@@ -146,7 +146,7 @@ export async function POST(request: Request) {
   return NextResponse.json(
     {
       secret: data.value, model: MODEL, book: signVoice(`reserver|${where}|${conv}`),
-      greet: `Parle uniquement en ${LANG_FULL[lang]}. Décroche d'une voix souriante et vive : salue, dis que tu es l'assistant virtuel de « ${content.brand.name} » et demande comment tu peux aider, en une phrase.`,
+      greet: `Parle uniquement en ${LANG_FULL[lang]}. Décroche d'une voix souriante et vive : salue, dis le nom « ${content.brand.name} » et demande comment tu peux aider, en une phrase.`,
     },
     { headers: { "Cache-Control": "no-store" } },
   );

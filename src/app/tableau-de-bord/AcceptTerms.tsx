@@ -27,7 +27,7 @@ export function AcceptTerms({ version }: { version: string }) {
         <h2 id="cgu-titre" className="mt-2 text-2xl font-semibold tracking-tight">Conditions d&apos;utilisation</h2>
         <ul className="mt-4 space-y-2 text-[15px] leading-relaxed text-white/75">
           <li>• L&apos;IA peut se tromper : vérifiez votre site, et regardez vos réservations chaque jour dans votre espace.</li>
-          <li>• L&apos;assistant dit toujours qu&apos;il est un assistant virtuel.</li>
+          <li>• Vos clients voient que l&apos;assistant est une IA (« Réserver en parlant à l&apos;IA »).</li>
           <li>• SiteClic n&apos;est pas responsable d&apos;une réservation manquée ou d&apos;une panne (au plus : ce que vous avez payé sur 12 mois).</li>
           <li>• Vous êtes responsable de ce que vous publiez.</li>
         </ul>
