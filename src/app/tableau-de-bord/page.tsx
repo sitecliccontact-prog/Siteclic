@@ -14,6 +14,7 @@ import { NotifyCard, ReferralCard } from "./Extras";
 import { WeekCard, type WeekRow } from "./WeekCard";
 import { MomentsCard } from "./MomentsCard";
 import { ContactTeamCard } from "@/components/ContactTeam";
+import { ReportProblemCard } from "@/components/ReportProblem";
 import { serverKeyHash } from "@/lib/push";
 import { APP_URL, emailEnabled, sendEmail } from "@/lib/email";
 
@@ -202,7 +203,8 @@ export default async function Dashboard() {
           />
         </div>
 
-        <div className="mt-10">
+        <div className="mt-10 grid gap-3">
+          <ReportProblemCard />
           <ContactTeamCard />
         </div>
 
