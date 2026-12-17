@@ -49,25 +49,56 @@ function nextDays() {
   return dayList().map((d) => d.label).join(" ; ");
 }
 
+/** Ce que le commerçant a coché dans « L'assistant connaît… » (tout est coché par défaut). */
+export const KNOW_KEYS = ["horaires", "menu_du_jour", "carte", "adresse", "telephone", "email", "fermetures", "presentation", "reseaux"] as const;
+export type KnowKey = (typeof KNOW_KEYS)[number];
+export function knows(c: SiteContent, k: KnowKey) {
+  return c.assistant?.know?.[k] !== false;
+}
+
 function facts(c: SiteContent) {
+  const k = (key: KnowKey) => knows(c, key);
   const floor = c.floor?.enabled && c.floor.tables.length ? c.floor.tables : null;
   return JSON.stringify({
     nom: c.brand.name,
     activite: c.hero.eyebrow,
-    presentation: [c.hero.subtitle, ...c.about.paragraphs].join(" "),
-    points_forts: c.highlights.map((h) => `${h.title} : ${h.text}`),
-    offre: { titre: c.offer.title, intro: c.offer.intro, categories: c.offer.categories },
-    horaires: c.hours,
-    horaires_des_fetes_et_jours_exceptionnels: c.specialHours?.length ? c.specialHours : undefined,
-    contact: c.contact,
-    menu_du_jour: specialIsFresh(c) ? c.special : null,
+    presentation: k("presentation") ? [c.hero.subtitle, ...c.about.paragraphs].join(" ") : undefined,
+    points_forts: k("presentation") ? c.highlights.map((h) => `${h.title} : ${h.text}`) : undefined,
+    offre: k("carte") ? { titre: c.offer.title, intro: c.offer.intro, categories: c.offer.categories } : undefined,
+    horaires: k("horaires") ? c.hours : undefined,
+    horaires_des_fetes_et_jours_exceptionnels: k("fermetures") && c.specialHours?.length ? c.specialHours : undefined,
+    contact: {
+      address: k("adresse") ? c.contact.address : undefined,
+      phone: k("telephone") ? c.contact.phone : undefined,
+      email: k("email") ? c.contact.email : undefined,
+    },
+    menu_du_jour: k("menu_du_jour") && specialIsFresh(c) ? c.special : null,
     plats_epuises_aujourd_hui: c.soldOut?.date === parisToday().iso && c.soldOut.items.length ? c.soldOut.items : undefined,
     accords_mets_vins: c.pairings && Object.keys(c.pairings).length ? c.pairings : undefined,
     a_savoir_en_plus: c.assistant?.notes || null,
     fin_de_page: c.closing,
-    reseaux: c.links ?? null,
+    reseaux: k("reseaux") ? c.links ?? null : undefined,
     plan_de_salle: floor && floor.map((t) => ({ table: t.label, places: t.seats, coin: t.zone || undefined })),
   });
+}
+
+/** Fiche rapide écrite en clair (l'IA vocale la retrouve tout de suite, sans fouiller dans les données). */
+function quickCard(c: SiteContent) {
+  const hours = c.hours.filter((h) => h.days.trim() || h.time.trim()).map((h) => `${h.days.trim()} : ${h.time.trim()}`);
+  const k = (key: KnowKey) => knows(c, key);
+  const special = k("fermetures") ? ((c.specialHours ?? []) as unknown[]) : [];
+  const lines = [
+    "FICHE RAPIDE (à connaître par cœur, réponds directement avec) :",
+    `- Nom : ${c.brand.name}`,
+    k("adresse") && c.contact.address && `- Adresse : ${c.contact.address}`,
+    k("telephone") && c.contact.phone && `- Téléphone : ${c.contact.phone}`,
+    k("email") && c.contact.email && `- E-mail : ${c.contact.email}`,
+    !k("horaires") ? "" : hours.length ? `- Horaires d'ouverture : ${hours.join(" ; ")}` : "- Horaires d'ouverture : pas indiqués sur le site (propose d'appeler pour confirmer).",
+    special.length ? `- Horaires spéciaux (fêtes, fermetures) : ${JSON.stringify(special)}` : "",
+    k("menu_du_jour") && specialIsFresh(c) && c.special ? `- Menu du jour : ${c.special.text}` : "",
+    c.assistant?.notes ? `- À savoir : ${c.assistant.notes}` : "",
+  ];
+  return lines.filter(Boolean).join("\n");
 }
 
 /** Consignes de l'assistant. mode « live » = conversation vocale en direct (la réservation passe par l'outil « reserver »). */
@@ -76,8 +107,8 @@ const LANG_FULL: Record<string, string> = { fr: "français", en: "anglais", es: 
 export function assistantPrompt(c: SiteContent, load: Load[], voice: boolean, mode: "chat" | "live" = "chat", lang = "fr") {
   const today = parisToday();
   const booking = bookingEnabled(c);
-  const phone = c.contact.phone ? ` au ${c.contact.phone}` : "";
-  const hasHours = c.hours.length > 0;
+  const phone = c.contact.phone && knows(c, "telephone") ? ` au ${c.contact.phone}` : "";
+  const hasHours = c.hours.length > 0 && knows(c, "horaires");
   const floor = Boolean(c.floor?.enabled && c.floor.tables.length);
   const system = `Tu es la personne qui répond pour « ${c.brand.name} » sur son site internet, comme si tu étais à l'accueil de la maison. Tu fais partie de l'équipe : tu dis « nous », « chez nous », « notre carte ».
 
@@ -108,7 +139,9 @@ ${floor ? "- Il y a un plan de salle : propose une table libre qui convient au n
   : `
 - Il n'y a pas de réservation en ligne : pour réserver ou commander, propose d'appeler${phone}.`}
 
-${mode === "live" ? `Conversation en direct au téléphone :
+${mode === "live" ? `${quickCard(c)}
+
+Conversation en direct au téléphone :
 - Tu parles d'une voix claire, assez forte, vive et souriante, avec un débit plutôt rapide et une articulation nette. Jamais lent ni traînant.
 - Réponds vite et court : 1 ou 2 phrases. Si le visiteur te coupe la parole, arrête-toi et écoute-le.
 - Prononciation : ${lang === "fr" ? "français de France impeccable" : `${LANG_FULL[lang]} impeccable, accent natif`}, chaque mot bien articulé (« s'il vous plaît », les noms et les chiffres). Ton poli (vouvoiement en français).
@@ -124,7 +157,7 @@ ${facts(c)}
 </informations_de_la_maison>`;
 
   // Ce qui change à chaque message (date, heure, tables prises) vient après, pour que le début reste en mémoire chez Anthropic.
-  const agenda = openingAgenda(c, dayList());
+  const agenda = knows(c, "horaires") ? openingAgenda(c, dayList()) : null;
   const now = `Nous sommes le ${today.label}, il est ${today.time} (heure de France, date AAAA-MM-JJ : ${today.iso}).
 Les jours qui viennent : ${nextDays()}.${agenda ? `
 Ouverture jour par jour (horaires des fêtes compris, c'est la référence) : ${agenda}.
