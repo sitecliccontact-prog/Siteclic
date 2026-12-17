@@ -143,9 +143,12 @@ export function VideoFilm({ src, poster, brand, words, marks, title, text, cta, 
       root.classList.toggle("is-wide", wide);
       const frameEl = root.querySelector<HTMLElement>(".s-vf-frame");
       if (frameEl) root.style.setProperty("--vf-fw", `${frameEl.offsetWidth}px`);
-      if (wide && backdrop && !backdrop.getAttribute("src")) {
-        backdrop.src = video.currentSrc || video.src;
-        if (play) { backdrop.loop = true; backdrop.play().catch(() => {}); }
+      if (wide && backdrop && !backdrop.getAttribute("src") && !backdrop.getAttribute("poster")) {
+        if (play) { backdrop.src = video.currentSrc || video.src; backdrop.loop = true; backdrop.play().catch(() => {}); }
+        // Au défilement : fond flou FIXE (1re image), pas une 2e vidéo qui tourne — sur un ordinateur modeste, deux vidéos
+        // + le flou rendaient le défilement lourd (saccades, surtout en remontant vite).
+        else if (poster) backdrop.poster = poster;
+        else { backdrop.preload = "metadata"; backdrop.src = video.currentSrc || video.src; }
       }
     };
 
@@ -261,9 +264,10 @@ export function VideoFilm({ src, poster, brand, words, marks, title, text, cta, 
         if (Math.abs(video.playbackRate - rate) > 0.04) video.playbackRate = rate;
         if (video.paused) video.play().catch(() => {});
       } else if (t > stop + 0.08 && !auto) {
-        // On remonte : petits sauts en arrière (la vidéo est en mémoire, c'est instantané).
+        // On remonte : un seul saut droit au but (chaque saut en arrière redécode la vidéo depuis le début du plan :
+        // plusieurs petits sauts étaient lents quand on remontait vite).
         if (!video.paused) video.pause();
-        if (!video.seeking) video.currentTime = Math.max(stop, t - Math.max(0.12, (t - stop) / 3));
+        if (!video.seeking) video.currentTime = stop;
       } else if (!video.paused && (t >= stop || !auto)) {
         video.pause();
       }
@@ -309,7 +313,6 @@ export function VideoFilm({ src, poster, brand, words, marks, title, text, cta, 
     measure();
     listen();
     aim();
-    if (backdrop) { backdrop.loop = true; backdrop.addEventListener("loadeddata", () => backdrop.play().catch(() => {}), { once: true }); }
     frame = requestAnimationFrame(loop);
     window.addEventListener("resize", onResize);
     const ro = "ResizeObserver" in window ? new ResizeObserver(onResize) : null;
@@ -328,7 +331,7 @@ export function VideoFilm({ src, poster, brand, words, marks, title, text, cta, 
       root.classList.remove("is-live");
       stopFx();
     };
-  }, [src, list.length, chosen, startsKey, calibrated]);
+  }, [src, poster, list.length, chosen, startsKey, calibrated]);
 
   /** « Passer l'intro » : descend directement à la suite du site. */
   const skip = () => {
