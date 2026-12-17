@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { bookTable } from "@/lib/site/booking";
-import { openingProblem } from "@/lib/site/booking-check";
+import { bookingAllowed, bookTable } from "@/lib/site/booking";
+import { capacityProblem, openingProblem } from "@/lib/site/booking-check";
+import { dayLoad } from "@/lib/site/load";
 import { checkPhone } from "@/lib/site/phone";
 import { getPublishedSite } from "@/lib/site/published";
 import { parseStoredContent } from "@/lib/site/schema";
@@ -45,10 +46,15 @@ export async function POST(request: Request) {
     : parseStoredContent((await supabase.from("sites").select("content").eq("id", b.siteId ?? "").maybeSingle()).data?.content);
   const closed = content ? openingProblem(content, b.day, time) : null;
   if (closed) return NextResponse.json({ ok: false, probleme: closed });
+  const full = content && b.slug ? capacityProblem(content, b.day, time, b.people, await dayLoad(supabase, b.slug, b.day)) : null;
+  if (full) return NextResponse.json({ ok: false, probleme: full });
 
   // Aperçu dans l'éditeur : rien n'est enregistré.
   if (!b.slug) return NextResponse.json({ ok: true, apercu: "Aperçu : sur le site en ligne, cette réservation arrivera dans le tableau du commerçant." });
 
+  if (!(await bookingAllowed(request, b.slug, phone.phone))) {
+    return NextResponse.json({ ok: false, probleme: "Cette personne a déjà fait plusieurs réservations aujourd'hui : dis-lui gentiment d'appeler directement le restaurant pour une autre." });
+  }
   const { error } = await bookTable(supabase, {
     slug: b.slug, name: b.name, phone: phone.phone, day: b.day, time, people: b.people,
     message: `${b.message ? `${b.message} · ` : ""}via l'appel avec l'assistant`, table: b.table || undefined,

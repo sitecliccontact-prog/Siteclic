@@ -1,7 +1,8 @@
-import { createHash } from "node:crypto";
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { isTeam } from "@/lib/team";
+import { allowAll, DAY, HOUR, visitorKey } from "@/lib/rate";
+import { gated } from "@/lib/supabase/admin";
 import { POST as askAssistant } from "@/app/api/assistant/route";
 
 /* Transcrit ce que le visiteur a dit (bien plus fiable que la dictée du téléphone).
@@ -32,15 +33,18 @@ export async function POST(request: Request) {
   // Vérification des limites, faite en même temps que la transcription (gain de temps).
   const limit = (async (): Promise<Response | null> => {
     if (!slug.startsWith("exemple-") && !team) {
-      const ip = (request.headers.get("x-forwarded-for") ?? "").split(",")[0].trim() || "inconnu";
-      const visitor = createHash("sha256").update(`${ip}|${request.headers.get("user-agent") ?? ""}`).digest("hex").slice(0, 32);
+      const visitor = visitorKey(request, true);
+      // Anti-abus (jury n°5) : 60 phrases écoutées par heure par visiteur, 2 000 par jour pour tout SiteClic.
+      if (!(await allowAll([[`ecouter:${visitorKey(request)}`, 60, HOUR], ["ecouter:tous", 2000, DAY]]))) {
+        return NextResponse.json({ error: "limite" }, { status: 429 });
+      }
       if (siteId) {
-        const { data: ok, error } = await supabase.rpc("assistant_hit", { p_slug: `voix:owner:${siteId}`, p_visitor: visitor });
+        const { data: ok, error } = await gated(supabase).rpc("assistant_hit", { p_slug: `voix:owner:${siteId}`, p_visitor: visitor });
         if (!error && ok === false) return NextResponse.json({ error: "limite" }, { status: 429 });
       } else {
         // Compté dans la conversation (option payante du commerçant).
         const conv = String(form?.get("conv") ?? "");
-        const { data: state, error } = await supabase.rpc("assistant_conv", { p_slug: slug, p_conv: conv, p_visitor: visitor, p_kind: "voix" });
+        const { data: state, error } = await gated(supabase).rpc("assistant_conv", { p_slug: slug, p_conv: conv, p_visitor: visitor, p_kind: "voix" });
         const missing = error && /assistant_conv|PGRST202|42883/.test(`${error.code} ${error.message}`);
         if (!missing && (error || state === "off" || state === "quota")) return NextResponse.json({ error: "option", fallback: true }, { status: 402 });
         if (!missing && state !== "ok") return NextResponse.json({ error: "limite" }, { status: 429 });

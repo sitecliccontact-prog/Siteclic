@@ -4,8 +4,11 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { ManageButton } from "@/components/BillingButtons";
 import { EDIT_PACKS, EDITS_PER_SITE, PLANS, type EditPackId } from "@/lib/pricing";
+import { QtyStepper } from "@/components/QtyStepper";
 import { AiOfferCard } from "./AiOfferCard";
 import { VideoPacksCard } from "./VideoPacksCard";
+
+const BIG = EDIT_PACKS[EDIT_PACKS.length - 1];
 
 type State = { left?: number | null; total?: number | null; bought?: number; payment?: boolean; plan?: string | null; team?: boolean };
 
@@ -17,6 +20,8 @@ export function EditPacksPanel({ id }: { id: string }) {
   const [busy, setBusy] = useState<EditPackId | null>(null);
   const [error, setError] = useState("");
   const [chosen, setChosen] = useState<EditPackId>("m100");
+  // Le plus grand pack (1 000) se prend en plusieurs tranches : 69 € les 1 000, 690 € les 10 000…
+  const [qty, setQty] = useState(1);
 
   useEffect(() => {
     fetch("/api/pack-modifs").then((r) => r.json()).then(setState).catch(() => setState({}));
@@ -28,7 +33,7 @@ export function EditPacksPanel({ id }: { id: string }) {
     const res = await fetch("/api/pack-modifs", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ pack, retour }),
+      body: JSON.stringify({ pack, retour, qty: pack === BIG.id ? qty : 1 }),
     }).catch(() => null);
     const data = await res?.json().catch(() => ({}));
     if (res?.ok && data?.url) { window.location.href = data.url; return; }
@@ -37,6 +42,8 @@ export function EditPacksPanel({ id }: { id: string }) {
   }
 
   const pack = EDIT_PACKS.find((p) => p.id === chosen) ?? EDIT_PACKS[2];
+  const big = pack.id === BIG.id;
+  const n = big ? qty : 1;
 
   const retour = `/tableau-de-bord/sites/${id}?onglet=packs`;
   const current = state?.plan ?? null;
@@ -131,9 +138,10 @@ export function EditPacksPanel({ id }: { id: string }) {
             </button>
           ))}
         </div>
+        {big && <QtyStepper qty={qty} setQty={setQty} unit={BIG.edits} cents={BIG.cents} label="modifications" />}
         <button type="button" onClick={() => buy(pack.id)} disabled={busy !== null || state?.payment === false}
           className="mt-5 w-full rounded-full bg-clic px-6 py-4 text-base font-semibold text-white transition hover:bg-clic-dark disabled:opacity-60">
-          {busy ? "Ouverture du paiement…" : `Acheter ${pack.edits.toLocaleString("fr-FR")} modifications · ${pack.price}`}
+          {busy ? "Ouverture du paiement…" : `Acheter ${(pack.edits * n).toLocaleString("fr-FR")} modifications · ${n > 1 ? `${((pack.cents * n) / 100).toLocaleString("fr-FR")} €` : pack.price}`}
         </button>
         {state?.payment === false && <p className="mt-2 text-center text-xs text-muted">Le paiement ouvre très bientôt.</p>}
         {error && <p role="alert" className="mt-3 text-center text-sm text-red-400">{error}</p>}

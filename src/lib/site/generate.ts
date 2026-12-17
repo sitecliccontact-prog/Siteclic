@@ -60,7 +60,8 @@ export async function ask<T extends z.ZodType>(schema: T, system: string, user: 
       ...model,
       max_tokens: 16000,
       output_config: { effort, format: betaZodOutputFormat(schema) },
-      system,
+      // Consignes mises en cache : la 2e modification dans les 5 minutes paie ces consignes 10 fois moins cher.
+      system: [{ type: "text", text: system, cache_control: { type: "ephemeral" } }],
       messages: [{ role: "user", content: user }],
     });
     if (response.stop_reason === "refusal" || !response.parsed_output) {
@@ -225,10 +226,26 @@ const SettingsSchema = z.object({
 /* Deux appels séparés (un seul schéma géant dépasse la limite de l'API) :
    1) le contenu du site (textes, carte, horaires…), comme avant ;
    2) seulement si la demande en parle : les réglages (avis, FAQ, réseaux, réservation, plat du jour, bandeau). */
+/* Coût : l'IA ne renvoie QUE les parties du site qui changent (null = on n'y touche pas).
+   Avant, elle réécrivait tout le site à chaque demande (≈ 10 fois plus de texte à payer). */
+const SECTIONS = Object.keys(SiteContentSchema.shape) as (keyof SiteContent & keyof typeof SiteContentSchema.shape)[];
+const ChangesSchema = z.object(
+  Object.fromEntries(
+    SECTIONS.map((k) => [k, SiteContentSchema.shape[k].nullable().describe(`Partie « ${k} » ENTIÈRE après modification, ou null si la demande n'y touche pas`)]),
+  ) as { [K in keyof typeof SiteContentSchema.shape]: z.ZodNullable<(typeof SiteContentSchema.shape)[K]> },
+);
 const EditSchema = z.object({
   reply: z.string().describe("Réponse courte au commerçant (1 à 2 phrases, vouvoiement) qui dit ce qui a été changé dans les textes, ou ce qu'il doit faire lui-même"),
-  content: SiteContentSchema,
+  changes: ChangesSchema.describe("Seulement les parties modifiées ; null pour toutes les autres"),
 });
+
+/** Applique les seules parties renvoyées par l'IA sur le site actuel. */
+function applyChanges(current: SiteContent, changes: z.infer<typeof ChangesSchema>): z.infer<typeof SiteContentSchema> {
+  const base = SiteContentSchema.parse(current);
+  const out = { ...base } as Record<string, unknown>;
+  for (const k of SECTIONS) if (changes[k] !== null && changes[k] !== undefined) out[k] = changes[k];
+  return out as z.infer<typeof SiteContentSchema>;
+}
 
 const SettingsEditSchema = SettingsSchema.extend({
   reply: z.string().describe("Écrit en dernier : 1 phrase au commerçant (vouvoiement) qui dit ce qui a été ajouté ou changé dans ces sections, ou \"\" si rien"),
@@ -353,7 +370,8 @@ export async function editSiteContent(current: SiteContent, instruction: string,
     ask(
       EditSchema,
       `Tu es l'assistant de SiteClic. Un commerçant te demande de modifier son site. Tu reçois le contenu actuel du site en JSON, éventuellement ses photos, et sa demande.\n\nRègles :
-- Applique uniquement la demande. Recopie tout le reste à l'identique, mot pour mot.
+- Applique uniquement la demande. Dans changes, renvoie SEULEMENT les parties du site qui changent (chaque partie modifiée en entier, par exemple tout « hours » si un horaire change) et mets null partout ailleurs. Ne renvoie jamais une partie inchangée : cela coûte cher pour rien.
+- Dans une partie modifiée, recopie à l'identique, mot pour mot, tout ce qui ne change pas.
 - Si la demande donne une nouvelle information (horaires, prix, plat, téléphone…), mets-la à jour partout où elle apparaît.
 - Photos : la première du tableau photos s'affiche en grand en haut du site, les suivantes dans la galerie. Tu peux changer leur ordre ou en retirer selon la demande, en recopiant les adresses exactement. Tu ne peux pas en inventer : pour en ajouter une, le commerçant utilise le bouton photo (appareil photo) à côté du message.
 - Les avis clients, les questions fréquentes, les réseaux sociaux, la réservation, le plat du jour et le bandeau d'annonce sont des sections du site gérées par un autre assistant, en même temps que toi. Ne les recopie pas dans les textes et ne dis JAMAIS que le site n'a pas de section pour cela : si la demande ne parle que de ça, ne change rien et écris simplement « C'est noté. » dans reply.
@@ -363,7 +381,7 @@ export async function editSiteContent(current: SiteContent, instruction: string,
 - Si la demande est vraiment floue, ne change rien et pose une question précise dans reply.
 - Pour changer l'ambiance ou les couleurs, choisis le thème le plus proche parmi : bistrot, atelier, terracotta, minuit, jardin, riviera (méditerranée), galerie (minimaliste), retro.\n\n${WRITING_RULES}`,
       blocks.length ? [...blocks, { type: "text", text }] : text,
-      "medium",
+      "low",
       "eco",
     ),
     // Les réglages ne doivent jamais faire échouer la modification du contenu.
@@ -373,7 +391,8 @@ export async function editSiteContent(current: SiteContent, instruction: string,
   const settingsReply = Object.keys(patch).length ? settings?.reply.trim() || "C'est fait." : "";
   // Contenu réellement changé ? (sinon on ne garde que la réponse des réglages)
   const { photos: _p, ...before } = SiteContentSchema.parse(current);
-  const { photos: _p2, ...after } = result.content;
+  const edited = applyChanges(current, result.changes);
+  const { photos: _p2, ...after } = edited;
   void _p; void _p2;
   const contentChanged = JSON.stringify(before) !== JSON.stringify(after);
   const reply = settingsReply
@@ -382,7 +401,7 @@ export async function editSiteContent(current: SiteContent, instruction: string,
   const allowed = new Set(current.photos);
   return {
     reply,
-    content: { ...result.content, photos: result.content.photos.filter((u) => allowed.has(u)) },
+    content: { ...edited, photos: edited.photos.filter((u) => allowed.has(u)) },
     settings: patch,
   };
 }

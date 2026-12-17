@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { allowAll, HOUR, visitorKey } from "@/lib/rate";
 import { signVoice, voiceEnabled } from "@/lib/voice-server";
 
 /* Phrase d'accueil de l'appel (choisie ici pour pouvoir être lue avec la voix naturelle). Gratuit, sans IA. */
@@ -23,6 +24,8 @@ export async function POST(request: Request) {
   const parsed = Body.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: "invalide" }, { status: 400 });
   const { brand, booking, lang } = parsed.data;
+  // Anti-abus : 30 bonjours par heure et par visiteur (sinon on garde la voix du téléphone).
+  const ok = await allowAll([[`bonjour:${visitorKey(request)}`, 30, HOUR]]);
   const hour = Number(new Intl.DateTimeFormat("fr-FR", { hour: "numeric", hour12: false, timeZone: "Europe/Paris" }).format(new Date()));
   const salut = hour >= 18 ? "Bonsoir" : "Bonjour";
   const list = booking
@@ -30,6 +33,7 @@ export async function POST(request: Request) {
     : [`${salut}, ${brand}, je vous écoute !`, `${brand}, ${salut.toLowerCase()} ! Qu'est-ce que je peux faire pour vous ?`];
   const text = lang === "fr" ? list[Math.floor(Math.random() * list.length)] : HELLO[lang](brand, hour >= 18);
   // Petites phrases d'attente, dites si la réponse met plus de deux secondes (comme au téléphone).
-  const fillers = ["Je regarde ça.", "Un instant, je vérifie.", "D'accord, je regarde.", "Très bien, une seconde."].map((t) => ({ text: t, sig: signVoice(t) }));
-  return NextResponse.json({ text, sig: signVoice(text), voice: voiceEnabled(), fillers });
+  const fillers = ["Je regarde ça.", "Un instant, je vérifie.", "D'accord, je regarde.", "Très bien, une seconde."].map((t) => ({ text: t, sig: ok ? signVoice(t, 600) : "" }));
+  // Valable 10 minutes : le bonjour est préparé avant l'appel, les petites phrases servent pendant l'appel (3 min max).
+  return NextResponse.json({ text, sig: ok ? signVoice(text, 600) : "", voice: voiceEnabled() && ok, fillers });
 }
