@@ -95,12 +95,10 @@ export function measureMarks(src: string, n: number): Promise<number[] | null> {
       cv.height = sh;
       const g = cv.getContext("2d", { willReadFrequently: true });
       if (!g) return null;
-      const steps = 30, times: number[] = [], diffs: number[] = [];
+      const steps = 30;
+      let times: number[] = [], diffs: number[] = [];
       let prev: number[] | null = null;
-      for (let k = 0; k < steps; k++) {
-        const t = Math.round(((k * (dur - 0.08)) / (steps - 1)) * 100) / 100;
-        v.currentTime = t;
-        await once(v, "seeked", 5000);
+      const sample = (t: number) => {
         g.drawImage(v, 0, 0, sw, sh);
         const px = g.getImageData(0, 0, sw, sh).data;
         const gray: number[] = [];
@@ -108,6 +106,42 @@ export function measureMarks(src: string, n: number): Promise<number[] | null> {
         if (prev) diffs.push(frameDiff(prev, gray, sw, sh));
         prev = gray;
         times.push(t);
+      };
+      // Rapide : on JOUE la vidéo cachée en accéléré et on prend une image au passage (pas de saut d'image en image,
+      // très lent sur téléphone car chaque saut redécode depuis l'image clé).
+      type RVFC = HTMLVideoElement & { requestVideoFrameCallback?: (cb: (now: number, meta: { mediaTime: number }) => void) => number };
+      const rv = v as RVFC;
+      if (rv.requestVideoFrameCallback) {
+        v.style.cssText = "position:fixed;left:0;top:0;width:2px;height:2px;opacity:0;pointer-events:none";
+        document.body.appendChild(v);
+        const gap = (dur - 0.08) / (steps - 1);
+        let next = 0;
+        await new Promise<void>((done) => {
+          const stop = window.setTimeout(done, Math.max(6000, dur * 1000));
+          const onFrame = (_: number, meta: { mediaTime: number }) => {
+            const t = meta.mediaTime;
+            if (t >= next - 0.02) { sample(t); next = t + gap; }
+            if (v.ended || t >= dur - 0.1) { window.clearTimeout(stop); done(); return; }
+            rv.requestVideoFrameCallback!(onFrame);
+          };
+          v.addEventListener("ended", () => { window.clearTimeout(stop); done(); }, { once: true });
+          rv.requestVideoFrameCallback!(onFrame);
+          v.playbackRate = 2.5;
+          v.play().catch(() => { window.clearTimeout(stop); done(); });
+        });
+        v.pause();
+      }
+      // Sinon (ou si trop peu d'images) : saut d'image en image.
+      if (times.length < steps * 0.5) {
+        times = [];
+        diffs = [];
+        prev = null;
+        for (let k = 0; k < steps; k++) {
+          const t = Math.round(((k * (dur - 0.08)) / (steps - 1)) * 100) / 100;
+          v.currentTime = t;
+          await once(v, "seeked", 5000);
+          sample(t);
+        }
       }
       const marks = motionMarks(times, diffs, dur, n);
       if (marks) try { sessionStorage.setItem(`vfm:${key}`, JSON.stringify(marks)); } catch { /* plein */ }
@@ -115,6 +149,7 @@ export function measureMarks(src: string, n: number): Promise<number[] | null> {
     } catch {
       return null;
     } finally {
+      v.remove();
       v.removeAttribute("src");
       v.load();
     }

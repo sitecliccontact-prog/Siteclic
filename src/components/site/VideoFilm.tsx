@@ -67,11 +67,11 @@ export function VideoFilm({ src, poster, brand, words, marks, title, text, cta, 
     const at0 = startsKey.split(",").map(Number);
     // Vidéo pas encore calée (calage fait dans l'éditeur) : on la cale ici même, en regardant où ça bouge.
     let alive = true;
-    // Présentation : on attend le calage (2,5 s au plus, la 1re image est déjà affichée) avant de lancer la vidéo.
+    // Présentation : on attend le calage (3 s au plus, la 1re image est déjà affichée) avant de lancer la vidéo.
     let gate = calibrated || wordEls.length < 2;
     let onGate = () => {};
     const openGate = () => { if (!gate) { gate = true; onGate(); } };
-    const gateTimer = window.setTimeout(openGate, 2500);
+    const gateTimer = window.setTimeout(openGate, 3000);
     if (!calibrated && wordEls.length >= 2) {
       measureMarks(src, wordEls.length).then((m) => {
         if (alive && m?.length === at0.length) m.forEach((x, k) => { at0[k] = x; });
@@ -138,7 +138,7 @@ export function VideoFilm({ src, poster, brand, words, marks, title, text, cta, 
       // Bandeau du site collé en haut (ordinateur) : la vidéo se centre dans la place qui reste, sans être coupée.
       const hdr = root.closest(".site")?.querySelector<HTMLElement>("header");
       const pos = hdr ? getComputedStyle(hdr).position : "";
-      root.style.setProperty("--vf-hdr", `${hdr && (pos === "fixed" || pos === "sticky") ? hdr.offsetHeight : 0}px`);
+      root.style.setProperty("--vf-hdr", `${hdr && (pos === "fixed" || pos === "sticky" || pos === "absolute") ? hdr.offsetHeight : 0}px`);
       const wide = stage.clientWidth > stage.clientHeight * 0.85;
       root.classList.toggle("is-wide", wide);
       const frameEl = root.querySelector<HTMLElement>(".s-vf-frame");
@@ -218,7 +218,6 @@ export function VideoFilm({ src, poster, brand, words, marks, title, text, cta, 
     }).catch(() => {});
 
     // Une étape de défilement = un élément de plus dans la vidéo (le mot affiché correspond toujours à l'image).
-    const steps = Math.max(3, wordEls.length);
     const run = () => Math.max(1, root.offsetHeight - stage.offsetHeight);
     const offset = () => {
       const r = root.getBoundingClientRect();
@@ -226,17 +225,25 @@ export function VideoFilm({ src, poster, brand, words, marks, title, text, cta, 
       return top - r.top; // pixels déjà parcourus dans le film
     };
     let target = 0; // où la vidéo doit aller (secondes)
+    onGate = () => aim();
     let auto = false; // « both » : la vidéo se joue en entier toute seule
     let autoDone = false;
     const aim = () => {
       const d = video.duration;
       if (!d || !Number.isFinite(d)) return;
+      // Calage en cours (2,5 s au plus) : on ne part pas sur de mauvais moments, sinon la vidéo reculerait ensuite.
+      if (!gate) { target = 0; return; }
       const at = clamp(offset() / run());
-      // Une étape commence dès qu'on a parcouru un tiers de son défilement : la réaction est immédiate.
-      const k = Math.min(steps, Math.floor(at * steps + 0.66));
-      // Étape k : on joue jusqu'à juste avant l'arrivée de l'élément suivant (l'élément k a eu le temps de se poser).
-      const stepEnd = wordEls.length >= 3 && k < wordEls.length - 1 ? d * Math.max(at0[k] + 0.025, (at0[k + 1] ?? 1) - 0.035) : (d * (k + 0.8)) / steps;
-      const fromScroll = at >= 0.995 || k >= steps ? d : k === 0 ? 0 : stepEnd;
+      // La vidéo suit la molette EN CONTINU : chaque élément a la même part du défilement (moments calés sur la vraie vidéo),
+      // la vidéo se joue pour rattraper (fluide) et s'arrête nette quand on s'arrête.
+      const n = wordEls.length;
+      const sh = (j: number) => (j <= 0 ? 0 : j >= n ? 1 : Math.max(0, (at0[j] ?? j / n) - lead));
+      let fromScroll = d * at;
+      if (n >= 2) {
+        const pos = Math.min(n - 1e-6, at * n), k = Math.floor(pos);
+        fromScroll = d * (sh(k) + (sh(k + 1) - sh(k)) * (pos - k));
+      }
+      if (at >= 0.995) fromScroll = d;
       target = auto ? Math.max(fromScroll, d) : fromScroll;
     };
     const loop = () => {
@@ -245,19 +252,20 @@ export function VideoFilm({ src, poster, brand, words, marks, title, text, cta, 
       if (!d || !Number.isFinite(d)) return;
       const t = video.currentTime;
       const stop = Math.min(target, d - 0.05);
-      if (t < stop - 0.04) {
-        // En retard : on joue (un peu plus vite si le visiteur a beaucoup défilé d'un coup).
-        const rate = auto ? 1 : clamp(1 + ((stop - t) / d) * 2.5, 1, 2.5);
-        if (Math.abs(video.playbackRate - rate) > 0.05) video.playbackRate = rate;
+      if (t < stop - 0.03) {
+        // En retard : on joue, plus vite si le visiteur a beaucoup défilé d'un coup (rattrapage en ≈ 0,4 s).
+        const rate = auto ? 1 : clamp((stop - t) * 2.6, 0.6, 3);
+        if (Math.abs(video.playbackRate - rate) > 0.04) video.playbackRate = rate;
         if (video.paused) video.play().catch(() => {});
-      } else if (t > stop + 0.25 && !auto) {
-        // On est remonté : retour direct à l'étape.
-        video.pause();
-        video.currentTime = stop;
-      } else if (!video.paused && t >= stop) {
+      } else if (t > stop + 0.08 && !auto) {
+        // On remonte : petits sauts en arrière (la vidéo est en mémoire, c'est instantané).
+        if (!video.paused) video.pause();
+        if (!video.seeking) video.currentTime = Math.max(stop, t - Math.max(0.12, (t - stop) / 3));
+      } else if (!video.paused && (t >= stop || !auto)) {
         video.pause();
       }
-      draw(clamp(t / (d - 0.05)));
+      // Même échelle que les moments calés (t / durée) ; tout au bout de la vidéo = fin du film.
+      draw(t >= d - 0.06 ? 1 : clamp(t / d));
       if (auto && !autoDone && t >= d - 0.1) {
         autoDone = true;
         // Fin de la présentation : on amène le visiteur à la fin du film, la suite du site est juste en dessous.
@@ -420,7 +428,7 @@ html.vf-on .fx-rain{opacity:0}
 .site .s-vf.is-wide .s-vf-end h1{margin-right:0;max-width:none;font-size:clamp(32px,4.4vw,68px)}
 .site .s-vf.is-wide .s-vf-word span{font-size:clamp(34px,5vw,80px)}
 .site .s-vf.is-wide .s-vf-end p{margin-right:0}
-.site .s-vf.is-wide .s-vf-skip{left:auto;right:var(--pad);top:28px}
+.site .s-vf.is-wide .s-vf-skip{left:auto;right:var(--pad);top:auto;bottom:26px}
 /* Ordinateur, plus spectaculaire : grand nom en contour qui glisse derrière la vidéo, cadre plus grand avec halo,
    liste des éléments à droite qui s'allument au fil de la vidéo. */
 .site .s-vf-giant,.site .s-vf-index{display:none}
@@ -450,7 +458,7 @@ html.vf-on .fx-rain{opacity:0}
 .site .s-vf.is-play .s-vf-hint{display:none}
 .site .s-vf-replay{display:none;position:absolute;z-index:5;left:var(--pad);top:calc(70px + 3svh);padding:8px 14px;border-radius:99px;cursor:pointer;font:600 10px/1 inherit;font-family:inherit;letter-spacing:.14em;text-transform:uppercase;color:#fff;background:rgba(0,0,0,.38);border:1px solid rgba(255,255,255,.35);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
 .site .s-vf.is-play.is-end .s-vf-replay{display:inline-block}
-.site .s-vf.is-wide .s-vf-replay{left:auto;right:var(--pad);top:28px}
+.site .s-vf.is-wide .s-vf-replay{left:auto;right:var(--pad);top:auto;bottom:26px}
 /* Sans programme (site téléchargé) ou « moins d'animations » : le texte tout de suite. Pas pendant le chargement (sinon il clignote). */
 @media (scripting:none){.site .s-vf:not(.is-live):not(.is-play) .s-vf-end{opacity:1;pointer-events:auto}}
 .site .s-vf.is-still .s-vf-end{opacity:1;pointer-events:auto}
