@@ -86,6 +86,7 @@ export function VideoFilm({ src, poster, brand, words, marks, title, text, cta, 
     /** Dessine le film à l'instant u (0 = début, 1 = fin) : marque, mots, titre de fin, barre. */
     let lead = 0.015;
     let shown = -2;
+    let lastSwap = 0;
     const draw = (at: number) => {
       u = at;
       const dd = video.duration;
@@ -104,12 +105,16 @@ export function VideoFilm({ src, poster, brand, words, marks, title, text, cta, 
         if (cur !== shown) {
           wordEls.forEach((el, k) => {
             const on = k === cur;
-            el.style.transition = on ? "opacity .28s ease-out, transform .38s cubic-bezier(.2,.8,.2,1), filter .28s" : "opacity .16s ease-in, transform .2s ease-in, filter .16s";
+            // L'ancien mot disparaît TOUT DE SUITE (jamais deux mots à la fois, jamais un mot en retard sur l'image) ;
+            // le nouveau arrive vite, plus vite encore si on défile vite.
+            const quick = performance.now() - lastSwap < 400;
+            el.style.transition = on ? (quick ? "opacity .1s ease-out, transform .14s ease-out, filter .1s" : "opacity .22s ease-out, transform .32s cubic-bezier(.2,.8,.2,1), filter .22s") : "none";
             el.style.opacity = on ? "1" : "0";
             el.style.transform = on ? "translateY(0)" : k < cur ? "translateY(-18px)" : "translateY(24px)";
             el.style.filter = on ? "blur(0)" : "blur(6px)";
           });
           shown = cur;
+          lastSwap = performance.now();
         }
       }
       // Ordinateur : la liste des éléments à droite (celui qu'on voit est allumé) et le grand nom qui glisse derrière.
@@ -232,47 +237,44 @@ export function VideoFilm({ src, poster, brand, words, marks, title, text, cta, 
     // Images gardées en JPEG (légères, ≈ 60 Ko) à la taille réelle du cadre : NETTES. On ne décode que celles qu'on montre.
     let pics: (Blob | undefined)[] = [];
     let picsReady = false;
+    /** Images déjà prêtes depuis le début (on s'en sert sans attendre la fin de la préparation). */
+    let upTo = 0;
     const decoded = new Map<number, ImageBitmap>();
     let decoding = false;
     let grabber: HTMLVideoElement | null = null;
     const grab = (url: string) => {
-      if (!seq || !ctx2d || !("requestVideoFrameCallback" in HTMLVideoElement.prototype) || !("createImageBitmap" in window)) return;
+      if (!seq || !ctx2d || !("createImageBitmap" in window)) return;
+      // Images prises en faisant AVANCER une vidéo cachée image par image (« seek » puis copie). Ça ne dépend pas de l'affichage
+      // de la vidéo cachée : certains navigateurs ne décodent pas une vidéo invisible qui se joue (le flip-book ne se faisait jamais).
       const g = document.createElement("video");
       grabber = g;
       g.muted = true; g.playsInline = true; g.preload = "auto"; g.src = url;
-      g.style.cssText = "position:fixed;left:0;top:0;width:2px;height:2px;opacity:0;pointer-events:none";
+      g.style.cssText = "position:fixed;left:0;top:0;width:2px;height:2px;opacity:0.01;pointer-events:none;z-index:-1";
       document.body.appendChild(g);
-      let w = 0, h = 0, n = 0;
-      const asked: boolean[] = [];
-      let pending = 0, waited = 0;
-      const fin = () => {
-        if (!alive || !n) return;
-        // Les dernières images sont encore en train d'être rangées : on attend un peu (10 s au plus).
-        if (pending > 0 && waited++ < 50) { window.setTimeout(fin, 200); return; }
-        // Trous éventuels (image sautée par le navigateur) : on reprend la plus proche.
-        let last: Blob | undefined;
-        for (let i = 0; i < n; i++) { if (pics[i]) last = pics[i]; else pics[i] = last; }
-        for (let i = n - 1; i >= 0; i--) { if (pics[i]) last = pics[i]; else pics[i] = last; }
-        picsReady = pics.every(Boolean);
-        g.pause(); g.removeAttribute("src"); g.load(); g.remove(); grabber = null;
-      };
-      const onFrame = (_: number, meta: { mediaTime: number }) => {
+      let w = 0, h = 0, n = 0, i = 0;
+      const c = document.createElement("canvas");
+      const cx = c.getContext("2d");
+      const done = () => {
         if (!alive) return;
-        const i = Math.round(meta.mediaTime * FPS);
-        if (i < n && !asked[i]) {
-          asked[i] = true;
-          pending++;
-          createImageBitmap(g, { resizeWidth: w, resizeHeight: h, resizeQuality: "high" }).then((b) => {
-            const c = document.createElement("canvas");
-            c.width = w; c.height = h;
-            c.getContext("2d")?.drawImage(b, 0, 0);
-            b.close();
-            c.toBlob((bl) => { pending--; if (alive && bl) pics[i] = bl; }, "image/jpeg", 0.88);
-          }).catch(() => { pending--; });
-        }
-        if (!g.ended) g.requestVideoFrameCallback(onFrame);
+        let last: Blob | undefined;
+        for (let k = 0; k < n; k++) { if (pics[k]) last = pics[k]; else pics[k] = last; }
+        for (let k = n - 1; k >= 0; k--) { if (pics[k]) last = pics[k]; else pics[k] = last; }
+        picsReady = n > 0 && pics.every(Boolean);
+        g.removeAttribute("src"); g.load(); g.remove(); grabber = null;
       };
-      g.addEventListener("loadedmetadata", () => {
+      const next = () => {
+        if (!alive) return;
+        if (i >= n) { done(); return; }
+        g.currentTime = Math.min(g.duration - 0.02, i / FPS);
+      };
+      const onSeeked = () => {
+        if (!alive || !cx) return;
+        const k = i;
+        try { cx.drawImage(g, 0, 0, w, h); } catch { /* image pas prête : trou rempli plus tard */ }
+        c.toBlob((bl) => { if (alive && bl) { pics[k] = bl; if (k === upTo) upTo = k + 1; } i++; next(); }, "image/jpeg", 0.88);
+      };
+      g.addEventListener("seeked", onSeeked);
+      g.addEventListener("loadeddata", () => {
         const d = g.duration;
         if (!d || !Number.isFinite(d) || !g.videoWidth) return;
         n = Math.ceil(d * FPS) + 1;
@@ -282,12 +284,10 @@ export function VideoFilm({ src, poster, brand, words, marks, title, text, cta, 
         const need = Math.max(960, Math.round((fr?.offsetHeight || 900) * (window.devicePixelRatio || 1)));
         const sc = Math.min(1, Math.min(need, 1920) / Math.max(g.videoWidth, g.videoHeight));
         w = Math.round(g.videoWidth * sc); h = Math.round(g.videoHeight * sc);
+        c.width = w; c.height = h;
         seq.width = w; seq.height = h;
-        g.playbackRate = 1.5;
-        g.requestVideoFrameCallback(onFrame);
-        g.play().catch(() => {});
+        next();
       }, { once: true });
-      g.addEventListener("ended", () => window.setTimeout(fin, 600), { once: true });
     };
 
     // Une étape de défilement = un élément de plus dans la vidéo (le mot affiché correspond toujours à l'image).
@@ -324,6 +324,7 @@ export function VideoFilm({ src, poster, brand, words, marks, title, text, cta, 
     let disp = 0;
     let lastNow = performance.now();
     let shownPic = -1;
+    let lastT = 0;
     const showSeq = (on: boolean) => { if (seq) seq.style.opacity = on ? "1" : "0"; };
     const loop = () => {
       frame = requestAnimationFrame(loop);
@@ -334,14 +335,16 @@ export function VideoFilm({ src, poster, brand, words, marks, title, text, cta, 
       lastNow = now;
       const t = video.currentTime;
       const stop = Math.min(target, d - 0.05);
-      if (picsReady && ctx2d && !auto) {
+      const has = (x: number) => picsReady || Math.round(x * FPS) < upTo;
+      if (ctx2d && !auto && (flip || (has(stop) && has(t)))) {
         // Très en retard, ou on remonte : flip-book (instantané), la vidéo attend.
         if (!flip && (stop > t + 0.35 || stop < t - 0.08)) { flip = true; disp = t; video.pause(); }
         if (flip) {
           // Rattrape le défilement en douceur (≈ 0,15 s), quelle que soit la vitesse et le sens.
           disp += (stop - disp) * Math.min(1, dt * 14);
           if (Math.abs(stop - disp) < 0.01) disp = stop;
-          const i = Math.max(0, Math.min(pics.length - 1, Math.round(disp * FPS)));
+          // Image pas encore préparée (tout début) : la dernière prête.
+          const i = Math.max(0, Math.min(picsReady ? pics.length - 1 : upTo - 1, Math.round(disp * FPS)));
           if (i !== shownPic) {
             const b = decoded.get(i);
             if (b) { ctx2d.drawImage(b, 0, 0, seq!.width, seq!.height); shownPic = i; }
@@ -360,9 +363,11 @@ export function VideoFilm({ src, poster, brand, words, marks, title, text, cta, 
           if (disp === stop) {
             // Arrivé : la vraie vidéo se met à la même image, puis reprend la main (nette).
             if (Math.abs(t - stop) > 0.04 && !video.seeking) video.currentTime = stop;
-            else if (!video.seeking && video.readyState >= 2) { flip = false; showSeq(false); }
+            else if (!video.seeking && video.readyState >= 2) { flip = false; showSeq(false); lastT = video.currentTime; }
           }
-          draw(disp >= d - 0.06 ? 1 : clamp(disp / d));
+          // Les mots suivent l'image vraiment affichée.
+          const seen = shownPic >= 0 ? shownPic / FPS : disp;
+          draw(seen >= d - 0.06 ? 1 : clamp(seen / d));
           return;
         }
       }
@@ -383,7 +388,9 @@ export function VideoFilm({ src, poster, brand, words, marks, title, text, cta, 
         video.pause();
       }
       // Même échelle que les moments calés (t / durée) ; tout au bout de la vidéo = fin du film.
-      draw(t >= d - 0.06 ? 1 : clamp(t / d));
+      // Pendant un saut de la vidéo, l'image affichée est encore l'ancienne : les mots restent sur l'image qu'on VOIT.
+      if (!video.seeking) lastT = t;
+      draw(lastT >= d - 0.06 ? 1 : clamp(lastT / d));
       if (auto && !autoDone && t >= d - 0.1) {
         autoDone = true;
         // Fin de la présentation : on amène le visiteur à la fin du film, la suite du site est juste en dessous.
