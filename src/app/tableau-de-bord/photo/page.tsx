@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { Logo } from "@/components/Logo";
+import { creationBlocked } from "@/lib/site/limits";
 import { createClient } from "@/lib/supabase/server";
+import { CreationBlocked } from "../CreationBlocked";
 import { PhotoForm } from "./PhotoForm";
 
 export const metadata: Metadata = { title: "Créer avec une photo · SiteClic" };
@@ -10,10 +12,11 @@ export default async function PhotoPage() {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/connexion");
+  const blocked = await creationBlocked(supabase, user);
   return (
     <main className="grain min-h-dvh px-5 py-6">
       <header className="mx-auto max-w-5xl"><Logo /></header>
-      <section className="mt-12 pb-16"><PhotoForm /></section>
+      <section className="mt-12 pb-16">{blocked ? <CreationBlocked blocked={blocked} retour="/tableau-de-bord/photo" /> : <PhotoForm />}</section>
     </main>
   );
 }
