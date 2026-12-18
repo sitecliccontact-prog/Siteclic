@@ -1,5 +1,11 @@
 import { rangesLabel, rangesOn } from "./open-now";
+import { closedOn } from "./schema";
 import type { SiteContent } from "./schema";
+
+/** Horaires d'un jour, en tenant compte d'une fermeture annoncée (congés) : fermé = aucune plage. */
+function rangesFor(c: Pick<SiteContent, "hours" | "specialHours" | "notice">, day: string) {
+  return closedOn(c, day) ? [] : rangesOn(c.hours, c.specialHours, day);
+}
 
 /* Vérifications avant d'enregistrer une réservation prise par l'assistant :
    le restaurant est-il ouvert ce jour-là à cette heure-là ? (sinon l'assistant propose un autre créneau) */
@@ -8,11 +14,12 @@ const DAY_FR = ["dimanche", "lundi", "mardi", "mercredi", "jeudi", "vendredi", "
 
 /** null = c'est bon (ou horaires illisibles) ; sinon, l'explication à donner au client. */
 export function openingProblem(c: SiteContent, day: string, time: string): string | null {
-  const r = rangesOn(c.hours, c.specialHours, day);
+  const r = rangesFor(c, day);
   if (!r) return null;
   const [h, m] = time.split(":").map(Number);
   const min = h * 60 + (m || 0);
   const name = DAY_FR[new Date(`${day}T12:00:00Z`).getUTCDay()];
+  if (!r.length && closedOn(c, day)) return `Nous sommes fermés ce jour-là (${c.notice!.text.slice(0, 80)}). Propose un autre jour${c.notice!.until ? ` après le ${c.notice!.until.slice(8, 10).replace(/^0/, "")}/${c.notice!.until.slice(5, 7)}` : ""}.`;
   if (!r.length) return `Nous sommes fermés le ${name} ${day.slice(8, 10).replace(/^0/, "")}. Propose un autre jour.`;
   // On accepte jusqu'à 30 minutes avant la fermeture d'un service.
   if (r.some(([a, b]) => min >= a && min <= b - 30)) return null;
@@ -26,7 +33,7 @@ export function openingProblem(c: SiteContent, day: string, time: string): strin
 export function openingAgenda(c: SiteContent, days: { iso: string; label: string }[]): string | null {
   const lines: string[] = [];
   for (const d of days) {
-    const r = rangesOn(c.hours, c.specialHours, d.iso);
+    const r = rangesFor(c, d.iso);
     if (!r) return null;
     lines.push(`${d.label} : ${rangesLabel(r)}`);
   }
@@ -35,7 +42,7 @@ export function openingAgenda(c: SiteContent, days: { iso: string; label: string
 
 /** Le service (midi, soir…) qui contient cette heure, en minutes. null si horaires illisibles ou hors service. */
 function serviceOf(c: SiteContent, day: string, time: string): [number, number] | null {
-  const r = rangesOn(c.hours, c.specialHours, day);
+  const r = rangesFor(c, day);
   if (!r) return null;
   const min = toMin(time);
   return r.find(([a, b]) => min >= a && min < b) ?? null;
@@ -61,8 +68,8 @@ export function capacityProblem(c: SiteContent, day: string, time: string, peopl
 
 /** Heures proposées dans le formulaire (toutes les 15 min, jusqu'à 30 min avant la fermeture de chaque service).
     null = horaires illisibles (on laisse l'heure libre) ; [] = fermé ce jour-là. */
-export function bookingSlots(c: Pick<SiteContent, "hours" | "specialHours">, day: string): string[] | null {
-  const r = rangesOn(c.hours, c.specialHours, day);
+export function bookingSlots(c: Pick<SiteContent, "hours" | "specialHours" | "notice">, day: string): string[] | null {
+  const r = rangesFor(c, day);
   if (!r) return null;
   const out: string[] = [];
   for (const [a, b] of r) for (let m = Math.ceil(a / 15) * 15; m <= b - 30; m += 15) {

@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { assistantReply, type Load } from "@/lib/site/assistant";
 import { dayLoad, upcomingLoad } from "@/lib/site/load";
-import { bookingAllowed, bookTable } from "@/lib/site/booking";
+import { bookingAllowed, askCallback, bookTable } from "@/lib/site/booking";
 import { capacityProblem, openingProblem } from "@/lib/site/booking-check";
 import { checkPhone } from "@/lib/site/phone";
 import { getPublishedSite } from "@/lib/site/published";
@@ -122,8 +122,10 @@ export async function POST(request: Request) {
     }
     if (error) {
       console.error("Réservation par l'assistant impossible", error);
+      // Jury n°385 : la demande n'est pas perdue, le commerçant est prévenu.
+      await askCallback(supabase, liveSlug, { phone: reservation.phone, name: reservation.name, day: reservation.day, time: reservation.time, people: reservation.people, why: "réservation par l'assistant du site pas enregistrée" });
       const phone = content.contact.phone ? ` au ${content.contact.phone}` : "";
-      return out({ reply: `Je n'ai pas pu enregistrer la réservation (vérifiez la date, l'heure et le téléphone). Vous pouvez aussi appeler${phone}.`, booked: false });
+      return out({ reply: `Je n'ai pas pu enregistrer la réservation automatiquement, mais j'ai transmis votre demande et votre numéro : l'équipe vous rappelle pour confirmer. Vous pouvez aussi appeler${phone}.`, booked: false });
     }
     return out({ reply, booked: true });
   } catch (err) {

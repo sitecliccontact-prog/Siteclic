@@ -1,3 +1,4 @@
+import { BackCloses } from "@/components/site/BackCloses";
 import type { CSSProperties } from "react";
 import { EventDialog, EventSeats, JobDialog, NewsletterForm } from "./SiteOptions";
 import { dateLong } from "@/lib/site/dates";
@@ -136,6 +137,17 @@ export function SiteRenderer({ content, credit = false, slug, siteId, lang = "fr
   const tour = content.tour?.enabled ? content.tour.rooms.filter((r) => r.photo) : [];
   const payOnline = Boolean(slug && content.payAccount && (content.payTable?.enabled || content.tips?.enabled));
   const asking = Boolean(cakes || groups || plans || stay || quote || business);
+  /* Jury-500 n°316 : le gros bouton de la barre du bas (téléphone) suit le métier :
+     Rendez-vous pour une coiffeuse, Réserver pour un resto, Commander pour une boutique ou une pizzeria, Devis pour un artisan. */
+  const dockMain: { href: string; label: string } | null = appts ? { href: "#rendez-vous", label: "Rendez-vous" }
+    : booking ? { href: "#reserver", label: "Réserver" }
+    : sessions ? { href: "#agenda", label: "Réserver" }
+    : shop && shopItems.length ? { href: "#boutique", label: "Commander" }
+    : ordering ? { href: "#commander", label: "Commander" }
+    : pizza ? { href: "#composer", label: "Commander" }
+    : compose ? { href: "#compose", label: "Commander" }
+    : quote ? { href: "#demande-devis", label: "Devis" }
+    : null;
   // Horaires des fêtes : les 60 prochains jours ; celui d'aujourd'hui remplace les horaires habituels dans le bandeau.
   const specialHours = upcomingSpecialHours(content, todayParis);
   const todayHours = specialHours.find((h) => h.date === todayParis);
@@ -1024,15 +1036,16 @@ export function SiteRenderer({ content, credit = false, slug, siteId, lang = "fr
       </footer>
 
       {/* Barre d'action sur téléphone */}
-      {(booking || sessions || phoneHref || mapsHref) && (
+      {(dockMain || phoneHref || mapsHref) && (
         <div className="s-dock">
-          {booking ? <a href="#reserver" className="s-dock-main">{T("Réserver")}</a> : sessions && <a href="#agenda" className="s-dock-main">{T("Réserver")}</a>}
-          {phoneHref && <a href={phoneHref} className={booking || sessions ? "" : "s-dock-main"}>{T("Appeler")}</a>}
+          {dockMain && <a href={dockMain.href} className="s-dock-main">{T(dockMain.label)}</a>}
+          {phoneHref && <a href={phoneHref} className={dockMain ? "" : "s-dock-main"}>{T("Appeler")}</a>}
           {mapsHref && <a href={mapsHref} target="_blank" rel="noreferrer">{T("Itinéraire")}</a>}
         </div>
       )}
 
       <SiteMotion />
+      <BackCloses />
       <VisitBeacon slug={slug} />
       {ordering && <OrderDialog slug={slug} brand={brand.name} items={menuItems} online={orderOnline} lang={lang} />}
       {pizza && <PizzaStudio slug={slug} brand={brand.name} settings={pizza} online={Boolean(ordering && orderOnline)} lang={lang} />}
@@ -1049,7 +1062,7 @@ export function SiteRenderer({ content, credit = false, slug, siteId, lang = "fr
       )}
       {booking && <BookingDialog slug={slug} brand={brand.name} phone={contact.phone} phoneHref={phoneHref}
         floor={siteFloor(content)} guarantee={guaranteeOf(content)} fullDay={content.waitlist?.fullDay || ""} lang={lang} reminders={Boolean(content.reminders?.enabled)}
-        hours={{ hours: content.hours, specialHours: content.specialHours }} />}
+        hours={{ hours: content.hours, specialHours: content.specialHours, notice: content.notice }} />}
     </div>
   );
 }
@@ -1354,7 +1367,8 @@ const SITE_CSS = `
 @media (min-width:640px){.site .s-modal-panel{border-radius:calc(var(--radius) + 10px);padding:38px 36px 32px}}
 @keyframes s-fade{from{opacity:0}}
 @keyframes s-up{from{transform:translateY(40px);opacity:0}}
-.site .s-modal-close{position:absolute;top:14px;right:16px;width:38px;height:38px;border-radius:50%;border:1px solid var(--line);background:transparent;color:var(--ink);font-size:22px;line-height:1;cursor:pointer}
+/* Jury-500 n°120 : la croix reste visible même en bas d'un long formulaire. */
+.site .s-modal-close{position:sticky;top:0;float:right;margin:-16px -10px 0 8px;z-index:3;width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:22px;line-height:1;cursor:pointer}
 .site .s-modal-title{font-size:clamp(28px,7vw,40px);margin:0 0 22px}
 .site .s-modal .s-eyebrow{margin-bottom:10px}
 .site .s-field{display:block;margin-bottom:14px}

@@ -447,7 +447,8 @@ function AiPanel({ id, photoCount, onResult, beforeSend, addPhotos, onPacks }: A
         ))}
         <div className="mb-2 flex gap-2 overflow-x-auto pb-1">
           {SUGGESTIONS.map((s) => (
-            <button key={s} onClick={() => send(s)} disabled={busy}
+            // Jury-500 n°62 : la suggestion remplit seulement la case ; rien n'est envoyé (ni payé) sans « Envoyer ».
+            <button key={s} type="button" onClick={() => { setText(s); requestAnimationFrame(() => box.current?.focus()); }} disabled={busy}
               className="shrink-0 rounded-full border border-line px-3 py-1.5 text-xs text-muted transition hover:border-ink/40 hover:text-ink">
               {s}
             </button>

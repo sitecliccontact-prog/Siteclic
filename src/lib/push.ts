@@ -98,6 +98,21 @@ async function emailOwner(slug: string, note: Note) {
   }
 }
 
+/** Jury-500 n°291 : adresse de réponse des e-mails envoyés aux clients d'un commerce = celle du commerçant
+    (e-mail de contact du site, sinon celui de son compte). Une annulation arrive chez lui, pas chez SiteClic. */
+export async function ownerReplyTo(slug: string | undefined, contactEmail?: string) {
+  const own = (contactEmail ?? "").trim();
+  if (/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(own)) return own;
+  if (!slug || !supabaseReady) return undefined;
+  try {
+    const { data } = await anon().rpc("owner_contact", { p_key: serverKey(), p_slug: slug });
+    const row = (Array.isArray(data) ? data[0] : data) as { email?: string } | null;
+    return row?.email || undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 /** « ven. 12 déc. à 20h » */
 export function whenLabel(day: string, time?: string) {
   const d = new Date(`${day}T12:00:00Z`);

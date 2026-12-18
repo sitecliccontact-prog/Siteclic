@@ -61,6 +61,8 @@ type Mail = {
   cta?: { label: string; url: string };
   /** Ligne grise en bas (ex. comment désactiver ces e-mails). */
   footer?: string;
+  /** Lien « Me désinscrire » (e-mails envoyés aux clients d'un commerce). */
+  unsubscribe?: string;
   replyTo?: string;
 };
 
@@ -81,7 +83,7 @@ ${m.kicker ? `<tr><td style="font-size:12px;letter-spacing:0.16em;text-transform
 ${m.lines.map((l) => `<tr><td style="font-size:15px;line-height:1.6;color:#c9c8c3;padding-bottom:8px">${esc(l)}</td></tr>`).join("")}
 ${cta}
 </table></td></tr>
-<tr><td style="padding:24px 8px 0;font-size:12px;line-height:1.6;color:#77767a">${esc(m.footer ?? "L'élégance d'une agence. La simplicité d'un clic.")}</td></tr>
+<tr><td style="padding:24px 8px 0;font-size:12px;line-height:1.6;color:#77767a">${esc(m.footer ?? "L'élégance d'une agence. La simplicité d'un clic.")}${m.unsubscribe ? ` <a href="${esc(m.unsubscribe)}" style="color:#a9a8ac;text-decoration:underline">Me désinscrire</a>` : ""}</td></tr>
 </table></td></tr></table></body></html>`;
 }
 
@@ -95,8 +97,9 @@ export async function sendEmail(m: Mail): Promise<boolean> {
       to: m.to,
       replyTo: m.replyTo,
       subject: m.subject,
+      ...(m.unsubscribe ? { list: { unsubscribe: m.unsubscribe } } : {}),
       html: renderEmail(m),
-      text: [m.kicker, m.title, "", ...m.lines, m.cta ? `\n${m.cta.label} : ${m.cta.url}` : "", "", m.footer ?? ""].filter((x) => x !== undefined).join("\n"),
+      text: [m.kicker, m.title, "", ...m.lines, m.cta ? `\n${m.cta.label} : ${m.cta.url}` : "", "", m.footer ?? "", m.unsubscribe ? `Me désinscrire : ${m.unsubscribe}` : ""].filter((x) => x !== undefined).join("\n"),
     });
     return true;
   } catch (e) {

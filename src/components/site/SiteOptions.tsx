@@ -215,7 +215,7 @@ export function NewsletterForm({ slug, brand, perk, lang }: { slug?: string; bra
         <input name="contact" required minLength={6} maxLength={120} placeholder={L("E-mail ou téléphone", "E-mail or phone")} aria-label={L("E-mail ou téléphone", "E-mail or phone")} autoComplete="email" />
         <button className="s-btn" disabled={busy}>{busy ? "…" : L("Je m'inscris", "Sign me up")}</button>
       </div>
-      <label className="s-news-consent"><input type="checkbox" name="consent" required /> {(lang ?? "fr") !== "fr" ? <>I agree to receive news and offers from {brand}. Unsubscribe at any time by replying STOP.</> : <>J&apos;accepte de recevoir les nouvelles et offres de {brand}. Désinscription à tout moment en répondant STOP.</>}</label>
+      <label className="s-news-consent"><input type="checkbox" name="consent" required /> {(lang ?? "fr") !== "fr" ? <>I agree to receive news and offers from {brand}. Unsubscribe at any time with the link in each e-mail, or by replying STOP to a text message.</> : <>J&apos;accepte de recevoir les nouvelles et offres de {brand}. Désinscription à tout moment : lien en bas de chaque e-mail, ou STOP par message.</>}</label>
       {perk && <p className="s-news-perk">🎁 {perk}</p>}
       {error && <p className="s-modal-error" role="alert">{error}</p>}
     </form>
