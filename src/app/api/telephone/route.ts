@@ -1,6 +1,6 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { assistantReply, type ChatMessage } from "@/lib/site/assistant";
-import { bookTable } from "@/lib/site/booking";
+import { askCallback, bookTable } from "@/lib/site/booking";
 import { capacityProblem, openingProblem } from "@/lib/site/booking-check";
 import { dayLoad } from "@/lib/site/load";
 import { getPublishedSite } from "@/lib/site/published";
@@ -64,6 +64,9 @@ export async function POST(request: Request) {
   }
   if (!heard) return twiml(gather(history, "Pardon, je n'ai pas bien entendu. Vous pouvez répéter ?"));
   if (history.filter((m) => m.role === "user").length >= 12) {
+    // Jury n°384 : la promesse de rappel prévient vraiment le commerçant.
+    const asked = history.filter((m) => m.role === "user").slice(-2).map((m) => m.text.replace(/ \(numéro de l'appelant[^)]*\)/, "")).join(" / ");
+    await askCallback(await createClient(), slug, { phone: caller, why: `Appel au standard IA trop long. Dernière demande : « ${asked.slice(0, 160)} »` });
     return twiml(`${say("Je vous laisse, l'équipe vous rappellera très vite. Bonne journée !")}<Hangup/>`);
   }
 
@@ -85,12 +88,21 @@ export async function POST(request: Request) {
         slug, name: reservation.name, phone: reservation.phone || caller, day: reservation.day, time: reservation.time,
         people: reservation.people, message: `${reservation.message ? `${reservation.message} · ` : ""}par téléphone (IA)`, table: reservation.table,
       });
-      if (error) answer = "Je n'ai pas réussi à enregistrer la réservation. L'équipe va vous rappeler pour la confirmer.";
+      if (error) {
+        // Jury n°385 : la réservation n'a pas pu s'enregistrer → demande « À RAPPELER » gardée + commerçant prévenu.
+        console.error("Réservation par le standard IA impossible", error);
+        await askCallback(supabase, slug, {
+          phone: reservation.phone || caller, name: reservation.name, day: reservation.day, time: t, people: reservation.people,
+          why: "réservation par téléphone (IA) pas enregistrée",
+        });
+        answer = "Je n'ai pas réussi à enregistrer la réservation. J'ai laissé votre numéro à l'équipe, elle va vous rappeler pour la confirmer.";
+      }
       return twiml(`${say(answer)}${say("Merci pour votre appel, à très bientôt !")}<Hangup/>`);
     }
     return twiml(gather([...talk, { role: "assistant", text: answer }], answer));
   } catch (e) {
     console.error("Standard IA", e);
+    await askCallback(await createClient(), slug, { phone: caller, why: "le standard IA a eu un souci pendant l'appel" }).catch(() => {});
     return twiml(`${say("Désolé, je rencontre un petit souci. Merci de rappeler dans quelques minutes.")}<Hangup/>`);
   }
 }

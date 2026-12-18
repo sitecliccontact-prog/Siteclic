@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { bookingAllowed, bookTable } from "@/lib/site/booking";
+import { bookingAllowed, askCallback, bookTable } from "@/lib/site/booking";
 import { capacityProblem, openingProblem } from "@/lib/site/booking-check";
 import { dayLoad } from "@/lib/site/load";
 import { checkPhone } from "@/lib/site/phone";
@@ -62,7 +62,9 @@ export async function POST(request: Request) {
   if (error?.message?.includes("table_prise")) return NextResponse.json({ ok: false, probleme: `La table ${b.table} vient d'être prise à cette heure-là : propose une autre table.` });
   if (error) {
     console.error("Réservation par l'appel en direct impossible", error);
-    return NextResponse.json({ ok: false, probleme: "La réservation n'a pas pu être enregistrée : vérifie la date, l'heure et le téléphone, ou propose d'appeler le restaurant." });
+    // Jury n°385 : rien ne se perd, le commerçant est prévenu et rappelle.
+    await askCallback(supabase, b.slug, { phone: phone.phone, name: b.name, day: b.day, time, people: b.people, why: "réservation par l'appel avec l'assistant pas enregistrée" });
+    return NextResponse.json({ ok: false, probleme: "La réservation n'a pas pu être enregistrée automatiquement, mais la demande et le numéro sont transmis à l'équipe : dis que l'équipe va rappeler très vite pour confirmer." });
   }
   return NextResponse.json({ ok: true });
 }
