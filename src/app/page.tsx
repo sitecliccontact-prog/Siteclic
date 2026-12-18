@@ -37,8 +37,9 @@ function Nav() {
           <a href="#questions" className="hover:text-ink">Questions</a>
         </nav>
         <div className="flex items-center gap-2">
-          <Link href="/connexion" className="hidden rounded-full px-4 py-2 text-sm font-medium hover:bg-sand sm:block">
-            Se connecter
+          <Link href="/connexion" className="rounded-full px-3 py-2 text-sm font-medium hover:bg-sand sm:px-4">
+            <span className="sm:hidden">Connexion</span>
+            <span className="hidden sm:inline">Se connecter</span>
           </Link>
           <Link href="/inscription" className="rounded-full bg-ink px-4 py-2 text-sm font-medium text-cream transition hover:bg-black">
             Créer mon site

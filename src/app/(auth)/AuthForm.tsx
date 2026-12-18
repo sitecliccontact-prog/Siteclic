@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { supabaseReady } from "@/lib/supabase/config";
 import { isDisposable } from "@/lib/disposable";
+import { emailTypo } from "@/lib/email-typo";
 
 type Mode = "connexion" | "inscription";
 
@@ -18,6 +19,13 @@ export function AuthForm({ mode }: { mode: Mode }) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(null);
+  // Jury-500 n°34 : « Un compte existe déjà » propose de se connecter ou de changer de mot de passe.
+  const [exists, setExists] = useState(false);
+  // Jury-500 n°29 : « Je n'ai rien reçu, renvoyer » (1 minute d'attente entre deux envois).
+  const [canResend, setCanResend] = useState(false);
+  const [wait, setWait] = useState(0);
+  const [resent, setResent] = useState(false);
+  const typo = emailTypo(email);
   const isSignup = mode === "inscription";
 
   // Lien de parrainage (…/inscription?parrain=CODE) : gardé jusqu'à l'ouverture du tableau de bord.
@@ -26,15 +34,35 @@ export function AuthForm({ mode }: { mode: Mode }) {
     if (code && /^[A-Za-z0-9]{6}$/.test(code)) try { localStorage.setItem("sc_parrain", code.toUpperCase()); } catch {}
   }, []);
 
+  useEffect(() => {
+    if (wait <= 0) return;
+    const t = setTimeout(() => setWait((w) => w - 1), 1000);
+    return () => clearTimeout(t);
+  }, [wait]);
+
+  async function resend() {
+    if (wait > 0 || !supabaseReady) return;
+    setWait(60);
+    setResent(false);
+    const { error } = await createClient().auth.resend({
+      type: "signup",
+      email: email.trim(),
+      options: { emailRedirectTo: `${window.location.origin}/auth/callback` },
+    });
+    if (error && !/rate|seconds/i.test(error.message)) setError("L'e-mail n'a pas pu repartir. Réessayez dans quelques minutes ou écrivez-nous.");
+    else setResent(true);
+  }
+
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
     setInfo(null);
+    setExists(false);
     if (isSignup && !shopName.trim()) return setError("Indiquez le nom de votre commerce.");
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email.trim())) return setError("Cette adresse e-mail ne semble pas valide.");
     if (password.length < (isSignup ? 8 : 1)) return setError(isSignup ? "Le mot de passe doit faire au moins 8 caractères." : "Indiquez votre mot de passe.");
     if (!supabaseReady) {
-      setInfo("Les comptes seront activés très bientôt. Merci de votre patience !");
+      setInfo("Les comptes ne sont pas encore ouverts. Réessayez plus tard.");
       return;
     }
     setLoading(true);
@@ -53,6 +81,8 @@ export function AuthForm({ mode }: { mode: Mode }) {
         if (error) throw error;
         if (!data.session) {
           setInfo("Presque fini ! Ouvrez l'e-mail que nous venons d'envoyer pour confirmer votre compte (regardez aussi dans les spams). Si vous aviez déjà un compte avec cette adresse, connectez-vous simplement.");
+          setCanResend(true);
+          setWait(60);
           return;
         }
       } else {
@@ -64,7 +94,10 @@ export function AuthForm({ mode }: { mode: Mode }) {
       router.push("/tableau-de-bord");
       router.refresh();
     } catch (err) {
-      setError(translate(err instanceof Error ? err.message : ""));
+      const msg = err instanceof Error ? err.message : "";
+      setError(translate(msg));
+      if (/already registered/i.test(msg)) setExists(true);
+      if (/not confirmed/i.test(msg)) setCanResend(true);
     } finally {
       setLoading(false);
     }
@@ -81,6 +114,11 @@ export function AuthForm({ mode }: { mode: Mode }) {
       <Field label="Adresse e-mail" htmlFor="email">
         <input id="email" type="email" required value={email} onChange={(e) => setEmail(e.target.value)}
           placeholder="vous@exemple.fr" autoComplete="email" inputMode="email" className={inputCls} />
+        {typo && (
+          <button type="button" onClick={() => setEmail(typo)} className="mt-1.5 text-left text-sm text-muted">
+            Vouliez-vous dire <span className="font-medium text-ink underline underline-offset-2">{typo}</span> ?
+          </button>
+        )}
       </Field>
       <Field label="Mot de passe" htmlFor="password"
         hint={isSignup ? "8 caractères minimum" : <Link href="/mot-de-passe-oublie" className="text-clic underline-offset-4 hover:underline">Mot de passe oublié ?</Link>}>
@@ -95,8 +133,27 @@ export function AuthForm({ mode }: { mode: Mode }) {
         </div>
       </Field>
 
-      {error && <p role="alert" className="rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-300">{error}</p>}
+      {error && (
+        <div role="alert" className="rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-300">
+          {error}
+          {exists && (
+            <span className="mt-2 flex flex-wrap gap-x-4 gap-y-1">
+              <Link href="/connexion" className="font-medium underline underline-offset-4">Me connecter</Link>
+              <Link href="/mot-de-passe-oublie" className="font-medium underline underline-offset-4">Mot de passe oublié</Link>
+            </span>
+          )}
+        </div>
+      )}
       {info && <p role="status" className="rounded-xl bg-sand px-4 py-3 text-sm text-ink">{info}</p>}
+      {canResend && (
+        <p className="text-center text-sm text-muted">
+          {resent && wait > 0 ? "C'est renvoyé ✉️ Regardez aussi dans les spams. " : ""}
+          <button type="button" onClick={resend} disabled={wait > 0}
+            className="font-medium text-ink underline underline-offset-4 disabled:no-underline disabled:opacity-60">
+            {wait > 0 ? `Je n'ai rien reçu : renvoyer (dans ${wait} s)` : "Je n'ai rien reçu : renvoyer l'e-mail"}
+          </button>
+        </p>
+      )}
 
       <button type="submit" disabled={loading}
         className="w-full rounded-full bg-ink py-3.5 font-medium text-cream transition hover:bg-black disabled:opacity-60">

@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { sendTo, vapidKeys } from "@/lib/push";
 import { createClient } from "@/lib/supabase/server";
+import { notReadyResponse } from "@/lib/not-ready-server";
 
 /* Notifications sur le téléphone du commerçant : clé publique, inscription du téléphone, notification d'essai. */
 
@@ -26,7 +27,7 @@ export async function POST(request: Request) {
   const { error } = await supabase.rpc("push_save", { p_endpoint: s.endpoint, p_p256dh: s.keys.p256dh, p_auth: s.keys.auth });
   if (error) {
     console.error("Notifications", error);
-    return NextResponse.json({ error: "Activation impossible pour le moment. (code NOTIF : code Supabase n°4 à passer ?)" }, { status: 503 });
+    return await notReadyResponse("notifications (SQL 4)", 503);
   }
   await sendTo([{ endpoint: s.endpoint, p256dh: s.keys.p256dh, auth: s.keys.auth }], {
     title: "Notifications activées ✓",

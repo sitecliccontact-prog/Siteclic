@@ -111,7 +111,7 @@ export async function POST(request: Request) {
       return out({ reply: `${reply} (Aperçu : sur votre site en ligne, cette réservation arrivera dans votre tableau.)`, booked: false });
     }
     if (!(await bookingAllowed(request, liveSlug, reservation.phone))) {
-      return out({ reply: "Vous avez déjà fait plusieurs réservations aujourd'hui. Pour une autre, merci d'appeler directement le restaurant.", booked: false });
+      return out({ reply: "Vous avez déjà fait plusieurs réservations aujourd'hui. Pour une autre, merci d'appeler directement.", booked: false });
     }
     const { error } = await bookTable(supabase, {
       slug: liveSlug, name: reservation.name, phone: reservation.phone, day: reservation.day, time: reservation.time,

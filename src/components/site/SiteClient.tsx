@@ -10,7 +10,7 @@ import { LANG_NAMES, type Lang } from "@/lib/site/i18n";
 import { listenOnce, naturalVoiceAvailable, releaseMic, speakNatural, stopVoice, transcribeAndAsk, type Listening } from "@/lib/hooks/voice";
 import { floorZones } from "@/lib/site/floor";
 import type { FloorTable, SiteContent } from "@/lib/site/schema";
-import { bookingSlots } from "@/lib/site/booking-check";
+import { bookingSlots, groupMaxOf } from "@/lib/site/booking-check";
 
 /* Parties interactives des sites clients : animations au défilement et formulaire de réservation. */
 
@@ -101,8 +101,10 @@ function canTalk() {
 }
 
 /** Fenêtre « Réserver une table ». S'ouvre avec tout lien vers #reserver. */
-export function BookingDialog({ slug, brand, phone, phoneHref, floor = [], guarantee: pay = null, fullDay = "", lang, reminders = false, hours }: BookingProps & { fullDay?: string; lang?: string; reminders?: boolean; hours?: Pick<SiteContent, "hours" | "specialHours" | "notice"> }) {
+export function BookingDialog({ slug, brand, phone, phoneHref, floor = [], guarantee: pay = null, fullDay = "", lang, reminders = false, hours }: BookingProps & { fullDay?: string; lang?: string; reminders?: boolean; hours?: Pick<SiteContent, "hours" | "specialHours" | "notice" | "booking"> }) {
   const en = Boolean(lang && lang !== "fr");
+  const groupMax = groupMaxOf(hours ?? {});
+  const [bigGroup, setBigGroup] = useState(false);
   const L = (fr: string, english: string) => (en ? english : fr);
   const [open, setOpen] = useState(false);
   const [noVoice, setNoVoice] = useState(false);
@@ -159,7 +161,7 @@ export function BookingDialog({ slug, brand, phone, phoneHref, floor = [], guara
     // Retour de la page de paiement sécurisée (Stripe).
     const back = new URLSearchParams(window.location.search).get("paiement");
     if (back === "ok") setDone(L(`Merci ! Votre réservation est enregistrée et garantie. ${brand} vous rappelle pour confirmer.`, `Thank you! Your booking is saved and guaranteed. ${brand} will call you back to confirm.`));
-    if (back === "annule") setError(L("La carte n'a pas été enregistrée : votre demande est envoyée, mais elle n'est pas garantie. Vous pouvez aussi appeler le restaurant.", "Your card was not saved: your request is sent, but not guaranteed. You can also call the restaurant."));
+    if (back === "annule") setError(L(`La carte n'a pas été enregistrée : votre demande est envoyée, mais elle n'est pas garantie. Vous pouvez aussi appeler ${brand}.`, `Your card was not saved: your request is sent, but not guaranteed. You can also call ${brand}.`));
     if (back) {
       setOpen(true);
       window.history.replaceState(null, "", window.location.pathname + "#reserver");
@@ -201,7 +203,10 @@ export function BookingDialog({ slug, brand, phone, phoneHref, floor = [], guara
       const first = body.name.split(" ")[0];
       setDone(waiting
         ? L(`Merci ${first} ! Vous êtes sur la liste d'attente. ${brand} vous envoie un SMS dès qu'une table se libère.`, `Thank you ${first}! You're on the waiting list. ${brand} will text you as soon as a table is free.`)
-        : L(`Merci ${first} ! Votre demande${table ? ` pour la table ${table}` : ""} est bien envoyée. ${brand} vous rappelle pour confirmer.`, `Thank you ${first}! Your request${table ? ` for table ${table}` : ""} has been sent. ${brand} will call you back to confirm.`));
+        : body.email
+          // Jury-500 n°126 : le client a laissé son e-mail, il est prévenu par e-mail dès que c'est confirmé.
+          ? L(`Merci ${first} ! Votre demande${table ? ` pour la table ${table}` : ""} est bien envoyée. Vous recevrez un e-mail dès que ${brand} la confirme.`, `Thank you ${first}! Your request${table ? ` for table ${table}` : ""} has been sent. You'll get an e-mail as soon as ${brand} confirms it.`)
+          : L(`Merci ${first} ! Votre demande${table ? ` pour la table ${table}` : ""} est bien envoyée. ${brand} vous rappelle pour confirmer.`, `Thank you ${first}! Your request${table ? ` for table ${table}` : ""} has been sent. ${brand} will call you back to confirm.`));
     } catch (err) {
       setError(friendlyError(err, L("La demande n'est pas passée.", "Your request didn't go through.")));
     } finally {
@@ -251,11 +256,18 @@ export function BookingDialog({ slug, brand, phone, phoneHref, floor = [], guara
                 <div className="s-field">
                   <span>{L("Personnes", "Guests")}</span>
                   <div className="s-stepper">
-                    <button type="button" onClick={() => setPeople((n) => Math.max(1, n - 1))} aria-label={L("Une personne de moins", "One guest less")}>−</button>
+                    <button type="button" onClick={() => { setBigGroup(false); setPeople((n) => Math.max(1, n - 1)); }} aria-label={L("Une personne de moins", "One guest less")}>−</button>
                     <output>{people}</output>
-                    <button type="button" onClick={() => setPeople((n) => Math.min(30, n + 1))} aria-label={L("Une personne de plus", "One more guest")}>+</button>
+                    <button type="button" onClick={() => { if (people >= groupMax) setBigGroup(true); else setPeople((n) => n + 1); }} aria-label={L("Une personne de plus", "One more guest")}>+</button>
                   </div>
                 </div>
+                {/* Jury-500 n°131 : les grands groupes appellent (le commerçant choisit à partir de combien). */}
+                {bigGroup && (
+                  <p className="s-guarantee"><i aria-hidden>👥</i><span>
+                    {L(`Pour les groupes de plus de ${groupMax} personnes, appelez-nous : on s'organise ensemble.`, `For groups of more than ${groupMax}, please call us: we'll arrange it together.`)}
+                    {phoneHref && <> <a href={phoneHref} className="s-link">{L("Appeler le", "Call")} {phone}</a></>}
+                  </span></p>
+                )}
                 {floor.length > 0 && (
                   <FloorPicker tables={floor} people={people} value={table} onChange={setTable} en={en}
                     taken={taken.filter((t) => Math.abs(minutes(t.time) - minutes(time)) < 120).map((t) => t.table)} />
@@ -264,7 +276,7 @@ export function BookingDialog({ slug, brand, phone, phoneHref, floor = [], guara
                 <label className="s-field"><span>{L("Téléphone", "Phone")}</span><input name="phone" type="tel" autoComplete="tel" required minLength={6} maxLength={30} /></label>
                 {closedDay && <p className="s-modal-error" role="alert">{allSlots?.length
                   ? L("Plus de créneau aujourd'hui : choisissez une autre date.", "No more times today: please choose another date.")
-                  : L("Le restaurant est fermé ce jour-là : choisissez une autre date.", "The restaurant is closed that day: please choose another date.")}</p>}
+                  : L(`${brand} est fermé ce jour-là : choisissez une autre date.`, `${brand} is closed that day: please choose another date.`)}</p>}
                 {!waiting && (
                   <label className="s-field"><span>{L("E-mail", "E-mail")} <em>{L("(facultatif)", "(optional)")}</em></span><input name="email" type="email" autoComplete="email" maxLength={120}
                     placeholder={reminders ? L("Confirmation + petit rappel la veille", "Confirmation + a reminder the day before") : L("Pour recevoir la confirmation", "To receive the confirmation")} /></label>
@@ -286,7 +298,7 @@ export function BookingDialog({ slug, brand, phone, phoneHref, floor = [], guara
                   </p>
                 )}
                 <button className="s-btn s-btn-full" disabled={busy || (closedDay && !waiting)}>{busy ? L("Envoi…", "Sending…") : waiting ? L("Rejoindre la liste d'attente", "Join the waiting list") : guarantee ? L("Garantir ma table", "Guarantee my table") : L("Envoyer la demande", "Send request")}</button>
-                <p className="s-modal-note">{guarantee ? L("Paiement sécurisé par Stripe. ", "Secure payment by Stripe. ") : ""}{L("Le restaurant vous rappelle pour confirmer.", "The restaurant will call you back to confirm.")}</p>
+                <p className="s-modal-note">{guarantee ? L("Paiement sécurisé par Stripe. ", "Secure payment by Stripe. ") : ""}{L(`${brand} confirme votre demande par téléphone ou par e-mail.`, `${brand} will confirm your request by phone or e-mail.`)}</p>
               </form>
             )}
           </div>

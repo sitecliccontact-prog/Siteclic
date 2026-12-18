@@ -27,9 +27,10 @@ export function PhotoForm() {
   const [needsOffer, setNeedsOffer] = useState(false);
 
   function add(list: FileList | null) {
-    const next = [...files, ...Array.from(list ?? []).filter((f) => f.type.startsWith("image/")).map((file) => ({ file, url: URL.createObjectURL(file) }))].slice(0, 4);
-    setFiles(next);
-    setError("");
+    const all = [...files, ...Array.from(list ?? []).filter((f) => f.type.startsWith("image/")).map((file) => ({ file, url: URL.createObjectURL(file) }))];
+    setFiles(all.slice(0, 4));
+    // Jury-500 n°103 : on dit pourquoi des photos n'ont pas été gardées.
+    setError(all.length > 4 ? `4 photos maximum : seules les 4 premières sont gardées. Retirez-en une pour en choisir une autre.` : "");
   }
 
   async function go() {

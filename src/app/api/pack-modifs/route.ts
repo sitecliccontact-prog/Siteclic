@@ -21,7 +21,7 @@ export async function POST(request: Request) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return NextResponse.json({ error: "Veuillez vous reconnecter." }, { status: 401 });
-  if (!billingEnabled()) return NextResponse.json({ error: "Le paiement ouvre très bientôt. Écrivez-nous si vous avez besoin de modifications en plus." }, { status: 409 });
+  if (!billingEnabled()) return NextResponse.json({ error: "Le paiement en ligne ouvre bientôt. En attendant, écrivez-nous si vous avez besoin de modifications en plus." }, { status: 409 });
   const body = await request.json().catch(() => ({}));
   const pack = EDIT_PACKS.find((p) => p.id === body?.pack);
   if (!pack) return NextResponse.json({ error: "Choisissez un pack." }, { status: 400 });

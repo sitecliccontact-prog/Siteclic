@@ -198,10 +198,11 @@ export function PublishButton({ id, initial, beforePublish, onPublished, compact
                       <button onClick={() => setConfirmRemove(false)} className="underline underline-offset-4">Non</button>
                     </p>
                   ) : (
-                    <div className="flex justify-between">
-                      <button onClick={() => setOpen(false)} className="text-white/60 hover:text-white">Fermer</button>
-                      <button onClick={() => setConfirmRemove(true)} className="text-white/40 hover:text-white/70">
-                        Retirer d&apos;Internet
+                    // Jury-500 n°113 : « Fermer » en grand, « Retirer d'Internet » loin en dessous (pas de toucher de travers).
+                    <div>
+                      <button onClick={() => setOpen(false)} className="w-full rounded-full border border-white/15 py-3 font-medium text-white/80 hover:text-white">Fermer</button>
+                      <button onClick={() => setConfirmRemove(true)} className="mt-8 text-xs text-white/35 underline-offset-4 hover:text-white/70 hover:underline">
+                        Retirer mon site d&apos;Internet
                       </button>
                     </div>
                   )}

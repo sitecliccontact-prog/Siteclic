@@ -3,6 +3,7 @@ import { after } from "next/server";
 import type { createClient } from "@/lib/supabase/server";
 import { notifyOwner, whenLabel } from "@/lib/push";
 import { allowAll, DAY, visitorKey } from "@/lib/rate";
+import { ownerActions } from "@/lib/resa-links";
 import { gated } from "@/lib/supabase/admin";
 
 type Supa = Awaited<ReturnType<typeof createClient>>;
@@ -16,10 +17,11 @@ export async function bookTable(supabase: Supa, b: BookingInput) {
   const res = await db.rpc("book_table", { ...base, p_table: b.table ?? "" });
   const out = res.error && (res.error.code === "PGRST202" || res.error.code === "42883") ? await db.rpc("request_reservation", base) : res;
   if (!out.error) {
-    after(() => notifyOwner(b.slug, {
+    after(async () => notifyOwner(b.slug, {
       title: "Nouvelle réservation",
       body: `${b.name}, ${b.people} pers., ${whenLabel(b.day, b.time)}${b.table ? ` · table ${b.table}` : ""}`,
       url: "/tableau-de-bord/reservations", tag: "reservation",
+      links: await ownerActions(b.slug, b.phone, b.day, b.time),
     }));
   }
   return out;

@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import { celebrate } from "@/components/Celebration";
 
 export type Order = {
@@ -11,12 +12,43 @@ export type Gift = { id: string; site: string; code: string; amount: number; buy
 
 const euros = (c: number) => `${(c / 100).toLocaleString("fr-FR", { minimumFractionDigits: c % 100 ? 2 : 0, maximumFractionDigits: 2 })} €`;
 const tel = (p: string) => p.replace(/[^\d+]/g, "");
+const parisDay = (d: Date) => new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Paris" }).format(d);
+
+/** Jury-500 n°194 et 198 : jour et heure de retrait (le jour de la commande, à l'heure choisie). */
+function pickupAt(o: Order) {
+  return `${parisDay(new Date(o.created_at))}T${o.pickup || "00:00"}`;
+}
+function pickupDay(o: Order) {
+  const d = parisDay(new Date(o.created_at));
+  const today = parisDay(new Date());
+  const tomorrow = parisDay(new Date(Date.now() + 86_400_000));
+  const yesterday = parisDay(new Date(Date.now() - 86_400_000));
+  if (d === today) return "Aujourd'hui";
+  if (d === tomorrow) return "Demain";
+  if (d === yesterday) return "Hier";
+  return new Intl.DateTimeFormat("fr-FR", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(`${d}T12:00:00Z`));
+}
+function late(o: Order) {
+  const now = new Date();
+  const nowKey = `${parisDay(now)}T${new Intl.DateTimeFormat("fr-FR", { hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "Europe/Paris" }).format(now)}`;
+  return o.status === "nouvelle" && pickupAt(o) < nowKey;
+}
+
 const when = (iso: string) => new Intl.DateTimeFormat("fr-FR", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Paris" }).format(new Date(iso));
 
 export function OrdersBoard({ orders, gifts, multiSite }: { orders: Order[]; gifts: Gift[]; multiSite: boolean }) {
   const [list, setList] = useState(orders);
   const [cards, setCards] = useState(gifts);
   const [err, setErr] = useState("");
+  const [cancelled, setCancelled] = useState<Order | null>(null);
+  const router = useRouter();
+  // Jury-500 n°178 : le tableau se met à jour tout seul toutes les 30 secondes.
+  useEffect(() => setList(orders), [orders]);
+  useEffect(() => setCards(gifts), [gifts]);
+  useEffect(() => {
+    const t = setInterval(() => { if (document.visibilityState === "visible") router.refresh(); }, 30_000);
+    return () => clearInterval(t);
+  }, [router]);
 
   async function setStatus(o: Order, status: Order["status"]) {
     setErr("");
@@ -24,6 +56,7 @@ export function OrdersBoard({ orders, gifts, multiSite }: { orders: Order[]; gif
     const res = await fetch(`/api/commandes/${o.id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ status }) }).catch(() => null);
     if (!res?.ok) { setErr("La modification n'est pas passée. Réessayez."); setList((l) => l.map((x) => (x.id === o.id ? o : x))); }
     else if (status === "retiree") celebrate("Commande remise");
+    else if (status === "annulee") setCancelled(o);
   }
   async function setUsed(g: Gift, used: boolean) {
     setCards((l) => l.map((x) => (x.id === g.id ? { ...x, used } : x)));
@@ -31,7 +64,7 @@ export function OrdersBoard({ orders, gifts, multiSite }: { orders: Order[]; gif
     if (!res?.ok) { setErr("La modification n'est pas passée. Réessayez."); setCards((l) => l.map((x) => (x.id === g.id ? g : x))); }
   }
 
-  const active = list.filter((o) => o.status === "nouvelle" || o.status === "prete");
+  const active = list.filter((o) => o.status === "nouvelle" || o.status === "prete").sort((a, b) => pickupAt(a).localeCompare(pickupAt(b)));
   const done = list.filter((o) => o.status === "retiree" || o.status === "annulee");
   const todayTotal = list.filter((o) => o.status !== "annulee" && new Date(o.created_at).toDateString() === new Date().toDateString()).reduce((s, o) => s + o.total, 0);
 
@@ -43,6 +76,16 @@ export function OrdersBoard({ orders, gifts, multiSite }: { orders: Order[]; gif
         <Stat n={String(cards.filter((g) => !g.used).length)} label="cartes cadeaux" />
       </div>
       {err && <p className="text-sm text-red-400">{err}</p>}
+      {cancelled && (
+        <div role="status" className="rounded-2xl border border-line bg-card p-4 text-sm">
+          <p>Commande de <b>{cancelled.name}</b> annulée. Prévenez le client :</p>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <a href={`sms:${tel(cancelled.phone)}?&body=${encodeURIComponent(`Bonjour ${cancelled.name.trim().split(" ")[0]}, nous sommes désolés : votre commande${cancelled.site ? ` chez ${cancelled.site}` : ""} ne peut pas être préparée. N'hésitez pas à nous appeler.`)}`}
+              onClick={() => setCancelled(null)} className="rounded-full bg-emerald-500/90 px-4 py-2 font-medium text-white">Prévenir par SMS</a>
+            <button onClick={() => setCancelled(null)} className="rounded-full border border-line px-4 py-2">Plus tard</button>
+          </div>
+        </div>
+      )}
 
       <div>
         <h2 className="text-xs font-medium uppercase tracking-[0.18em] text-muted">À préparer</h2>
@@ -91,13 +134,16 @@ function Stat({ n, label, hot }: { n: string; label: string; hot?: boolean }) {
 }
 
 function OrderCard({ o, multiSite, onStatus }: { o: Order; multiSite: boolean; onStatus: (o: Order, s: Order["status"]) => void }) {
+  // Jury-500 n°179 : « Annuler » demande d'abord « Sûr ? ».
+  const [sure, setSure] = useState(false);
   const ready = `Bonjour ${o.name.trim().split(" ")[0]}, votre commande${o.site ? ` chez ${o.site}` : ""} est prête ! Vous pouvez venir la chercher. À tout de suite.`;
   return (
     <li className="rounded-2xl border border-line bg-card p-4">
       <div className="flex items-start gap-4">
-        <div className="grid h-14 w-16 shrink-0 place-items-center rounded-xl bg-white/5 text-center">
+        <div className={`grid h-16 w-[4.5rem] shrink-0 place-items-center rounded-xl text-center ${late(o) ? "bg-red-500/15" : "bg-white/5"}`}>
+          <span className="text-[11px] text-muted">{pickupDay(o)}</span>
           <span className="font-display text-lg font-semibold leading-none">{o.pickup.replace(":", "h")}</span>
-          <span className="text-[11px] text-muted">retrait</span>
+          <span className={`text-[11px] ${late(o) ? "text-red-300" : "text-muted"}`}>{late(o) ? "en retard" : "retrait"}</span>
         </div>
         <div className="min-w-0 flex-1">
           <p className="font-medium">{o.name}</p>
@@ -118,7 +164,14 @@ function OrderCard({ o, multiSite, onStatus }: { o: Order; multiSite: boolean; o
         {o.status === "nouvelle" && (
           <>
             <button onClick={() => onStatus(o, "prete")} className="rounded-full bg-clic px-4 py-2 font-medium text-white">C&apos;est prêt</button>
-            <button onClick={() => onStatus(o, "annulee")} className="rounded-full border border-line px-4 py-2">Annuler</button>
+            {sure ? (
+              <>
+                <button onClick={() => { setSure(false); onStatus(o, "annulee"); }} className="rounded-full bg-red-500/80 px-4 py-2 font-medium text-white">Oui, annuler</button>
+                <button onClick={() => setSure(false)} className="rounded-full border border-line px-4 py-2">Non</button>
+              </>
+            ) : (
+              <button onClick={() => setSure(true)} className="rounded-full border border-line px-4 py-2">Annuler</button>
+            )}
           </>
         )}
         {o.status === "prete" && (

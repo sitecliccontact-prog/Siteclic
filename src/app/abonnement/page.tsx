@@ -59,7 +59,7 @@ export default async function SubscriptionPage({ searchParams }: { searchParams:
               {enabled ? (
                 <PlanPicker retour={retour} />
               ) : (
-                <p className="rounded-2xl bg-sand px-4 py-3 text-center text-sm text-muted">Le paiement ouvre très bientôt. En attendant, tout est inclus.</p>
+                <p className="rounded-2xl bg-sand px-4 py-3 text-center text-sm text-muted">Le paiement en ligne ouvre bientôt. En attendant, tout est inclus : écrivez-nous si vous avez besoin de plus.</p>
               )}
             </div>
             <p className="mt-4 text-center text-xs text-muted">Paiement sécurisé par Stripe. Carte bancaire, Apple Pay, Google Pay.</p>

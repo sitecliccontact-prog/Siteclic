@@ -584,7 +584,7 @@ function StaffCard({ id, team }: P) {
     const e = email.trim().toLowerCase();
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)) return setMsg("Cet e-mail ne semble pas valide.");
     const { error } = await db.from("site_staff").insert({ site_id: id, email: e });
-    if (error) return setMsg("Ajout impossible (texte SQL 23 pas encore passé ?).");
+    if (error) return setMsg("Cette option n'est pas encore prête. Réessayez plus tard.");
     setList((l) => [...new Set([...l, e])]);
     setEmail("");
     setMsg(`${e} peut maintenant changer le menu du jour : il crée son compte SiteClic avec cet e-mail, puis « Mon espace employé ».`);
@@ -636,7 +636,7 @@ function PhoneCard({ id, content, busy, save, team, onSaved }: P) {
         <Toggle on={ph.enabled} label="Standard IA" disabled={busy} onClick={() => save({ phoneAi: { enabled: !ph.enabled, greeting: greeting.trim() } }, ph.enabled ? "Standard coupé." : "Standard IA activé ✓")} /></Row>
       {team && (
         <div className="mt-3 flex gap-2">
-          <input value={num} onChange={(e) => setNum(e.target.value)} maxLength={30} placeholder="+33…" className={input} aria-label="Numéro Twilio" />
+          <input value={num} onChange={(e) => setNum(e.target.value)} maxLength={30} placeholder="Votre numéro de téléphone IA (+33…)" className={input} aria-label="Votre numéro de téléphone IA" />
           <button type="button" onClick={setNumber} className={ghost}>Attribuer</button>
         </div>
       )}
