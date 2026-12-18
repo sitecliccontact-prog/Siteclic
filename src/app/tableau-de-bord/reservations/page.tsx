@@ -52,7 +52,7 @@ export default async function ReservationsPage() {
             Le tableau n&apos;est pas encore activé (code BDD-{error.code}).
           </p>
         )}
-        <Board initial={list} multiSite={(sites ?? []).length > 1} />
+        <Board initial={list} multiSite={(sites ?? []).length > 1} sites={(sites ?? []).map((s) => ({ id: s.id as string, name: s.name as string }))} />
         <AgendaCard sites={agenda} origin={origin} />
       </section>
     </main>

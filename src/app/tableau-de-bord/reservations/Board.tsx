@@ -20,8 +20,9 @@ const parisDay = (offset = 0) => new Intl.DateTimeFormat("en-CA", { timeZone: "E
 const first = (n: string) => n.trim().split(" ")[0];
 const smsLink = (phone: string, body: string) => `sms:${tel(phone)}?&body=${encodeURIComponent(body)}`;
 
-export function Board({ initial, multiSite }: { initial: Resa[]; multiSite: boolean }) {
+export function Board({ initial, multiSite, sites = [] }: { initial: Resa[]; multiSite: boolean; sites?: { id: string; name: string }[] }) {
   const [list, setList] = useState(initial);
+  const add = (r: Resa) => setList((l) => [...l, r].sort((a, b) => (a.day + a.time).localeCompare(b.day + b.time)));
   const [err, setErr] = useState("");
   const today = parisDay();
   const tomorrow = parisDay(1);
@@ -58,6 +59,7 @@ export function Board({ initial, multiSite }: { initial: Resa[]; multiSite: bool
         <Stat n={confirmed.filter((r) => r.day === today).reduce((s, r) => s + r.people, 0)} label="couverts ce jour" />
       </div>
       {err && <p className="text-sm text-red-400">{err}</p>}
+      {sites.length > 0 && <AddBooking sites={sites} onAdded={add} />}
       {reminders.length > 0 && (
         <div className="rounded-2xl border border-clic/40 bg-clic/5 p-4">
           <p className="font-medium">🔔 Rappels pour demain ({reminders.length})</p>
@@ -283,5 +285,64 @@ function QuoteTools({ r }: { r: Resa }) {
         </div>
       )}
     </div>
+  );
+}
+
+/** Jury-500 n°175 : ajouter à la main une réservation prise au téléphone ou au comptoir. */
+function AddBooking({ sites, onAdded }: { sites: { id: string; name: string }[]; onAdded: (r: Resa) => void }) {
+  const [open, setOpen] = useState(false);
+  const [site, setSite] = useState(sites[0]?.id ?? "");
+  const [name, setName] = useState("");
+  const [phone, setPhone] = useState("");
+  const [day, setDay] = useState(parisDay());
+  const [time, setTime] = useState("20:00");
+  const [people, setPeople] = useState(2);
+  const [message, setMessage] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState("");
+  const field = "w-full rounded-xl border border-line bg-cream px-3 py-2.5 text-ink";
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    setBusy(true); setErr("");
+    const res = await fetch("/api/reservations", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ site, name, phone, day, time, people, message }) }).catch(() => null);
+    const data = res ? await res.json().catch(() => ({})) : {};
+    setBusy(false);
+    if (!res?.ok) return setErr(data.error ?? "Pas de connexion, réessayez.");
+    if (data.resa) onAdded(data.resa as Resa);
+    celebrate("Réservation ajoutée");
+    setName(""); setPhone(""); setMessage(""); setOpen(false);
+  }
+  if (!open) {
+    return (
+      <button type="button" onClick={() => setOpen(true)} className="w-full rounded-2xl border border-dashed border-line px-4 py-3 text-sm font-medium text-muted hover:border-ink/50 hover:text-ink">
+        + Ajouter une réservation (prise au téléphone)
+      </button>
+    );
+  }
+  return (
+    <form onSubmit={submit} className="rounded-2xl border border-line bg-card p-4">
+      <div className="flex items-center justify-between">
+        <p className="font-medium">Nouvelle réservation</p>
+        <button type="button" onClick={() => setOpen(false)} aria-label="Fermer" className="h-8 w-8 rounded-full border border-line">×</button>
+      </div>
+      <p className="mt-1 text-xs text-muted">Elle est confirmée tout de suite et compte dans vos places par service.</p>
+      <div className="mt-3 grid gap-2 sm:grid-cols-2">
+        {sites.length > 1 && (
+          <select value={site} onChange={(e) => setSite(e.target.value)} className={`${field} sm:col-span-2`} aria-label="Site">
+            {sites.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+          </select>
+        )}
+        <input value={name} onChange={(e) => setName(e.target.value)} required maxLength={80} placeholder="Nom" className={field} />
+        <input value={phone} onChange={(e) => setPhone(e.target.value)} inputMode="tel" maxLength={30} placeholder="Téléphone (facultatif)" className={field} />
+        <input type="date" value={day} min={parisDay()} onChange={(e) => setDay(e.target.value)} required className={field} aria-label="Jour" />
+        <div className="flex gap-2">
+          <input type="time" value={time} step={900} onChange={(e) => setTime(e.target.value)} required className={field} aria-label="Heure" />
+          <input type="number" value={people} min={1} max={60} onChange={(e) => setPeople(Math.max(1, Number(e.target.value) || 1))} className={`${field} w-24`} aria-label="Personnes" />
+        </div>
+        <input value={message} onChange={(e) => setMessage(e.target.value)} maxLength={300} placeholder="Note (facultatif) : anniversaire, terrasse…" className={`${field} sm:col-span-2`} />
+      </div>
+      {err && <p className="mt-2 text-sm text-red-400">{err}</p>}
+      <button type="submit" disabled={busy || !name.trim()} className="mt-3 w-full rounded-full bg-clic px-5 py-3 font-medium text-white disabled:opacity-50">{busy ? "Ajout…" : "Ajouter"}</button>
+    </form>
   );
 }

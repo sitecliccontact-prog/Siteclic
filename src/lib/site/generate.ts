@@ -347,6 +347,22 @@ Pour reviews, faq et specialHours, renvoie la liste COMPLÈTE (existant + ajouts
   );
 }
 
+/** Jury-500 n°387 : l'IA a changé le téléphone, un horaire ou un prix alors que la demande n'en parlait pas ? On prévient. */
+function surpriseChanges(before: SiteContent, after: SiteContent, instruction: string): string {
+  const ask = instruction.toLowerCase();
+  const found: string[] = [];
+  const digits = (x: string | undefined) => (x ?? "").replace(/\D/g, "");
+  if (digits(before.contact.phone) !== digits(after.contact.phone) && !/t[ée]l[ée]phone|t[ée]l\b|num[ée]ro|portable|appel/.test(ask)) found.push("le téléphone");
+  if (JSON.stringify(before.hours) !== JSON.stringify(after.hours) && !/horaire|heure|ouv|ferm|\d\s*h|midi|soir|matin|lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche/.test(ask)) found.push("les horaires");
+  const prices = (c: SiteContent) => new Map(c.offer.categories.flatMap((k) => k.items.map((i) => [i.name.trim().toLowerCase(), (i.price ?? "").replace(/\s/g, "")] as const)));
+  const was = prices(before);
+  const moved = [...prices(after)].filter(([name, price]) => was.has(name) && was.get(name) !== price).map(([name]) => name);
+  if (moved.length && !/prix|€|euro|tarif|co[uû]te|augment|baiss|promo|r[ée]duc/.test(ask)) found.push(moved.length === 1 ? `le prix de « ${moved[0]} »` : `${moved.length} prix`);
+  if (!found.length) return "";
+  const list = found.length > 1 ? `${found.slice(0, -1).join(", ")} et ${found[found.length - 1]}` : found[0];
+  return `J'ai aussi changé ${list}, sans que vous l'ayez demandé : c'est voulu ? Sinon, touchez la flèche « Annuler » en haut.`;
+}
+
 export async function editSiteContent(current: SiteContent, instruction: string, capture?: string) {
   const text = `<site_actuel>\n${JSON.stringify(forAi(current))}\n</site_actuel>\n\n<demande>\n${instruction}\n</demande>`;
   // Si la demande parle de photos, on montre les photos à l'IA pour qu'elle sache laquelle est laquelle.
@@ -401,8 +417,9 @@ export async function editSiteContent(current: SiteContent, instruction: string,
     ? (contentChanged && !/^c'est noté/i.test(result.reply.trim()) ? `${result.reply.trim()} ${settingsReply}` : settingsReply)
     : result.reply;
   const allowed = new Set(current.photos);
+  const warn = surpriseChanges(current, edited, instruction);
   return {
-    reply,
+    reply: warn ? `${reply} ⚠️ ${warn}` : reply,
     content: { ...edited, photos: edited.photos.filter((u) => allowed.has(u)) },
     settings: patch,
   };

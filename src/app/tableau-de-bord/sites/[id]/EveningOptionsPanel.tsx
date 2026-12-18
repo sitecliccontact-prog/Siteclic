@@ -25,7 +25,12 @@ async function post(url: string, body: object) {
   return { ok: Boolean(res?.ok), d: d ?? {} };
 }
 
-function useSlug(id: string) {
+/** Jury-500 n°121 : chaque e-mail aux inscrits finit par un lien « Ne plus recevoir » qui marche tout seul. */
+export function unsubLine(slug: string | null) {
+  return slug ? `\n\nNe plus recevoir ces e-mails : ${typeof window !== "undefined" ? window.location.origin : "https://siteclic.vercel.app"}/desinscription?s=${encodeURIComponent(slug)}` : "";
+}
+
+export function useSlug(id: string) {
   const [slug, setSlug] = useState<string | null>(id.startsWith("exemple-") ? id : null);
   useEffect(() => {
     if (id.startsWith("exemple-")) return;
@@ -108,7 +113,7 @@ function TonightCard({ id, content, busy, save, team }: P) {
       </div>
       {live && (emails.length > 0 || phones.length > 0) && (
         <div className="mt-3 flex flex-wrap gap-2">
-          {emails.length > 0 && <a href={`mailto:?bcc=${emails.slice(0, 80).join(",")}&subject=${encodeURIComponent(`Ce soir chez ${content.brand.name}`)}&body=${encodeURIComponent(msg)}`} className="rounded-full bg-clic px-4 py-2 text-sm font-medium text-white">✉️ Prévenir {emails.length} client{emails.length > 1 ? "s" : ""} par e-mail</a>}
+          {emails.length > 0 && <a href={`mailto:?bcc=${emails.slice(0, 80).join(",")}&subject=${encodeURIComponent(`Ce soir chez ${content.brand.name}`)}&body=${encodeURIComponent(msg + unsubLine(slug))}`} className="rounded-full bg-clic px-4 py-2 text-sm font-medium text-white">✉️ Prévenir {emails.length} client{emails.length > 1 ? "s" : ""} par e-mail</a>}
           {phones.length > 0 && <a href={`sms:${phones.slice(0, 40).join(",")}?&body=${encodeURIComponent(msg)}`} className="rounded-full border border-clic/60 px-4 py-2 text-sm font-medium text-clic">💬 Par message ({phones.length})</a>}
         </div>
       )}

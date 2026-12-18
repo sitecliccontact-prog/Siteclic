@@ -15,7 +15,7 @@ export function ForgotForm({ expired }: { expired: boolean }) {
   const [loading, setLoading] = useState(false);
   const [sent, setSent] = useState(false);
   const [error, setError] = useState<string | null>(
-    expired ? "Ce lien ne fonctionne plus. Demandez-en un nouveau, puis ouvrez-le sur ce même téléphone, dans le même navigateur." : null,
+    expired ? "Ce lien ne fonctionne plus (déjà utilisé ou trop ancien). Demandez-en un nouveau ci-dessous." : null,
   );
 
   async function onSubmit(e: React.FormEvent) {
@@ -23,6 +23,11 @@ export function ForgotForm({ expired }: { expired: boolean }) {
     if (!/^\S+@\S+\.\S+$/.test(email)) return setError("Cette adresse e-mail ne semble pas valide.");
     setLoading(true);
     setError(null);
+    // Jury-500 n°28 : d'abord le lien qui marche sur tous les appareils (envoyé par le serveur).
+    const viaServer = await fetch("/api/mot-de-passe", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email: email.trim() }) })
+      .then((r) => r.json() as Promise<{ ok?: boolean; fallback?: boolean; error?: string }>).catch(() => ({ fallback: true } as { ok?: boolean; fallback?: boolean; error?: string }));
+    if (viaServer.ok) { setLoading(false); return setSent(true); }
+    if (viaServer.error) { setLoading(false); return setError(viaServer.error); }
     const { error } = await createClient().auth.resetPasswordForEmail(email.trim(), {
       redirectTo: `${window.location.origin}/auth/callback?next=/nouveau-mot-de-passe`,
     });
