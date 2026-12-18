@@ -32,7 +32,7 @@ export function ImportForm() {
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok && data.needsSubscription) throw new NeedsOffer(data.error);
-      if (!res.ok) throw new Error(data.error || (res.status === 504 ? "L'IA a mis trop de temps à répondre. Réessayez. (code 504)" : "L'import a échoué. Réessayez dans un instant. (code HTTP " + res.status + ")"));
+      if (!res.ok) throw new Error(data.error || "Ça n'a pas marché. Réessayez dans 1 minute.");
       router.push(`/apercu/${data.id}?nouveau=1`);
     } catch (err) {
       setNeedsOffer(err instanceof NeedsOffer);

@@ -103,7 +103,7 @@ export function Wizard({ defaultName }: { defaultName: string }) {
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok && data.needsSubscription) { setOfferPass(Boolean(data.pass)); throw new NeedsOffer(data.error); }
-      if (!res.ok) throw new Error(data.error || (res.status === 504 ? "L'IA a mis trop de temps à répondre. Réessayez. (code 504)" : "La création a échoué. Réessayez dans un instant. (code HTTP " + res.status + ")"));
+      if (!res.ok) throw new Error(data.error || "Ça n'a pas marché. Réessayez dans 1 minute.");
       try { localStorage.removeItem(DRAFT_KEY); } catch {}
       router.push(`/apercu/${data.id}?nouveau=1`);
     } catch (e) {
@@ -222,7 +222,13 @@ export function Wizard({ defaultName }: { defaultName: string }) {
         <a href="/abonnement?retour=/tableau-de-bord/creer" className="mt-3 block rounded-full bg-clic px-5 py-3 text-center font-medium text-white">Voir les tarifs</a>
       )}
 
-      <div className="mt-10 flex items-center justify-between gap-3">
+      {/* Jury-500 n°80 : on dit pourquoi « Continuer » est grisé. */}
+      {!canNext && (
+        <p className="mt-8 text-right text-sm text-muted">
+          {step === 0 ? "Choisissez ou écrivez votre métier pour continuer." : step === 1 ? "Écrivez le nom de votre commerce pour continuer." : step === 2 ? "Écrivez au moins une ligne pour continuer." : step === STEPS.length - 1 ? "Choisissez une ambiance pour continuer." : ""}
+        </p>
+      )}
+      <div className={`${canNext ? "mt-10" : "mt-3"} flex items-center justify-between gap-3`}>
         <button
           onClick={() => (step === 0 ? router.push("/tableau-de-bord") : setStep(step - 1))}
           className="rounded-full px-5 py-3 text-sm font-medium text-muted transition hover:text-ink"

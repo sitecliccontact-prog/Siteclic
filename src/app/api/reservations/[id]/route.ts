@@ -1,12 +1,19 @@
-import { ownerReplyTo } from "@/lib/push";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
-import { sendEmail } from "@/lib/email";
+import { mailCustomer } from "@/lib/resa-mail";
 
 /* Le commerçant confirme, refuse ou supprime une demande (protégé : seulement ses propres sites). */
 
-const Body = z.object({ status: z.enum(["nouvelle", "confirmee", "refusee"]) });
+/* Jury-500 n°176 : on peut aussi changer le jour, l'heure ou le nombre de personnes (le client a rappelé).
+   n°295 : petit mot facultatif envoyé au client avec le refus. */
+const Body = z.object({
+  status: z.enum(["nouvelle", "confirmee", "refusee"]).optional(),
+  note: z.string().trim().max(300).optional(),
+  day: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+  time: z.string().regex(/^[0-2]\d:[0-5]\d$/).optional(),
+  people: z.number().int().min(1).max(500).optional(),
+});
 
 async function auth() {
   const supabase = await createClient();
@@ -20,13 +27,22 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
   if (!user) return NextResponse.json({ error: "Veuillez vous reconnecter." }, { status: 401 });
   const parsed = Body.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: "Demande invalide." }, { status: 400 });
+  const b = parsed.data;
   const { data: before } = await supabase.from("reservations").select("status").eq("id", id).maybeSingle();
-  const { data, error } = await supabase.from("reservations").update({ status: parsed.data.status, seen: true }).eq("id", id).select("id").maybeSingle();
+  const patch: Record<string, unknown> = { seen: true };
+  if (b.status) patch.status = b.status;
+  if (b.day) patch.day = b.day;
+  if (b.time) patch.time = b.time;
+  if (b.people) patch.people = b.people;
+  const { data, error } = await supabase.from("reservations").update(patch).eq("id", id).select("id").maybeSingle();
   if (error || !data) return NextResponse.json({ error: "Impossible de modifier cette réservation." }, { status: 500 });
   // Jury n°6 : le client est prévenu tout seul quand le restaurant confirme (ou refuse), s'il a laissé son e-mail.
+  // Une réservation confirmée dont on change le jour, l'heure ou le nombre : le client reçoit la nouvelle confirmation.
   let mailed = false;
-  if (before?.status !== parsed.data.status && parsed.data.status !== "nouvelle") {
-    mailed = await tellCustomer(supabase, id, parsed.data.status === "confirmee").catch(() => false);
+  const changedStatus = b.status && before?.status !== b.status && b.status !== "nouvelle";
+  const moved = !b.status && (b.day || b.time || b.people) && before?.status === "confirmee";
+  if (changedStatus || moved) {
+    mailed = await tellCustomer(supabase, id, changedStatus ? b.status === "confirmee" : true, b.note ?? "").catch(() => false);
   }
   return NextResponse.json({ ok: true, mailed });
 }
@@ -40,48 +56,9 @@ export async function DELETE(_request: Request, { params }: { params: Promise<{ 
   return NextResponse.json({ ok: true });
 }
 
-const DAYS = ["dimanche", "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi"];
-const MONTHS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"];
-
-async function tellCustomer(supabase: Awaited<ReturnType<typeof createClient>>, id: string, ok: boolean) {
+async function tellCustomer(supabase: Awaited<ReturnType<typeof createClient>>, id: string, ok: boolean, note: string) {
   const { data: r } = await supabase.from("reservations").select("*, sites(name, slug, content)").eq("id", id).maybeSingle();
-  const email = String(r?.email ?? "");
-  if (!r || !email.includes("@")) return false;
-  const site = (r as { sites?: { name?: string; slug?: string; content?: { brand?: { name?: string }; contact?: { phone?: string; address?: string } } } }).sites;
-  const brand = site?.content?.brand?.name || site?.name || "La maison";
-  const phone = site?.content?.contact?.phone ?? "";
-  const d = new Date(`${r.day}T12:00:00Z`);
-  const when = `${DAYS[d.getUTCDay()]} ${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]} à ${String(r.time).replace(":", "h")}`;
-  const replyTo = await ownerReplyTo(site?.slug, (site?.content?.contact as { email?: string } | undefined)?.email);
-  const people = `${r.people} personne${r.people > 1 ? "s" : ""}`;
-  // Jury n°289 : un rendez-vous (coiffeuse, institut…) n'est pas « une table pour 1 personne ».
-  const rdv = r.kind === "rdv";
-  const what = rdv
-    ? `votre rendez-vous${r.service ? ` (${r.service})` : ""}, ${when}${r.table_label ? ` avec ${r.table_label}` : ""}`
-    : `votre table pour ${people}, ${when}${r.table_label ? ` (table ${r.table_label})` : ""}`;
-  const noun = rdv ? "rendez-vous" : "réservation";
-  return sendEmail(ok ? {
-    to: email, replyTo,
-    subject: `Votre ${noun} chez ${brand} est confirmé${rdv ? "" : "e"}`,
-    kicker: brand,
-    title: `Votre ${noun} est confirmé${rdv ? "" : "e"}`,
-    lines: [
-      `Bonjour ${String(r.name).split(" ")[0]},`,
-      `${brand} confirme ${what}.`,
-      site?.content?.contact?.address ? `Adresse : ${site.content.contact.address}` : "",
-      phone ? `Un empêchement ? Prévenez ${brand} au ${phone}.` : `Un empêchement ? Merci de prévenir ${brand}.`,
-    ].filter(Boolean),
-    footer: `Vous recevez cet e-mail car vous avez ${rdv ? "pris rendez-vous" : "réservé"} sur le site de ${brand}.`,
-  } : {
-    to: email, replyTo,
-    subject: `Votre demande de ${noun} chez ${brand}`,
-    kicker: brand,
-    title: "Désolé, ce n'est pas possible",
-    lines: [
-      `Bonjour ${String(r.name).split(" ")[0]},`,
-      rdv ? `${brand} ne peut pas vous recevoir ${when}.` : `${brand} ne peut pas vous accueillir ${when} pour ${people}.`,
-      phone ? `Pour trouver un autre moment, appelez le ${phone}.` : "N'hésitez pas à refaire une demande pour un autre moment.",
-    ],
-    footer: `Vous recevez cet e-mail car vous avez fait une demande sur le site de ${brand}.`,
-  });
+  if (!r) return false;
+  const site = (r as { sites?: { name?: string; slug?: string; content?: { brand?: { name?: string }; contact?: { phone?: string; address?: string; email?: string } } } }).sites;
+  return mailCustomer({ ...r, email: String(r.email ?? ""), slug: site?.slug, siteName: site?.name, content: site?.content }, ok, note);
 }

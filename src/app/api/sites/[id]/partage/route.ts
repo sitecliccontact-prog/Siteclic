@@ -1,6 +1,7 @@
 import { randomBytes } from "node:crypto";
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { notReadyResponse } from "@/lib/not-ready-server";
 
 /** « Partager l'aperçu » : donne (ou crée) le lien secret qui montre le site sans le mettre en ligne. */
 export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
@@ -10,7 +11,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   if (!user) return NextResponse.json({ error: "Veuillez vous reconnecter." }, { status: 401 });
 
   const { data: site, error } = await supabase.from("sites").select("id, share_token").eq("id", id).maybeSingle();
-  if (error) return NextResponse.json({ error: "Le partage n'est pas encore activé (SQL n°20 à lancer dans Supabase)." }, { status: 500 });
+  if (error) return await notReadyResponse("partage (SQL 20)", 500);
   if (!site) return NextResponse.json({ error: "Site introuvable." }, { status: 404 });
 
   let token: string | null = site.share_token ?? null;

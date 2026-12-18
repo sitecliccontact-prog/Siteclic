@@ -43,7 +43,8 @@ function anon() {
 }
 
 type Target = { endpoint: string; p256dh: string; auth: string };
-type Note = { title: string; body: string; url?: string; tag?: string };
+/** links : boutons en plus dans l'e-mail au commerçant (ex. « Confirmer » / « Refuser » en 1 toucher, jury-500 n°308). */
+type Note = { title: string; body: string; url?: string; tag?: string; links?: { label: string; url: string }[] };
 
 export async function sendTo(targets: Target[], note: Note) {
   const k = vapidKeys();
@@ -68,29 +69,33 @@ export async function sendTo(targets: Target[], note: Note) {
 /** Prévient le commerçant d'un site (nouvelle réservation, commande…). Ne fait jamais échouer la demande du client. */
 export async function notifyOwner(slug: string | undefined, note: Note) {
   if (!slug || !supabaseReady || slug.startsWith("exemple-")) return;
+  // Jury-500 n°309 : le nom du site dans la notification (« Belati Bandol · Paul, 4 pers., samedi 20 h »).
+  const owner = await anon().rpc("owner_contact", { p_key: serverKey(), p_slug: slug })
+    .then(({ data, error }) => (error ? null : ((Array.isArray(data) ? data[0] : data) as { email?: string; site?: string } | null)), () => null);
+  const named = owner?.site ? { ...note, body: `${owner.site} · ${note.body}` } : note;
   await Promise.all([
     (async () => {
       const { data } = await anon().rpc("push_targets", { p_key: serverKey(), p_slug: slug });
-      await sendTo((data as Target[] | null) ?? [], note);
+      await sendTo((data as Target[] | null) ?? [], named);
     })().catch((e) => console.error("Notification", e)),
-    emailOwner(slug, note),
+    emailOwner(owner, note),
   ]);
 }
 
 /** Le même message, par e-mail, à l'adresse du commerçant (s'il n'a pas coupé les e-mails dans « Mon compte »). */
-async function emailOwner(slug: string, note: Note) {
+async function emailOwner(row: { email?: string; site?: string } | null, note: Note) {
   if (!emailEnabled()) return;
   try {
-    const { data, error } = await anon().rpc("owner_contact", { p_key: serverKey(), p_slug: slug });
-    const row = (Array.isArray(data) ? data[0] : data) as { email?: string; site?: string } | null;
-    if (error || !row?.email) return;
+    if (!row?.email) return;
     await sendEmail({
       to: row.email,
       subject: `${note.title.replace(/[✓✔]/g, "").trim()} · ${row.site ?? "votre site"}`,
       kicker: row.site,
       title: note.title,
       lines: [note.body],
-      cta: { label: "Ouvrir SiteClic", url: `${APP_URL}${note.url ?? "/tableau-de-bord"}` },
+      ...(note.links?.length
+        ? { cta: note.links[0], links: [...note.links.slice(1), { label: "Ouvrir SiteClic", url: `${APP_URL}${note.url ?? "/tableau-de-bord"}` }] }
+        : { cta: { label: "Ouvrir SiteClic", url: `${APP_URL}${note.url ?? "/tableau-de-bord"}` } }),
       footer: OWNER_FOOTER,
     });
   } catch (e) {

@@ -13,6 +13,7 @@ export function ClientsBoard({ applications, subscribers, multiSite }: { applica
   const [tab, setTab] = useState<"cand" | "subs">(applications.length || !subscribers.length ? "cand" : "subs");
   const [apps, setApps] = useState(applications);
   const [subs, setSubs] = useState(subscribers);
+  const [sure, setSure] = useState<string | null>(null);
   const supabase = createClient();
 
   async function openCv(path: string) {
@@ -56,7 +57,15 @@ export function ClientsBoard({ applications, subscribers, multiSite }: { applica
                 {a.phone && <a href={`sms:${a.phone.replace(/[^\d+]/g, "")}?body=${encodeURIComponent(`Bonjour ${first(a.name)}, merci pour votre candidature${a.site ? ` chez ${a.site}` : ""}. Seriez-vous disponible pour un entretien ?`)}`} onClick={() => seen(a.id)} className="rounded-full border border-line px-4 py-2 text-sm">SMS entretien</a>}
                 {a.email && <a href={`mailto:${a.email}`} onClick={() => seen(a.id)} className="rounded-full border border-line px-4 py-2 text-sm">E-mail</a>}
                 {a.cv && <button type="button" onClick={() => { void openCv(a.cv); void seen(a.id); }} className="rounded-full border border-line px-4 py-2 text-sm">📎 Voir le CV</button>}
-                <button type="button" onClick={() => remove(a.id)} className="px-2 py-2 text-sm text-muted underline underline-offset-4">Supprimer</button>
+                {/* Jury-500 n°449 : « Sûr ? » avant de supprimer une candidature. */}
+                {sure === a.id ? (
+                  <span className="flex items-center gap-1">
+                    <button type="button" onClick={() => { setSure(null); void remove(a.id); }} className="rounded-full bg-red-500/90 px-3 py-2 text-sm font-medium text-white">Oui, supprimer</button>
+                    <button type="button" onClick={() => setSure(null)} className="px-2 py-2 text-sm text-muted">Non</button>
+                  </span>
+                ) : (
+                  <button type="button" onClick={() => setSure(a.id)} className="px-2 py-2 text-sm text-muted underline underline-offset-4">Supprimer</button>
+                )}
               </div>
             </li>
           ))}

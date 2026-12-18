@@ -20,6 +20,6 @@ export async function POST(request: Request) {
   if (!parsed.success) return NextResponse.json({ error: "Valeurs invalides." }, { status: 400 });
   const b = parsed.data;
   const { error } = await supabase.rpc("app_settings_set", { p_free_trial: b.free_trial, p_budget: b.free_budget_cents, p_free_publish: b.free_publish, p_ip_max: b.max_per_ip_day });
-  if (error) return NextResponse.json({ error: "Enregistrement impossible (texte SQL 14 ajouté ?)." }, { status: 500 });
+  if (error) return NextResponse.json({ error: "Enregistrement impossible pour le moment. Réessayez plus tard." }, { status: 500 });
   return NextResponse.json({ ok: true });
 }

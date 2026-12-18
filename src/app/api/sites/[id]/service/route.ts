@@ -3,6 +3,7 @@ import { z } from "zod";
 import { sendEmail } from "@/lib/email";
 import { LEGAL } from "@/lib/legal";
 import { createClient } from "@/lib/supabase/server";
+import { notReadyResponse } from "@/lib/not-ready-server";
 
 /* Services mis en place par l'équipe SiteClic (options du 04/12 soir) :
    adresse e-mail pro, pub Instagram du quartier, réponses automatiques Instagram/Facebook.
@@ -40,7 +41,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   const { data: status, error } = await supabase.rpc("service_request", { p_site: id, p_kind: kind, p_data: parsed.data, p_stop: stop });
   if (error) {
     console.error("Service", kind, error);
-    return NextResponse.json({ error: "Demande impossible pour le moment. (texte SQL 24 pas encore passé ?)" }, { status: 503 });
+    return await notReadyResponse("service (SQL 24)", 503);
   }
   // L'équipe SiteClic est prévenue par e-mail pour brancher le service.
   after(() => sendEmail({

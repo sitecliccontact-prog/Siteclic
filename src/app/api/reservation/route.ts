@@ -7,7 +7,8 @@ import { verifiedAccount } from "@/lib/billing/connect";
 import { billingEnabled, stripe } from "@/lib/billing/stripe";
 import { BOOKING_FEE } from "@/lib/pricing";
 import { getPublishedSite } from "@/lib/site/published";
-import { capacityProblem, openingProblem } from "@/lib/site/booking-check";
+import { capacityProblem, groupMaxOf, openingProblem } from "@/lib/site/booking-check";
+import { allow, forgetKey } from "@/lib/rate";
 import { dayLoad } from "@/lib/site/load";
 
 /* Demande de réservation envoyée depuis le site public d'un commerçant. */
@@ -31,17 +32,25 @@ export async function POST(request: Request) {
   const b = parsed.data;
   const supabase = await createClient();
   if (!(await bookingAllowed(request, b.slug, b.phone))) {
-    return NextResponse.json({ error: "Vous avez déjà fait plusieurs demandes aujourd'hui : merci d'appeler directement le restaurant." }, { status: 429 });
+    return NextResponse.json({ error: "Vous avez déjà fait plusieurs demandes aujourd'hui : merci d'appeler directement." }, { status: 429 });
   }
   // Jury n°6 : comme l'assistant, le formulaire respecte les horaires d'ouverture et les places disponibles.
   const site = await getPublishedSite(b.slug);
   if (site) {
+    if (b.people > groupMaxOf(site.content)) {
+      return NextResponse.json({ error: `Pour les groupes de plus de ${groupMaxOf(site.content)} personnes, merci d'appeler directement.` }, { status: 400 });
+    }
     const closed = openingProblem(site.content, b.day, b.time);
     if (closed) return NextResponse.json({ error: closed.replace(/ Propose[^.]*\.$/, " Choisissez une autre heure.") }, { status: 400 });
     const full = capacityProblem(site.content, b.day, b.time, b.people, await dayLoad(supabase, b.slug, b.day));
     if (full) return NextResponse.json({ error: full.replace(/ Propose[^.]*\.$/, " Choisissez une autre heure ou un autre jour.") }, { status: 409 });
   }
+  // Jury-500 n°208 : la même demande (même téléphone, même jour, même heure) renvoyée dans les 10 minutes
+  // (double toucher, réseau lent) n'est enregistrée qu'une fois.
+  const twice = `resa-double:${b.slug}:${b.phone.replace(/\D/g, "")}:${b.day}:${b.time}`;
+  if (!(await allow(twice, 1, 600))) return NextResponse.json({ ok: true, payUrl: null });
   const { error } = await bookTable(supabase, b);
+  if (error) await forgetKey(twice);
   if (!error) {
     if (b.email) await gated(supabase).rpc("reservation_email", { p_slug: b.slug, p_phone: b.phone, p_day: b.day, p_time: b.time, p_email: b.email }).then(() => null, () => null);
     // Garantie demandée par le restaurant : on envoie le client chez Stripe (empreinte bancaire ou acompte).

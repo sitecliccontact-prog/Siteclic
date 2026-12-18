@@ -17,7 +17,7 @@ export async function POST(request: Request) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return NextResponse.json({ error: "Connectez-vous." }, { status: 401 });
-  if (!billingEnabled()) return NextResponse.json({ error: "Le paiement en ligne arrive très bientôt." }, { status: 503 });
+  if (!billingEnabled()) return NextResponse.json({ error: "Le paiement en ligne ouvre bientôt. En attendant, écrivez-nous." }, { status: 503 });
   const body = await request.json().catch(() => ({}));
   const retour = safeReturn(typeof body?.retour === "string" ? body.retour : undefined);
   const origin = new URL(request.url).origin;

@@ -44,10 +44,32 @@ export function BackCloses() {
         if (openDialogs().length) { pushed = false; fromBack = false; check(); }
       }, 50);
     };
+    // Jury-500 n°314 : sur ordinateur, Échap ferme toutes les fenêtres, et Tab reste à l'intérieur de la fenêtre ouverte.
+    const onKey = (e: KeyboardEvent) => {
+      if (!e.isTrusted) return;
+      const list = openDialogs();
+      const top = list[list.length - 1];
+      if (!top) return;
+      if (e.key === "Escape") {
+        const btn = [...top.querySelectorAll<HTMLButtonElement>("button[aria-label]")].find((b) => CLOSE.test(b.getAttribute("aria-label") ?? ""));
+        if (btn) { e.stopPropagation(); btn.click(); }
+        return;
+      }
+      if (e.key !== "Tab") return;
+      const items = [...top.querySelectorAll<HTMLElement>('a[href],button:not([disabled]),input:not([disabled]):not([type="hidden"]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])')]
+        .filter((el) => el.offsetParent !== null || el.getClientRects().length);
+      if (!items.length) return;
+      const first = items[0];
+      const last = items[items.length - 1];
+      const inside = top.contains(document.activeElement);
+      if (!inside || (e.shiftKey && document.activeElement === first)) { e.preventDefault(); (e.shiftKey ? last : first).focus(); }
+      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+    };
     const mo = new MutationObserver(check);
     mo.observe(document.body, { childList: true, subtree: true });
     window.addEventListener("popstate", onPop);
-    return () => { mo.disconnect(); window.removeEventListener("popstate", onPop); };
+    window.addEventListener("keydown", onKey, true);
+    return () => { mo.disconnect(); window.removeEventListener("popstate", onPop); window.removeEventListener("keydown", onKey, true); };
   }, []);
   return null;
 }

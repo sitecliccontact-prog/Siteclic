@@ -46,3 +46,10 @@ export async function allowAll(rules: [key: string, max: number, seconds: number
 
 export const HOUR = 3600;
 export const DAY = 86_400;
+
+/** Annule un passage compté par allow() (ex. la réservation n'a finalement pas été enregistrée). */
+export async function forgetKey(key: string): Promise<void> {
+  memory.delete(key);
+  const db = adminClient();
+  if (db) await db.rpc("rate_forget", { p_key: key.slice(0, 120) }).then(() => null, () => null);
+}
