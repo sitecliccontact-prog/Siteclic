@@ -1,3 +1,5 @@
+import { pricesText } from "@/lib/pricing";
+
 /* Mode d'emploi de SiteClic, donné à l'assistant d'aide. À tenir à jour quand l'appli change. */
 
 export const HELP_GUIDE = `
@@ -70,9 +72,7 @@ SiteClic : application pour créer le site internet de son commerce avec l'IA, s
 - Installer l'appli sur le téléphone : dans Chrome, menu ⋮ puis « Ajouter à l'écran d'accueil ».
 
 TARIFS
-- Gratuit : créer et voir l'aperçu (2 sites créés par l'IA et 10 modifications par l'IA au maximum).
-- Un site : 20 € une fois (50 modifications par l'IA). Pack 5 sites : 50 €. Hébergement : 30 € par an ou 2,50 € par mois. Le paiement en ligne n'est pas encore ouvert.
-- Options : nom de domaine 15 €/an, newsletter/SMS 5 €/mois, événements 4 €/mois, allergènes par l'IA 3 € une fois, offres d'emploi 3 €/mois. Inclus pour tous : notifications, rapport du lundi, parrainage.
+${pricesText()}
 
 AUTRES OUTILS (onglet « Modifier moi-même »)
 - Score « Votre site est complet à … % » tout en haut : il indique les 3 prochaines choses à ajouter (photos, horaires, avis…).

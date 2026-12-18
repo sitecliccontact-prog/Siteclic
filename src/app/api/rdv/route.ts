@@ -1,3 +1,4 @@
+import { closedOn } from "@/lib/site/schema";
 import { after, NextResponse } from "next/server";
 import { notifyOwner, whenLabel } from "@/lib/push";
 import { z } from "zod";
@@ -38,6 +39,7 @@ export async function POST(request: Request) {
   const a = site?.content.appointments;
   const service = a?.services[b.service];
   if (!site?.available || !a?.enabled || !service) return NextResponse.json({ error: "La prise de rendez-vous n'est pas disponible." }, { status: 404 });
+  if (closedOn(site.content, b.day)) return NextResponse.json({ error: `${site.content.notice!.text} : pas de rendez-vous ce jour-là. Choisissez un autre jour.` }, { status: 409 });
   if (b.staff && !a.staff.includes(b.staff)) return NextResponse.json({ error: "Choisissez une personne de l'équipe." }, { status: 400 });
   const supabase = await createClient();
   const { error } = await supabase.rpc("book_appointment", {

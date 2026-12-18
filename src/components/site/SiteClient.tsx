@@ -101,7 +101,7 @@ function canTalk() {
 }
 
 /** Fenêtre « Réserver une table ». S'ouvre avec tout lien vers #reserver. */
-export function BookingDialog({ slug, brand, phone, phoneHref, floor = [], guarantee: pay = null, fullDay = "", lang, reminders = false, hours }: BookingProps & { fullDay?: string; lang?: string; reminders?: boolean; hours?: Pick<SiteContent, "hours" | "specialHours"> }) {
+export function BookingDialog({ slug, brand, phone, phoneHref, floor = [], guarantee: pay = null, fullDay = "", lang, reminders = false, hours }: BookingProps & { fullDay?: string; lang?: string; reminders?: boolean; hours?: Pick<SiteContent, "hours" | "specialHours" | "notice"> }) {
   const en = Boolean(lang && lang !== "fr");
   const L = (fr: string, english: string) => (en ? english : fr);
   const [open, setOpen] = useState(false);

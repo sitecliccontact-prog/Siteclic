@@ -23,7 +23,10 @@ export async function POST(request: Request) {
   const b = parsed.data;
   const value = b.key === "special"
     ? (b.value?.text ? { title: b.value.title || "Menu du jour", text: b.value.text, date: new Date().toISOString() } : null)
-    : b.value;
+    // Jury-500 n°209 : un employé qui écrit « Fermé… » bloque aussi les réservations jusqu'à la date choisie.
+    : b.key === "notice" && b.value && /^ferm[ée]/i.test(b.value.text)
+      ? { ...b.value, closed: true, from: new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Paris" }).format(new Date()) }
+      : b.value;
   const { error } = await supabase.rpc("staff_update", { p_site: b.site, p_key: b.key, p_value: value });
   if (error) return NextResponse.json({ error: error.message?.includes("interdit") ? "Vous n'avez pas accès à ce site." : "Enregistrement impossible. Réessayez." }, { status: 403 });
   const { data } = await supabase.rpc("staff_sites");

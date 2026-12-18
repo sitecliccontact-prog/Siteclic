@@ -5,7 +5,7 @@ import { shopAccount } from "@/lib/billing/shop";
 import { stripe } from "@/lib/billing/stripe";
 import { BOOKING_FEE } from "@/lib/pricing";
 import { getPublishedSite } from "@/lib/site/published";
-import { priceCents } from "@/lib/site/schema";
+import { closedOn, priceCents } from "@/lib/site/schema";
 import { BASE_INFO, PIZZA_BASES, PIZZA_TOPPINGS, TOPPING_INFO } from "@/lib/site/pizza";
 import { KINDS, itemOf, variantOf } from "@/lib/site/compose";
 import { createClient } from "@/lib/supabase/server";
@@ -46,6 +46,9 @@ export async function POST(request: Request) {
   if (fromPizza && (b.items.length || fromCompose || !pizza)) return NextResponse.json({ error: "La commande en ligne n'est pas disponible." }, { status: 404 });
   if (fromCompose && (b.items.length || !compose)) return NextResponse.json({ error: "La commande en ligne n'est pas disponible." }, { status: 404 });
   if (!site?.available || (!custom && (fromShop ? !shop : !site.content.order?.enabled))) return NextResponse.json({ error: "La commande en ligne n'est pas disponible." }, { status: 404 });
+  // Jury-500 n°209 : fermé (congés) = pas de commande ce jour-là.
+  const orderDay = b.day || new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Paris" }).format(new Date());
+  if (closedOn(site.content, orderDay)) return NextResponse.json({ error: `${site.content.notice!.text} : pas de commande ce jour-là. Merci et à bientôt !` }, { status: 409 });
   const kind = compose ? KINDS[compose.kind] : null;
   if (fromCompose && kind?.date) {
     const first = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Paris" }).format(new Date());

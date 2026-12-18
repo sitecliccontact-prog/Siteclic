@@ -36,7 +36,7 @@ const Body = z.object({
     items: z.array(z.object({ name: z.string().trim().min(1).max(60), text: z.string().trim().min(1).max(400), stars: z.number().int().min(1).max(5) })).max(12),
   }).optional(),
   order: z.object({ enabled: z.boolean(), online: z.boolean() }).optional(),
-  notice: z.object({ text: z.string().trim().min(1).max(200), until: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional() }).nullable().optional(),
+  notice: z.object({ text: z.string().trim().min(1).max(200), until: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(), from: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(), closed: z.boolean().optional() }).nullable().optional(),
   loyalty: z.object({ enabled: z.boolean(), goal: z.number().int().min(3).max(20), reward: z.string().trim().min(1).max(80) }).optional(),
   appointments: z.object({
     enabled: z.boolean(),
