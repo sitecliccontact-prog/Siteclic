@@ -1,3 +1,4 @@
+import { ownerReplyTo } from "@/lib/push";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
@@ -51,6 +52,7 @@ async function tellCustomer(supabase: Awaited<ReturnType<typeof createClient>>, 
   const phone = site?.content?.contact?.phone ?? "";
   const d = new Date(`${r.day}T12:00:00Z`);
   const when = `${DAYS[d.getUTCDay()]} ${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]} à ${String(r.time).replace(":", "h")}`;
+  const replyTo = await ownerReplyTo(site?.slug, (site?.content?.contact as { email?: string } | undefined)?.email);
   const people = `${r.people} personne${r.people > 1 ? "s" : ""}`;
   // Jury n°289 : un rendez-vous (coiffeuse, institut…) n'est pas « une table pour 1 personne ».
   const rdv = r.kind === "rdv";
@@ -59,7 +61,7 @@ async function tellCustomer(supabase: Awaited<ReturnType<typeof createClient>>, 
     : `votre table pour ${people}, ${when}${r.table_label ? ` (table ${r.table_label})` : ""}`;
   const noun = rdv ? "rendez-vous" : "réservation";
   return sendEmail(ok ? {
-    to: email,
+    to: email, replyTo,
     subject: `Votre ${noun} chez ${brand} est confirmé${rdv ? "" : "e"}`,
     kicker: brand,
     title: `Votre ${noun} est confirmé${rdv ? "" : "e"}`,
@@ -71,7 +73,7 @@ async function tellCustomer(supabase: Awaited<ReturnType<typeof createClient>>, 
     ].filter(Boolean),
     footer: `Vous recevez cet e-mail car vous avez ${rdv ? "pris rendez-vous" : "réservé"} sur le site de ${brand}.`,
   } : {
-    to: email,
+    to: email, replyTo,
     subject: `Votre demande de ${noun} chez ${brand}`,
     kicker: brand,
     title: "Désolé, ce n'est pas possible",

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
-import { serverKey } from "@/lib/push";
+import { ownerReplyTo, serverKey } from "@/lib/push";
+import { getPublishedSite } from "@/lib/site/published";
 import { APP_URL, emailEnabled, sendEmail } from "@/lib/email";
 import { sendSms } from "@/lib/sms";
 import { optoutUrl } from "@/lib/optout";
@@ -41,8 +42,15 @@ export async function GET(request: Request) {
   const optedOut = new Set(((outs ?? []) as { email: string; slug: string }[]).map((o) => `${o.email}|${o.slug}`));
   const rows = ((data ?? []) as Row[]).filter((r) => r.channel !== "email" || !optedOut.has(`${r.contact.toLowerCase()}|${r.slug}`));
   let sent = 0;
+  // Jury-500 n°291 : les réponses des clients arrivent chez le commerçant.
+  const replies = new Map<string, string | undefined>();
+  const replyOf = async (slug: string) => {
+    if (!replies.has(slug)) replies.set(slug, await ownerReplyTo(slug, (await getPublishedSite(slug).catch(() => null))?.content.contact.email));
+    return replies.get(slug);
+  };
   for (const r of rows) {
     const site = `${APP_URL}/s/${r.slug}`;
+    const replyTo = r.channel === "email" ? await replyOf(r.slug) : undefined;
     if (r.kind === "rappel") {
       const what = r.service ? `${r.service}` : r.people > 1 ? `table pour ${r.people}` : "votre réservation";
       if (r.channel === "sms") {
@@ -51,20 +59,20 @@ export async function GET(request: Request) {
         if (await sendEmail({
           to: r.contact, subject: `À demain chez ${r.brand} !`, kicker: r.brand, title: `À demain, ${first(r.name)} !`,
           lines: [`Petit rappel : nous vous attendons demain à ${hour(r.time)} (${what}).`, "Un empêchement ? Merci de nous prévenir, la place pourra profiter à quelqu'un d'autre."],
-          cta: { label: "Voir l'adresse et les horaires", url: `${site}#infos` }, footer: FOOTER, unsubscribe: optoutUrl(r.contact, r.slug),
+          cta: { label: "Voir l'adresse et les horaires", url: `${site}#infos` }, footer: FOOTER, replyTo, unsubscribe: optoutUrl(r.contact, r.slug),
         })) sent++;
       }
     } else if (r.kind === "anniversaire" && emailEnabled()) {
       if (await sendEmail({
         to: r.contact, subject: `Joyeux anniversaire de la part de ${r.brand} 🎂`, kicker: r.brand, title: "Joyeux anniversaire !",
         lines: [`Toute l'équipe de ${r.brand} vous souhaite une très belle journée.`, r.offer ? `Pour fêter ça : ${r.offer}. Montrez simplement cet e-mail.` : "Passez nous voir, on sera ravis de fêter ça avec vous."],
-        cta: { label: `Venir chez ${r.brand}`, url: site }, footer: FOOTER, unsubscribe: optoutUrl(r.contact, r.slug),
+        cta: { label: `Venir chez ${r.brand}`, url: site }, footer: FOOTER, replyTo, unsubscribe: optoutUrl(r.contact, r.slug),
       })) sent++;
     } else if (r.kind === "relance" && emailEnabled()) {
       if (await sendEmail({
         to: r.contact, subject: `Vous nous manquez, ${first(r.name) || "à bientôt"} !`, kicker: r.brand, title: "Ça fait un moment !",
         lines: [`Bonjour ${first(r.name)}, cela fait quelque temps qu'on ne vous a pas vu chez ${r.brand}.`, r.offer ? `Pour vous faire revenir : ${r.offer}. Montrez simplement cet e-mail.` : "On serait très contents de vous revoir."],
-        cta: { label: "Réserver", url: `${site}#reserver` }, footer: FOOTER, unsubscribe: optoutUrl(r.contact, r.slug),
+        cta: { label: "Réserver", url: `${site}#reserver` }, footer: FOOTER, replyTo, unsubscribe: optoutUrl(r.contact, r.slug),
       })) sent++;
     }
   }
