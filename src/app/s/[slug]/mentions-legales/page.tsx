@@ -68,7 +68,7 @@ export default async function LegalPage({ params }: Props) {
             <p style={p}>Ce site recueille seulement ce qui est nécessaire pour vous répondre :</p>
             <ul style={{ margin: "8px 0", paddingLeft: 20, lineHeight: 1.65 }}>{data.map((d) => <li key={d}>{d}</li>)}</ul>
             <p style={p}>Ces informations servent uniquement à {owner} pour traiter votre demande et, si vous l&apos;avez accepté, vous envoyer ses nouvelles. Elles ne sont jamais vendues ni données à d&apos;autres entreprises.</p>
-            <p style={p}>Durée de conservation : 3 ans après votre dernier contact, puis elles sont effacées.</p>
+            <p style={p}>Durée de conservation : réservations, rendez-vous et commandes sont effacés automatiquement 1 an après leur date ; une inscription aux nouvelles est gardée jusqu&apos;à ce que vous vous désinscriviez (lien en bas de chaque e-mail).</p>
           </>
         ) : (
           <p style={p}>Ce site ne vous demande aucune donnée personnelle.</p>

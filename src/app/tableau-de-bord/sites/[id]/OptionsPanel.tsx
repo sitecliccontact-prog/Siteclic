@@ -1,5 +1,6 @@
 "use client";
 
+import { unsubLine, useSlug } from "./EveningOptionsPanel";
 import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { OPTIONS, planName, type OptionId } from "@/lib/pricing";
@@ -335,6 +336,7 @@ function NewsletterCard({ id, content, busy, save, team }: P) {
   const on = content.newsletter?.enabled ?? false;
   const [perk, setPerk] = useState(content.newsletter?.perk ?? "");
   const [subs, setSubs] = useState<Sub[]>([]);
+  const slug = useSlug(id);
   const [topic, setTopic] = useState("");
   const [msg, setMsg] = useState<Msg | null>(null);
   const [working, setWorking] = useState(false);
@@ -380,7 +382,7 @@ function NewsletterCard({ id, content, busy, save, team }: P) {
           <p className="text-[11px] text-muted">SMS : {msg.sms.length} caractères</p>
           <div className="flex flex-wrap gap-2">
             {chunks(emails, 40).map((c, k, all) => (
-              <a key={`e${k}`} href={`mailto:?bcc=${c.join(",")}&subject=${encodeURIComponent(msg.subject)}&body=${encodeURIComponent(msg.email)}`} className="rounded-full bg-clic px-4 py-2 text-sm font-medium text-white">
+              <a key={`e${k}`} href={`mailto:?bcc=${c.join(",")}&subject=${encodeURIComponent(msg.subject)}&body=${encodeURIComponent(msg.email + unsubLine(slug))}`} className="rounded-full bg-clic px-4 py-2 text-sm font-medium text-white">
                 ✉️ Envoyer les e-mails{all.length > 1 ? ` (${k + 1}/${all.length})` : ""}
               </a>
             ))}

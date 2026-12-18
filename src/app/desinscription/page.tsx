@@ -23,8 +23,17 @@ export default async function Unsubscribe({ searchParams }: Props) {
       ) : (
         <form method="post" action="/api/desinscription">
           <h1 className="mt-6 text-3xl font-semibold tracking-tight">Ne plus recevoir d&apos;e-mails ?</h1>
-          <p className="mt-3 text-muted">Adresse : <strong className="text-ink">{q.e}</strong>. Vous ne recevrez plus les e-mails de ce commerce (anniversaire, « vous nous manquez », rappels, nouvelles).</p>
-          <input type="hidden" name="e" value={q.e ?? ""} />
+          {q.e && q.t ? (
+            <>
+              <p className="mt-3 text-muted">Adresse : <strong className="text-ink">{q.e}</strong>. Vous ne recevrez plus les e-mails de ce commerce (anniversaire, « vous nous manquez », rappels, nouvelles).</p>
+              <input type="hidden" name="e" value={q.e} />
+            </>
+          ) : (
+            <>
+              <p className="mt-3 text-muted">Écrivez l&apos;adresse e-mail qui reçoit les messages de ce commerce. Vous ne recevrez plus ses e-mails (nouvelles, anniversaire, rappels).</p>
+              <input type="email" name="e" required autoComplete="email" placeholder="votre@adresse.fr" className="mt-4 w-full rounded-2xl border border-line bg-card px-4 py-3 text-ink" />
+            </>
+          )}
           <input type="hidden" name="s" value={q.s ?? ""} />
           <input type="hidden" name="t" value={q.t ?? ""} />
           <button type="submit" className="mt-6 w-full rounded-full bg-clic px-6 py-4 font-semibold text-white">Me désinscrire</button>

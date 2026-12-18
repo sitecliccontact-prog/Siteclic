@@ -170,7 +170,13 @@ export function Editor({ id, initial, publish, tab: firstTab }: { id: string; in
         <Link href={`/apercu/${id}`} className="hidden rounded-full border border-line px-3 py-1.5 text-xs font-medium sm:inline-block">Aperçu</Link>
         {!online && <SharePreviewButton id={id} compact iconOnPhone className="grid h-9 w-9 place-items-center rounded-full border border-line text-xs font-medium disabled:opacity-60 sm:h-auto sm:w-auto sm:px-3 sm:py-1.5" />}
         <PublishButton id={id} initial={{ ...publish, hasChanges: changed, brand: content.brand.name, city: content.contact.address }}
-          beforePublish={flush} onPublished={() => { setChanged(false); setOnline(true); }} compact />
+          beforePublish={flush} onPublished={() => { setChanged(false); setOnline(true); }} compact
+          missing={[
+            !content.contact.phone?.trim() && "votre téléphone",
+            !content.contact.address?.trim() && "votre adresse",
+            !(content.hours ?? []).some((h) => h.time?.trim()) && "vos horaires",
+          ].filter((x): x is string => Boolean(x))}
+          onFix={() => setTab("main")} />
       </header>
 
       {/* Onglets (téléphone) */}
