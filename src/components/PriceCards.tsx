@@ -1,4 +1,4 @@
-import { AI_FREE, AI_PLANS, APART, EDIT_PACKS, HOSTING, OFFERS, PLANS, TRIAL_PASS } from "@/lib/pricing";
+import { AI_FREE, AI_PLANS, APART, EDIT_PACKS, HOSTING, monthsFree, OFFERS, PLANS, TRIAL_PASS } from "@/lib/pricing";
 import { FREE_EDITS, FREE_SITES } from "@/lib/site/limits";
 
 /** 1. Le site (paiement unique, avec ses modifications IA), 2. UNE formule : Hébergement seul, ou Pro / Premium hébergement compris, puis ce qui reste à part. Utilisé sur l'accueil et la page des tarifs. */
@@ -65,7 +65,7 @@ export function PriceCards({ compact, trialPass }: { compact?: boolean; trialPas
         <p className="text-xs font-medium uppercase tracking-[.2em] text-clic">2 · Pour le garder en ligne : une seule formule</p>
         <p className="mt-2 max-w-xl text-sm leading-relaxed text-muted">
           Vous n&apos;en prenez qu&apos;une. Pro et Premium comprennent déjà l&apos;hébergement : rien à ajouter.
-          Sans engagement, vous changez quand vous voulez. À l&apos;année, 2 mois sont offerts.
+          Sans engagement, vous changez quand vous voulez. Pro et Premium à l&apos;année : {monthsFree(PLANS[1])} mois offerts.
         </p>
 
         <div className="mt-5 rounded-[2rem] border border-line bg-card p-7">
@@ -133,6 +133,65 @@ export function PriceCards({ compact, trialPass }: { compact?: boolean; trialPas
           ))}
         </ul>
       </div>
+    </div>
+  );
+}
+
+/** Accueil (jury n°8, 17/12) : UN prix en gros, 3 formules courtes, un exemple concret pour un restaurant,
+    et tout le détail (packs, options) derrière « Voir tous les prix ». */
+export function SimplePricing({ trialPass }: { trialPass?: boolean }) {
+  const site = OFFERS[0];
+  const [hosting, pro] = PLANS;
+  return (
+    <div>
+      <div className="rounded-[2rem] border border-clic/50 bg-card p-7 text-center shadow-[0_40px_80px_-40px_rgba(255,91,31,.45)] sm:p-10">
+        <p className="font-display text-4xl font-semibold leading-tight tracking-tight sm:text-5xl">
+          <span className="whitespace-nowrap">{site.price}</span> pour créer votre site,<br className="hidden sm:block" /> puis <span className="whitespace-nowrap">{hosting.month}</span> par mois.
+        </p>
+        <p className="mx-auto mt-4 max-w-md text-muted">
+          Gratuit pour essayer : vous créez et regardez votre site sans payer. Sans engagement.
+          {trialPass ? <> Ou un essai complet pour {TRIAL_PASS.price}.</> : null}
+        </p>
+      </div>
+
+      <div className="mt-6 grid gap-4 md:grid-cols-3">
+        {PLANS.map((p) => (
+          <div key={p.id} className={`flex flex-col rounded-[2rem] border bg-card p-6 ${p.highlight ? "border-clic/60" : "border-line"}`}>
+            <div className="flex items-center justify-between gap-2">
+              <p className="font-medium">{p.name}</p>
+              {p.highlight && <span className="rounded-full bg-clic px-3 py-1 text-xs font-medium text-white">Le plus choisi</span>}
+            </div>
+            <p className="mt-3 flex items-baseline gap-x-2">
+              <span className="font-display text-4xl font-semibold tracking-tight">{p.month}</span>
+              <span className="text-muted">/ mois</span>
+            </p>
+            <p className="mt-2 text-sm text-muted">{p.tagline}</p>
+            <ul className="mt-4 space-y-2 text-sm">
+              {p.features.slice(p.id === "essentiel" ? 0 : 1, p.id === "essentiel" ? 3 : 4).map((f) => (
+                <li key={f} className="flex gap-2"><span className="text-clic">✓</span>{f}</li>
+              ))}
+            </ul>
+          </div>
+        ))}
+      </div>
+
+      <div className="mt-6 rounded-[2rem] border border-line bg-card/60 p-6 sm:p-7">
+        <p className="text-xs font-medium uppercase tracking-[.2em] text-clic">Exemple : un restaurant</p>
+        <p className="mt-2 text-[15px] leading-relaxed">
+          Site {site.price} une fois + formule {pro.name} {pro.month} par mois : réservations en ligne, plan de salle, menu du jour, avis et horaires.
+          L&apos;assistant IA qui prend les réservations à toute heure est en plus, seulement si vous le voulez : packs dès {AI_PLANS[0].price}, sans abonnement.
+        </p>
+      </div>
+
+      <details className="group mt-6">
+        <summary className="mx-auto block w-fit cursor-pointer list-none rounded-full border border-line px-6 py-3 text-sm font-medium hover:border-ink/40">
+          <span className="group-open:hidden">Voir tous les prix et options</span>
+          <span className="hidden group-open:inline">Masquer le détail</span>
+        </summary>
+        <div className="mt-8">
+          <PriceCards trialPass={trialPass} />
+        </div>
+      </details>
     </div>
   );
 }

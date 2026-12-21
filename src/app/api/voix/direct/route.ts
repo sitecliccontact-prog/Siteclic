@@ -1,4 +1,3 @@
-import { createHash } from "node:crypto";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { assistantPrompt } from "@/lib/site/assistant";
@@ -8,6 +7,8 @@ import { bookingEnabled, parseStoredContent, type SiteContent } from "@/lib/site
 import { createClient } from "@/lib/supabase/server";
 import { isTeam } from "@/lib/team";
 import { signVoice } from "@/lib/voice-server";
+import { allowAll, DAY, HOUR, visitorKey } from "@/lib/rate";
+import { gated } from "@/lib/supabase/admin";
 
 /* Appel vocal « en direct » (comme une vraie conversation au téléphone) avec l'IA vocale d'OpenAI.
    Ce serveur prépare la conversation (consignes, infos du site, outil de réservation) et donne au téléphone
@@ -66,15 +67,20 @@ export async function POST(request: Request) {
   // préparation de la ligne chez OpenAI (gain ≈ 0,5 s) ; la clé n'est donnée que si les limites sont bonnes.
   const checking = (async (): Promise<NextResponse | null> => {
     if ((slug?.startsWith("exemple-") && process.env.NODE_ENV !== "production") || team) return null;
-    const ip = (request.headers.get("x-forwarded-for") ?? "").split(",")[0].trim() || "inconnu";
-    const visitor = createHash("sha256").update(`${ip}|${request.headers.get("user-agent") ?? ""}`).digest("hex").slice(0, 32);
+    const visitor = visitorKey(request, true);
+    // Anti-abus (jury n°5) : 4 appels par heure et 10 par jour par visiteur, 30 appels par jour par site.
+    // Protège le crédit de la voix de TOUS les commerçants : une seule personne ne peut plus l'épuiser.
+    const who = visitorKey(request);
+    if (!(await allowAll([[`direct:${who}`, 4, HOUR], [`direct-jour:${who}`, 10, DAY], [`direct-site:${liveSlug ?? siteId}`, 30, DAY]]))) {
+      return NextResponse.json({ error: "limite" }, { status: 429 });
+    }
     if (liveSlug) {
-      const { data: state, error } = await supabase.rpc("assistant_conv", { p_slug: liveSlug, p_conv: conv, p_visitor: visitor, p_kind: "voix" });
+      const { data: state, error } = await gated(supabase).rpc("assistant_conv", { p_slug: liveSlug, p_conv: conv, p_visitor: visitor, p_kind: "voix" });
       const missing = error && /assistant_conv|PGRST202|42883/.test(`${error.code} ${error.message}`);
       if (!missing && (error || state === "off" || state === "quota")) return NextResponse.json({ error: "option", fallback: true }, { status: 402 });
       if (!missing && state !== "ok") return NextResponse.json({ error: "limite" }, { status: 429 });
     } else {
-      const { data: ok, error } = await supabase.rpc("assistant_hit", { p_slug: `voix:owner:${siteId}`, p_visitor: visitor });
+      const { data: ok, error } = await gated(supabase).rpc("assistant_hit", { p_slug: `voix:owner:${siteId}`, p_visitor: visitor });
       if (!error && ok === false) return NextResponse.json({ error: "limite" }, { status: 429 });
     }
     return null;
@@ -145,7 +151,7 @@ export async function POST(request: Request) {
   const where = liveSlug ? `slug:${liveSlug}` : `site:${siteId}`;
   return NextResponse.json(
     {
-      secret: data.value, model: MODEL, book: signVoice(`reserver|${where}|${conv}`),
+      secret: data.value, model: MODEL, book: signVoice(`reserver|${where}|${conv}`, 300),
       greet: `Parle uniquement en ${LANG_FULL[lang]}. Décroche d'une voix souriante et vive : salue, dis le nom « ${content.brand.name} » et demande comment tu peux aider, en une phrase.`,
     },
     { headers: { "Cache-Control": "no-store" } },

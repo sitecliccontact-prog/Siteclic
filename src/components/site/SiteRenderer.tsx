@@ -1,3 +1,4 @@
+import { BackCloses } from "@/components/site/BackCloses";
 import type { CSSProperties } from "react";
 import { EventDialog, EventSeats, JobDialog, NewsletterForm } from "./SiteOptions";
 import { dateLong } from "@/lib/site/dates";
@@ -23,6 +24,9 @@ import { THEMES } from "./themes";
 import { applyLook, isDark, isHex, reliefCss } from "@/lib/site/colors";
 import { siteFloor } from "@/lib/site/floor";
 import { LANG_NAMES, tr, type Lang } from "@/lib/site/i18n";
+import { parseDays } from "@/lib/site/open-now";
+import { BackToTop } from "./BackToTop";
+import { formatPhone } from "@/lib/site/phone-format";
 import { responsive } from "@/lib/site/photo-sizes";
 
 /** Garantie de réservation affichée au visiteur (seulement si le restaurant a relié son compte Stripe). */
@@ -55,6 +59,7 @@ export function SiteRenderer({ content, credit = false, slug, siteId, lang = "fr
   const aboutPhoto = photos[1];
   const gallery = photos.slice(aboutPhoto ? 2 : 1, 8);
   const phoneHref = contact.phone ? `tel:${contact.phone.replace(/[^\d+]/g, "")}` : undefined;
+  const phoneShown = formatPhone(contact.phone);
   const booking = bookingEnabled(content);
   const appts = content.appointments?.enabled && content.appointments.services.length ? content.appointments : null;
   const sessions = liveSessions(content);
@@ -136,9 +141,23 @@ export function SiteRenderer({ content, credit = false, slug, siteId, lang = "fr
   const tour = content.tour?.enabled ? content.tour.rooms.filter((r) => r.photo) : [];
   const payOnline = Boolean(slug && content.payAccount && (content.payTable?.enabled || content.tips?.enabled));
   const asking = Boolean(cakes || groups || plans || stay || quote || business);
+  /* Jury-500 n°316 : le gros bouton de la barre du bas (téléphone) suit le métier :
+     Rendez-vous pour une coiffeuse, Réserver pour un resto, Commander pour une boutique ou une pizzeria, Devis pour un artisan. */
+  const dockMain: { href: string; label: string } | null = appts ? { href: "#rendez-vous", label: "Rendez-vous" }
+    : booking ? { href: "#reserver", label: "Réserver" }
+    : sessions ? { href: "#agenda", label: "Réserver" }
+    : shop && shopItems.length ? { href: "#boutique", label: "Commander" }
+    : ordering ? { href: "#commander", label: "Commander" }
+    : pizza ? { href: "#composer", label: "Commander" }
+    : compose ? { href: "#compose", label: "Commander" }
+    : quote ? { href: "#demande-devis", label: "Devis" }
+    : null;
   // Horaires des fêtes : les 60 prochains jours ; celui d'aujourd'hui remplace les horaires habituels dans le bandeau.
   const specialHours = upcomingSpecialHours(content, todayParis);
   const todayHours = specialHours.find((h) => h.date === todayParis);
+  // Jury-500 n°147 : la ligne d'horaires d'aujourd'hui est mise en avant (gras + petit point).
+  const todayDow = new Date(`${todayParis}T12:00:00Z`).getUTCDay();
+  const isTodayRow = (days: string) => !todayHours && parseDays(days).includes(todayDow);
   const holidayLabel = (iso: string) => lang !== "fr"
     ? new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" }).format(new Date(`${iso}T12:00:00Z`))
     : dateLong(iso);
@@ -302,7 +321,7 @@ export function SiteRenderer({ content, credit = false, slug, siteId, lang = "fr
             )}
             {contact.phone && (
               <a href={phoneHref} className="s-strip-item">
-                <span>{T("Téléphone")}</span>{contact.phone}
+                <span>{T("Téléphone")}</span>{phoneShown}
               </a>
             )}
           </div>
@@ -566,7 +585,7 @@ export function SiteRenderer({ content, credit = false, slug, siteId, lang = "fr
             <div className="s-head" data-r>
               {ornament}
               <p className="s-eyebrow">{T("Sur rendez-vous")}</p>
-              <h2 className="s-display s-h2">{T("Nos prestations")}</h2>
+              <h2 className="s-display s-h2">{T(servicesTitle(content))}</h2>
             </div>
             <ul className="s-rdv-list" data-r>
               {appts.services.map((sv, i) => (
@@ -920,8 +939,8 @@ export function SiteRenderer({ content, credit = false, slug, siteId, lang = "fr
                   <OpenBadge hours={hours} lang={lang} special={specialHours} />
                   <dl>
                     {hours.map((h, i) => (
-                      <div key={i} className="s-hours-row">
-                        <dt>{h.days}</dt>
+                      <div key={i} className={`s-hours-row${isTodayRow(h.days) ? " is-today" : ""}`}>
+                        <dt>{isTodayRow(h.days) && <i className="s-today-dot" aria-label={T("Aujourd'hui")} />}{h.days}</dt>
                         <dd className={/ferm/i.test(h.time) ? "closed" : ""}>{h.time}</dd>
                       </div>
                     ))}
@@ -951,7 +970,7 @@ export function SiteRenderer({ content, credit = false, slug, siteId, lang = "fr
               {(contact.phone || contact.email || whatsapp) && (
                 <div className="s-info">
                   <h3 className="s-info-title">{T("Contact")}</h3>
-                  {contact.phone && <a href={phoneHref} className="s-info-big s-display">{contact.phone}</a>}
+                  {contact.phone && <a href={phoneHref} className="s-info-big s-display s-nowrap">{phoneShown}</a>}
                   {contact.email && <a href={`mailto:${contact.email}`} className="s-info-mail">{contact.email}</a>}
                   {whatsapp && (
                     <a href={whatsapp} target="_blank" rel="noreferrer" className="s-wa">
@@ -998,7 +1017,7 @@ export function SiteRenderer({ content, credit = false, slug, siteId, lang = "fr
           <p className="s-wordmark s-display">{brand.name}</p>
           <div className="s-footer-row">
             <span>{brand.tagline}</span>
-            <span>{[contact.address, contact.phone].filter(Boolean).join(" · ")}</span>
+            <span>{contact.address}{contact.address && phoneShown ? " · " : ""}{phoneShown && <span className="s-nowrap">{phoneShown}</span>}</span>
           </div>
           {(instagram || facebook || whatsapp) && (
             <div className="s-social">
@@ -1007,6 +1026,8 @@ export function SiteRenderer({ content, credit = false, slug, siteId, lang = "fr
               {facebook && <a href={facebook} target="_blank" rel="noreferrer" className="s-link">Facebook</a>}
             </div>
           )}
+          {/* Jury-500 n°164 */}
+          <p className="s-copy">© {todayParis.slice(0, 4)} {brand.name}</p>
           {slug && (
             <p className="s-legal-links">
               {payOnline && <a href={`/s/${slug}/payer`}>{content.payTable?.enabled ? T("Payer l'addition") : T("Laisser un pourboire")}</a>}
@@ -1015,22 +1036,26 @@ export function SiteRenderer({ content, credit = false, slug, siteId, lang = "fr
           )}
           {credit && (
             <p className="s-credit">
-              <a href="https://siteclic.vercel.app" target="_blank" rel="noopener">Site créé avec SiteClic</a>
+              <a href={`https://siteclic.vercel.app/?ref=${encodeURIComponent(slug ?? "site")}`} target="_blank" rel="noopener">
+                <span className="s-credit-mark" aria-hidden="true">✦</span> {T("Site créé avec SiteClic")} <span className="s-credit-cta">· {T("Créez le vôtre")} →</span>
+              </a>
             </p>
           )}
         </div>
       </footer>
 
       {/* Barre d'action sur téléphone */}
-      {(booking || sessions || phoneHref || mapsHref) && (
+      {(dockMain || phoneHref || mapsHref) && (
         <div className="s-dock">
-          {booking ? <a href="#reserver" className="s-dock-main">{T("Réserver")}</a> : sessions && <a href="#agenda" className="s-dock-main">{T("Réserver")}</a>}
-          {phoneHref && <a href={phoneHref} className={booking || sessions ? "" : "s-dock-main"}>{T("Appeler")}</a>}
+          {dockMain && <a href={dockMain.href} className="s-dock-main">{T(dockMain.label)}</a>}
+          {phoneHref && <a href={phoneHref} className={dockMain ? "" : "s-dock-main"}>{T("Appeler")}</a>}
           {mapsHref && <a href={mapsHref} target="_blank" rel="noreferrer">{T("Itinéraire")}</a>}
         </div>
       )}
 
       <SiteMotion />
+      <BackCloses />
+      <BackToTop label={T("Retour en haut")} />
       <VisitBeacon slug={slug} />
       {ordering && <OrderDialog slug={slug} brand={brand.name} items={menuItems} online={orderOnline} lang={lang} />}
       {pizza && <PizzaStudio slug={slug} brand={brand.name} settings={pizza} online={Boolean(ordering && orderOnline)} lang={lang} />}
@@ -1045,8 +1070,9 @@ export function SiteRenderer({ content, credit = false, slug, siteId, lang = "fr
         <AssistantWidget slug={slug} siteId={siteId} brand={brand.name} booking={booking} special={Boolean(special)}
           launcher={content.assistant?.enabled ?? false} voiceKind={content.assistant?.voice ?? "femme"} lang={lang} />
       )}
-      {booking && <BookingDialog slug={slug} brand={brand.name} phone={contact.phone} phoneHref={phoneHref}
-        floor={siteFloor(content)} guarantee={guaranteeOf(content)} fullDay={content.waitlist?.fullDay || ""} lang={lang} reminders={Boolean(content.reminders?.enabled)} />}
+      {booking && <BookingDialog slug={slug} brand={brand.name} phone={phoneShown} phoneHref={phoneHref}
+        floor={siteFloor(content)} guarantee={guaranteeOf(content)} fullDay={content.waitlist?.fullDay || ""} lang={lang} reminders={Boolean(content.reminders?.enabled)}
+        hours={{ hours: content.hours, specialHours: content.specialHours, notice: content.notice, booking: content.booking }} />}
     </div>
   );
 }
@@ -1281,6 +1307,13 @@ const SITE_CSS = `
 .site .s-hours-row dt{font-weight:500}
 .site .s-hours-row dd{margin:0;text-align:right;font-variant-numeric:tabular-nums}
 .site .s-hours-row dd.closed{color:var(--muted);font-style:italic}
+.site .s-hours-row.is-today dt,.site .s-hours-row.is-today dd{font-weight:700;color:var(--ink)}
+.site .s-today-dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--accent);margin-right:8px;vertical-align:middle}
+.site .s-nowrap{white-space:nowrap}
+.site .s-totop{position:fixed;left:14px;bottom:calc(env(safe-area-inset-bottom) + 92px);z-index:31;display:grid;place-items:center;width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:color-mix(in srgb,var(--bg) 85%,transparent);color:var(--ink);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);opacity:.8;cursor:pointer}
+.site .s-totop:hover{opacity:1}
+@container (min-width:860px){.site .s-totop{bottom:24px}}
+.site .s-copy{margin-top:18px;font-size:12px;opacity:.7}
 .site .s-holidays{margin-top:22px;padding:16px 18px 6px;border:1px solid var(--line);border-radius:var(--radius);background:color-mix(in srgb,var(--accent) 7%,transparent)}
 .site .s-holidays h4{margin:0 0 4px;font-size:11px;font-weight:600;letter-spacing:.18em;text-transform:uppercase;color:var(--accent)}
 .site .s-hol-day{display:block}.site .s-hol-day::first-letter{text-transform:uppercase}
@@ -1303,7 +1336,10 @@ const SITE_CSS = `
 .site .s-footer{padding:clamp(64px,8cqi,112px) 0 clamp(96px,10cqi,48px);color:var(--muted);font-size:14px}
 .site .s-wordmark{font-size:clamp(52px,12.5cqi,190px);color:var(--ink);margin:0 0 36px;line-height:.92;letter-spacing:calc(var(--dt) * 1.4);overflow-wrap:anywhere}
 .site .s-footer-row{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;border-top:1px solid var(--line);padding-top:24px}
-.site .s-credit{margin:22px 0 0;font-size:12px;opacity:.7}
+.site .s-credit{margin:22px 0 0;font-size:12.5px;opacity:.85}
+.site .s-credit a{display:inline-flex;align-items:center;gap:6px;padding:6px 14px;border:1px solid var(--line);border-radius:999px;text-decoration:none}
+.site .s-credit-mark{color:var(--accent)}
+.site .s-credit-cta{font-weight:600}
 .site .s-legal-links{margin:22px 0 0;font-size:12px}
 .site .s-legal-links a{color:var(--muted);text-decoration:underline;text-underline-offset:3px}
 .site .s-legal-links + .s-credit{margin-top:8px}
@@ -1321,7 +1357,7 @@ const SITE_CSS = `
 .site .s-h1.s-rise{animation-delay:.08s}
 .site .s-hero-foot.s-rise{animation-delay:.18s}
 @keyframes s-rise{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
-@media (prefers-reduced-motion:reduce){.site *{animation:none!important}}
+@media (prefers-reduced-motion:reduce){.site *,.site *::before,.site *::after{animation:none!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
 /* Menu du jour */
 .site .s-special{padding:clamp(28px,5cqi,56px) 0 0}
 .site .s-special-card{position:relative;display:grid;gap:18px 48px;padding:clamp(26px,4.5cqi,52px);border:1px solid color-mix(in srgb,var(--accent) 45%,var(--line));border-radius:var(--radius);background:var(--surface)}
@@ -1348,7 +1384,8 @@ const SITE_CSS = `
 @media (min-width:640px){.site .s-modal-panel{border-radius:calc(var(--radius) + 10px);padding:38px 36px 32px}}
 @keyframes s-fade{from{opacity:0}}
 @keyframes s-up{from{transform:translateY(40px);opacity:0}}
-.site .s-modal-close{position:absolute;top:14px;right:16px;width:38px;height:38px;border-radius:50%;border:1px solid var(--line);background:transparent;color:var(--ink);font-size:22px;line-height:1;cursor:pointer}
+/* Jury-500 n°120 : la croix reste visible même en bas d'un long formulaire. */
+.site .s-modal-close{position:sticky;top:0;float:right;margin:-16px -10px 0 8px;z-index:3;width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:22px;line-height:1;cursor:pointer}
 .site .s-modal-title{font-size:clamp(28px,7vw,40px);margin:0 0 22px}
 .site .s-modal .s-eyebrow{margin-bottom:10px}
 .site .s-field{display:block;margin-bottom:14px}
@@ -1356,6 +1393,7 @@ const SITE_CSS = `
 .site .s-field em{font-style:normal;text-transform:none;letter-spacing:0}
 .site .s-field input,.site .s-field textarea,.site .s-field select{width:100%;font:inherit;font-size:16px;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:13px 14px;outline:none;color-scheme:light dark;min-width:0;max-width:100%;-webkit-appearance:none;appearance:none;min-height:50px}
 .site .s-field input:focus,.site .s-field textarea:focus{border-color:var(--accent)}
+.site .s-field select{background-image:linear-gradient(45deg,transparent 50%,currentColor 50%),linear-gradient(135deg,currentColor 50%,transparent 50%);background-position:calc(100% - 20px) 50%,calc(100% - 14px) 50%;background-size:6px 6px;background-repeat:no-repeat;padding-right:36px}
 .site .s-field-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
 .site .s-floor{position:relative;aspect-ratio:4/3;border:1px solid var(--line);border-radius:var(--radius);background:
   radial-gradient(circle at 1px 1px,color-mix(in srgb,var(--ink) 14%,transparent) 1px,transparent 0) 0 0/18px 18px,var(--surface);overflow:hidden}
@@ -1708,3 +1746,12 @@ const SITE_CSS = `
 .site .s-band .s-share{display:inline-flex;margin-top:14px;background:none;border:0;border-bottom:1px solid color-mix(in srgb,currentColor 35%,transparent);font:inherit;font-weight:600;cursor:pointer;padding:0 0 4px}
 
 `;
+/** Jury-500 n°319 : le titre des prestations suit le métier (coiffeur, institut, fleuriste, artisan). */
+function servicesTitle(c: SiteContent) {
+  const who = [c.hero.eyebrow, c.brand.name, c.brand.tagline, c.seo.title].join(" ").toLowerCase();
+  if (/coiff|barb|hair|brushing/.test(who)) return "Nos coupes et soins";
+  if (/esth[ée]ti|institut|beaut[ée]|ongl|nail|spa\b|massage|cils|sourcil|soin/.test(who)) return "Nos soins";
+  if (/fleur|flori|bouquet/.test(who)) return "Nos bouquets";
+  if (/plomb|[ée]lectric|menuis|ma[cç]on|peintre|couvreur|carrel|chauffag|serrur|r[ée]novation|d[ée]pann/.test(who)) return "Nos interventions";
+  return "Nos prestations";
+}

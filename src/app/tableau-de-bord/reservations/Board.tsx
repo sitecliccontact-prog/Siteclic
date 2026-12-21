@@ -20,16 +20,17 @@ const parisDay = (offset = 0) => new Intl.DateTimeFormat("en-CA", { timeZone: "E
 const first = (n: string) => n.trim().split(" ")[0];
 const smsLink = (phone: string, body: string) => `sms:${tel(phone)}?&body=${encodeURIComponent(body)}`;
 
-export function Board({ initial, multiSite }: { initial: Resa[]; multiSite: boolean }) {
+export function Board({ initial, multiSite, sites = [] }: { initial: Resa[]; multiSite: boolean; sites?: { id: string; name: string }[] }) {
   const [list, setList] = useState(initial);
+  const add = (r: Resa) => setList((l) => [...l, r].sort((a, b) => (a.day + a.time).localeCompare(b.day + b.time)));
   const [err, setErr] = useState("");
   const today = parisDay();
   const tomorrow = parisDay(1);
 
-  async function setStatus(r: Resa, status: Resa["status"]) {
+  async function setStatus(r: Resa, status: Resa["status"], note = "") {
     setErr("");
     setList((l) => l.map((x) => (x.id === r.id ? { ...x, status } : x)));
-    const res = await fetch(`/api/reservations/${r.id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ status }) }).catch(() => null);
+    const res = await fetch(`/api/reservations/${r.id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ status, ...(note ? { note } : {}) }) }).catch(() => null);
     if (!res?.ok) {
       setErr("La modification n'est pas passée. Réessayez.");
       setList((l) => l.map((x) => (x.id === r.id ? r : x)));
@@ -37,16 +38,28 @@ export function Board({ initial, multiSite }: { initial: Resa[]; multiSite: bool
       celebrate("Réservation confirmée");
     }
   }
+  // Jury-500 n°176 : changer le jour, l'heure ou le nombre de personnes (le client a rappelé).
+  async function change(r: Resa, next: { day: string; time: string; people: number }) {
+    setErr("");
+    const res = await fetch(`/api/reservations/${r.id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(next) }).catch(() => null);
+    if (!res?.ok) { setErr("La modification n'est pas passée. Réessayez."); return false; }
+    setList((l) => l.map((x) => (x.id === r.id ? { ...x, ...next } : x)).sort((a, b) => (a.day + a.time).localeCompare(b.day + b.time)));
+    return true;
+  }
   async function remove(r: Resa) {
     setList((l) => l.filter((x) => x.id !== r.id));
     const res = await fetch(`/api/reservations/${r.id}`, { method: "DELETE" }).catch(() => null);
     if (!res?.ok) { setErr("Suppression impossible."); setList((l) => [...l, r]); }
   }
 
-  const upcoming = list.filter((r) => r.day >= today && r.status !== "refusee");
+  // Jury-500 n°184 : chercher un nom (ou un numéro).
+  const [search, setSearch] = useState("");
+  const needle = search.trim().toLowerCase();
+  const shown = needle ? list.filter((r) => r.name.toLowerCase().includes(needle) || r.phone.replace(/\D/g, "").includes(needle.replace(/\D/g, "") || "§")) : list;
+  const upcoming = shown.filter((r) => r.day >= today && r.status !== "refusee");
   const todo = upcoming.filter((r) => r.status === "nouvelle");
   const confirmed = upcoming.filter((r) => r.status === "confirmee");
-  const past = list.filter((r) => r.day < today || r.status === "refusee").reverse();
+  const past = shown.filter((r) => r.day < today || r.status === "refusee").reverse();
   const reminders = confirmed.filter((r) => r.day === tomorrow);
   const waiting = list.filter((r) => r.status === "attente" && r.day >= today);
 
@@ -58,6 +71,11 @@ export function Board({ initial, multiSite }: { initial: Resa[]; multiSite: bool
         <Stat n={confirmed.filter((r) => r.day === today).reduce((s, r) => s + r.people, 0)} label="couverts ce jour" />
       </div>
       {err && <p className="text-sm text-red-400">{err}</p>}
+      {sites.length > 0 && <AddBooking sites={sites} onAdded={add} />}
+      {list.length > 3 && (
+        <input type="search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="🔍 Chercher un nom ou un numéro"
+          className="w-full rounded-2xl border border-line bg-card px-4 py-3 text-[15px] outline-none focus:border-ink/50" />
+      )}
       {reminders.length > 0 && (
         <div className="rounded-2xl border border-clic/40 bg-clic/5 p-4">
           <p className="font-medium">🔔 Rappels pour demain ({reminders.length})</p>
@@ -91,12 +109,12 @@ export function Board({ initial, multiSite }: { initial: Resa[]; multiSite: bool
           </ul>
         </div>
       )}
-      <Group title="À traiter" empty="Aucune nouvelle demande. Elles arrivent ici dès qu'un client réserve." items={todo} multiSite={multiSite} onStatus={setStatus} onRemove={remove} />
-      <Group title="Confirmées" empty="Aucune réservation confirmée à venir." items={confirmed} multiSite={multiSite} onStatus={setStatus} onRemove={remove} />
+      <Group title="À traiter" empty="Aucune nouvelle demande. Elles arrivent ici dès qu'un client réserve." items={todo} multiSite={multiSite} onStatus={setStatus} onRemove={remove} onChange={change} />
+      <Group title="Confirmées" empty="Aucune réservation confirmée à venir." items={confirmed} multiSite={multiSite} onStatus={setStatus} onRemove={remove} onChange={change} />
       {past.length > 0 && (
         <details className="group">
           <summary className="cursor-pointer list-none text-xs font-medium uppercase tracking-[0.18em] text-muted">Passées et refusées ({past.length}) <span className="text-clic">+</span></summary>
-          <div className="mt-4"><Group title="" empty="" items={past} multiSite={multiSite} onStatus={setStatus} onRemove={remove} faded /></div>
+          <div className="mt-4"><Group title="" empty="" items={past} multiSite={multiSite} onStatus={setStatus} onRemove={remove} onChange={change} faded /></div>
         </details>
       )}
     </div>
@@ -112,9 +130,9 @@ function Stat({ n, label, hot }: { n: number; label: string; hot?: boolean }) {
   );
 }
 
-type GroupProps = { title: string; empty: string; items: Resa[]; multiSite: boolean; faded?: boolean; onStatus: (r: Resa, s: Resa["status"]) => void; onRemove: (r: Resa) => void };
+type GroupProps = { title: string; empty: string; items: Resa[]; multiSite: boolean; faded?: boolean; onStatus: (r: Resa, s: Resa["status"], note?: string) => void; onRemove: (r: Resa) => void; onChange: (r: Resa, next: { day: string; time: string; people: number }) => Promise<boolean> };
 
-function Group({ title, empty, items, multiSite, faded, onStatus, onRemove }: GroupProps) {
+function Group({ title, empty, items, multiSite, faded, onStatus, onRemove, onChange }: GroupProps) {
   const days = [...new Set(items.map((r) => r.day))];
   return (
     <div>
@@ -124,7 +142,7 @@ function Group({ title, empty, items, multiSite, faded, onStatus, onRemove }: Gr
         <div key={d} className="mt-4">
           <p className="mb-2 font-display text-lg font-semibold first-letter:uppercase">{fmtDay(d)}</p>
           <ul className={`space-y-2 ${faded ? "opacity-60" : ""}`}>
-            {items.filter((r) => r.day === d).map((r) => <Card key={r.id} r={r} multiSite={multiSite} onStatus={onStatus} onRemove={onRemove} />)}
+            {items.filter((r) => r.day === d).map((r) => <Card key={r.id} r={r} multiSite={multiSite} onStatus={onStatus} onRemove={onRemove} onChange={onChange} />)}
           </ul>
         </div>
       ))}
@@ -142,9 +160,15 @@ function reviewText(r: Resa) {
   return `Bonjour ${first(r.name)}, merci pour votre visite${r.site ? ` chez ${r.site}` : ""} ! Si vous avez passé un bon moment, un petit avis nous aiderait beaucoup : ${r.review} Merci et à bientôt !`;
 }
 
-function Card({ r, multiSite, onStatus, onRemove }: { r: Resa; multiSite: boolean; onStatus: GroupProps["onStatus"]; onRemove: GroupProps["onRemove"] }) {
+function Card({ r, multiSite, onStatus, onRemove, onChange }: { r: Resa; multiSite: boolean; onStatus: GroupProps["onStatus"]; onRemove: GroupProps["onRemove"]; onChange: GroupProps["onChange"] }) {
   const today = parisDay();
   const [sure, setSure] = useState(false);
+  // Jury-500 n°295 : petit mot facultatif au client en cas de refus.
+  const [refusing, setRefusing] = useState(false);
+  const [note, setNote] = useState("");
+  const [editing, setEditing] = useState(false);
+  const [ed, setEd] = useState({ day: r.day, time: r.time.slice(0, 5), people: r.people });
+  const [saving, setSaving] = useState(false);
   const sms = r.kind === "rdv"
     ? `Bonjour ${first(r.name)}, votre rendez-vous${r.service ? ` (${r.service})` : ""} du ${fmtDay(r.day)} à ${r.time.replace(":", "h")}${r.table_label ? ` avec ${r.table_label}` : ""}${r.site ? ` chez ${r.site}` : ""} est confirmé. À bientôt !`
     : r.kind === "session" || r.kind === "evenement"
@@ -180,12 +204,44 @@ function Card({ r, multiSite, onStatus, onRemove }: { r: Resa; multiSite: boolea
         {r.status === "refusee" && <span className="shrink-0 rounded-full bg-white/5 px-2.5 py-1 text-xs text-muted">Refusée</span>}
       </div>
       <div className="mt-3 flex flex-wrap gap-2 text-sm">
-        {r.status === "nouvelle" && (
+        {r.status === "nouvelle" && !refusing && (
           <>
             <button onClick={() => onStatus(r, "confirmee")} className="rounded-full bg-clic px-4 py-2 font-medium text-white">Confirmer</button>
-            <button onClick={() => onStatus(r, "refusee")} className="rounded-full border border-line px-4 py-2">Refuser</button>
+            <button onClick={() => setRefusing(true)} className="rounded-full border border-line px-4 py-2">Refuser</button>
           </>
         )}
+        {r.status === "nouvelle" && refusing && (
+          <div className="w-full space-y-2 rounded-2xl border border-line p-3">
+            <textarea value={note} onChange={(e) => setNote(e.target.value)} maxLength={300} rows={2}
+              placeholder={r.email ? "Petit mot pour le client (facultatif). Ex. Complet, mais on a de la place jeudi !" : "Petit mot (facultatif, envoyé seulement si le client a laissé son e-mail)"}
+              className="w-full rounded-xl border border-line bg-cream px-3 py-2 text-[15px] outline-none focus:border-ink/50" />
+            <div className="flex gap-2">
+              <button onClick={() => { setRefusing(false); onStatus(r, "refusee", note.trim()); }} className="rounded-full bg-red-500/80 px-4 py-2 font-medium text-white">Refuser</button>
+              <button onClick={() => setRefusing(false)} className="rounded-full border border-line px-4 py-2">Retour</button>
+            </div>
+          </div>
+        )}
+        {(r.status === "nouvelle" || r.status === "confirmee") && r.day >= today && !refusing && (editing ? (
+          <div className="w-full space-y-2 rounded-2xl border border-line p-3">
+            <div className="flex flex-wrap gap-2">
+              <input type="date" value={ed.day} min={today} onChange={(e) => setEd({ ...ed, day: e.target.value })} className="rounded-xl border border-line bg-cream px-3 py-2" aria-label="Jour" />
+              <input type="time" value={ed.time} step={900} onChange={(e) => setEd({ ...ed, time: e.target.value })} className="rounded-xl border border-line bg-cream px-3 py-2" aria-label="Heure" />
+              {r.kind !== "rdv" && (
+                <label className="flex items-center gap-2 text-muted">
+                  <input type="number" min={1} max={500} value={ed.people} onChange={(e) => setEd({ ...ed, people: Math.max(1, Number(e.target.value) || 1) })} className="w-20 rounded-xl border border-line bg-cream px-3 py-2 text-ink" aria-label="Personnes" /> pers.
+                </label>
+              )}
+            </div>
+            {r.status === "confirmee" && r.email && <p className="text-xs text-muted">Le client reçoit un e-mail avec la nouvelle date.</p>}
+            <div className="flex gap-2">
+              <button disabled={saving} onClick={async () => { setSaving(true); if (await onChange(r, ed)) setEditing(false); setSaving(false); }}
+                className="rounded-full bg-clic px-4 py-2 font-medium text-white disabled:opacity-50">{saving ? "Un instant…" : "Enregistrer"}</button>
+              <button onClick={() => { setEditing(false); setEd({ day: r.day, time: r.time.slice(0, 5), people: r.people }); }} className="rounded-full border border-line px-4 py-2">Retour</button>
+            </div>
+          </div>
+        ) : (
+          <button onClick={() => setEditing(true)} className="rounded-full border border-line px-4 py-2">Modifier</button>
+        ))}
         {r.status === "confirmee" && r.day >= today && (
           <a href={smsLink(r.phone, sms)} className="rounded-full bg-emerald-500/90 px-4 py-2 font-medium text-white">Prévenir par SMS</a>
         )}
@@ -283,5 +339,64 @@ function QuoteTools({ r }: { r: Resa }) {
         </div>
       )}
     </div>
+  );
+}
+
+/** Jury-500 n°175 : ajouter à la main une réservation prise au téléphone ou au comptoir. */
+function AddBooking({ sites, onAdded }: { sites: { id: string; name: string }[]; onAdded: (r: Resa) => void }) {
+  const [open, setOpen] = useState(false);
+  const [site, setSite] = useState(sites[0]?.id ?? "");
+  const [name, setName] = useState("");
+  const [phone, setPhone] = useState("");
+  const [day, setDay] = useState(parisDay());
+  const [time, setTime] = useState("20:00");
+  const [people, setPeople] = useState(2);
+  const [message, setMessage] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState("");
+  const field = "w-full rounded-xl border border-line bg-cream px-3 py-2.5 text-ink";
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    setBusy(true); setErr("");
+    const res = await fetch("/api/reservations", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ site, name, phone, day, time, people, message }) }).catch(() => null);
+    const data = res ? await res.json().catch(() => ({})) : {};
+    setBusy(false);
+    if (!res?.ok) return setErr(data.error ?? "Pas de connexion, réessayez.");
+    if (data.resa) onAdded(data.resa as Resa);
+    celebrate("Réservation ajoutée");
+    setName(""); setPhone(""); setMessage(""); setOpen(false);
+  }
+  if (!open) {
+    return (
+      <button type="button" onClick={() => setOpen(true)} className="w-full rounded-2xl border border-dashed border-line px-4 py-3 text-sm font-medium text-muted hover:border-ink/50 hover:text-ink">
+        + Ajouter une réservation (prise au téléphone)
+      </button>
+    );
+  }
+  return (
+    <form onSubmit={submit} className="rounded-2xl border border-line bg-card p-4">
+      <div className="flex items-center justify-between">
+        <p className="font-medium">Nouvelle réservation</p>
+        <button type="button" onClick={() => setOpen(false)} aria-label="Fermer" className="h-8 w-8 rounded-full border border-line">×</button>
+      </div>
+      <p className="mt-1 text-xs text-muted">Elle est confirmée tout de suite et compte dans vos places par service.</p>
+      <div className="mt-3 grid gap-2 sm:grid-cols-2">
+        {sites.length > 1 && (
+          <select value={site} onChange={(e) => setSite(e.target.value)} className={`${field} sm:col-span-2`} aria-label="Site">
+            {sites.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+          </select>
+        )}
+        <input value={name} onChange={(e) => setName(e.target.value)} required maxLength={80} placeholder="Nom" className={field} />
+        <input value={phone} onChange={(e) => setPhone(e.target.value)} inputMode="tel" maxLength={30} placeholder="Téléphone (facultatif)" className={field} />
+        <input type="date" value={day} min={parisDay()} onChange={(e) => setDay(e.target.value)} required className={field} aria-label="Jour" />
+        <div className="flex gap-2">
+          <input type="time" value={time} step={900} onChange={(e) => setTime(e.target.value)} required className={field} aria-label="Heure" />
+          <input type="number" value={people} min={1} max={60} onChange={(e) => setPeople(Math.max(1, Number(e.target.value) || 1))} className={`${field} w-24`} aria-label="Personnes" />
+        </div>
+        <input value={message} onChange={(e) => setMessage(e.target.value)} maxLength={300} placeholder="Note (facultatif) : anniversaire, terrasse…" className={`${field} sm:col-span-2`} />
+      </div>
+      {err && <p className="mt-2 text-sm text-red-400">{err}</p>}
+      <button type="submit" disabled={busy || !name.trim()} className="mt-3 w-full rounded-full bg-clic px-5 py-3 font-medium text-white disabled:opacity-50">{busy ? "Ajout…" : "Ajouter"}</button>
+    </form>
   );
 }

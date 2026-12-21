@@ -1,16 +1,17 @@
-import { createHash } from "node:crypto";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { assistantReply, type Load } from "@/lib/site/assistant";
-import { upcomingLoad } from "@/lib/site/load";
-import { bookTable } from "@/lib/site/booking";
-import { openingProblem } from "@/lib/site/booking-check";
+import { dayLoad, upcomingLoad } from "@/lib/site/load";
+import { bookingAllowed, askCallback, bookTable } from "@/lib/site/booking";
+import { capacityProblem, openingProblem } from "@/lib/site/booking-check";
 import { checkPhone } from "@/lib/site/phone";
 import { getPublishedSite } from "@/lib/site/published";
 import { bookingEnabled, parseStoredContent, type SiteContent } from "@/lib/site/schema";
 import { createClient } from "@/lib/supabase/server";
 import { signVoice } from "@/lib/voice-server";
 import { isTeam } from "@/lib/team";
+import { allowAll, DAY, HOUR, visitorKey } from "@/lib/rate";
+import { gated } from "@/lib/supabase/admin";
 
 /** Réponse JSON ; une réponse de l'assistant est signée pour pouvoir être lue avec la voix naturelle. */
 function out(body: { reply?: string } & Record<string, unknown>, init?: ResponseInit) {
@@ -65,15 +66,18 @@ export async function POST(request: Request) {
 
   // Limites d'usage (protègent le crédit IA).
   if (!(slug?.startsWith("exemple-") && process.env.NODE_ENV !== "production")) {
-    const ip = (request.headers.get("x-forwarded-for") ?? "").split(",")[0].trim() || "inconnu";
-    const visitor = createHash("sha256").update(`${ip}|${request.headers.get("user-agent") ?? ""}`).digest("hex").slice(0, 32);
+    const visitor = visitorKey(request, true);
+    // Anti-abus (jury n°5) : 60 messages par heure par visiteur (même en changeant de navigateur).
+    if (!team && !(await allowAll([[`assistant:${visitorKey(request)}`, 60, HOUR], [`assistant-jour:${visitorKey(request)}`, 150, DAY]]))) {
+      return out({ reply: BUSY, booked: false });
+    }
     if (liveSlug) {
       // Site en ligne : option payante du commerçant (packs de conversations rechargeables, 10 offertes).
-      const { data: state, error } = await supabase.rpc("assistant_conv", { p_slug: liveSlug, p_conv: conv ?? "", p_visitor: visitor, p_kind: "msg" });
+      const { data: state, error } = await gated(supabase).rpc("assistant_conv", { p_slug: liveSlug, p_conv: conv ?? "", p_visitor: visitor, p_kind: "msg" });
       const missing = error && /assistant_conv|PGRST202|42883/.test(`${error.code} ${error.message}`);
       if (missing) {
         // SQL 10 pas encore installé : ancien compteur (40 messages par jour et par site).
-        const { data: ok } = await supabase.rpc("assistant_hit", { p_slug: liveSlug, p_visitor: visitor });
+        const { data: ok } = await gated(supabase).rpc("assistant_hit", { p_slug: liveSlug, p_visitor: visitor });
         if (ok === false) return out({ reply: BUSY, booked: false });
       } else {
         if (error) console.error("Compteur des conversations indisponible", error);
@@ -82,7 +86,7 @@ export async function POST(request: Request) {
       }
     } else if (!team) {
       // Aperçu dans l'éditeur : le commerçant teste gratuitement, dans une petite limite par jour.
-      const { data: ok, error } = await supabase.rpc("assistant_hit", { p_slug: `owner:${siteId}`, p_visitor: visitor });
+      const { data: ok, error } = await gated(supabase).rpc("assistant_hit", { p_slug: `owner:${siteId}`, p_visitor: visitor });
       if (error) {
         console.error("Compteur de l'assistant indisponible", error);
         return out({ error: "L'assistant n'est pas encore activé." }, { status: 503 });
@@ -100,9 +104,14 @@ export async function POST(request: Request) {
     if (!phoneOk.ok) return out({ reply: `Je crois que ce numéro n'est pas bon : ${phoneOk.why.charAt(0).toLowerCase()}${phoneOk.why.slice(1)} Vous pouvez me le redonner ?`, booked: false });
     const closed = openingProblem(content, reservation.day, reservation.time.padStart(5, "0"));
     if (closed) return out({ reply: closed.replace(/ Propose[^.]*\.$/, " Quelle autre heure vous irait ?"), booked: false });
+    const full = liveSlug ? capacityProblem(content, reservation.day, reservation.time.padStart(5, "0"), reservation.people, await dayLoad(supabase, liveSlug, reservation.day)) : null;
+    if (full) return out({ reply: full.replace(/ Propose[^.]*\.$/, " Voulez-vous un autre horaire ?"), booked: false });
     reservation.phone = phoneOk.phone;
     if (!liveSlug) {
       return out({ reply: `${reply} (Aperçu : sur votre site en ligne, cette réservation arrivera dans votre tableau.)`, booked: false });
+    }
+    if (!(await bookingAllowed(request, liveSlug, reservation.phone))) {
+      return out({ reply: "Vous avez déjà fait plusieurs réservations aujourd'hui. Pour une autre, merci d'appeler directement.", booked: false });
     }
     const { error } = await bookTable(supabase, {
       slug: liveSlug, name: reservation.name, phone: reservation.phone, day: reservation.day, time: reservation.time,
@@ -113,8 +122,10 @@ export async function POST(request: Request) {
     }
     if (error) {
       console.error("Réservation par l'assistant impossible", error);
+      // Jury n°385 : la demande n'est pas perdue, le commerçant est prévenu.
+      await askCallback(supabase, liveSlug, { phone: reservation.phone, name: reservation.name, day: reservation.day, time: reservation.time, people: reservation.people, why: "réservation par l'assistant du site pas enregistrée" });
       const phone = content.contact.phone ? ` au ${content.contact.phone}` : "";
-      return out({ reply: `Je n'ai pas pu enregistrer la réservation (vérifiez la date, l'heure et le téléphone). Vous pouvez aussi appeler${phone}.`, booked: false });
+      return out({ reply: `Je n'ai pas pu enregistrer la réservation automatiquement, mais j'ai transmis votre demande et votre numéro : l'équipe vous rappelle pour confirmer. Vous pouvez aussi appeler${phone}.`, booked: false });
     }
     return out({ reply, booked: true });
   } catch (err) {

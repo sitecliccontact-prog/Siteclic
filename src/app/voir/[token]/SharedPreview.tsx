@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { SiteRenderer } from "@/components/site/SiteRenderer";
 import { THEMES } from "@/components/site/themes";
+import { HOSTING, OFFERS } from "@/lib/pricing";
 import { ColorStudio } from "@/app/tableau-de-bord/sites/[id]/ColorStudio";
 import { FESTIVE, FESTIVE_INFO, type FestiveMode } from "@/lib/site/festive";
 import type { SiteContent } from "@/lib/site/schema";
@@ -20,6 +21,19 @@ export function SharedPreview({ token, initial }: { token: string; initial: Site
   const [tab, setTab] = useState<Tab>("style");
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState("");
+  // Jury-500 n°105 : « Je veux ce site ».
+  const [want, setWant] = useState<"" | "form" | "sent">("");
+  const [wName, setWName] = useState("");
+  const [wPhone, setWPhone] = useState("");
+  const [wErr, setWErr] = useState("");
+  const [wBusy, setWBusy] = useState(false);
+  async function sendWant() {
+    setWBusy(true); setWErr("");
+    const res = await fetch(`/api/voir/${token}/interet`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name: wName, phone: wPhone }) }).catch(() => null);
+    const data = res ? await res.json().catch(() => ({})) : {};
+    setWBusy(false);
+    if (res?.ok) setWant("sent"); else setWErr(data.error ?? "Pas de connexion, réessayez.");
+  }
 
   const changed = content.theme !== saved.theme || JSON.stringify(content.look ?? null) !== JSON.stringify(saved.look ?? null) || (content.festive ?? "off") !== (saved.festive ?? "off");
   const edit = (patch: Partial<SiteContent>) => { setContent((c) => ({ ...c, ...patch })); setNote(""); };
@@ -52,6 +66,37 @@ export function SharedPreview({ token, initial }: { token: string; initial: Site
           </div>
         </div>
       </div>
+
+      {!open && !want && (
+        <button type="button" onClick={() => setWant("form")}
+          className="fixed bottom-24 left-4 z-[60] flex items-center gap-2 rounded-full bg-[#ff5b1f] px-5 py-3 text-sm font-semibold text-white shadow-[0_12px_40px_-10px_rgba(255,91,31,.7)]">
+          Je veux ce site →
+        </button>
+      )}
+      {want && (
+        <div role="dialog" aria-modal="true" aria-label="Je veux ce site"
+          className="fixed inset-x-0 bottom-0 z-[70] rounded-t-3xl border-t border-white/10 bg-[#0b0b0d] p-6 text-[#f5f4f0] shadow-[0_-20px_60px_-20px_rgba(0,0,0,.7)] sm:inset-x-auto sm:right-4 sm:bottom-4 sm:w-[400px] sm:rounded-3xl sm:border">
+          <button type="button" onClick={() => setWant("")} aria-label="Fermer" className="absolute right-4 top-4 h-9 w-9 rounded-full border border-white/15 text-lg">×</button>
+          {want === "sent" ? (
+            <>
+              <p className="text-2xl font-semibold tracking-tight">C&apos;est noté !</p>
+              <p className="mt-2 text-sm text-[#c9c8c3]">On vous rappelle très vite pour mettre votre site en ligne. Rien à payer tant que vous n&apos;avez pas dit oui.</p>
+            </>
+          ) : (
+            <>
+              <p className="text-2xl font-semibold tracking-tight">Ce site vous plaît ?</p>
+              <p className="mt-2 text-sm text-[#c9c8c3]">Laissez votre numéro : on vous rappelle pour le mettre en ligne à votre nom. {OFFERS[0].price} pour le site, puis {HOSTING.month} par mois.</p>
+              <input value={wName} onChange={(e) => setWName(e.target.value)} maxLength={60} placeholder="Votre prénom" autoComplete="given-name"
+                className="mt-4 w-full rounded-2xl border border-white/15 bg-white/5 px-4 py-3 text-[#f5f4f0] placeholder:text-[#77767a]" />
+              <input value={wPhone} onChange={(e) => setWPhone(e.target.value)} inputMode="tel" placeholder="Votre téléphone" autoComplete="tel"
+                className="mt-2 w-full rounded-2xl border border-white/15 bg-white/5 px-4 py-3 text-[#f5f4f0] placeholder:text-[#77767a]" />
+              {wErr && <p className="mt-2 text-sm text-red-400">{wErr}</p>}
+              <button type="button" disabled={wBusy || wPhone.replace(/\D/g, "").length < 9} onClick={sendWant}
+                className="mt-4 w-full rounded-full bg-[#ff5b1f] px-5 py-3.5 font-semibold text-white disabled:opacity-50">{wBusy ? "Envoi…" : "Rappelez-moi"}</button>
+            </>
+          )}
+        </div>
+      )}
 
       {!open && (
         <button type="button" onClick={() => setOpen(true)}

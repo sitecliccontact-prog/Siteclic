@@ -53,7 +53,7 @@ export default async function OrdersPage() {
         <p className="mt-3 text-muted">Les commandes à emporter et les cartes cadeaux achetées sur votre site. Quand une commande est prête, prévenez le client par SMS en un geste.</p>
         {orders.error && (
           <p className="mt-6 rounded-2xl border border-amber-400/30 bg-amber-400/10 px-4 py-3 text-sm text-amber-200">
-            Les commandes ne sont pas encore activées : ajoutez le code SQL n°13 dans Supabase (code BDD-{orders.error.code}).
+            Les commandes ne sont pas encore prêtes. Réessayez plus tard.
           </p>
         )}
         <OrdersBoard orders={orderList} gifts={giftList} multiSite={(sites ?? []).length > 1} />

@@ -49,10 +49,10 @@ export default async function ReservationsPage() {
         <p className="mt-3 text-muted">Les demandes de vos clients, depuis votre site ou votre assistant IA. Confirmez, prévenez le client par SMS, envoyez le rappel la veille et demandez un avis après sa venue, en un geste.</p>
         {error && (
           <p className="mt-6 rounded-2xl border border-amber-400/30 bg-amber-400/10 px-4 py-3 text-sm text-amber-200">
-            Le tableau n&apos;est pas encore activé (code BDD-{error.code}).
+            Le tableau des réservations n&apos;est pas encore prêt. Réessayez plus tard.
           </p>
         )}
-        <Board initial={list} multiSite={(sites ?? []).length > 1} />
+        <Board initial={list} multiSite={(sites ?? []).length > 1} sites={(sites ?? []).map((s) => ({ id: s.id as string, name: s.name as string }))} />
         <AgendaCard sites={agenda} origin={origin} />
       </section>
     </main>

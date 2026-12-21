@@ -10,6 +10,7 @@ export const OFFERS = [
     cents: 2000,
     unit: "paiement unique",
     note: "",
+    sites: 1,
     edits: EDITS_PER_SITE,
     features: ["Créé ou repris de votre site actuel par l'IA", "Modifications à la main illimitées", "Mise en ligne en un clic"],
     highlight: false,
@@ -21,8 +22,10 @@ export const OFFERS = [
     cents: 5000,
     unit: "paiement unique",
     note: "soit 10 € le site",
+    sites: 5,
     edits: EDITS_PER_SITE * 5,
-    features: ["5 sites, pour vous ou vos commerces", `soit ${EDITS_PER_SITE} modifications par l'IA par site`, "Modifications à la main illimitées"],
+    /* 17/12 (rapport du jury n°4) : chaque site du pack paie sa propre formule (hébergement), sinon 5 sites pour le prix d'un seul. */
+    features: ["5 sites, pour vous ou vos commerces", `soit ${EDITS_PER_SITE} modifications par l'IA par site`, "Modifications à la main illimitées", "Formule (hébergement) comptée pour chaque site"],
     highlight: true,
   },
 ] as const;
@@ -183,7 +186,7 @@ export const PLAN_OF: Record<string, PlanId> = {
 export const planName = (id: string) => PLANS.find((p) => p.id === PLAN_OF[id])?.name;
 /** Ce qui reste à part : payé seulement à l'usage. */
 export const APART = [
-  { name: "Assistant IA de réservation", price: "packs dès 10 €" },
+  { name: "Assistant IA de réservation", price: `packs dès ${AI_PLANS[0].price}` },
   { name: "Standard téléphonique IA", price: "49 €/mois" },
   { name: "Pub Instagram du quartier", price: "10 €/mois + votre budget" },
   { name: "Paiements reçus en ligne (acompte, billets, addition, pourboires)", price: "1 à 5 %, seulement si vous encaissez" },
@@ -198,3 +201,26 @@ export const TICKET_FEE = 0.05;
 /** Rappels par SMS : nombre de SMS compris par mois dans l'option. */
 export const REMINDER_SMS_QUOTA = 100;
 export type OptionId = keyof typeof OPTIONS;
+
+/** Mois offerts quand on paie à l'année (calculé : jamais de promesse fausse). Hébergement 30 € = 12 × 2,50 € → 0. */
+export function monthsFree(p: { monthCents: number; yearCents: number }) {
+  return Math.max(0, Math.round(12 - p.yearCents / p.monthCents));
+}
+
+/** Jury-500 n°247 : les tarifs en texte simple, lus par l'Aide IA à partir de cette liste officielle (jamais recopiés à la main). */
+export function pricesText() {
+  const n = (s: string) => s.replace(/\s/g, " ");
+  return [
+    `- Gratuit : créer et voir l'aperçu de son site. Essai payant possible : ${TRIAL_PASS.price} = ${TRIAL_PASS.sites} site + ${TRIAL_PASS.edits} modifications par l'IA.`,
+    ...OFFERS.map((o) => `- ${o.name} : ${n(o.price)} une fois (${o.edits} modifications par l'IA${o.sites > 1 ? `, ${EDITS_PER_SITE} par site ; chaque site paie sa formule` : ""}).`),
+    `- Puis UNE formule par site pour le garder en ligne (on n'en prend qu'une) :`,
+    ...PLANS.map((p) => `  · ${p.name} : ${n(p.month)} par mois ou ${n(p.year)} par an${p.included ? ` (${p.included.toLowerCase()})` : ""}. ${p.features.join(" ; ")}.`),
+    `  · Héberger son site soi-même (compte Netlify à son nom) : ${HOSTING.selfYear} par an.`,
+    `- Les options de l'éditeur sont comprises dans les formules : il n'y a pas de prix par option. Une option marquée Pro ou Premium demande cette formule.`,
+    `- À part (payé seulement à l'usage) : ${APART.map((a) => `${a.name} ${n(a.price)}`).join(" ; ")}.`,
+    `- Assistant IA de réservation : ${AI_FREE} conversations offertes, puis packs ${AI_PLANS.map((a) => `${a.quota} = ${n(a.price)}`).join(", ")} (sans abonnement, ne périment pas ; le plus grand pack se prend plusieurs fois).`,
+    `- Modifications par l'IA en plus : ${EDIT_PACKS.map((e) => `${e.edits} = ${n(e.price)}`).join(", ")} (ne périment pas).`,
+    `- Vidéos d'ouverture par l'IA (Mode cinéma) : ${VIDEO_PACKS.map((v) => `${v.name} ${n(v.price)} (${v.note})`).join(", ")}.`,
+    `- Relief de fond créé par l'IA : ${RELIEF_PACK.price} les ${RELIEF_PACK.tries} créations.`,
+  ].join("\n");
+}

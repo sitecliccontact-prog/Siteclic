@@ -1,7 +1,7 @@
 "use client";
 
 import { friendlyError } from "@/lib/errors";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { celebrate } from "./Celebration";
 import { LegalStep, type SiteLegal } from "./LegalStep";
 
@@ -18,10 +18,14 @@ type Props = {
   beforePublish?: () => Promise<void>;
   onPublished?: () => void;
   compact?: boolean;
+  /** Jury-500 n°106 : ce qui manque d'essentiel (téléphone, adresse, horaires), vérifié avant la 1re mise en ligne. */
+  missing?: string[];
+  /** Ouvre l'endroit où ajouter ce qui manque. */
+  onFix?: () => void;
 };
 
 /** Bouton « Mettre en ligne » + fenêtre avec le lien du site à partager. */
-export function PublishButton({ id, initial, beforePublish, onPublished, compact }: Props) {
+export function PublishButton({ id, initial, beforePublish, onPublished, compact, missing = [], onFix }: Props) {
   const [state, setState] = useState(initial);
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState<"publish" | "remove" | null>(null);
@@ -32,6 +36,8 @@ export function PublishButton({ id, initial, beforePublish, onPublished, compact
   const [origin, setOrigin] = useState("");
   const [legal, setLegal] = useState<SiteLegal | null>(initial.legal ?? null);
   const [legalStep, setLegalStep] = useState<"publish" | "edit" | null>(null);
+  const [check, setCheck] = useState<"ask" | null>(null);
+  const checked = useRef(false);
 
   useEffect(() => setOrigin(window.location.origin), []);
   useEffect(() => setState((s) => ({ ...s, hasChanges: initial.hasChanges || s.hasChanges })), [initial.hasChanges]);
@@ -40,6 +46,7 @@ export function PublishButton({ id, initial, beforePublish, onPublished, compact
   const shownUrl = url.replace(/^https?:\/\//, "");
 
   async function publish(known = legal) {
+    if (!state.online && missing.length && !checked.current) return setCheck("ask");
     // Première mise en ligne : on demande d'abord qui est derrière le site (mentions légales, une seule case).
     if (!known) return setLegalStep("publish");
     setBusy("publish");
@@ -95,6 +102,7 @@ export function PublishButton({ id, initial, beforePublish, onPublished, compact
       ? state.hasChanges ? (compact ? "Publier" : "Publier les modifications") : "En ligne"
       : "Mettre en ligne";
 
+  const list = missing.length > 1 ? `${missing.slice(0, -1).join(", ")} et ${missing[missing.length - 1]}` : missing[0];
   return (
     <>
       <button
@@ -108,6 +116,17 @@ export function PublishButton({ id, initial, beforePublish, onPublished, compact
         {label}
       </button>
 
+      {check === "ask" && (
+        <div role="dialog" aria-modal="true" aria-label="Avant de publier" className="fixed inset-0 z-[80] flex items-end justify-center bg-black/60 p-4 sm:items-center" onClick={() => setCheck(null)}>
+          <div onClick={(e) => e.stopPropagation()} className="w-full max-w-sm rounded-3xl border border-white/10 bg-[#0b0b0d] p-6 text-[#f5f4f0]">
+            <p className="text-sm font-medium uppercase tracking-[0.18em] text-clic">Avant de publier</p>
+            <p className="mt-2 text-2xl font-semibold tracking-tight">Il manque {list}.</p>
+            <p className="mt-2 text-sm text-white/60">Vos clients en ont besoin pour vous appeler ou venir. Ça prend 30 secondes.</p>
+            <button type="button" onClick={() => { setCheck(null); onFix?.(); }} className="mt-5 w-full rounded-full bg-clic py-3 font-medium text-white">Ajouter maintenant</button>
+            <button type="button" onClick={() => { checked.current = true; setCheck(null); void publish(); }} className="mt-2 w-full rounded-full border border-white/15 py-3 text-sm font-medium text-white/80">Publier quand même</button>
+          </div>
+        </div>
+      )}
       {legalStep && (
         <LegalStep id={id} brand={initial.brand ?? ""} city={initial.city ?? ""} current={legal}
           then={legalStep === "publish" ? "mettre en ligne" : "enregistrer"}
@@ -179,10 +198,11 @@ export function PublishButton({ id, initial, beforePublish, onPublished, compact
                       <button onClick={() => setConfirmRemove(false)} className="underline underline-offset-4">Non</button>
                     </p>
                   ) : (
-                    <div className="flex justify-between">
-                      <button onClick={() => setOpen(false)} className="text-white/60 hover:text-white">Fermer</button>
-                      <button onClick={() => setConfirmRemove(true)} className="text-white/40 hover:text-white/70">
-                        Retirer d&apos;Internet
+                    // Jury-500 n°113 : « Fermer » en grand, « Retirer d'Internet » loin en dessous (pas de toucher de travers).
+                    <div>
+                      <button onClick={() => setOpen(false)} className="w-full rounded-full border border-white/15 py-3 font-medium text-white/80 hover:text-white">Fermer</button>
+                      <button onClick={() => setConfirmRemove(true)} className="mt-8 text-xs text-white/35 underline-offset-4 hover:text-white/70 hover:underline">
+                        Retirer mon site d&apos;Internet
                       </button>
                     </div>
                   )}

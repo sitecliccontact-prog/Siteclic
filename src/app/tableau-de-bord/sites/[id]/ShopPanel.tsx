@@ -70,7 +70,7 @@ function StatsCard({ id }: { id: string }) {
   return (
     <Card title="Statistiques" text="Les visites de votre site sur les 30 derniers jours.">
       {!s ? <p className="mt-3 text-xs text-muted">Chargement…</p> : !s.ready ? (
-        <p className="mt-3 rounded-lg bg-amber-400/10 px-3 py-2 text-xs text-amber-200">Les statistiques démarrent dès que le code SQL n°13 est ajouté dans Supabase.</p>
+        <p className="mt-3 rounded-lg bg-amber-400/10 px-3 py-2 text-xs text-amber-200">Les statistiques ne sont pas encore prêtes. Réessayez plus tard.</p>
       ) : (
         <>
           <div className="mt-3 grid grid-cols-3 gap-2 text-center">

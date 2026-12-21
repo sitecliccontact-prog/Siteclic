@@ -64,6 +64,25 @@ export async function assertPublicHost(url: URL) {
   }
 }
 
+/** Jury-500 n°92 : les vieux sites français sont souvent en ISO-8859-1 / Windows-1252. On lit le codage annoncé
+    (en-tête, puis <meta charset>), sinon UTF-8, et si l'UTF-8 donne des « � » on retente en Windows-1252. */
+function decodeHtml(buf: Buffer, contentType: string) {
+  const head = buf.subarray(0, 4096).toString("latin1");
+  const declared = (contentType.match(/charset=["']?([\w-]+)/i)?.[1]
+    ?? head.match(/<meta[^>]+charset=["']?([\w-]+)/i)?.[1] ?? "").toLowerCase();
+  const tryDecode = (label: string) => {
+    try { return new TextDecoder(label).decode(buf); } catch { return null; }
+  };
+  if (declared && !/^utf-?8$/.test(declared)) {
+    const out = tryDecode(declared === "iso-8859-1" || declared === "latin1" ? "windows-1252" : declared);
+    if (out) return out;
+  }
+  const utf8 = buf.toString("utf8");
+  const broken = (utf8.match(/\uFFFD/g) ?? []).length;
+  if (broken > 3) return tryDecode("windows-1252") ?? utf8;
+  return utf8;
+}
+
 async function fetchHtml(start: URL): Promise<{ url: URL; html: string }> {
   let url = start;
   for (let hop = 0; hop < 5; hop++) {
@@ -93,7 +112,7 @@ async function fetchHtml(start: URL): Promise<{ url: URL; html: string }> {
       size += value.length;
     }
     await reader.cancel().catch(() => {});
-    return { url, html: Buffer.concat(chunks).toString("utf8") };
+    return { url, html: decodeHtml(Buffer.concat(chunks), res.headers.get("content-type") ?? "") };
   }
   throw new ImportError("Ce site redirige trop de fois.");
 }

@@ -62,7 +62,7 @@ export async function POST(request: Request, { params }: Ctx) {
   const { id } = await params;
   const ctx = await load(id);
   if ("error" in ctx) return ctx.error;
-  if (!videoAiReady()) return NextResponse.json({ error: "La vidéo par l'IA arrive très bientôt (code VIDEO-CLE)." }, { status: 503 });
+  if (!videoAiReady()) return NextResponse.json({ error: "La vidéo par l'IA n'est pas encore disponible. Réessayez plus tard." }, { status: 503 });
   const parsed = Body.safeParse(await request.json().catch(() => null));
   const upgrade = parsed.success && parsed.data.upgrade;
   if (!parsed.success || (!upgrade && parsed.data.wish.length < 3)) return NextResponse.json({ error: "Décrivez votre vidéo en quelques mots (2000 caractères max)." }, { status: 400 });
@@ -100,7 +100,7 @@ export async function POST(request: Request, { params }: Ctx) {
     return NextResponse.json({ content: next });
   } catch (err) {
     console.error("Vidéo IA : lancement impossible", err);
-    return NextResponse.json({ error: "L'IA vidéo ne répond pas. Réessayez dans un instant (code VIDEO-LANCEMENT)." }, { status: 502 });
+    return NextResponse.json({ error: "L'IA vidéo ne répond pas. Réessayez dans un instant." }, { status: 502 });
   }
 }
 
@@ -167,7 +167,7 @@ export async function GET(request: Request, { params }: Ctx) {
     if (Date.now() - Date.parse(ai.at) > 20 * 60_000) {
       try { return NextResponse.json({ content: await saveAi(ctx, id, failed(ai)), failed: true }); } catch { /* on renvoie l'erreur ci-dessous */ }
     }
-    return NextResponse.json({ error: "Récupération de la vidéo impossible pour le moment (code VIDEO-STOCKAGE).", content: ctx.content, pending: true }, { status: 502 });
+    return NextResponse.json({ error: "Récupération de la vidéo impossible pour le moment. Réessayez dans un instant.", content: ctx.content, pending: true }, { status: 502 });
   }
 }
 

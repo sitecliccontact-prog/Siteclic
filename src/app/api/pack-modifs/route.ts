@@ -21,10 +21,13 @@ export async function POST(request: Request) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return NextResponse.json({ error: "Veuillez vous reconnecter." }, { status: 401 });
-  if (!billingEnabled()) return NextResponse.json({ error: "Le paiement ouvre très bientôt. Écrivez-nous si vous avez besoin de modifications en plus." }, { status: 409 });
+  if (!billingEnabled()) return NextResponse.json({ error: "Le paiement en ligne ouvre bientôt. En attendant, écrivez-nous si vous avez besoin de modifications en plus." }, { status: 409 });
   const body = await request.json().catch(() => ({}));
   const pack = EDIT_PACKS.find((p) => p.id === body?.pack);
   if (!pack) return NextResponse.json({ error: "Choisissez un pack." }, { status: 400 });
+  // Le plus grand pack se prend en plusieurs tranches, au même prix par tranche (proportionnel).
+  const biggest = EDIT_PACKS[EDIT_PACKS.length - 1];
+  const qty = pack.id === biggest.id ? Math.min(1000, Math.max(1, Math.floor(Number(body?.qty) || 1))) : 1;
   const retour = safeReturn(typeof body?.retour === "string" ? body.retour : undefined, "/tableau-de-bord");
   const origin = new URL(request.url).origin;
   try {
@@ -34,14 +37,14 @@ export async function POST(request: Request) {
       customer,
       locale: "fr",
       line_items: [{
-        quantity: 1,
+        quantity: qty,
         price_data: {
           currency: "eur",
           unit_amount: pack.cents,
           product_data: { name: `SiteClic · ${pack.edits} modifications par l'IA`, description: "Paiement unique. Les modifications ne périment pas." },
         },
       }],
-      metadata: { kind: "pack_modifs", pack: pack.id, user_id: user.id },
+      metadata: { kind: "pack_modifs", pack: pack.id, qty: String(qty), user_id: user.id },
       success_url: `${origin}${retour}`,
       cancel_url: `${origin}${retour}`,
     });

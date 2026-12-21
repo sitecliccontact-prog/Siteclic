@@ -16,6 +16,8 @@ import { useEveningCards } from "./EveningOptionsPanel";
 import { useNewOptionsCards, SlatePhoto } from "./NewOptionsPanel";
 import { useMoreCards } from "./MorePanel";
 import { OPTION_ORDER } from "./option-order";
+import { KEY_OPTIONS } from "./trade-ideas";
+import { isOn, shownFor, tradeOf, TRADE_NAMES } from "./option-trades";
 import { SAMPLE_FLOOR } from "@/lib/site/floor";
 import { speakNatural } from "@/lib/hooks/voice";
 
@@ -165,9 +167,19 @@ export function DailyPanel({ id, content, onSaved, beforeSave }: Props) {
       </div>
     ),
     booking: (
-      <Switch title="Réservation de table" on={booking} disabled={busy !== null}
-        text="Un bouton « Réserver » sur votre site. Les demandes arrivent dans votre tableau des réservations."
-        onToggle={() => run("booking", { booking: { enabled: !booking } }, booking ? "Réservation désactivée." : "Réservation activée ✓")} />
+      <div className="space-y-3">
+        <Switch title="Réservation de table" on={booking} disabled={busy !== null}
+          text="Un bouton « Réserver » sur votre site. Seules vos heures d'ouverture sont proposées. Les demandes arrivent dans votre tableau des réservations, et le client reçoit un e-mail quand vous confirmez."
+          onToggle={() => run("booking", { booking: { enabled: !booking } }, booking ? "Réservation désactivée." : "Réservation activée ✓")} />
+        {booking && (
+          <CapacityField key={content.booking?.maxPerService ?? 0} value={content.booking?.maxPerService ?? 0} busy={busy !== null}
+            onSave={(n) => run("booking", { booking: { maxPerService: n } }, n ? `C'est noté : ${n} couverts maximum par service ✓` : "Plus de limite de places.")} />
+        )}
+        {booking && (
+          <BookingRules groupMax={content.booking?.groupMax ?? 8} lastBefore={content.booking?.lastBefore ?? 30} busy={busy !== null}
+            onSave={(patch, msg) => run("booking", { booking: patch }, msg)} />
+        )}
+      </div>
     ),
     assistant: (
       <Switch title="Assistant IA pour vos clients" on={assistant} disabled={busy !== null}
@@ -310,14 +322,39 @@ export function DailyPanel({ id, content, onSaved, beforeSave }: Props) {
   };
   const cards: Record<string, React.ReactNode> = { ...own, ...more, ...grow, ...shop, ...opts, ...extra, ...evening };
 
+  // Jury n°9 : d'abord les options de SON métier ; le reste derrière « Voir toutes les options ».
+  const trade = tradeOf(content);
+  const shown = shownFor(trade);
+  const first = (k: string) => !shown || shown.has(k) || isOn(content, k);
+  // Jury-500 n°233 : l'option clé du métier (rendez-vous pour une coiffeuse…) passe tout en haut.
+  const key = trade ? KEY_OPTIONS[trade] : [];
+  const order: [string, string[]][] = OPTION_ORDER.map(([section, keys], i) =>
+    [section, i === 0 ? [...key, ...keys.filter((k) => !key.includes(k))] : keys.filter((k) => !key.includes(k))]);
+  const sections = (pick: (k: string) => boolean) =>
+    order.map(([section, keys]) => [section, keys.filter((k) => pick(k) && cards[k])] as const).filter(([, keys]) => keys.length);
+  const main = sections(first);
+  const rest = shown ? sections((k) => !first(k)) : [];
+  const restCount = rest.reduce((n, [, keys]) => n + keys.length, 0);
+  const list = (groups: typeof main) => groups.map(([section, keys]) => (
+    <Fragment key={section}>
+      <p className="!mt-6 px-1 text-xs font-medium uppercase tracking-[0.18em] text-muted">{section}</p>
+      {keys.map((k) => <Fragment key={k}>{cards[k]}</Fragment>)}
+    </Fragment>
+  ));
+
   return (
     <div className="space-y-2">
-      {OPTION_ORDER.map(([section, keys]) => (
-        <Fragment key={section}>
-          <p className="!mt-6 px-1 text-xs font-medium uppercase tracking-[0.18em] text-muted">{section}</p>
-          {keys.map((k) => <Fragment key={k}>{cards[k]}</Fragment>)}
-        </Fragment>
-      ))}
+      {trade && <p className="px-1 pt-1 text-xs text-muted">Options choisies pour votre métier : <span className="text-ink">{TRADE_NAMES[trade]}</span>.</p>}
+      {list(main)}
+      {restCount > 0 && (
+        <details data-more-options className="group !mt-8">
+          <summary className="cursor-pointer list-none rounded-full border border-line px-5 py-3 text-center text-sm font-medium hover:border-ink/40">
+            <span className="group-open:hidden">Voir toutes les options ({restCount} de plus)</span>
+            <span className="hidden group-open:inline">Masquer les autres options</span>
+          </summary>
+          <div className="space-y-2">{list(rest)}</div>
+        </details>
+      )}
       {msg && <p className="px-1 text-xs text-muted" role="status">{msg}</p>}
     </div>
   );
@@ -350,3 +387,57 @@ const KNOW_LIST: [string, string][] = [
   ["presentation", "La présentation de la maison"],
   ["reseaux", "Les réseaux sociaux"],
 ];
+
+/** Jury n°6 : nombre de couverts maximum par service (midi, soir). Au-delà, le site et l'assistant disent « complet ». */
+/** Jury-500 n°131 et 205 : taille maximale d'un groupe en ligne, et dernière réservation avant la fermeture. */
+function BookingRules({ groupMax, lastBefore, busy, onSave }: { groupMax: number; lastBefore: number; busy: boolean; onSave: (patch: { groupMax?: number; lastBefore?: number }, msg: string) => void }) {
+  const [g, setG] = useState(String(groupMax));
+  const n = Math.max(2, Math.min(100, Math.floor(Number(g) || 0)));
+  const hm = (m: number) => (m >= 60 ? `${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60}` : ""}` : `${m} min`);
+  return (
+    <div className="rounded-2xl border border-line bg-card p-4">
+      <p className="font-medium">Groupes</p>
+      <p className="mt-1 text-xs leading-relaxed text-muted">Au-delà de ce nombre de personnes, votre site affiche « Pour les groupes, appelez-nous » avec le bouton pour appeler.</p>
+      <div className="mt-3 flex items-center gap-2">
+        <input inputMode="numeric" value={g} onChange={(e) => setG(e.target.value.replace(/\D/g, "").slice(0, 3))}
+          className="w-20 rounded-xl border border-line bg-cream px-3 py-2.5 text-[15px] outline-none focus:border-ink/60" aria-label="Personnes maximum en ligne" />
+        <span className="text-sm text-muted">personnes maximum en ligne</span>
+        <button type="button" disabled={busy || n === groupMax} onClick={() => onSave({ groupMax: n }, `C'est noté : au-delà de ${n} personnes, on vous appelle ✓`)}
+          className="ml-auto rounded-full bg-clic px-4 py-2.5 text-sm font-medium text-white disabled:opacity-40">OK</button>
+      </div>
+      <p className="mt-5 font-medium">Dernière réservation</p>
+      <p className="mt-1 text-xs leading-relaxed text-muted">Combien de temps avant la fermeture de chaque service (le midi, le soir) on peut encore réserver.</p>
+      <div className="mt-3 flex flex-wrap gap-2">
+        {[30, 60, 90].map((m) => (
+          <button key={m} type="button" disabled={busy} aria-pressed={lastBefore === m}
+            onClick={() => m !== lastBefore && onSave({ lastBefore: m }, `C'est noté : dernière réservation ${hm(m)} avant la fermeture ✓`)}
+            className={`rounded-full border px-4 py-2 text-sm ${lastBefore === m ? "border-clic bg-clic/15 text-ink" : "border-line text-muted"}`}>
+            {hm(m)} avant
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function CapacityField({ value, busy, onSave }: { value: number; busy: boolean; onSave: (n: number) => void }) {
+  const [v, setV] = useState(value ? String(value) : "");
+  const n = Math.max(0, Math.min(2000, Math.floor(Number(v) || 0)));
+  return (
+    <div className="rounded-2xl border border-line bg-card p-4">
+      <p className="font-medium">Places maximum par service</p>
+      <p className="mt-1 text-xs leading-relaxed text-muted">
+        Combien de couverts au plus pour un service (le midi, le soir). Quand c&apos;est plein, votre site et l&apos;assistant disent que c&apos;est complet. Laissez vide pour ne pas limiter.
+      </p>
+      <div className="mt-3 flex items-center gap-2">
+        <input inputMode="numeric" value={v} onChange={(e) => setV(e.target.value.replace(/\D/g, "").slice(0, 4))} placeholder="Ex. 40"
+          className="w-28 rounded-xl border border-line bg-cream px-3 py-2.5 text-[15px] outline-none focus:border-ink/60" />
+        <span className="text-sm text-muted">couverts</span>
+        <button type="button" disabled={busy || n === value} onClick={() => onSave(n)}
+          className="ml-auto rounded-full bg-clic px-4 py-2.5 text-sm font-medium text-white disabled:opacity-40">
+          Enregistrer
+        </button>
+      </div>
+    </div>
+  );
+}

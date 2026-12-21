@@ -85,7 +85,7 @@ export function AppointmentDialog({ slug, brand, appts, lang }: { slug?: string;
     e.preventDefault();
     if (service === null || !time) return setError(L("Choisissez une prestation et un créneau.", "Choose a service and a time."));
     const f = new FormData(e.currentTarget);
-    const body = { slug, service, staff, day, time, name: String(f.get("name") ?? ""), phone: String(f.get("phone") ?? ""), message: String(f.get("message") ?? "") };
+    const body = { slug, service, staff, day, time, name: String(f.get("name") ?? ""), phone: String(f.get("phone") ?? ""), message: String(f.get("message") ?? ""), email: String(f.get("email") ?? "").trim() };
     setError("");
     if (!slug || slug.startsWith("exemple-")) return setDone(L(`Ceci est un aperçu : une fois le site en ligne, ${brand} recevra ce rendez-vous.`, `This is a preview: once the site is live, ${brand} will receive this appointment.`));
     setSending(true);
@@ -168,6 +168,9 @@ export function AppointmentDialog({ slug, brand, appts, lang }: { slug?: string;
                   <label className="s-field"><span>{L("Nom", "Name")}</span><input name="name" autoComplete="name" required maxLength={80} /></label>
                   <label className="s-field"><span>{L("Téléphone", "Phone")}</span><input name="phone" type="tel" autoComplete="tel" required minLength={6} maxLength={30} /></label>
                 </div>
+                {/* Jury-500 n°127 : l'e-mail (facultatif) pour recevoir la confirmation et un rappel. */}
+                <label className="s-field"><span>{L("E-mail", "E-mail")} <em>{L("(facultatif)", "(optional)")}</em></span><input name="email" type="email" autoComplete="email" maxLength={120}
+                  placeholder={L("Pour recevoir la confirmation et un rappel", "To receive the confirmation and a reminder")} /></label>
                 <label className="s-field"><span>{L("Message", "Message")} <em>{L("(facultatif)", "(optional)")}</em></span><textarea name="message" rows={2} maxLength={300} /></label>
               </>
             )}

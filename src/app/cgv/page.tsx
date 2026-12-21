@@ -39,11 +39,11 @@ export default function Page() {
 
       <Section title="5. Prix" id="prix">
         {OFFERS.map((o) => (
-          <p key={o.id}><strong>{o.name} :</strong> {o.price}, {o.unit}, avec environ {EDITS_PER_SITE} modifications par l&apos;IA incluses par site.</p>
+          <p key={o.id}><strong>{o.name} :</strong> {o.price}, {o.unit}, avec environ {EDITS_PER_SITE} modifications par l&apos;IA incluses par site.{o.sites > 1 && ` La formule choisie (hébergement) est due pour chacun des ${o.sites} sites.`}</p>
         ))}
         <p><strong>Formules (garder le site en ligne, avec les options comprises) :</strong> {PLANS.map((p) => `${p.name} ${p.month} par mois ou ${p.year} par an`).join(", ")}, sans engagement. Le Client choisit une seule formule. Chaque formule comprend l&apos;hébergement et les options décrites dans l&apos;application pour cette formule (la formule Pro comprend tout ce qu&apos;il y a dans Hébergement, la formule Premium tout le Pro). Le Client peut changer de formule à tout moment. Si le Client héberge lui-même son site (article 10 bis) : {HOSTING.selfYear} par an pour les services SiteClic de la formule Hébergement.</p>
-        <p><strong>Packs de modifications par l&apos;IA (paiement unique) :</strong> {EDIT_PACKS.map((e) => `${e.edits} modifications pour ${e.price}`).join(", ")}. Elles s&apos;ajoutent à celles comprises avec le site, ne périment pas et ne sont pas remboursables une fois utilisées.</p>
-        <p><strong>Assistant IA de réservation (packs de conversations, sans abonnement) :</strong> {AI_PLANS.map((a) => `${a.name} pour ${a.price}`).join(", ")}, payés une fois. {AI_FREE} conversations sont offertes à chaque site pour essayer. Les conversations achetées ne périment pas et restent attachées au site. Quand il n&apos;en reste plus, le site repasse automatiquement sur le formulaire de réservation classique, sans frais supplémentaires.</p>
+        <p><strong>Packs de modifications par l&apos;IA (paiement unique) :</strong> {EDIT_PACKS.map((e) => `${e.edits} modifications pour ${e.price}`).join(", ")} ; le dernier pack peut être pris en plusieurs tranches, au même prix par tranche. Elles s&apos;ajoutent à celles comprises avec le site, ne périment pas et ne sont pas remboursables une fois utilisées.</p>
+        <p><strong>Assistant IA de réservation (packs de conversations, sans abonnement) :</strong> {AI_PLANS.map((a) => `${a.name} pour ${a.price}`).join(", ")}, payés une fois ; le dernier pack peut être pris en plusieurs tranches, au même prix par tranche. {AI_FREE} conversations sont offertes à chaque site pour essayer. Les conversations achetées ne périment pas et restent attachées au site. Quand il n&apos;en reste plus, le site repasse automatiquement sur le formulaire de réservation classique, sans frais supplémentaires.</p>
         <p><strong>Vidéos d&apos;ouverture par l&apos;IA (Mode cinéma, packs de crédits, sans abonnement) :</strong> {VIDEO_PACKS.map((v) => `${v.name} (${v.credits} crédits) pour ${v.price}`).join(", ")}, payés une fois. Un essai utilise {VIDEO_CREDITS.essai} crédit, une vidéo qualité max {VIDEO_CREDITS.max} crédits. La formule Premium comprend {VIDEO_INCLUDED} crédits par site. Les crédits achetés ne périment pas. Un crédit est utilisé dès que le tournage est lancé, même si le résultat ne plaît pas ; il n&apos;est pas utilisé si le tournage n&apos;a pas pu démarrer.</p>
         <p><strong>Options à part (payées seulement à l&apos;usage) :</strong> {paidOptions.map((o) => `${o.name} (${o.price})`).join(", ")}, et toute autre option affichée dans l&apos;application au moment de son activation (par exemple l&apos;agenda en ligne).</p>
         <p>Les prix sont en euros. {LEGAL.vatNote || "Ils sont indiqués toutes taxes comprises."} Le prix payé est celui affiché au moment de la commande. SiteClic peut changer ses prix pour l&apos;avenir : un changement du prix d&apos;un hébergement ou d&apos;une option en cours est annoncé par e-mail au moins 1 mois avant, et le Client peut arrêter avant qu&apos;il s&apos;applique.</p>
@@ -112,6 +112,8 @@ export default function Page() {
       <Section title="15. Intelligence artificielle" id="ia">
         <p>Les textes, images, réponses et modifications proposés par l&apos;intelligence artificielle sont des propositions. Le Client les vérifie avant de mettre son site en ligne, en particulier les prix, horaires, allergènes et informations légales.</p>
         <p>L&apos;assistant de réservation (par écrit ou à la voix) est une intelligence artificielle. Les boutons qui l&apos;ouvrent indiquent clairement qu&apos;il s&apos;agit d&apos;une IA (par exemple « Réserver en parlant à l&apos;IA »), pour que les visiteurs sachent qu&apos;ils ne parlent pas à une personne. Il répond à partir des informations données par le Client. SiteClic fait son possible pour qu&apos;il soit juste, sans pouvoir garantir l&apos;absence d&apos;erreur : il peut mal comprendre, se tromper de date, d&apos;heure ou de nombre de personnes, ou ne pas enregistrer une demande.</p>
+        <p><strong>Durée des appels avec l&apos;IA :</strong> pour garder un prix bas, un appel vocal avec l&apos;assistant de réservation dure <strong>3 minutes au maximum</strong>. Vers la fin, l&apos;assistant prévient la personne et termine la réservation ; au bout de 3 minutes, l&apos;appel s&apos;arrête tout seul. Le standard téléphonique IA s&apos;arrête lui aussi après une douzaine d&apos;échanges. Une réservation prend en général 1 à 2 minutes. Le Client accepte cette limite et sait qu&apos;un appel coupé peut ne pas aboutir à une réservation.</p>
+        <p><strong>Demandes à rappeler :</strong> quand l&apos;assistant n&apos;arrive pas à enregistrer une réservation, ou qu&apos;un appel se termine sans réponse, il dit à la personne que l&apos;équipe va la rappeler. SiteClic prévient alors le Client (notification et e-mail « À rappeler » avec le numéro et la demande) et, quand c&apos;est possible, garde la demande dans ses réservations. Le Client s&apos;engage à rappeler ces personnes.</p>
         <p>Le Client reste seul responsable de l&apos;accueil de ses propres clients. Il consulte régulièrement ses réservations dans son espace, confirme celles qui doivent l&apos;être et garde un autre moyen d&apos;être joint (téléphone). SiteClic n&apos;est pas responsable d&apos;une réservation manquée, en double, mal notée ou non reçue, d&apos;une table vide, d&apos;un surbooking ou d&apos;un client mécontent.</p>
       </Section>
 
@@ -129,19 +131,27 @@ export default function Page() {
 
       <Section title="18. Données personnelles" id="donnees">
         <p>Les données du Client sont traitées comme expliqué dans la page <Link href="/confidentialite" className="text-clic">Confidentialité</Link>. Pour les données des visiteurs du site du Client (réservations, commandes, inscrits), le Client est responsable de leur traitement et SiteClic agit pour son compte, uniquement pour faire fonctionner le service, avec les mêmes garanties de sécurité.</p>
+        <p><strong>Sécurité :</strong> chaque Client n&apos;a accès qu&apos;à ses propres données (règles d&apos;accès vérifiées par la base de données elle-même), les échanges sont chiffrés (https) et les réservations sont effacées automatiquement 1 an après leur date. En cas de fuite de données touchant le Client ou ses visiteurs, SiteClic le prévient sans délai, et au plus tard dans les 72 heures, avec les informations utiles pour ses propres démarches.</p>
       </Section>
 
       <Section title="19. Modification des conditions" id="modification">
         <p>SiteClic peut faire évoluer ces conditions. Le Client est prévenu par e-mail au moins 1 mois avant qu&apos;une nouvelle version s&apos;applique à son hébergement ou à ses options en cours ; s&apos;il la refuse, il peut arrêter avant cette date, avec remboursement de la part payée et non utilisée. Les commandes déjà payées restent soumises à la version acceptée lors du paiement.</p>
       </Section>
 
-      <Section title="20. Litiges" id="litiges">
+      <Section title="20. Signaler un problème et réclamations" id="reclamations">
+        <p>Le Client signale un problème depuis son espace (bouton <strong>« Signaler un problème »</strong> sur « Mes sites » ou dans l&apos;Aide) ou par e-mail à {mail}. Il reçoit aussitôt un accusé de réception avec un numéro de suivi.</p>
+        <p><strong>SiteClic répond sous 48 heures ouvrées</strong> au plus tard (du lundi au vendredi, hors jours fériés), avec un diagnostic ou une première solution.</p>
+        <p>Si le problème vient de SiteClic, SiteClic le corrige le plus vite possible. Si le site du Client ou une option payée reste inutilisable par la faute de SiteClic <strong>plus de 72 heures d&apos;affilée</strong> après le signalement, le Client peut demander, à son choix, le <strong>remboursement au prorata</strong> de la période d&apos;indisponibilité (hébergement ou option concernée) ou un mois offert. C&apos;est la compensation due pour cette panne, dans les limites de l&apos;article 17.</p>
+        <p>Pour trouver la cause d&apos;une panne, SiteClic note automatiquement les erreurs techniques (page, type d&apos;appareil, message d&apos;erreur), jamais les mots de passe ni les moyens de paiement. Ces notes sont effacées au bout de 90 jours.</p>
+      </Section>
+
+      <Section title="21. Litiges" id="litiges">
         <p>Ces conditions sont soumises au droit français. En cas de désaccord, écrivez d&apos;abord à {mail} : nous cherchons une solution amiable dans les 30 jours.</p>
         {LEGAL.mediator && <p>Un Client consommateur peut aussi saisir gratuitement le médiateur de la consommation : {LEGAL.mediator}.</p>}
         <p>À défaut d&apos;accord, et si le Client est un professionnel, le litige sera porté devant le tribunal compétent {LEGAL.court ? `de ${LEGAL.court}` : "du lieu du siège de SiteClic"}.</p>
       </Section>
 
-      <Section title="21. Contact" id="contact">
+      <Section title="22. Contact" id="contact">
         <p>Pour toute question : {mail}</p>
       </Section>
     </LegalPage>

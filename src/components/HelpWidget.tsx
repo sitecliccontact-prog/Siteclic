@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { useDictation } from "@/lib/hooks/useDictation";
 import { speak, stopSpeaking } from "@/lib/hooks/speak";
 import { CONTACT_EMAIL, contactHref } from "@/components/ContactTeam";
+import { ReportProblemSheet } from "@/components/ReportProblem";
 
 /* Bouton « Aide » présent partout dans l'espace commerçant : une IA qui répond à l'écrit et à l'oral. */
 
@@ -32,6 +33,7 @@ export function HelpWidget() {
   const path = usePathname() ?? "";
   const page = PAGES.find(([r]) => r.test(path))?.[1];
   const [open, setOpen] = useState(false);
+  const [report, setReport] = useState(false);
   const [msgs, setMsgs] = useState<Msg[]>([]);
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
@@ -163,6 +165,10 @@ export function HelpWidget() {
                   ))}
                 </div>
               )}
+              <button type="button" onClick={() => setReport(true)} className="mt-2 flex w-full items-center gap-3 rounded-2xl border border-[#ff5b1f]/40 bg-[#ff5b1f]/10 px-4 py-3 text-left text-sm text-white hover:border-[#ff5b1f]">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#ff5b1f" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M12 9v4M12 17h.01" /><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z" /></svg>
+                <span className="min-w-0 flex-1"><strong className="font-semibold">Signaler un problème</strong> : une phrase suffit, on reçoit les détails tout seuls. Réponse sous 48 h ouvrées.</span>
+              </button>
               <a href={contactHref()} className="mt-2 flex items-center gap-3 rounded-2xl border border-white/10 bg-white/[.03] px-4 py-3 text-sm text-white/80 hover:border-[#ff5b1f]/60">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#ff5b1f" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden><rect x="3" y="5" width="18" height="14" rx="2" /><path d="m4 7 8 6 8-6" /></svg>
                 <span className="min-w-0 flex-1">Un problème ? Envoyez-nous un message : <span className="break-all underline underline-offset-4">{CONTACT_EMAIL}</span>, nous répondrons le plus rapidement possible.</span>
@@ -190,6 +196,7 @@ export function HelpWidget() {
           </div>
         </div>
       )}
+      {report && <ReportProblemSheet onClose={() => setReport(false)} />}
     </>
   );
 }

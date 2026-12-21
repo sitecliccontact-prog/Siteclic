@@ -19,6 +19,9 @@ const Body = z.object({
   booking: z.object({
     enabled: z.boolean().optional(),
     pay: z.object({ mode: z.enum(["aucun", "empreinte", "acompte"]), perPerson: z.number().min(0).max(500) }).optional(),
+    maxPerService: z.number().int().min(0).max(2000).optional(),
+    groupMax: z.number().int().min(2).max(100).optional(),
+    lastBefore: z.number().int().min(0).max(180).optional(),
   }).optional(),
   assistant: z.object({ enabled: z.boolean().optional(), notes: z.string().max(3000).optional(), voice: z.enum(["homme", "femme"]).optional(), know: z.record(z.string().max(30), z.boolean()).optional() }).optional(),
   floor: z.object({
@@ -35,7 +38,7 @@ const Body = z.object({
     items: z.array(z.object({ name: z.string().trim().min(1).max(60), text: z.string().trim().min(1).max(400), stars: z.number().int().min(1).max(5) })).max(12),
   }).optional(),
   order: z.object({ enabled: z.boolean(), online: z.boolean() }).optional(),
-  notice: z.object({ text: z.string().trim().min(1).max(200), until: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional() }).nullable().optional(),
+  notice: z.object({ text: z.string().trim().min(1).max(200), until: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(), from: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(), closed: z.boolean().optional() }).nullable().optional(),
   loyalty: z.object({ enabled: z.boolean(), goal: z.number().int().min(3).max(20), reward: z.string().trim().min(1).max(80) }).optional(),
   appointments: z.object({
     enabled: z.boolean(),
@@ -232,7 +235,13 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
       const acct = b.pay.mode === "aucun" ? null : await ownAccount(user).catch(() => null);
       pay = { mode: b.pay.mode, perPerson: Math.round(b.pay.perPerson), account: acct?.id };
     }
-    patch.booking = { enabled, ...(pay ? { pay } : {}) };
+    const maxPerService = b.maxPerService ?? content.booking?.maxPerService;
+    const groupMax = b.groupMax ?? content.booking?.groupMax;
+    const lastBefore = b.lastBefore ?? content.booking?.lastBefore;
+    patch.booking = {
+      enabled, ...(pay ? { pay } : {}), ...(maxPerService ? { maxPerService } : {}),
+      ...(groupMax ? { groupMax } : {}), ...(lastBefore !== undefined ? { lastBefore } : {}),
+    };
     // Première activation : un plan de salle d'exemple, prêt à l'emploi (modifiable ensuite).
     if (b.enabled && !content.floor && !parsed.data.floor) patch.floor = { enabled: true, tables: SAMPLE_FLOOR };
   }

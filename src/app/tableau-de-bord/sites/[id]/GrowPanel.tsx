@@ -72,25 +72,41 @@ const NOTICE_IDEAS = ["Fermé exceptionnellement aujourd'hui", "Fermé pour cong
 function NoticeCard({ content, busy, save }: P) {
   const live = content.notice?.text && (!content.notice.until || content.notice.until >= parisDay()) ? content.notice : null;
   const [text, setText] = useState(live?.text ?? "");
+  const [from, setFrom] = useState(live?.from ?? parisDay());
   const [until, setUntil] = useState(live?.until ?? parisDay());
+  // Jury-500 n°209 : « Fermé » bloque vraiment les réservations, rendez-vous et commandes (site, assistant, téléphone).
+  const [closed, setClosed] = useState(live?.closed ?? false);
+  const pick = (t: string) => { setText(t); setClosed(/^fermé/i.test(t)); };
   return (
     <Card hot={Boolean(live)} title="Fermeture exceptionnelle ou annonce"
       text="Un bandeau en haut de votre site, en un mot. Il disparaît tout seul après la date choisie."
       right={live ? <span className="flex items-center gap-1.5 text-xs text-emerald-300"><span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />En ligne</span> : undefined}>
       <div className="mt-3 flex flex-wrap gap-1.5">
         {NOTICE_IDEAS.map((t) => (
-          <button key={t} type="button" onClick={() => setText(t)} className="rounded-full border border-line px-3 py-1.5 text-xs text-muted hover:text-ink">{t}</button>
+          <button key={t} type="button" onClick={() => pick(t)} className="rounded-full border border-line px-3 py-1.5 text-xs text-muted hover:text-ink">{t}</button>
         ))}
       </div>
       <input value={text} onChange={(e) => setText(e.target.value)} maxLength={200} placeholder="Votre annonce" className={`${input} mt-2`} />
-      <label className="mt-2 flex items-center gap-2 text-sm text-muted">Jusqu&apos;au
-        <input type="date" value={until} min={parisDay()} onChange={(e) => setUntil(e.target.value)} className="rounded-xl border border-line bg-cream px-3 py-2 text-ink" />
+      <label className="mt-3 flex items-start gap-3 rounded-xl border border-line p-3 text-sm">
+        <input type="checkbox" checked={closed} onChange={(e) => setClosed(e.target.checked)} className="mt-0.5 h-5 w-5 accent-[var(--color-clic)]" />
+        <span><span className="font-medium text-ink">Nous sommes fermés</span><br /><span className="text-xs text-muted">Personne ne peut réserver, prendre rendez-vous ou commander ces jours-là : ni sur le site, ni avec l&apos;assistant, ni au téléphone.</span></span>
       </label>
+      <div className="mt-2 flex flex-wrap items-center gap-2 text-sm text-muted">
+        {closed && (
+          <label className="flex items-center gap-2">Fermé du
+            <input type="date" value={from} min={parisDay()} onChange={(e) => { setFrom(e.target.value); if (until < e.target.value) setUntil(e.target.value); }} className="rounded-xl border border-line bg-cream px-3 py-2 text-ink" />
+          </label>
+        )}
+        <label className="flex items-center gap-2">{closed ? "au" : "Jusqu'au"}
+          <input type="date" value={until} min={closed ? from : parisDay()} onChange={(e) => setUntil(e.target.value)} className="rounded-xl border border-line bg-cream px-3 py-2 text-ink" />
+        </label>
+      </div>
       <div className="mt-3 flex items-center gap-3">
-        <button type="button" disabled={busy || !text.trim()} onClick={() => save({ notice: { text: text.trim(), until } }, "Bandeau en ligne ✓")} className={primary}>
+        <button type="button" disabled={busy || !text.trim()}
+          onClick={() => save({ notice: { text: text.trim(), until, ...(closed ? { closed: true, from } : {}) } }, closed ? "Fermeture en ligne ✓ : réservations bloquées ces jours-là" : "Bandeau en ligne ✓")} className={primary}>
           {live ? "Mettre à jour le bandeau" : "Afficher le bandeau"}
         </button>
-        {live && <button type="button" disabled={busy} onClick={() => { setText(""); void save({ notice: null }, "Bandeau retiré."); }} className="text-sm text-muted underline underline-offset-4">Retirer</button>}
+        {live && <button type="button" disabled={busy} onClick={() => { setText(""); setClosed(false); void save({ notice: null }, "Bandeau retiré."); }} className="text-sm text-muted underline underline-offset-4">Retirer</button>}
       </div>
     </Card>
   );
@@ -1151,7 +1167,7 @@ function LoyaltyCardOwner({ id, content, busy, save }: P) {
           <div className="rounded-2xl bg-cream p-4 text-center">
             <p className="text-xs uppercase tracking-[0.2em] text-muted">Code du jour</p>
             <p className="mt-1 font-mono text-4xl font-semibold tracking-[0.3em] text-clic">{code === undefined ? "…" : code ?? "----"}</p>
-            <p className="mt-1 text-xs text-muted">{code === null ? "Ajoutez le code Supabase n°3 pour activer les codes." : "À donner au client en caisse. Il change chaque jour."}</p>
+            <p className="mt-1 text-xs text-muted">{code === null ? "Les codes ne sont pas encore prêts. Réessayez plus tard." : "À donner au client en caisse. Il change chaque jour."}</p>
           </div>
           <div className="flex items-center gap-2 text-sm">
             <span className="text-muted">Récompense à la</span>

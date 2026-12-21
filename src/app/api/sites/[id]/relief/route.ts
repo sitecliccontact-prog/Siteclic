@@ -36,7 +36,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   const credits = await reliefCredits(supabase, user).catch(() => ({ unlimited: false, left: 0, buyable: false }));
   if (!credits.unlimited && credits.left <= 0) {
     return NextResponse.json({
-      error: credits.buyable ? "Créez vos reliefs avec l'IA : 1 € pour 5 créations." : "La création de relief par l'IA arrive très bientôt.",
+      error: credits.buyable ? "Créez vos reliefs avec l'IA : 1 € pour 5 créations." : "La création de relief par l'IA n'est pas encore ouverte. Choisissez un des reliefs déjà prêts.",
       needsPurchase: credits.buyable,
     }, { status: 402 });
   }

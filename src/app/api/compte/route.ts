@@ -5,6 +5,7 @@ import { billingEnabled, stripe } from "@/lib/billing/stripe";
 import { sendEmail } from "@/lib/email";
 import { isTeam } from "@/lib/team";
 import { createClient } from "@/lib/supabase/server";
+import { notReadyResponse } from "@/lib/not-ready-server";
 
 /* « Mon compte » : préférence e-mails (PATCH) et suppression définitive du compte (DELETE). */
 
@@ -19,7 +20,7 @@ export async function PATCH(request: Request) {
   const { error } = await supabase.rpc("set_email_notify", { p_on: parsed.data.emailNotify });
   if (error) {
     console.error("Préférences", error);
-    return NextResponse.json({ error: "Réglage impossible pour le moment. (code COMPTE : texte SQL n°18 à passer ?)" }, { status: 503 });
+    return await notReadyResponse("compte (SQL 18)", 503);
   }
   return NextResponse.json({ ok: true });
 }
@@ -55,7 +56,7 @@ export async function DELETE(request: Request) {
   const { error } = await supabase.rpc("delete_my_account");
   if (error) {
     console.error("Suppression du compte", error);
-    return NextResponse.json({ error: "Suppression impossible pour le moment. (code COMPTE : texte SQL n°18 à passer ?)" }, { status: 503 });
+    return await notReadyResponse("compte (SQL 18)", 503);
   }
   await supabase.auth.signOut({ scope: "local" }).catch(() => null);
 

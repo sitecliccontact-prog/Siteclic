@@ -67,7 +67,7 @@ export function GuaranteeCard({ id, content, busy, onSave }: {
       {mode !== "aucun" && state && (
         <div className="mt-3 rounded-xl bg-clic/5 p-3 text-xs leading-relaxed">
           {!state.enabled ? (
-            <p>Le paiement en ligne s&apos;active très bientôt. Vos réglages sont gardés et s&apos;appliqueront tout seuls.</p>
+            <p>Le paiement en ligne ouvre bientôt. Vos réglages sont gardés et s&apos;appliqueront tout seuls.</p>
           ) : state.ready ? (
             <p>✓ Votre compte Stripe est relié. L&apos;argent arrive directement sur votre compte bancaire.</p>
           ) : (
