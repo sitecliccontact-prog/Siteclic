@@ -50,6 +50,10 @@ export function EditPacksPanel({ id }: { id: string }) {
 
   return (
     <div className="flex-1 space-y-8 overflow-y-auto p-4 pb-10">
+      {/* Jury-500 n°241 : une seule phrase en haut, au lieu de la répéter sur chaque carte. */}
+      {state?.payment === false && !state?.team && (
+        <p className="rounded-2xl bg-sand px-4 py-3 text-center text-sm text-ink">Le paiement en ligne ouvre bientôt. En attendant, tout est inclus : écrivez-nous si vous avez besoin de plus.</p>
+      )}
       <section>
         <p className="text-xs font-medium uppercase tracking-[.2em] text-clic">1 · Ma formule</p>
         <p className="mt-1 text-sm text-muted">Pour garder votre site en ligne. Vous n&apos;en prenez qu&apos;une : Pro et Premium comprennent déjà l&apos;hébergement.</p>
@@ -84,9 +88,7 @@ export function EditPacksPanel({ id }: { id: string }) {
           <p className="mt-3 text-center text-xs text-muted">Compte SiteClic : tout est débloqué.</p>
         ) : current ? (
           <ManageButton className="mt-4 w-full rounded-full border border-line px-5 py-3 font-medium hover:border-ink/40" />
-        ) : state?.payment === false ? (
-          <p className="mt-3 rounded-2xl bg-sand px-4 py-3 text-center text-sm text-muted">Le paiement ouvre très bientôt. En attendant, tout est inclus.</p>
-        ) : (
+        ) : state?.payment === false ? null : (
           <Link href={`/abonnement?retour=${encodeURIComponent(retour)}`} className="mt-4 block w-full rounded-full bg-clic px-6 py-4 text-center text-base font-semibold text-white">
             Choisir ma formule
           </Link>
@@ -143,7 +145,6 @@ export function EditPacksPanel({ id }: { id: string }) {
           className="mt-5 w-full rounded-full bg-clic px-6 py-4 text-base font-semibold text-white transition hover:bg-clic-dark disabled:opacity-60">
           {busy ? "Ouverture du paiement…" : `Acheter ${(pack.edits * n).toLocaleString("fr-FR")} modifications · ${n > 1 ? `${((pack.cents * n) / 100).toLocaleString("fr-FR")} €` : pack.price}`}
         </button>
-        {state?.payment === false && <p className="mt-2 text-center text-xs text-muted">Le paiement ouvre très bientôt.</p>}
         {error && <p role="alert" className="mt-3 text-center text-sm text-red-400">{error}</p>}
         <p className="mt-3 text-center text-xs text-muted">Paiement sécurisé par Stripe. Carte bancaire, Apple Pay, Google Pay.</p>
       </div>
@@ -151,12 +152,12 @@ export function EditPacksPanel({ id }: { id: string }) {
 
       <section>
         <p className="mb-3 text-xs font-medium uppercase tracking-[.2em] text-clic">3 · Assistant de réservation</p>
-        <AiOfferCard id={id} />
+        <AiOfferCard id={id} quiet />
       </section>
 
       <section>
         <p className="mb-3 text-xs font-medium uppercase tracking-[.2em] text-clic">4 · Vidéos IA du mode cinéma</p>
-        <VideoPacksCard id={id} />
+        <VideoPacksCard id={id} quiet />
       </section>
     </div>
   );

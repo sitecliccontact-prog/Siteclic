@@ -18,6 +18,8 @@ const parisNow = () => {
 };
 const toMin = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5));
 const isoDay = (offset = 0) => new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Paris" }).format(new Date(Date.now() + offset * 86400000));
+/** Jury-500 n°363 */
+const plusDays = (iso: string, n: number) => { const d = new Date(`${iso}T12:00:00Z`); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
 
 /* ---------- Happy hour : bandeau qui s'allume tout seul aux bonnes heures ---------- */
 
@@ -177,6 +179,8 @@ export function RequestDialog({ slug, brand, content, lang }: { slug?: string; b
   const [done, setDone] = useState("");
   const [error, setError] = useState("");
   const [people, setPeople] = useState(2);
+  // Jury-500 n°363 : le départ commence au lendemain de l'arrivée (et au nombre de nuits minimum).
+  const [arrive, setArrive] = useState("");
   const [busyNights, setBusyNights] = useState<{ room: string; day: string; day_end: string }[]>([]);
   const ref = useRef<HTMLFormElement>(null);
   const [kind, sub] = (key ?? "").split(":") as [Kind | "", string | undefined];
@@ -297,8 +301,9 @@ export function RequestDialog({ slug, brand, content, lang }: { slug?: string; b
                   </label>
                 )}
                 <div className="s-field-row">
-                  <label className="s-field"><span>{L("Arrivée", "Check-in")}</span><input name="day" type="date" required min={isoDay()} /></label>
-                  <label className="s-field"><span>{L("Départ", "Check-out")}</span><input name="dayEnd" type="date" required min={isoDay(1)} /></label>
+                  <label className="s-field"><span>{L("Arrivée", "Check-in")}</span><input name="day" type="date" required min={isoDay()} value={arrive} onChange={(e) => setArrive(e.target.value)} /></label>
+                  <label className="s-field"><span>{L("Départ", "Check-out")}</span><input name="dayEnd" type="date" required key={arrive}
+                    min={arrive ? plusDays(arrive, Math.max(1, stay.minNights)) : isoDay(Math.max(1, stay.minNights))} /></label>
                 </div>
                 <label className="s-field"><span>{L("Voyageurs", "Guests")}</span><input type="number" min={1} max={30} value={people} onChange={(e) => setPeople(Number(e.target.value) || 1)} /></label>
                 {stay.minNights > 1 && <p className="s-modal-note">{L(`${stay.minNights} nuits minimum.`, `${stay.minNights} nights minimum.`)}</p>}

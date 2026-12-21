@@ -6,7 +6,7 @@ import { VIDEO_CREDITS, VIDEO_INCLUDED, VIDEO_PACKS, type VideoPackId } from "@/
 type State = { left?: number | null; total?: number | null; payment?: boolean; team?: boolean };
 
 /** Packs de vidéos IA du Mode cinéma (09/12) : crédits rechargeables, sans abonnement. */
-export function VideoPacksCard({ id }: { id: string }) {
+export function VideoPacksCard({ id, quiet = false }: { id: string; quiet?: boolean }) {
   const [state, setState] = useState<State | null>(null);
   const [chosen, setChosen] = useState<VideoPackId>("v13");
   const [busy, setBusy] = useState(false);
@@ -68,7 +68,7 @@ export function VideoPacksCard({ id }: { id: string }) {
             className="mt-3 w-full rounded-full bg-clic px-5 py-3 text-sm font-semibold text-white disabled:opacity-60">
             {busy ? "Ouverture du paiement…" : `Acheter « ${pack.name} » · ${pack.price}`}
           </button>
-          {state?.payment === false && <p className="mt-2 text-center text-xs text-muted">Le paiement ouvre très bientôt.</p>}
+          {state?.payment === false && !quiet && <p className="mt-2 text-center text-xs text-muted">Le paiement en ligne ouvre bientôt. En attendant, tout est inclus : écrivez-nous si vous avez besoin de plus.</p>}
           {error && <p role="alert" className="mt-2 text-center text-sm text-red-400">{error}</p>}
           <p className="mt-2 text-[11px] text-muted">Paiement une fois, sans abonnement. Les crédits ne périment pas.</p>
         </>

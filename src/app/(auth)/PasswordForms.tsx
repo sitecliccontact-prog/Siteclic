@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { Field, inputCls } from "./AuthForm";
+import { reportIncident } from "@/lib/report-incident";
 
 const btn = "w-full rounded-full bg-ink py-3.5 font-medium text-cream transition hover:bg-black disabled:opacity-60";
 const errCls = "rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-300";
@@ -35,12 +36,9 @@ export function ForgotForm({ expired }: { expired: boolean }) {
     if (error && /rate|seconds|security/i.test(error.message)) return setError("Un e-mail vient déjà d'être envoyé. Patientez une minute avant de réessayer.");
     if (error) {
       console.error("Mot de passe oublié :", error.status, error.message);
-      // L'envoi de l'e-mail par Supabase a échoué : c'est presque toujours le réglage SMTP
-      // (Supabase → Authentication → SMTP Settings : expéditeur, identifiant ou mot de passe d'application).
-      if (/sending|smtp|mail/i.test(error.message)) {
-        return setError("L'e-mail n'a pas pu partir (réglage d'envoi des e-mails à vérifier). Détail : " + error.message);
-      }
-      return setError("Une erreur est survenue. Réessayez dans un instant. Détail : " + (error.message || `code ${error.status ?? "?"}`));
+      // Jury-500 n°38 : le détail technique part dans le journal des erreurs, jamais à l'écran.
+      reportIncident(`Mot de passe oublié : ${error.message || `code ${error.status ?? "?"}`}`);
+      return setError("L'e-mail n'a pas pu partir. Réessayez dans 5 minutes, ou écrivez-nous à siteclic.contact@gmail.com.");
     }
     setSent(true);
   }

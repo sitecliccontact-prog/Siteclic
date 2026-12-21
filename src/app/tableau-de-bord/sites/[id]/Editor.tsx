@@ -21,6 +21,8 @@ import { useDictation } from "@/lib/hooks/useDictation";
 import { speak, stopSpeaking } from "@/lib/hooks/speak";
 import { MAX_PHOTOS, uploadPhoto } from "@/lib/site/photos";
 import { keepExtras, type SiteContent } from "@/lib/site/schema";
+import { tradeOf } from "./option-trades";
+import { faqIdeasFor, suggestionsFor } from "./trade-ideas";
 
 // Les gros panneaux de « Modifier moi-même » ne sont téléchargés qu'au besoin : l'éditeur s'ouvre plus vite sur téléphone.
 const loadDaily = () => import("./DailyPanel");
@@ -33,23 +35,6 @@ type Tab = "ia" | "main" | "packs" | "apercu";
 type Msg = { from: "moi" | "ia"; text: string; subscribe?: boolean; pass?: boolean; packs?: boolean; image?: string };
 type SaveState = "ok" | "saving" | "error";
 
-const SUGGESTIONS = [
-  "On ferme à 19h le samedi",
-  "Ajoute un plat du jour à 14 €",
-  "Rends les textes plus courts",
-  "Passe à un style plus moderne",
-];
-
-const FAQ_IDEAS = [
-  "Y a-t-il un parking à proximité ?",
-  "Faut-il réserver ?",
-  "Les animaux sont-ils acceptés ?",
-  "Proposez-vous des options végétariennes ?",
-  "Peut-on privatiser les lieux ?",
-  "Quels moyens de paiement acceptez-vous ?",
-  "Le lieu est-il accessible en fauteuil roulant ?",
-  "Faites-vous des cartes cadeaux ?",
-];
 
 
 export function Editor({ id, initial, publish, tab: firstTab }: { id: string; initial: SiteContent; publish: PublishState; tab?: Tab }) {
@@ -67,6 +52,8 @@ export function Editor({ id, initial, publish, tab: firstTab }: { id: string; in
   const [save, setSave] = useState<SaveState>("ok");
   const [changed, setChanged] = useState(publish.hasChanges);
   const [online, setOnline] = useState(publish.online);
+  // Jury-500 n°119 : rappel en quittant l'éditeur quand des modifications ne sont pas encore en ligne.
+  const [leaveAsk, setLeaveAsk] = useState(false);
   const pending = useRef<ReturnType<typeof setTimeout> | null>(null);
   const unsaved = useRef<SiteContent | null>(null);
 
@@ -143,6 +130,7 @@ export function Editor({ id, initial, publish, tab: firstTab }: { id: string; in
       {/* Barre du haut : tient sur une ligne même sur un petit téléphone (icônes sur téléphone, textes sur ordinateur). */}
       <header className="flex items-center gap-1.5 border-b border-line px-2.5 py-2 sm:gap-3 sm:px-4 sm:py-3">
         <Link href="/tableau-de-bord" aria-label="Mes sites"
+          onClick={(e) => { if (online && changed) { e.preventDefault(); setLeaveAsk(true); } }}
           className="grid h-9 w-9 shrink-0 place-items-center rounded-full text-muted transition hover:bg-white/5 hover:text-ink sm:h-auto sm:w-auto sm:whitespace-nowrap sm:rounded-none sm:text-sm sm:hover:bg-transparent">
           <svg className="sm:hidden" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M15 18l-6-6 6-6" /></svg>
           <span className="hidden sm:inline">← Mes sites</span>
@@ -178,6 +166,19 @@ export function Editor({ id, initial, publish, tab: firstTab }: { id: string; in
           ].filter((x): x is string => Boolean(x))}
           onFix={() => setTab("main")} />
       </header>
+      {leaveAsk && (
+        <div role="dialog" aria-modal="true" aria-label="Modifications pas encore publiées"
+          className="fixed inset-0 z-50 grid place-items-end bg-black/60 p-3 sm:place-items-center" onClick={() => setLeaveAsk(false)}>
+          <div className="w-full max-w-sm rounded-3xl border border-line bg-[#141414] p-5" onClick={(e) => e.stopPropagation()}>
+            <p className="font-display text-lg font-semibold">Vos modifications ne sont pas encore en ligne</p>
+            <p className="mt-1.5 text-sm text-muted">Vos clients voient encore l&apos;ancienne version. Touchez « Publier » en haut pour les mettre en ligne.</p>
+            <div className="mt-4 grid gap-2">
+              <button onClick={() => setLeaveAsk(false)} className="rounded-full bg-[#ff5b1f] py-3 font-medium text-white">Rester et publier</button>
+              <Link href="/tableau-de-bord" className="rounded-full border border-line py-3 text-center text-sm font-medium">Quitter quand même</Link>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Onglets (téléphone) */}
       <nav className="grid grid-cols-[.75fr_1fr_1.35fr_.7fr] border-b border-line text-sm lg:hidden">
@@ -212,7 +213,7 @@ export function Editor({ id, initial, publish, tab: firstTab }: { id: string; in
             </div>
           )}
           <div className={`${tab === "main" || tab === "packs" ? "hidden" : "flex"} min-h-0 flex-1 flex-col`}>
-            <AiPanel id={id} onPacks={() => setTab("packs")} photoCount={content.photos.length} beforeSend={flush} addPhotos={addPhotos}
+            <AiPanel id={id} suggestions={suggestionsFor(tradeOf(content))} onPacks={() => setTab("packs")} photoCount={content.photos.length} beforeSend={flush} addPhotos={addPhotos}
               onResult={(c) => { remember(true); setContent(c); setChanged(true); }} />
           </div>
         </aside>
@@ -239,9 +240,18 @@ type AiProps = {
   beforeSend: () => Promise<void>;
   addPhotos: (urls: string[], asCover?: boolean) => Promise<void>;
   onPacks: () => void;
+  suggestions: string[];
 };
 
-function AiPanel({ id, photoCount, onResult, beforeSend, addPhotos, onPacks }: AiProps) {
+function AiPanel({ id, photoCount, onResult, beforeSend, addPhotos, onPacks, suggestions }: AiProps) {
+  // Jury-500 n°63 : combien de modifications par l'IA il reste (rien pour l'équipe SiteClic, sans limite).
+  const [left, setLeft] = useState<number | null>(null);
+  const refreshLeft = () => {
+    fetch("/api/pack-modifs").then((r) => (r.ok ? r.json() : null)).then((d: { left?: number | null } | null) => {
+      setLeft(typeof d?.left === "number" ? d.left : null);
+    }).catch(() => null);
+  };
+  useEffect(refreshLeft, []);
   const [msgs, setMsgs] = useState<Msg[]>([
     { from: "ia", text: "Bonjour ! Dites-moi ce que vous voulez changer sur votre site, comme dans un message. Par exemple : « On ferme à 19h le samedi ». Vous pouvez aussi parler (micro), ou coller une capture d'écran pour me montrer ce qu'il faut changer." },
   ]);
@@ -388,6 +398,7 @@ function AiPanel({ id, photoCount, onResult, beforeSend, addPhotos, onPacks }: A
       }
       if (!res.ok) throw new Error(data.error || "La modification a échoué.");
       onResult(data.content);
+      refreshLeft();
       setMsgs((m) => [...m, { from: "ia", text: data.reply }]);
       celebrate("Site mis à jour");
       answer(data.reply);
@@ -452,7 +463,7 @@ function AiPanel({ id, photoCount, onResult, beforeSend, addPhotos, onPacks }: A
           </div>
         ))}
         <div className="mb-2 flex gap-2 overflow-x-auto pb-1">
-          {SUGGESTIONS.map((s) => (
+          {suggestions.map((s) => (
             // Jury-500 n°62 : la suggestion remplit seulement la case ; rien n'est envoyé (ni payé) sans « Envoyer ».
             <button key={s} type="button" onClick={() => { setText(s); requestAnimationFrame(() => box.current?.focus()); }} disabled={busy}
               className="shrink-0 rounded-full border border-line px-3 py-1.5 text-xs text-muted transition hover:border-ink/40 hover:text-ink">
@@ -520,6 +531,11 @@ function AiPanel({ id, photoCount, onResult, beforeSend, addPhotos, onPacks }: A
           </button>
           </div>
         </form>
+        {left !== null && (
+          <p className="mt-2 text-center text-xs text-muted">
+            {left > 0 ? `Il vous reste ${left} modification${left > 1 ? "s" : ""} par l'IA` : "Plus de modification par l'IA : rechargez dans « Packs IA », ou modifiez vous-même"}
+          </p>
+        )}
         {voice.listening && talk === "off" && <p className="mt-2 text-center text-xs text-clic">Je vous écoute. Prenez votre temps, puis touchez ■ quand vous avez fini. Vous pourrez corriger avant d&apos;envoyer.</p>}
         {voice.error && <p className="mt-2 text-center text-xs text-red-400">{voice.error}</p>}
       </div>
@@ -733,7 +749,7 @@ function ManualPanel({ id, content: c, edit, addPhotos, daily, score }: ManualPr
         {(c.faq ?? []).length < 12 && (
           <>
             <div className="flex flex-wrap gap-1.5">
-              {FAQ_IDEAS.filter((q) => !(c.faq ?? []).some((f) => f.q === q)).slice(0, 5).map((q) => (
+              {faqIdeasFor(tradeOf(c)).filter((q) => !(c.faq ?? []).some((f) => f.q === q)).slice(0, 5).map((q) => (
                 <button key={q} type="button" onClick={() => edit((d) => { d.faq = [...(d.faq ?? []), { q, a: "" }]; })}
                   className="rounded-full border border-line px-3 py-1.5 text-xs text-muted hover:border-clic hover:text-ink">+ {q}</button>
               ))}

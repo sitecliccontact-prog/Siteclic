@@ -17,13 +17,14 @@ import { ContactTeamCard } from "@/components/ContactTeam";
 import { ReportProblemCard } from "@/components/ReportProblem";
 import { serverKeyHash } from "@/lib/push";
 import { APP_URL, emailEnabled, sendEmail } from "@/lib/email";
+import { publicPath } from "@/lib/site/slug";
 
 export const metadata: Metadata = { title: "Mes sites · SiteClic" };
 export const dynamic = "force-dynamic";
 
 type Reservation = { id: string; site_id: string; name: string; phone: string; day: string; time: string; people: number; message: string; created_at: string; status?: string; kind?: string; service?: string };
 
-type SiteRow = { id: string; name: string; trade: string | null; status: string; created_at: string; photos?: unknown; theme?: unknown };
+type SiteRow = { id: string; name: string; trade: string | null; status: string; created_at: string; photos?: unknown; theme?: unknown; slug?: string | null; updated_at?: string | null; published_at?: string | null };
 
 /** Couleurs de fond / d'accent de chaque style, pour la vignette quand le site n'a pas de photo. */
 const SWATCH: Record<string, [string, string, string]> = {
@@ -45,7 +46,7 @@ export default async function Dashboard() {
 
   const { data, error } = await supabase
     .from("sites")
-    .select("id, name, trade, status, created_at, photos:content->photos, theme:content->theme")
+    .select("id, name, trade, status, created_at, slug, updated_at, published_at, photos:content->photos, theme:content->theme")
     .order("created_at", { ascending: false });
   if (error) console.error("Lecture des sites impossible", error);
   const sites = (data ?? []) as SiteRow[];
@@ -65,6 +66,13 @@ export default async function Dashboard() {
     .limit(30);
   const reservations = (resa ?? []) as Reservation[];
   const siteName = new Map(sites.map((s) => [s.id, s.name]));
+  // Jury-500 n°50 : petit chiffre orange sur « Réservations » et « Commandes ».
+  const newBookings = reservations.filter((r) => (r.status ?? "nouvelle") === "nouvelle").length;
+  const { count: newOrders } = sites.length > 0
+    ? await supabase.from("orders").select("id", { count: "exact", head: true }).eq("status", "nouvelle")
+      .gte("created_at", new Date(Date.now() - 3 * 86_400_000).toISOString())
+      .then((r) => r, () => ({ count: 0 }))
+    : { count: 0 };
   // Compte propriétaire : enregistre l'empreinte de la clé du serveur (pour les notifications et le rapport du lundi).
   if (isTeam(user)) await supabase.rpc("server_key_set", { p_hash: serverKeyHash() }).then(() => null, () => null);
   // Premier passage sur « Mes sites » : petit e-mail de bienvenue (une seule fois par compte).
@@ -111,7 +119,7 @@ export default async function Dashboard() {
         <p className="rise rise-3 mt-3 text-xs text-muted/70">Connecté avec {user.email}</p>
         {error && (
           <p role="alert" className="mt-4 rounded-2xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-300">
-            Impossible d&apos;afficher vos sites pour le moment. Rechargez la page dans un instant. <span className="opacity-60">(code BDD-{error.code})</span>
+            Impossible d&apos;afficher vos sites pour le moment. Rechargez la page dans un instant.
           </p>
         )}
 
@@ -153,8 +161,8 @@ export default async function Dashboard() {
 
         {sites.length > 0 && (
           <div className="mt-10 flex flex-wrap gap-2 text-sm">
-            <Link href="/tableau-de-bord/reservations" className="rounded-full border border-line bg-card/80 px-4 py-2 hover:border-ink/50">Réservations</Link>
-            <Link href="/tableau-de-bord/commandes" className="rounded-full border border-line bg-card/80 px-4 py-2 hover:border-ink/50">Commandes et cartes cadeaux</Link>
+            <Link href="/tableau-de-bord/reservations" className="inline-flex items-center gap-2 rounded-full border border-line bg-card/80 px-4 py-2 hover:border-ink/50">Réservations<NewCount n={newBookings} /></Link>
+            <Link href="/tableau-de-bord/commandes" className="inline-flex items-center gap-2 rounded-full border border-line bg-card/80 px-4 py-2 hover:border-ink/50">Commandes et cartes cadeaux<NewCount n={newOrders ?? 0} /></Link>
             <Link href="/tableau-de-bord/clients" className="rounded-full border border-line bg-card/80 px-4 py-2 hover:border-ink/50">Inscrits et candidatures</Link>
             {staffCount > 0 && <Link href="/tableau-de-bord/employe" className="rounded-full border border-clic/60 bg-clic/10 px-4 py-2 text-ink">👩‍🍳 Mon espace employé</Link>}
             {isTeam(user) && <Link href="/tableau-de-bord/statistiques" className="rounded-full border border-clic/60 bg-clic/10 px-4 py-2 text-ink">📊 Mes statistiques</Link>}
@@ -240,10 +248,21 @@ function ReservationCard({ r, site }: { r: Reservation; site?: string }) {
   );
 }
 
+function NewCount({ n }: { n: number }) {
+  if (n <= 0) return null;
+  return (
+    <span className="grid h-5 min-w-5 place-items-center rounded-full bg-clic px-1.5 text-xs font-semibold text-white" aria-label={`${n} nouvelle${n > 1 ? "s" : ""}`}>
+      {n > 9 ? "9+" : n}
+    </span>
+  );
+}
+
 function SiteCard({ site: s }: { site: SiteRow }) {
   const photo = Array.isArray(s.photos) && typeof s.photos[0] === "string" ? s.photos[0] : null;
   const [bg, accent, ink] = SWATCH[typeof s.theme === "string" ? s.theme : ""] ?? SWATCH.minuit;
   const online = s.status === "en_ligne";
+  // Jury-500 n°119 : modifications faites mais pas encore mises en ligne.
+  const pending = Boolean(online && s.published_at && s.updated_at && new Date(s.updated_at) > new Date(s.published_at));
   return (
     <li className="min-w-0">
       <Link href={`/tableau-de-bord/sites/${s.id}`}
@@ -266,11 +285,19 @@ function SiteCard({ site: s }: { site: SiteRow }) {
               <span className={`h-1.5 w-1.5 rounded-full ${online ? "bg-emerald-400" : "bg-muted/60"}`} />
               {online ? "En ligne" : "Aperçu"}
             </span>
+            {pending && <span className="whitespace-nowrap rounded-full bg-clic/15 px-2 py-0.5 text-xs text-clic">Modifications pas encore publiées</span>}
             {s.trade && <span>{s.trade}</span>}
           </span>
         </span>
         <span className="text-clic transition group-hover:translate-x-0.5" aria-hidden>→</span>
       </Link>
+      {/* Jury-500 n°45 : voir le site en ligne sans passer par l'éditeur. */}
+      {online && s.slug && (
+        <a href={publicPath(s.slug)} target="_blank" rel="noopener"
+          className="ml-4 mt-1.5 inline-block text-sm font-medium text-clic underline-offset-4 hover:underline">
+          Voir en ligne ↗
+        </a>
+      )}
     </li>
   );
 }

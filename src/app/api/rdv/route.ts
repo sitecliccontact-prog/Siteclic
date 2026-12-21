@@ -4,6 +4,8 @@ import { notifyOwner, whenLabel } from "@/lib/push";
 import { z } from "zod";
 import { getPublishedSite } from "@/lib/site/published";
 import { createClient } from "@/lib/supabase/server";
+import { gated } from "@/lib/supabase/admin";
+import { ownerActions } from "@/lib/resa-links";
 
 /* Prise de rendez-vous (coiffeurs, instituts…) : créneaux déjà pris (GET) et réservation d'un créneau (POST). */
 
@@ -29,6 +31,7 @@ const Body = z.object({
   service: z.number().int().min(0).max(29),
   staff: z.string().trim().max(30).default(""),
   message: z.string().trim().max(300).default(""),
+  email: z.string().trim().max(120).default(""),
 });
 
 export async function POST(request: Request) {
@@ -47,7 +50,8 @@ export async function POST(request: Request) {
     p_service: service.name, p_staff: b.staff, p_minutes: service.minutes, p_message: b.message,
   });
   if (!error) {
-    after(() => notifyOwner(b.slug, { title: "Nouveau rendez-vous", body: `${b.name} · ${service.name}, ${whenLabel(b.day, b.time)}${b.staff ? ` avec ${b.staff}` : ""}`, url: "/tableau-de-bord/reservations", tag: "rdv" }));
+    if (b.email) await gated(supabase).rpc("reservation_email", { p_slug: b.slug, p_phone: b.phone, p_day: b.day, p_time: b.time, p_email: b.email }).then(() => null, () => null);
+    after(async () => notifyOwner(b.slug, { title: "Nouveau rendez-vous", body: `${b.name} · ${service.name}, ${whenLabel(b.day, b.time)}${b.staff ? ` avec ${b.staff}` : ""}`, url: "/tableau-de-bord/reservations", tag: "rdv", links: await ownerActions(b.slug, b.phone, b.day, b.time) }));
     return NextResponse.json({ ok: true });
   }
   const m = error.message ?? "";

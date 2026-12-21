@@ -211,7 +211,7 @@ function PlanningCard({ id, content, team }: P) {
     setErr("");
     const clean = rows.filter((r) => r.name.trim()).map((r) => ({ name: r.name.trim().slice(0, 30), days: r.days.map((d) => d.trim().slice(0, 20)) }));
     const { error } = await createClient().from("site_schedule").upsert({ site_id: id, week, rows: clean, updated_at: new Date().toISOString() });
-    if (error) { setErr("Enregistrement impossible (texte SQL 24 pas encore passé ?)."); setState(""); return; }
+    if (error) { setErr("Cette option n'est pas encore prête. Réessayez plus tard."); setState(""); return; }
     setState("ok");
   }
   const text = `Planning ${content.brand.name} · ${weekLabel(week).toLowerCase()}\n${rows.filter((r) => r.name.trim()).map((r) => `${r.name} : ${r.days.map((d, k) => (d ? `${DAYS[k]} ${d}` : "")).filter(Boolean).join(", ") || "repos"}`).join("\n")}`;

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
+import { notReadyResponse } from "@/lib/not-ready-server";
 
 /* Nom de domaine : le commerçant demande son adresse (ex. monresto.fr). SiteClic l'achète et la branche (sous 48 h). */
 
@@ -25,5 +26,5 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   if (m.includes("domaine_pris")) return NextResponse.json({ error: "Cette adresse est déjà demandée par un autre commerce." }, { status: 409 });
   if (m.includes("domaine_actif")) return NextResponse.json({ error: "Votre adresse est déjà active." }, { status: 409 });
   console.error("Domaine", error);
-  return NextResponse.json({ error: "Demande impossible pour le moment. (code Supabase n°4 à passer ?)" }, { status: 503 });
+  return await notReadyResponse("domaine (SQL 4)", 503);
 }

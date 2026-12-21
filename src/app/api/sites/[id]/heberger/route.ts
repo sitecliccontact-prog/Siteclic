@@ -4,6 +4,7 @@ import { requireSubscription } from "@/lib/billing/guard";
 import { freePublishAllowed } from "@/lib/app-settings";
 import { createNetlifySite, deployToNetlify, HostingError, netlifyAccount, type Hosting } from "@/lib/hosting/netlify";
 import { createClient } from "@/lib/supabase/server";
+import { notReadyResponse } from "@/lib/not-ready-server";
 
 export const maxDuration = 60;
 
@@ -52,7 +53,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   const brand = ((site.content as { brand?: { name?: string } } | null)?.brand?.name || site.name || "mon-site") as string;
 
   const { data: existing, error: readErr } = await supabase.from("site_hosting").select("*").eq("site_id", id).maybeSingle();
-  if (readErr?.code === "42P01") return NextResponse.json({ error: "Cette fonction n'est pas encore activée (code Supabase n°22 à lancer)." }, { status: 503 });
+  if (readErr?.code === "42P01") return await notReadyResponse("hébergement (SQL 22)", 503);
   let hosting = existing as Hosting | null;
 
   try {

@@ -9,7 +9,7 @@ const BIG = AI_PLANS[AI_PLANS.length - 1];
 type Offer = { ready: boolean; plan: string | null; quota: number; used: number };
 
 /** Option payante « Assistant IA de réservation » : packs de conversations rechargeables (tarif dégressif). */
-export function AiOfferCard({ id }: { id: string }) {
+export function AiOfferCard({ id, quiet = false }: { id: string; quiet?: boolean }) {
   const [offer, setOffer] = useState<Offer | null>(null);
   const [asked, setAsked] = useState("");
   const [qty, setQty] = useState(1);
@@ -70,9 +70,9 @@ export function AiOfferCard({ id }: { id: string }) {
           <p className="text-[11px] text-muted">Paiement une fois, sans abonnement. Les conversations ne périment pas.</p>
         </div>
       )}
-      {asked && (
+      {asked && !quiet && (
         <p className="mt-3 rounded-lg bg-clic/10 px-3 py-2 text-xs leading-relaxed">
-          Le paiement en ligne des packs arrive très bientôt. En attendant, écrivez-nous et nous l&apos;ajoutons pour vous.
+          Le paiement en ligne ouvre bientôt. En attendant, écrivez-nous et nous ajoutons le pack pour vous.
         </p>
       )}
       {offer && !offer.ready && (

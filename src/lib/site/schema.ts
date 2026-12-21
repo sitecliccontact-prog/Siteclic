@@ -116,6 +116,10 @@ export const SiteExtrasSchema = z.object({
     }).optional(),
     /** Places maximum par service (midi, soir…), toutes réservations confondues. 0 ou absent = pas de limite (jury n°6). */
     maxPerService: z.number().int().min(0).max(2000).optional(),
+    /** Jury-500 n°131 : au-delà de ce nombre de personnes, « Pour les groupes, appelez-nous » (absent = 8). */
+    groupMax: z.number().int().min(2).max(100).optional(),
+    /** Jury-500 n°205 : dernière réservation … minutes avant la fermeture du service (absent = 30). */
+    lastBefore: z.number().int().min(0).max(180).optional(),
   }).optional(),
   /** Assistant IA qui répond aux visiteurs (texte et voix). */
   assistant: z.object({

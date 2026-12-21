@@ -5,6 +5,8 @@ import { useEffect, useState } from "react";
 import { uploadPhoto } from "@/lib/site/photos";
 import { type SiteContent } from "@/lib/site/schema";
 import { ShowcaseCard } from "./ShowcaseCard";
+import { tradeOf } from "./option-trades";
+import { promoIdeasFor } from "./trade-ideas";
 
 /* Offre du moment, notre équipe, avant/après, services et accès, avis laissés par les visiteurs. */
 
@@ -57,12 +59,6 @@ function Live() {
 
 /* ---------- Offre du moment ---------- */
 
-const PROMO_IDEAS = [
-  { title: "-10 % sur votre première visite", text: "Montrez ce code en caisse.", code: "BIENVENUE" },
-  { title: "Le dessert offert ce week-end", text: "Pour tout menu commandé, sur place.", code: "" },
-  { title: "2 achetés, le 3e offert", text: "Sur toute la boutique, jusqu'à dimanche.", code: "" },
-  { title: "Happy hour de 17 h à 19 h", text: "Cocktails et planches à prix doux.", code: "" },
-];
 
 function PromoCard({ content, busy, save }: P) {
   const live = content.promo?.title && content.promo.until >= parisDay() ? content.promo : null;
@@ -75,7 +71,7 @@ function PromoCard({ content, busy, save }: P) {
       text="Une belle carte en haut de votre site, avec un compte à rebours qui donne envie de venir vite. Elle disparaît toute seule après la date."
       right={live ? <Live /> : undefined}>
       <div className="mt-3 flex flex-wrap gap-1.5">
-        {PROMO_IDEAS.map((t) => (
+        {promoIdeasFor(tradeOf(content)).map((t) => (
           <button key={t.title} type="button" onClick={() => { setTitle(t.title); setText(t.text); setCode(t.code); }}
             className="rounded-full border border-line px-3 py-1.5 text-xs text-muted hover:text-ink">{t.title}</button>
         ))}
@@ -129,7 +125,7 @@ function VisitorReviewsCard({ id, content, busy, save, onSaved }: P) {
     <Card hot={on} badge="Nouveau" title="Avis laissés sur votre site"
       text="Vos clients peuvent écrire un avis directement sur votre site. Vous le lisez ici et vous choisissez : il apparaît sur le site, ou il est effacé. Rien n'est publié sans vous."
       right={<Toggle on={on} label="Avis sur le site" disabled={busy} onClick={() => save({ askReviews: !on }, on ? "Formulaire d'avis retiré." : "Formulaire d'avis ajouté ✓")} />}>
-      {on && !ready && <p className="mt-3 rounded-xl border border-amber-400/30 bg-amber-400/10 px-3 py-2 text-xs text-amber-200">Pas encore activé : ajoutez le code Supabase n°19 (avis-visiteurs).</p>}
+      {on && !ready && <p className="mt-3 rounded-xl border border-amber-400/30 bg-amber-400/10 px-3 py-2 text-xs text-amber-200">Cette option n&apos;est pas encore prête. Réessayez plus tard.</p>}
       {on && ready && items && items.length === 0 && <p className="mt-3 text-sm text-muted">Aucun nouvel avis pour le moment.</p>}
       {on && items && items.length > 0 && (
         <ul className="mt-3 space-y-2">

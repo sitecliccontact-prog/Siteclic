@@ -1167,7 +1167,7 @@ function LoyaltyCardOwner({ id, content, busy, save }: P) {
           <div className="rounded-2xl bg-cream p-4 text-center">
             <p className="text-xs uppercase tracking-[0.2em] text-muted">Code du jour</p>
             <p className="mt-1 font-mono text-4xl font-semibold tracking-[0.3em] text-clic">{code === undefined ? "…" : code ?? "----"}</p>
-            <p className="mt-1 text-xs text-muted">{code === null ? "Ajoutez le code Supabase n°3 pour activer les codes." : "À donner au client en caisse. Il change chaque jour."}</p>
+            <p className="mt-1 text-xs text-muted">{code === null ? "Les codes ne sont pas encore prêts. Réessayez plus tard." : "À donner au client en caisse. Il change chaque jour."}</p>
           </div>
           <div className="flex items-center gap-2 text-sm">
             <span className="text-muted">Récompense à la</span>
