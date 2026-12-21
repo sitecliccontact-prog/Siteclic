@@ -21,6 +21,7 @@ export default function Home() {
       <EditByWriting />
       <Pricing />
       <Faq />
+      <About />
       <FinalCta />
       <Footer />
     </main>
@@ -286,6 +287,39 @@ function Faq() {
             <p className="mt-3 leading-relaxed text-muted">{a}</p>
           </details>
         ))}
+      </div>
+    </section>
+  );
+}
+
+/* ---------- Qui sommes-nous (la marque, sans personne présentée) ---------- */
+function About() {
+  const promises = [
+    ["Votre site vous appartient", "Vous pouvez le télécharger à tout moment, même si vous arrêtez SiteClic."],
+    ["Sans engagement", "Vous arrêtez ou changez de formule quand vous voulez, en un clic."],
+    ["Des prix clairs", "Ce que vous voyez est ce que vous payez. Aucun frais caché."],
+    ["Toujours joignables", "Un souci ? Écrivez-nous, on vous répond rapidement."],
+  ];
+  return (
+    <section id="qui-sommes-nous" className="scroll-mt-20 px-5 pb-24">
+      <div className="mx-auto max-w-6xl rounded-[2.5rem] bg-ink px-6 py-16 text-cream sm:px-12">
+        <p className="text-sm font-medium uppercase tracking-[0.18em] text-clic">Qui sommes-nous</p>
+        <h2 className="mt-3 max-w-3xl font-display text-4xl font-semibold tracking-tight sm:text-5xl">
+          SiteClic est né dans le Var, pour les commerces de quartier.
+        </h2>
+        <p className="mt-5 max-w-2xl text-lg leading-relaxed text-cream/70">
+          Une agence demande souvent plus de 1 000 € pour un beau site, puis des frais à chaque modification. Notre mission : offrir le
+          même niveau d&apos;élégance à la boulangerie, au salon ou au bistrot d&apos;à côté, pour le prix d&apos;un repas, et le laisser
+          maître de son site.
+        </p>
+        <div className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {promises.map(([t, d]) => (
+            <div key={t} className="rounded-3xl border border-cream/15 bg-cream/[0.05] p-6">
+              <p className="font-display text-xl font-semibold">{t}</p>
+              <p className="mt-2 leading-relaxed text-cream/65">{d}</p>
+            </div>
+          ))}
+        </div>
       </div>
     </section>
   );
