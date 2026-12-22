@@ -56,10 +56,10 @@ export function GuaranteeCard({ id, content, busy, onSave }: {
         Fini les fausses réservations et les tables vides : sans paiement, la réservation n&apos;existe pas. Marche avec le simple formulaire, avec ou sans plan de salle.
       </p>
 
-      <div className="mt-3 grid grid-cols-3 gap-1 rounded-full border border-line p-1 text-xs">
+      <div className="mt-3 flex gap-1 rounded-full border border-line p-1 text-xs">
         {([["aucun", "Non"], ["acompte", "Payer d'avance"], ["empreinte", "Carte gardée"]] as const).map(([m, label]) => (
           <button key={m} type="button" onClick={() => setMode(m)}
-            className={`whitespace-nowrap rounded-full py-2 ${mode === m ? "bg-clic text-white" : "text-muted"}`}>{label}</button>
+            className={`flex-auto whitespace-nowrap rounded-full px-2 py-2 ${mode === m ? "bg-clic text-white" : "text-muted"}`}>{label}</button>
         ))}
       </div>
       {mode !== "aucun" && (
