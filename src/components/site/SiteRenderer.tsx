@@ -1067,10 +1067,10 @@ export function SiteRenderer({ content, credit = false, slug, siteId, lang = "fr
       {asking && <RequestDialog slug={slug} brand={brand.name} content={content} lang={lang} />}
       {gift && <GiftDialog slug={slug} brand={brand.name} amounts={gift.amounts} lang={lang} />}
       {(content.assistant?.enabled || booking) && (
-        <AssistantWidget slug={slug} siteId={siteId} brand={brand.name} booking={booking} special={Boolean(special)}
+        <AssistantWidget demo={!slug && !siteId} slug={slug} siteId={siteId} brand={brand.name} booking={booking} special={Boolean(special)}
           launcher={content.assistant?.enabled ?? false} voiceKind={content.assistant?.voice ?? "femme"} lang={lang} />
       )}
-      {booking && <BookingDialog slug={slug} brand={brand.name} phone={phoneShown} phoneHref={phoneHref}
+      {booking && <BookingDialog demo={!slug && !siteId} slug={slug} brand={brand.name} phone={phoneShown} phoneHref={phoneHref}
         floor={siteFloor(content)} guarantee={guaranteeOf(content)} fullDay={content.waitlist?.fullDay || ""} lang={lang} reminders={Boolean(content.reminders?.enabled)}
         hours={{ hours: content.hours, specialHours: content.specialHours, notice: content.notice, booking: content.booking }} />}
     </div>
@@ -1609,6 +1609,7 @@ const SITE_CSS = `
 .site .s-btn-full{width:100%;margin-top:6px;cursor:pointer}
 .site .s-btn:disabled{opacity:.6}
 .site .s-modal-note{margin:12px 0 0;text-align:center;font-size:13px;color:var(--muted)}
+.site .s-modal-demo{margin:10px 0 0;padding:12px 14px;border-radius:var(--radius);border:1px solid var(--line);background:var(--surface);color:var(--ink);font-size:14px;line-height:1.5}
 .site .s-modal-error{margin:0 0 12px;color:#e5484d;font-size:14px}
 .site .s-modal-done{display:grid;gap:18px;justify-items:start;padding-top:8px}
 .site .s-modal-done .s-modal-title{margin:0;font-size:clamp(24px,6vw,32px);line-height:1.2}
