@@ -44,7 +44,24 @@ export type PreparedCall = {
  * Prépare l'appel en direct AVANT que la personne appuie sur sa langue : clé, micro et connexion se font
  * en même temps, pendant qu'elle choisit. Au choix, il ne reste que le « bonjour » à dire (≈ 1 seconde).
  */
-export function prepareLiveCall(where: Where, voice: "homme" | "femme"): PreparedCall {
+/**
+ * Haut-parleur à créer PENDANT le toucher de l'écran (sinon le téléphone bloque le son).
+ * Sur Android, dès que le micro est ouvert, la voix d'un appel sort au « volume d'appel » (très bas) :
+ * on la fait passer par ce haut-parleur qui l'amplifie (×3, avec un limiteur pour ne pas saturer).
+ */
+export function createLoudSpeaker(): AudioContext | null {
+  try {
+    const Ctx = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+    if (!Ctx) return null;
+    const ctx = new Ctx();
+    void ctx.resume().catch(() => {});
+    return ctx;
+  } catch {
+    return null;
+  }
+}
+
+export function prepareLiveCall(where: Where, voice: "homme" | "femme", loud?: AudioContext | null): PreparedCall {
   let closed = false;
   let attached: Handlers | null = null;
   let session: { secret: string; model: string; book: string; greet: string } | null = null;
@@ -82,6 +99,7 @@ export function prepareLiveCall(where: Where, voice: "homme" | "femme"): Prepare
     try { dc?.close(); } catch { /* déjà fermé */ }
     pc?.close();
     mic?.getTracks().forEach((t) => t.stop());
+    void loud?.close().catch(() => {});
     void actx?.close().catch(() => {});
     attached?.onLevel?.(0);
   };
@@ -199,7 +217,28 @@ export function prepareLiveCall(where: Where, voice: "homme" | "femme"): Prepare
     const speaker = new Audio();
     speaker.autoplay = true;
     speaker.volume = 1;
-    pc.ontrack = (e) => { speaker.srcObject = e.streams[0]; void speaker.play().catch(() => {}); };
+    pc.ontrack = (e) => {
+      const stream = e.streams[0];
+      speaker.srcObject = stream;
+      // Voix amplifiée par le haut-parleur créé au toucher ; l'élément audio reste branché (muet) pour que le son circule.
+      if (loud && loud.state !== "closed") {
+        try {
+          const src = loud.createMediaStreamSource(stream);
+          const gain = loud.createGain();
+          gain.gain.value = 3;
+          const limit = loud.createDynamicsCompressor();
+          limit.threshold.value = -6;
+          limit.knee.value = 4;
+          limit.ratio.value = 12;
+          limit.attack.value = 0.003;
+          limit.release.value = 0.15;
+          src.connect(gain).connect(limit).connect(loud.destination);
+          speaker.muted = true;
+          void loud.resume().catch(() => {});
+        } catch { speaker.muted = false; }
+      }
+      void speaker.play().catch(() => {});
+    };
     m.getAudioTracks().forEach((t) => pc!.addTrack(t, m));
     dc = pc.createDataChannel("oai-events");
     dc.onmessage = (e) => { try { onEvent(JSON.parse(e.data)); } catch { /* ignoré */ } };

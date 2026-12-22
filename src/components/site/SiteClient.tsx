@@ -5,7 +5,7 @@ import { AddToCalendar, type CalEvent } from "./AddToCalendar";
 import { useEffect, useRef, useState } from "react";
 import { useDictation } from "@/lib/hooks/useDictation";
 import { speak as sayAloud, stopSpeaking } from "@/lib/hooks/speak";
-import { prepareLiveCall, type LiveCall, type PreparedCall } from "@/lib/hooks/live-call";
+import { createLoudSpeaker, prepareLiveCall, type LiveCall, type PreparedCall } from "@/lib/hooks/live-call";
 import { LANG_NAMES, type Lang } from "@/lib/site/i18n";
 import { listenOnce, naturalVoiceAvailable, releaseMic, speakNatural, stopVoice, transcribeAndAsk, type Listening } from "@/lib/hooks/voice";
 import { floorZones } from "@/lib/site/floor";
@@ -456,18 +456,21 @@ export function AssistantWidget({ slug, siteId, brand, booking, special, launche
     return audio;
   }
 
+  const loudRef = useRef<AudioContext | null>(null);
   function startCall() {
     if (!aiOn) return;
     setOpen(false);
     setPicking(true);
     conv.current = newConv();
+    const loud = createLoudSpeaker(); // créé pendant le toucher, sinon le téléphone bloque le son
+    loudRef.current = loud;
     // On prépare tout de suite, dans la langue du site (la plus probable) : le bonjour enregistré et la ligne en direct.
     helloAudio.current = null;
     void greetingFor(lang).then((g) => { if (!helloAudio.current) helloAudio.current = { lang, text: g.text, sig: g.sig, audio: g.voice ? helloPlayer(lang, g.text, g.sig) : null }; });
     prepared.current?.cancel();
     prepared.current = null;
     void naturalVoiceAvailable().then((ok) => {
-      if (ok && !prepared.current) prepared.current = prepareLiveCall({ slug: siteId ? undefined : slug, siteId, conv: conv.current, lang }, voiceKind);
+      if (ok && !prepared.current) prepared.current = prepareLiveCall({ slug: siteId ? undefined : slug, siteId, conv: conv.current, lang }, voiceKind, loud);
     });
   }
   function cancelPick() {
@@ -491,6 +494,9 @@ export function AssistantWidget({ slug, siteId, brand, booking, special, launche
   }
 
   async function beginCall(chosen: Lang) {
+    void loudRef.current?.resume().catch(() => {}); // nouveau toucher : on (re)débloque le son amplifié
+    // Autre langue que celle préparée : nouveau haut-parleur amplifié, créé maintenant (pendant le toucher).
+    let spare = prepared.current && prepared.current.lang === chosen ? null : createLoudSpeaker();
     setPicking(false);
     if (!aiOn) return;
     if (!conv.current) conv.current = newConv();
@@ -522,7 +528,8 @@ export function AssistantWidget({ slug, siteId, brand, booking, special, launche
       let line = prepared.current;
       prepared.current = null;
       if (line && line.lang !== chosen) { line.cancel(); line = null; }
-      line ??= prepareLiveCall({ slug: siteId ? undefined : slug, siteId, conv: conv.current, lang: chosen }, voiceKind);
+      line ??= prepareLiveCall({ slug: siteId ? undefined : slug, siteId, conv: conv.current, lang: chosen }, voiceKind, spare);
+      spare = null;
       const ok = await line.ready;
       if (!callOn.current) { line.cancel(); return; }
       if (ok === false) { ready.audio?.pause(); return giveUp("Notre assistant n'est pas disponible pour le moment. Je vous ouvre le formulaire de réservation."); }
@@ -543,6 +550,7 @@ export function AssistantWidget({ slug, siteId, brand, booking, special, launche
         return;
       }
     }
+    void spare?.close().catch(() => {});
     // Appel tour par tour : si le bonjour a été joué, on écoute directement ; sinon on le dit.
     if (hello && (await hello)) { if (callOn.current) listen(); return; }
     if (!callOn.current) return;
@@ -725,7 +733,7 @@ export function AssistantWidget({ slug, siteId, brand, booking, special, launche
             {call === "listening" ? "Je vous écoute…" : call === "thinking" ? "Un instant…" : call === "speaking" ? "L'assistant vous répond" : live.current ? "Parlez quand vous voulez" : "Touchez le cercle pour parler"}
           </p>
           <p className="s-call-line">
-            {call === "speaking" && saying ? saying : call === "listening" ? heard || "Parlez normalement, comme au téléphone." : [...msgs].reverse().find((m) => m.role === (call === "thinking" ? "user" : "assistant"))?.text}
+            {call === "speaking" && saying ? saying : call === "listening" ? heard || "Parlez normalement, près du téléphone. Son trop bas ? Montez le volume." : [...msgs].reverse().find((m) => m.role === (call === "thinking" ? "user" : "assistant"))?.text}
           </p>
           {ear.error && <p className="s-call-error">{ear.error}</p>}
           <div className="s-call-actions">
