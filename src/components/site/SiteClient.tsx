@@ -61,6 +61,10 @@ export function SiteMotion() {
 type Guarantee = { mode: "empreinte" | "acompte"; perPerson: number } | null;
 type BookingProps = { slug?: string; brand: string; phone?: string; phoneHref?: string; floor?: FloorTable[]; guarantee?: Guarantee };
 
+/** Site de démonstration (exemples de l'accueil, aperçus partagés) : l'IA n'y est jamais appelée, on l'explique. */
+const DEMO_AI = "L'assistant IA est une option payante : il ne répond pas sur ce site de démonstration. Une fois l'option activée sur votre site, il répond à vos clients";
+const demoText = (booking: boolean) => `${DEMO_AI}${booking ? " et prend leurs réservations" : ""}.`;
+
 /** Ouvre l'appel vocal avec l'assistant (écouté par AssistantWidget). */
 export function startAssistantCall() {
   window.dispatchEvent(new Event("siteclic:appel"));
@@ -101,13 +105,14 @@ function canTalk() {
 }
 
 /** Fenêtre « Réserver une table ». S'ouvre avec tout lien vers #reserver. */
-export function BookingDialog({ slug, brand, phone, phoneHref, floor = [], guarantee: pay = null, fullDay = "", lang, reminders = false, hours }: BookingProps & { fullDay?: string; lang?: string; reminders?: boolean; hours?: Pick<SiteContent, "hours" | "specialHours" | "notice" | "booking"> }) {
+export function BookingDialog({ slug, brand, phone, phoneHref, floor = [], guarantee: pay = null, fullDay = "", lang, reminders = false, demo = false, hours }: BookingProps & { demo?: boolean; fullDay?: string; lang?: string; reminders?: boolean; hours?: Pick<SiteContent, "hours" | "specialHours" | "notice" | "booking"> }) {
   const en = Boolean(lang && lang !== "fr");
   const groupMax = groupMaxOf(hours ?? {});
   const [bigGroup, setBigGroup] = useState(false);
   const L = (fr: string, english: string) => (en ? english : fr);
   const [open, setOpen] = useState(false);
   const [noVoice, setNoVoice] = useState(false);
+  const [demoNote, setDemoNote] = useState(false);
   const aiOn = useAiOn(slug);
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState("");
@@ -233,10 +238,11 @@ export function BookingDialog({ slug, brand, phone, phoneHref, floor = [], guara
                 <p className="s-eyebrow">{L("Réservation", "Booking")}</p>
                 <h2 className="s-display s-modal-title">{L("Réserver une table", "Book a table")}</h2>
                 {aiOn && (<>
-                <button type="button" className="s-call-cta" onClick={() => { if (canTalk()) { setOpen(false); startAssistantCall(); } else setNoVoice(true); }}>
+                <button type="button" className="s-call-cta" onClick={() => { if (demo) setDemoNote(true); else if (canTalk()) { setOpen(false); startAssistantCall(); } else setNoVoice(true); }}>
                   <span className="s-call-cta-icon" aria-hidden><PhoneIcon /></span>
                   <span><b>{L("Réserver en parlant à l'IA", "Book by talking to our AI")}</b><small>{L("Notre assistant vous répond à voix haute", "Our assistant answers out loud")}</small></span>
                 </button>
+                {demoNote && <p className="s-modal-demo" role="status">{demoText(true)}</p>}
                 {noVoice && <p className="s-modal-error" role="alert">{L("Votre navigateur ne permet pas de parler à l'assistant. Ouvrez ce site dans Google Chrome, ou remplissez le formulaire ci-dessous.", "Your browser can't talk to the assistant. Open this site in Google Chrome, or fill in the form below.")}</p>}
                 <p className="s-modal-or"><span>{L("ou remplissez le formulaire", "or fill in the form")}</span></p>
                 </>)}
@@ -311,9 +317,9 @@ export function BookingDialog({ slug, brand, phone, phoneHref, floor = [], guara
 /* ---------- Assistant IA pour les visiteurs ---------- */
 
 type Msg = { role: "user" | "assistant"; text: string };
-type AssistantProps = { slug?: string; siteId?: string; brand: string; booking: boolean; special: boolean; launcher?: boolean; voiceKind?: "homme" | "femme"; lang?: Lang };
+type AssistantProps = { demo?: boolean; slug?: string; siteId?: string; brand: string; booking: boolean; special: boolean; launcher?: boolean; voiceKind?: "homme" | "femme"; lang?: Lang };
 
-export function AssistantWidget({ slug, siteId, brand, booking, special, launcher = true, voiceKind = "femme", lang = "fr" }: AssistantProps) {
+export function AssistantWidget({ slug, siteId, brand, booking, special, launcher = true, voiceKind = "femme", lang = "fr", demo = false }: AssistantProps) {
   const [open, setOpen] = useState(false);
   const [msgs, setMsgs] = useState<Msg[]>([]);
   const [text, setText] = useState("");
@@ -457,6 +463,7 @@ export function AssistantWidget({ slug, siteId, brand, booking, special, launche
   }
 
   function startCall() {
+    if (demo) { setOpen(true); return; }
     if (!aiOn) return;
     setOpen(false);
     setPicking(true);
@@ -639,26 +646,27 @@ export function AssistantWidget({ slug, siteId, brand, booking, special, launche
             <span className="s-ai-dot" aria-hidden />
             <div>
               <p className="s-ai-title">{brand}</p>
-              <p className="s-ai-sub">Assistant IA · répond tout de suite</p>
+              <p className="s-ai-sub">{demo ? "Assistant IA · option payante" : "Assistant IA · répond tout de suite"}</p>
             </div>
-            {voice.supported && (
+            {!demo && voice.supported && (
               <button type="button" onClick={startCall} className="s-ai-icon" aria-label="Appeler l'assistant (parler à voix haute)">
                 <PhoneIcon size={17} />
               </button>
             )}
-            <button type="button" onClick={() => { setSpeak((v) => !v); stopSpeaking(); }}
+            {!demo && <button type="button" onClick={() => { setSpeak((v) => !v); stopSpeaking(); }}
               className={`s-ai-icon ${speak ? "on" : ""}`} aria-pressed={speak} aria-label={speak ? "Ne plus lire les réponses" : "Lire les réponses à voix haute"}>
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
                 <path d="M4 9v6h4l5 4V5L8 9z" />{speak ? <path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12" /> : <path d="m17 9 4 6M21 9l-4 6" />}
               </svg>
-            </button>
+            </button>}
             <button type="button" onClick={() => { setOpen(false); stopSpeaking(); }} className="s-ai-icon" aria-label="Fermer">×</button>
           </header>
           <div className="s-ai-body">
-            <p className="s-ai-msg bot">Bonjour ! Je suis l&apos;assistant de {brand}. Horaires, carte{booking ? ", réservation" : ""} : posez-moi votre question, par écrit ou au micro.</p>
+            {demo ? <p className="s-ai-msg bot">{demoText(booking)}</p>
+              : <p className="s-ai-msg bot">Bonjour ! Je suis l&apos;assistant de {brand}. Horaires, carte{booking ? ", réservation" : ""} : posez-moi votre question, par écrit ou au micro.</p>}
             {msgs.map((m, i) => <p key={i} className={`s-ai-msg ${m.role === "user" ? "me" : "bot"}`}>{m.text}</p>)}
             {busy && <p className="s-ai-msg bot s-ai-typing"><i /><i /><i /></p>}
-            {!msgs.length && (
+            {!demo && !msgs.length && (
               <div className="s-ai-chips">
                 {chips.map((c) => <button key={c} type="button" onClick={() => send(c)}>{c}</button>)}
               </div>
@@ -666,7 +674,7 @@ export function AssistantWidget({ slug, siteId, brand, booking, special, launche
             <div ref={end} />
           </div>
           {voice.error && <p className="s-ai-error">{voice.error}</p>}
-          <form className="s-ai-form" onSubmit={(e) => { e.preventDefault(); send(text); }}>
+          {!demo && <form className="s-ai-form" onSubmit={(e) => { e.preventDefault(); send(text); }}>
             {voice.supported && (
               <button type="button" className={`s-ai-mic ${voice.listening ? "on" : ""}`}
                 onClick={() => { if (voice.listening) voice.stop(); else { usedVoice.current = true; voice.start(text); } }}
@@ -679,7 +687,7 @@ export function AssistantWidget({ slug, siteId, brand, booking, special, launche
             <input value={text} onChange={(e) => setText(e.target.value)} maxLength={500}
               placeholder={voice.listening ? "Je vous écoute…" : "Votre question…"} aria-label="Votre question" />
             <button className="s-ai-send" disabled={busy || !text.trim()} aria-label="Envoyer">↑</button>
-          </form>
+          </form>}
         </div>
       )}
       {picking && (
