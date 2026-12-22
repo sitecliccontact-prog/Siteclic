@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import { whenLabel } from "@/lib/push";
+import { payRow } from "@/lib/site/paid-booking";
+import { euros, refundable } from "@/lib/site/pay-rule";
 import { resaAct, resaLinkValid, type ResaAction } from "@/lib/resa-links";
 
 export const metadata: Metadata = { title: "Ma réservation", robots: { index: false } };
@@ -21,6 +23,14 @@ export default async function ResaLink({ params, searchParams }: Props) {
   const ok = Boolean(TEXT[a]) && resaLinkValid(id, a, q.t ?? "");
   const r = ok ? await resaAct(id, "voir") : null;
   const t = TEXT[a];
+  const paid = r ? await payRow(id).catch(() => null) : null;
+  const sum = paid?.pay_mode === "acompte" && paid.pay_amount > 0 && !paid.pay_refunded ? euros(paid.pay_amount) : "";
+  const money = !sum || !paid ? "" : a === "refusee" ? `Le client a payé ${sum} : il est remboursé tout seul.`
+    : a === "confirmee" ? `Le client a déjà payé ${sum}.`
+    : refundable(paid.day, paid.time, paid.pay_refund_hours) ? `Les ${sum} payés vous sont rendus en entier.`
+    : paid.pay_refund_hours < 0 ? `Attention : les ${sum} payés ne sont pas remboursés en cas d'annulation.`
+    : `Attention : le délai pour être remboursé est passé. Les ${sum} payés ne sont pas rendus.`;
+  const done = q.fait?.startsWith("ok");
   const rdv = r?.kind === "rdv";
   const what = r ? (rdv ? `Rendez-vous${r.service ? ` (${r.service})` : ""}` : `Table pour ${r.people} personne${r.people > 1 ? "s" : ""}`) : "";
   const brand = r?.content?.brand?.name || r?.site || "";
@@ -35,10 +45,10 @@ export default async function ResaLink({ params, searchParams }: Props) {
       ) : q.fait ? (
         <>
           <h1 className="mt-6 text-3xl font-semibold tracking-tight">
-            {q.fait === "ok" ? "C'est fait." : q.fait === "deja" ? "C'était déjà fait." : q.fait === "trop-tard" ? "Ce n'est plus possible." : "Désolé, ça n'a pas marché."}
+            {done ? "C'est fait." : q.fait === "deja" ? "C'était déjà fait." : q.fait === "trop-tard" ? "Ce n'est plus possible." : "Désolé, ça n'a pas marché."}
           </h1>
           <p className="mt-3 text-muted">
-            {q.fait === "ok" ? t.done
+            {done ? `${t.done}${q.fait === "ok-rendu" ? " Votre argent revient sur votre carte sous 5 à 10 jours." : q.fait === "ok-garde" ? " Comme prévu à la réservation, la somme payée n'est pas remboursée." : q.fait === "ok-attente" ? " Le remboursement prend un peu plus de temps que prévu : le commerce est prévenu et s'en occupe." : ""}`
               : q.fait === "deja" ? "Rien d'autre à faire."
               : q.fait === "trop-tard" ? (a === "annulee" ? "Cette réservation est déjà passée ou annulée. Pour toute question, appelez le commerce." : "Cette demande a déjà été traitée dans le tableau des réservations.")
               : "Réessayez dans quelques minutes, ou appelez directement le commerce."}
@@ -50,6 +60,7 @@ export default async function ResaLink({ params, searchParams }: Props) {
           <p className="mt-4 rounded-2xl border border-line bg-card px-4 py-3 text-ink">
             <b>{r.name}</b><br />{what}<br />{whenLabel(r.day, r.time)}{brand ? ` · ${brand}` : ""}
           </p>
+          {money && <p className="mt-3 text-muted">{money}</p>}
           <input type="hidden" name="id" value={id} />
           <input type="hidden" name="a" value={a} />
           <input type="hidden" name="t" value={q.t} />

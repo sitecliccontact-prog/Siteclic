@@ -3,7 +3,6 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { ALLERGENS, bookingEnabled, CINEMA_GIANTS, CINEMA_LOOKS, CINEMA_SPEEDS, CINEMA_TRANSITIONS, isOwnVideo, parseStoredContent, type SiteContent } from "@/lib/site/schema";
 import { ownAccount } from "@/lib/billing/connect";
-import { SAMPLE_FLOOR } from "@/lib/site/floor";
 import { publicPath } from "@/lib/site/slug";
 import { createClient } from "@/lib/supabase/server";
 import { FESTIVE_MODES, FESTIVE_ZONES } from "@/lib/site/festive";
@@ -18,7 +17,7 @@ const Body = z.object({
   special: z.object({ title: z.string().trim().max(80), text: z.string().trim().max(1200) }).nullable().optional(),
   booking: z.object({
     enabled: z.boolean().optional(),
-    pay: z.object({ mode: z.enum(["aucun", "empreinte", "acompte"]), perPerson: z.number().min(0).max(500) }).optional(),
+    pay: z.object({ mode: z.enum(["aucun", "empreinte", "acompte"]), perPerson: z.number().min(0).max(500), refundHours: z.number().int().min(-1).max(720).optional() }).optional(),
     maxPerService: z.number().int().min(0).max(2000).optional(),
     groupMax: z.number().int().min(2).max(100).optional(),
     lastBefore: z.number().int().min(0).max(180).optional(),
@@ -233,7 +232,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     if (b.pay) {
       // Le compte Stripe vient du compte vérifié du commerçant, jamais du navigateur.
       const acct = b.pay.mode === "aucun" ? null : await ownAccount(user).catch(() => null);
-      pay = { mode: b.pay.mode, perPerson: Math.round(b.pay.perPerson), account: acct?.id };
+      pay = { mode: b.pay.mode, perPerson: Math.round(b.pay.perPerson), account: acct?.id, refundHours: b.pay.refundHours ?? pay?.refundHours };
     }
     const maxPerService = b.maxPerService ?? content.booking?.maxPerService;
     const groupMax = b.groupMax ?? content.booking?.groupMax;
@@ -242,8 +241,6 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
       enabled, ...(pay ? { pay } : {}), ...(maxPerService ? { maxPerService } : {}),
       ...(groupMax ? { groupMax } : {}), ...(lastBefore !== undefined ? { lastBefore } : {}),
     };
-    // Première activation : un plan de salle d'exemple, prêt à l'emploi (modifiable ensuite).
-    if (b.enabled && !content.floor && !parsed.data.floor) patch.floor = { enabled: true, tables: SAMPLE_FLOOR };
   }
   if (parsed.data.assistant) {
     const a = parsed.data.assistant;

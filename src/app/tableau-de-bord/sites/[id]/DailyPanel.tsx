@@ -18,7 +18,6 @@ import { useMoreCards } from "./MorePanel";
 import { OPTION_ORDER } from "./option-order";
 import { KEY_OPTIONS } from "./trade-ideas";
 import { isOn, shownFor, tradeOf, TRADE_NAMES } from "./option-trades";
-import { SAMPLE_FLOOR } from "@/lib/site/floor";
 import { speakNatural } from "@/lib/hooks/voice";
 
 /* Menu du jour + réservations : mis en ligne tout de suite, sans IA (gratuit). */
@@ -95,14 +94,6 @@ export function DailyPanel({ id, content, onSaved, beforeSave }: Props) {
 
   const [notes, setNotes] = useState(content.assistant?.notes ?? "");
   const notesVoice = useDictation(setNotes);
-  // Réservation déjà active mais jamais de plan de salle : on met un plan d'exemple (modifiable).
-  const autoFloor = useRef(false);
-  useEffect(() => {
-    if (autoFloor.current || !booking || content.floor?.tables.length) return;
-    autoFloor.current = true;
-    void run("floor", { floor: { enabled: true, tables: SAMPLE_FLOOR } }, "Plan de salle d'exemple ajouté ✓ Modifiez-le plus bas.");
-  });
-
   async function run(kind: "menu" | "booking" | "assistant" | "video" | "floor" | "notes", body: object, ok: string) {
     setBusy(kind);
     setMsg("");
@@ -169,7 +160,7 @@ export function DailyPanel({ id, content, onSaved, beforeSave }: Props) {
     booking: (
       <div className="space-y-3">
         <Switch title="Réservation de table" on={booking} disabled={busy !== null}
-          text="Un bouton « Réserver » sur votre site. Seules vos heures d'ouverture sont proposées. Les demandes arrivent dans votre tableau des réservations, et le client reçoit un e-mail quand vous confirmez."
+          text="Un bouton « Réserver » sur votre site : le client remplit un petit formulaire (jour, heure, nombre de personnes), sans plan de salle. Seules vos heures d'ouverture sont proposées. Les demandes arrivent dans votre tableau des réservations, et le client reçoit un e-mail quand vous confirmez."
           onToggle={() => run("booking", { booking: { enabled: !booking } }, booking ? "Réservation désactivée." : "Réservation activée ✓")} />
         {booking && (
           <CapacityField key={content.booking?.maxPerService ?? 0} value={content.booking?.maxPerService ?? 0} busy={busy !== null}
@@ -253,7 +244,7 @@ export function DailyPanel({ id, content, onSaved, beforeSave }: Props) {
       ),
     guarantee: booking && (
         <GuaranteeCard id={id} content={content} busy={busy !== null}
-          onSave={(pay) => run("booking", { booking: { pay } }, pay.mode === "aucun" ? "Garantie retirée." : "Garantie des réservations enregistrée ✓")} />
+          onSave={(pay) => run("booking", { booking: { pay } }, pay.mode === "aucun" ? "Réservation sans paiement." : "Réglage du paiement enregistré ✓")} />
       ),
     floor: booking && (
         <FloorEditor key={content.floor?.tables.length ?? 0} enabled={content.floor?.enabled ?? false} tables={content.floor?.tables ?? []} busy={busy !== null}

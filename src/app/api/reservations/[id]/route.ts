@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { mailCustomer } from "@/lib/resa-mail";
+import { refundBooking } from "@/lib/site/paid-booking";
 
 /* Le commerçant confirme, refuse ou supprime une demande (protégé : seulement ses propres sites). */
 
@@ -36,6 +37,11 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
   if (b.people) patch.people = b.people;
   const { data, error } = await supabase.from("reservations").update(patch).eq("id", id).select("id").maybeSingle();
   if (error || !data) return NextResponse.json({ error: "Impossible de modifier cette réservation." }, { status: 500 });
+  // Refusée par le commerce : le client récupère tout seul ce qu'il a payé d'avance.
+  let refunded = 0, refundFailed = false;
+  if (b.status === "refusee" && before?.status !== "refusee") {
+    refunded = await refundBooking(id).catch(() => { refundFailed = true; return 0; });
+  }
   // Jury n°6 : le client est prévenu tout seul quand le restaurant confirme (ou refuse), s'il a laissé son e-mail.
   // Une réservation confirmée dont on change le jour, l'heure ou le nombre : le client reçoit la nouvelle confirmation.
   let mailed = false;
@@ -44,13 +50,17 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
   if (changedStatus || moved) {
     mailed = await tellCustomer(supabase, id, changedStatus ? b.status === "confirmee" : true, b.note ?? "").catch(() => false);
   }
-  return NextResponse.json({ ok: true, mailed });
+  return NextResponse.json({ ok: true, mailed, refunded, refundFailed });
 }
 
 export async function DELETE(_request: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const { supabase, user } = await auth();
   if (!user) return NextResponse.json({ error: "Veuillez vous reconnecter." }, { status: 401 });
+  const { data: r } = await supabase.from("reservations").select("*").eq("id", id).maybeSingle();
+  if (r?.pay_mode === "acompte" && r.status === "confirmee" && !r.pay_refunded && r.day >= new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Paris" }).format(new Date())) {
+    return NextResponse.json({ error: "Ce client a déjà payé : touchez d'abord « Annuler et rembourser »." }, { status: 409 });
+  }
   const { error } = await supabase.from("reservations").delete().eq("id", id);
   if (error) return NextResponse.json({ error: "Impossible de supprimer." }, { status: 500 });
   return NextResponse.json({ ok: true });

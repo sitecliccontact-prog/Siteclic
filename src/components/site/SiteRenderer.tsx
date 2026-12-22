@@ -23,17 +23,12 @@ import { IdeasBox, TourViewer } from "./SiteNew";
 import { THEMES } from "./themes";
 import { applyLook, isDark, isHex, reliefCss } from "@/lib/site/colors";
 import { siteFloor } from "@/lib/site/floor";
+import { payRule } from "@/lib/site/pay-rule";
 import { LANG_NAMES, tr, type Lang } from "@/lib/site/i18n";
 import { parseDays } from "@/lib/site/open-now";
 import { BackToTop } from "./BackToTop";
 import { formatPhone } from "@/lib/site/phone-format";
 import { responsive } from "@/lib/site/photo-sizes";
-
-/** Garantie de réservation affichée au visiteur (seulement si le restaurant a relié son compte Stripe). */
-function guaranteeOf(c: SiteContent) {
-  const p = c.booking?.pay;
-  return p && p.mode !== "aucun" && p.account && p.perPerson > 0 ? { mode: p.mode, perPerson: p.perPerson } : null;
-}
 
 /** Affiche le site d'un client à partir de son contenu. */
 export function SiteRenderer({ content, credit = false, slug, siteId, lang = "fr", legalHref }: { content: SiteContent; credit?: boolean; slug?: string; siteId?: string; lang?: Lang; /** Adresse complète de la page mentions légales (site hébergé ailleurs). */ legalHref?: string }) {
@@ -1071,7 +1066,7 @@ export function SiteRenderer({ content, credit = false, slug, siteId, lang = "fr
           launcher={content.assistant?.enabled ?? false} voiceKind={content.assistant?.voice ?? "femme"} lang={lang} />
       )}
       {booking && <BookingDialog demo={!slug && !siteId} slug={slug} brand={brand.name} phone={phoneShown} phoneHref={phoneHref}
-        floor={siteFloor(content)} guarantee={guaranteeOf(content)} fullDay={content.waitlist?.fullDay || ""} lang={lang} reminders={Boolean(content.reminders?.enabled)}
+        floor={siteFloor(content)} guarantee={payRule(content, !slug)} fullDay={content.waitlist?.fullDay || ""} lang={lang} reminders={Boolean(content.reminders?.enabled)}
         hours={{ hours: content.hours, specialHours: content.specialHours, notice: content.notice, booking: content.booking }} />}
     </div>
   );

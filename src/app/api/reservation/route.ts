@@ -3,9 +3,7 @@ import { z } from "zod";
 import { bookingAllowed, bookTable } from "@/lib/site/booking";
 import { gated } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
-import { verifiedAccount } from "@/lib/billing/connect";
-import { billingEnabled, stripe } from "@/lib/billing/stripe";
-import { BOOKING_FEE } from "@/lib/pricing";
+import { clearPending, payingSite, startPaid } from "@/lib/site/paid-booking";
 import { getPublishedSite } from "@/lib/site/published";
 import { capacityProblem, groupMaxOf, openingProblem } from "@/lib/site/booking-check";
 import { allow, forgetKey } from "@/lib/rate";
@@ -36,6 +34,11 @@ export async function POST(request: Request) {
   }
   // Jury n°6 : comme l'assistant, le formulaire respecte les horaires d'ouverture et les places disponibles.
   const site = await getPublishedSite(b.slug);
+  // Le restaurant fait payer la réservation : on libère d'abord les places jamais payées (et les essais précédents de ce client).
+  const NO_PAY = "Le paiement ne s'ouvre pas pour le moment : rien n'est réservé. Réessayez dans quelques minutes, ou appelez directement.";
+  const pay = await payingSite(site).catch((e) => { console.error("Compte de paiement illisible", e); return "panne" as const; });
+  if (pay === "panne") return NextResponse.json({ error: NO_PAY }, { status: 503 });
+  if (pay && await clearPending(b.slug, b.phone, b).catch(() => false)) return NextResponse.json({ ok: true, payUrl: null, paid: true });
   if (site) {
     if (b.people > groupMaxOf(site.content)) {
       return NextResponse.json({ error: `Pour les groupes de plus de ${groupMaxOf(site.content)} personnes, merci d'appeler directement.` }, { status: 400 });
@@ -45,6 +48,14 @@ export async function POST(request: Request) {
     const full = capacityProblem(site.content, b.day, b.time, b.people, await dayLoad(supabase, b.slug, b.day));
     if (full) return NextResponse.json({ error: full.replace(/ Propose[^.]*\.$/, " Choisissez une autre heure ou un autre jour.") }, { status: 409 });
   }
+  if (pay && site) {
+    // Pas payé = pas réservé : si la page de paiement ne s'ouvre pas, rien n'est enregistré.
+    try {
+      return NextResponse.json({ ok: true, payUrl: await startPaid(new URL(request.url).origin, b, site.content.brand.name, pay) });
+    } catch (e) {
+      return refused(e instanceof Error ? e.message : "", e, NO_PAY);
+    }
+  }
   // Jury-500 n°208 : la même demande (même téléphone, même jour, même heure) renvoyée dans les 10 minutes
   // (double toucher, réseau lent) n'est enregistrée qu'une fois.
   const twice = `resa-double:${b.slug}:${b.phone.replace(/\D/g, "")}:${b.day}:${b.time}`;
@@ -53,61 +64,16 @@ export async function POST(request: Request) {
   if (error) await forgetKey(twice);
   if (!error) {
     if (b.email) await gated(supabase).rpc("reservation_email", { p_slug: b.slug, p_phone: b.phone, p_day: b.day, p_time: b.time, p_email: b.email }).then(() => null, () => null);
-    // Garantie demandée par le restaurant : on envoie le client chez Stripe (empreinte bancaire ou acompte).
-    const payUrl = await guarantee(request, supabase, b).catch((err) => { console.error("Garantie Stripe impossible", err); return null; });
-    return NextResponse.json({ ok: true, payUrl });
+    return NextResponse.json({ ok: true, payUrl: null });
   }
-  const msg = error.message ?? "";
+  return refused(error.message ?? "", error, "La réservation en ligne n'est pas disponible pour le moment. Merci d'appeler directement.");
+}
+
+/** Traduit le refus de la base en phrase claire pour le client. */
+function refused(msg: string, error: unknown, fallback: string) {
   if (msg.includes("table_prise")) return NextResponse.json({ error: "Cette table vient d'être réservée à cette heure-là. Choisissez-en une autre." }, { status: 409 });
   if (msg.includes("reservation_trop")) return NextResponse.json({ error: "Beaucoup de demandes aujourd'hui : merci d'appeler directement." }, { status: 429 });
   if (msg.includes("reservation_invalide")) return NextResponse.json({ error: "Vérifiez la date (aujourd'hui ou plus tard), l'heure et votre téléphone." }, { status: 400 });
   console.error("Réservation impossible", error);
-  return NextResponse.json({ error: "La réservation en ligne n'est pas disponible pour le moment. Merci d'appeler directement." }, { status: 503 });
-}
-
-type Body = z.infer<typeof Body>;
-
-/** Crée la page de paiement Stripe (sur le compte du restaurant) et la relie à la réservation. Renvoie son adresse, ou null. */
-async function guarantee(request: Request, supabase: Awaited<ReturnType<typeof createClient>>, b: Body): Promise<string | null> {
-  if (!billingEnabled()) return null;
-  const site = await getPublishedSite(b.slug);
-  const pay = site?.content.booking?.pay;
-  if (!site || !pay || pay.mode === "aucun" || !pay.account || pay.perPerson <= 0) return null;
-  const acct = await verifiedAccount(pay.account, site.ownerId ?? "");
-  if (!acct?.charges_enabled) return null;
-  const opts = { stripeAccount: acct.id };
-  const origin = new URL(request.url).origin;
-  const amount = Math.round(pay.perPerson * 100) * b.people;
-  const brand = site.content.brand.name;
-  const when = `${b.day.split("-").reverse().join("/")} à ${b.time.replace(":", "h")}`;
-  const back = `${origin}/s/${b.slug}`;
-  let session;
-  if (pay.mode === "empreinte") {
-    const customer = await stripe().customers.create({ name: b.name, phone: b.phone }, opts);
-    session = await stripe().checkout.sessions.create({
-      mode: "setup",
-      currency: "eur",
-      customer: customer.id,
-      locale: "fr",
-      setup_intent_data: { description: `Garantie de réservation ${brand} · ${b.people} pers. le ${when}` },
-      custom_text: { submit: { message: `Rien n'est débité. En cas d'absence sans prévenir, ${brand} pourra prélever ${pay.perPerson} € par personne.` } },
-      success_url: `${back}?paiement=ok#reserver`,
-      cancel_url: `${back}?paiement=annule#reserver`,
-      metadata: { slug: b.slug, day: b.day, time: b.time, people: String(b.people) },
-    }, opts);
-  } else {
-    session = await stripe().checkout.sessions.create({
-      mode: "payment",
-      locale: "fr",
-      line_items: [{ quantity: b.people, price_data: { currency: "eur", unit_amount: Math.round(pay.perPerson * 100), product_data: { name: `Acompte réservation ${brand} · ${when}` } } }],
-      payment_intent_data: { application_fee_amount: Math.round(amount * BOOKING_FEE), description: `Acompte ${brand} · ${b.people} pers. le ${when}` },
-      success_url: `${back}?paiement=ok#reserver`,
-      cancel_url: `${back}?paiement=annule#reserver`,
-      metadata: { slug: b.slug, day: b.day, time: b.time, people: String(b.people) },
-    }, opts);
-  }
-  await gated(supabase).rpc("attach_reservation_payment", {
-    p_slug: b.slug, p_phone: b.phone, p_day: b.day, p_time: b.time, p_session: session.id, p_mode: pay.mode, p_amount: amount,
-  });
-  return session.url;
+  return NextResponse.json({ error: fallback }, { status: 503 });
 }

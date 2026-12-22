@@ -1,12 +1,13 @@
 "use client";
 
+import { euros } from "@/lib/site/pay-rule";
 import { useState } from "react";
 import { celebrate } from "@/components/Celebration";
 
 export type Resa = {
   id: string; site_id: string; site: string; name: string; phone: string; day: string; time: string;
   people: number; message: string; status: "nouvelle" | "confirmee" | "refusee" | "attente"; kind?: string; service?: string; duration?: number; created_at: string; table_label?: string;
-  pay_mode?: string; pay_amount?: number; pay_charged?: number; review?: string;
+  pay_mode?: string; pay_amount?: number; pay_charged?: number; pay_refunded?: number; review?: string;
   email?: string; day_end?: string | null; photos?: string[];
 };
 
@@ -34,10 +35,14 @@ export function Board({ initial, multiSite, sites = [] }: { initial: Resa[]; mul
     if (!res?.ok) {
       setErr("La modification n'est pas passée. Réessayez.");
       setList((l) => l.map((x) => (x.id === r.id ? r : x)));
-    } else if (status === "confirmee") {
-      celebrate("Réservation confirmée");
+      return;
     }
+    if (status === "confirmee") celebrate("Réservation confirmée");
+    const d = await res.json().catch(() => ({}));
+    if (d.refunded) refunded(r, d.refunded);
+    if (d.refundFailed) setErr("La réservation est annulée, mais le remboursement n'est pas passé. Touchez « Rembourser » (dans « Passées et refusées »).");
   }
+  const refunded = (r: Resa, cents: number) => setList((l) => l.map((x) => (x.id === r.id ? { ...x, status: "refusee", pay_refunded: cents } : x)));
   // Jury-500 n°176 : changer le jour, l'heure ou le nombre de personnes (le client a rappelé).
   async function change(r: Resa, next: { day: string; time: string; people: number }) {
     setErr("");
@@ -49,7 +54,7 @@ export function Board({ initial, multiSite, sites = [] }: { initial: Resa[]; mul
   async function remove(r: Resa) {
     setList((l) => l.filter((x) => x.id !== r.id));
     const res = await fetch(`/api/reservations/${r.id}`, { method: "DELETE" }).catch(() => null);
-    if (!res?.ok) { setErr("Suppression impossible."); setList((l) => [...l, r]); }
+    if (!res?.ok) { setErr((await res?.json().catch(() => null))?.error || "Suppression impossible."); setList((l) => [...l, r]); }
   }
 
   // Jury-500 n°184 : chercher un nom (ou un numéro).
@@ -195,7 +200,9 @@ function Card({ r, multiSite, onStatus, onRemove, onChange }: { r: Resa; multiSi
           {r.pay_mode === "empreinte" && (
             <p className="mt-1 text-xs text-emerald-300">🔒 Garantie par carte{r.pay_charged ? ` · absence facturée ${euros(r.pay_charged)}` : ""}</p>
           )}
-          {r.pay_mode === "acompte" && <p className="mt-1 text-xs text-emerald-300">🔒 Acompte de {euros(r.pay_amount ?? 0)} demandé</p>}
+          {r.pay_mode === "acompte" && (r.pay_refunded
+            ? <p className="mt-1 text-xs text-muted">↩ {euros(r.pay_refunded)} remboursés au client</p>
+            : <p className="mt-1 text-xs text-emerald-300">✓ {euros(r.pay_amount ?? 0)} payés d&apos;avance{r.status === "refusee" ? " (gardés)" : ", à déduire de l'addition"}</p>)}
           {(r.message || (multiSite && r.site)) && (
             <p className="mt-1 text-sm text-ink/70">{[multiSite ? r.site : "", r.message].filter(Boolean).join(" · ")}</p>
           )}
@@ -213,8 +220,10 @@ function Card({ r, multiSite, onStatus, onRemove, onChange }: { r: Resa; multiSi
         {r.status === "nouvelle" && refusing && (
           <div className="w-full space-y-2 rounded-2xl border border-line p-3">
             <textarea value={note} onChange={(e) => setNote(e.target.value)} maxLength={300} rows={2}
+              aria-label="Petit mot pour le client"
               placeholder={r.email ? "Petit mot pour le client (facultatif). Ex. Complet, mais on a de la place jeudi !" : "Petit mot (facultatif, envoyé seulement si le client a laissé son e-mail)"}
               className="w-full rounded-xl border border-line bg-cream px-3 py-2 text-[15px] outline-none focus:border-ink/50" />
+            {r.pay_mode === "acompte" && <p className="text-xs text-muted">Le client est remboursé tout seul : {euros(r.pay_amount ?? 0)}.</p>}
             <div className="flex gap-2">
               <button onClick={() => { setRefusing(false); onStatus(r, "refusee", note.trim()); }} className="rounded-full bg-red-500/80 px-4 py-2 font-medium text-white">Refuser</button>
               <button onClick={() => setRefusing(false)} className="rounded-full border border-line px-4 py-2">Retour</button>
@@ -252,6 +261,9 @@ function Card({ r, multiSite, onStatus, onRemove, onChange }: { r: Resa; multiSi
           <a href={smsLink(r.phone, reviewText(r))} className="rounded-full bg-clic px-4 py-2 font-medium text-white">★ Demander un avis</a>
         )}
         <a href={`tel:${tel(r.phone)}`} className="rounded-full border border-line px-4 py-2">Appeler</a>
+        {r.pay_mode === "acompte" && !r.pay_refunded && ((r.status === "confirmee" && r.day >= today) || r.status === "refusee") && (
+          <Refund r={r} onCancel={() => onStatus(r, "refusee")} />
+        )}
         {r.pay_mode === "empreinte" && !r.pay_charged && r.status !== "refusee" && <NoShow r={r} />}
         {r.status !== "nouvelle" && (sure ? (
           <span className="ml-auto flex items-center gap-1">
@@ -266,7 +278,34 @@ function Card({ r, multiSite, onStatus, onRemove, onChange }: { r: Resa; multiSi
   );
 }
 
-const euros = (cents: number) => `${(cents / 100).toLocaleString("fr-FR", { maximumFractionDigits: 2 })} €`;
+/** Rendre l'argent payé d'avance : en annulant une réservation à venir, ou après coup (geste commercial). 2 étapes pour éviter une erreur. */
+function Refund({ r, onCancel }: { r: Resa; onCancel: () => void }) {
+  const [step, setStep] = useState<"idle" | "ask" | "busy" | "done">("idle");
+  const [msg, setMsg] = useState("");
+  const cancel = r.status === "confirmee";
+  async function go() {
+    if (cancel) return onCancel();
+    setStep("busy");
+    setMsg("");
+    const res = await fetch(`/api/reservations/${r.id}/rembourser`, { method: "POST" }).catch(() => null);
+    const d = await res?.json().catch(() => ({}));
+    if (res?.ok) { setStep("done"); setMsg(`${euros(d.refunded)} remboursés ✓`); }
+    else { setStep("idle"); setMsg(d?.error || "Le remboursement n'est pas passé."); }
+  }
+  if (step === "done") return <span className="rounded-full bg-emerald-400/10 px-4 py-2 text-emerald-300">{msg}</span>;
+  return (
+    <>
+      {step === "idle" && <button onClick={() => setStep("ask")} className="rounded-full border border-line px-4 py-2">{cancel ? "Annuler et rembourser" : "Rembourser"}</button>}
+      {step !== "idle" && (
+        <button onClick={go} disabled={step === "busy"} className="rounded-full bg-red-500 px-4 py-2 font-medium text-white disabled:opacity-60">
+          {step === "busy" ? "Un instant…" : `Oui, rendre ${euros(r.pay_amount ?? 0)}`}
+        </button>
+      )}
+      {step === "ask" && <button onClick={() => setStep("idle")} className="px-2 py-2 text-muted">Non</button>}
+      {msg && <span className="w-full text-xs text-red-400">{msg}</span>}
+    </>
+  );
+}
 
 /** Le client n'est pas venu : prélever le montant prévu sur sa carte (2 étapes pour éviter une erreur). */
 function NoShow({ r }: { r: Resa }) {
