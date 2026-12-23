@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { after } from "next/server";
 import { Logo } from "@/components/Logo";
+import { clearPending } from "@/lib/site/paid-booking";
 import { createClient } from "@/lib/supabase/server";
 import { headers } from "next/headers";
 import { AgendaCard } from "./AgendaCard";
@@ -15,10 +17,12 @@ export default async function ReservationsPage() {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/connexion");
 
+  // Un client qui a payé puis fermé la page trop vite : sa réservation apparaît quand même.
+  after(() => clearPending(null).catch(() => false));
   const since = new Date(Date.now() - 14 * 24 * 3600 * 1000).toISOString().slice(0, 10);
   const [{ data: sites }, { data, error }] = await Promise.all([
     supabase.from("sites").select("id, name, content"),
-    supabase.from("reservations").select("*").gte("day", since).order("day").order("time").limit(300),
+    supabase.from("reservations").select("*").neq("status", "a_payer").gte("day", since).order("day").order("time").limit(300),
   ]);
   // Liens d'agenda (colonne ajoutée par le texte SQL 09 ; sans elle, la carte ne s'affiche pas).
   const { data: tokens } = await supabase.from("sites").select("id, name, agenda_token");

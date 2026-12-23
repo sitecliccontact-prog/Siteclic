@@ -2,6 +2,7 @@ import "server-only";
 import { APP_URL, sendEmail } from "@/lib/email";
 import { ownerReplyTo } from "@/lib/push";
 import { resaLink } from "@/lib/resa-links";
+import { euros, refundText } from "@/lib/site/pay-rule";
 import { formatPhone } from "@/lib/site/phone-format";
 
 /* E-mail envoyé au client quand le commerçant confirme ou refuse sa demande (jury n°6, 289, 291).
@@ -11,6 +12,7 @@ import { formatPhone } from "@/lib/site/phone-format";
 export type CustomerResa = {
   id: string; name: string; email: string; day: string; time: string; people: number;
   kind?: string | null; service?: string | null; table_label?: string | null; duration?: number | null;
+  pay_mode?: string | null; pay_amount?: number | null; pay_refund_hours?: number | null; pay_refunded?: number | null;
   slug?: string | null; siteName?: string | null;
   content?: { brand?: { name?: string }; contact?: { phone?: string; address?: string; email?: string } } | null;
 };
@@ -58,6 +60,7 @@ export async function mailCustomer(r: CustomerResa, ok: boolean, note = ""): Pro
       lines: [
         `Bonjour ${first},`,
         `${brand} confirme ${what}.`,
+        r.pay_mode === "acompte" && r.pay_amount ? `Déjà payé : ${euros(r.pay_amount)}, à déduire de votre addition. ${refundText(r.pay_refund_hours ?? 24)}` : "",
         address ? `Adresse : ${address}` : "",
         phone ? `Un empêchement ? Annulez avec le bouton ci-dessous, ou prévenez ${brand} au ${phone}.` : `Un empêchement ? Annulez avec le bouton ci-dessous : la place pourra profiter à quelqu'un d'autre.`,
       ].filter(Boolean),
@@ -77,6 +80,7 @@ export async function mailCustomer(r: CustomerResa, ok: boolean, note = ""): Pro
     lines: [
       `Bonjour ${first},`,
       rdv ? `${brand} ne peut pas vous recevoir ${when}.` : `${brand} ne peut pas vous accueillir ${when} pour ${people}.`,
+      r.pay_refunded ? `Vous êtes remboursé en entier : ${euros(r.pay_refunded)} reviennent sur votre carte sous 5 à 10 jours.` : "",
       word ? `Le petit mot de ${brand} : « ${word} »` : "",
       phone ? `Pour trouver un autre moment, appelez le ${phone}, ou refaites une demande sur le site.` : "Refaites une demande pour un autre moment sur le site.",
     ].filter(Boolean),

@@ -1,3 +1,4 @@
+import { payRule } from "./pay-rule";
 import "server-only";
 import Anthropic from "@anthropic-ai/sdk";
 import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
@@ -106,7 +107,9 @@ const LANG_FULL: Record<string, string> = { fr: "français", en: "anglais", es: 
 
 export function assistantPrompt(c: SiteContent, load: Load[], voice: boolean, mode: "chat" | "live" = "chat", lang = "fr") {
   const today = parisToday();
-  const booking = bookingEnabled(c);
+  // Réservation payée d'avance : seule la page du site peut encaisser, l'assistant y envoie le visiteur.
+  const prepaid = bookingEnabled(c) && Boolean(payRule(c));
+  const booking = bookingEnabled(c) && !prepaid;
   const phone = c.contact.phone && knows(c, "telephone") ? ` au ${c.contact.phone}` : "";
   const hasHours = c.hours.length > 0 && knows(c, "horaires");
   const floor = Boolean(c.floor?.enabled && c.floor.tables.length);
@@ -136,6 +139,8 @@ ${floor ? "- Il y a un plan de salle : propose une table libre qui convient au n
 - Fais un petit récapitulatif et demande si c'est bon pour vous. ${mode === "live"
     ? "Quand le visiteur dit oui, appelle l'outil « reserver » avec tous les détails, attends sa réponse, puis dis que c'est noté (ou explique le problème s'il y en a un)."
     : "Quand le visiteur dit oui, remplis « reservation » et dis que c'est noté et qu'on le rappelle pour confirmer."}`
+  : prepaid ? `
+- Ici, la réservation se paie sur le site : tu ne la prends JAMAIS toi-même et tu ne dis jamais que c'est réservé. Explique gentiment qu'il suffit de toucher le bouton « Réserver » du site : on choisit le jour et l'heure, on paie, et c'est envoyé à la maison.`
   : `
 - Il n'y a pas de réservation en ligne : pour réserver ou commander, propose d'appeler${phone}.`}
 

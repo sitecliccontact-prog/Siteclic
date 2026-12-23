@@ -173,7 +173,7 @@ function StripeNote({ ready }: { ready: boolean | null }) {
   if (ready !== false) return null;
   return (
     <p className="mt-3 rounded-lg bg-amber-400/10 px-3 py-2 text-xs leading-relaxed text-amber-200">
-      Le paiement en ligne s&apos;active dès que votre compte de paiement est prêt (carte « Garantir les réservations », bouton « Activer les paiements »).
+      Le paiement en ligne s&apos;active dès que votre compte de paiement est prêt (carte « Faire payer la réservation », bouton « Relier mon compte bancaire »).
     </p>
   );
 }

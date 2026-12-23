@@ -40,7 +40,7 @@ export async function GET(request: Request) {
   let lines: unknown[][];
   if (quoi === "reservations") {
     head = ["Site", "Jour", "Heure", "Nom", "Téléphone", "Personnes", "Statut", "Type", "Prestation", "Table", "Message", "Reçue le"];
-    lines = rows.map((r) => [names[r.site_id as string], r.day, r.time, r.name, r.phone, r.people, r.status, r.kind === "rdv" ? "Rendez-vous" : "Table", r.service, r.table_label, r.message, paris(r.created_at as string)]);
+    lines = rows.filter((r) => r.status !== "a_payer").map((r) => [names[r.site_id as string], r.day, r.time, r.name, r.phone, r.people, r.status, r.kind === "rdv" ? "Rendez-vous" : "Table", r.service, r.table_label, r.message, paris(r.created_at as string)]);
   } else if (quoi === "commandes") {
     head = ["Site", "Reçue le", "Nom", "Téléphone", "Retrait", "Articles", "Total (€)", "Statut", "Note"];
     lines = rows.map((r) => {

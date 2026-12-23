@@ -11,7 +11,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
   const since = new Date(Date.now() - 29 * 86400000).toISOString().slice(0, 10);
   const [visits, resas, orders] = await Promise.all([
     supabase.from("site_visits").select("day, visits").eq("site_id", id).gte("day", since).order("day"),
-    supabase.from("reservations").select("id", { count: "exact", head: true }).eq("site_id", id).gte("created_at", since),
+    supabase.from("reservations").select("id", { count: "exact", head: true }).eq("site_id", id).neq("status", "a_payer").gte("created_at", since),
     supabase.from("orders").select("id", { count: "exact", head: true }).eq("site_id", id).gte("created_at", since),
   ]);
   // Fichier SQL 13 pas encore exécuté : on le signale gentiment.

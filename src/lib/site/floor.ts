@@ -28,10 +28,8 @@ export function floorZones(tables: FloorTable[]) {
   }));
 }
 
-/** Tables affichées dans la fenêtre de réservation : le plan du commerçant,
-    ou le plan d'exemple tant qu'il n'a pas dessiné le sien (sauf s'il a retiré son plan). */
+/** Tables affichées dans la fenêtre de réservation : seulement si le commerçant a allumé son plan de salle
+    (22/12 : c'est une option en plus ; sans elle, le client remplit juste le formulaire). */
 export function siteFloor(c: SiteContent): FloorTable[] {
-  const f = c.floor;
-  if (!f || !f.tables.length) return SAMPLE_FLOOR;
-  return f.enabled ? f.tables : [];
+  return c.floor?.enabled ? c.floor.tables : [];
 }

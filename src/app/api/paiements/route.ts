@@ -1,6 +1,7 @@
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
 import { connectState, ownAccount } from "@/lib/billing/connect";
 import { billingEnabled, safeReturn, stripe } from "@/lib/billing/stripe";
+import { ensurePaymentSignal } from "@/lib/site/paid-booking";
 import { createClient } from "@/lib/supabase/server";
 
 /* Compte Stripe du restaurant (pour encaisser l'empreinte bancaire / l'acompte de ses clients). */
@@ -34,6 +35,7 @@ export async function POST(request: Request) {
       });
       await supabase.auth.updateUser({ data: { stripe_connect_id: acct.id } });
     }
+    after(() => ensurePaymentSignal(origin).catch((e) => console.error("Signal Stripe", e)));
     const link = await stripe().accountLinks.create({
       account: acct.id,
       type: "account_onboarding",

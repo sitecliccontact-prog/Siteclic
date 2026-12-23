@@ -113,6 +113,8 @@ export const SiteExtrasSchema = z.object({
       mode: z.enum(["aucun", "empreinte", "acompte"]),
       perPerson: z.number().min(0).max(500),
       account: z.string().max(60).optional(),
+      /** Annulation par le client remboursée jusqu'à … heures avant (absent = 24, -1 = jamais). Voir pay-rule.ts. */
+      refundHours: z.number().int().min(-1).max(720).optional(),
     }).optional(),
     /** Places maximum par service (midi, soir…), toutes réservations confondues. 0 ou absent = pas de limite (jury n°6). */
     maxPerService: z.number().int().min(0).max(2000).optional(),

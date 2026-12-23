@@ -27,7 +27,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ token: 
   const supabase = createClient(supabaseUrl, supabaseAnonKey, { auth: { persistSession: false } });
   const { data, error } = await supabase.rpc("agenda_feed", { p_token: token });
   if (error) return new Response("Agenda indisponible.", { status: 503 });
-  const rows = (data ?? []) as Row[];
+  const rows = ((data ?? []) as Row[]).filter((r) => r.status !== "a_payer"); // paiement en cours : pas encore une réservation
   const name = rows[0]?.site_name ?? "SiteClic";
   const now = stamp(new Date().toISOString().slice(0, 10), new Date().toISOString().slice(11, 16));
   const events = rows.map((r) => [

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 import { ownerReplyTo, serverKey } from "@/lib/push";
+import { clearPending } from "@/lib/site/paid-booking";
 import { getPublishedSite } from "@/lib/site/published";
 import { APP_URL, emailEnabled, sendEmail } from "@/lib/email";
 import { sendSms } from "@/lib/sms";
@@ -31,6 +32,8 @@ export async function GET(request: Request) {
   // Effacement automatique des vieilles données (texte SQL 29) : réservations passées depuis plus d'1 an,
   // journal des erreurs de plus de 90 jours. Si le texte SQL n'est pas encore lancé, rien ne se passe.
   const { data: purged } = await db.rpc("purge_old_data", { p_key: serverKey() }).then((r) => r, () => ({ data: null }));
+  // Réservations à payer restées en suspens : payées → transmises au commerçant, jamais payées → effacées.
+  await clearPending(null).catch((e) => console.error("Paiements en suspens", e));
   const { data, error } = await db.rpc("daily_due", { p_key: serverKey() });
   if (error) {
     console.error("Envois du jour", error);
