@@ -156,7 +156,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
       )}
 
       <button type="submit" disabled={loading}
-        className="w-full rounded-full bg-ink py-3.5 font-medium text-cream transition hover:bg-black disabled:opacity-60">
+        className="w-full rounded-full bg-ink py-3.5 font-medium text-cream transition hover:bg-white disabled:opacity-60">
         {loading ? "Un instant…" : isSignup ? "Créer mon compte" : "Me connecter"}
       </button>
       {isSignup && (

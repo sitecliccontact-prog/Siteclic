@@ -36,7 +36,7 @@ export function HowItWorksVideo() {
           className="group relative mx-auto block w-full max-w-[230px] overflow-hidden rounded-[2rem] border border-white/10 shadow-2xl"
         >
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={POSTER} alt="" loading="lazy" className="aspect-[9/16] w-full object-cover transition duration-500 group-hover:scale-105" />
+          <img src={POSTER} alt="" width={720} height={1280} loading="lazy" className="aspect-[9/16] w-full object-cover transition duration-500 group-hover:scale-105" />
           <span className="absolute inset-0 grid place-items-center bg-black/25 transition group-hover:bg-black/10">
             <span className="grid h-16 w-16 place-items-center rounded-full bg-clic text-white shadow-[0_10px_30px_-5px_rgba(255,91,31,.8)]">
               <PlayIcon size={26} />

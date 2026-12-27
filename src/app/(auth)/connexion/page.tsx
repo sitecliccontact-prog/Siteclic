@@ -1,7 +1,11 @@
 import type { Metadata } from "next";
 import { AuthForm } from "../AuthForm";
 
-export const metadata: Metadata = { title: "Connexion · SiteClic" };
+export const metadata: Metadata = {
+  title: "Connexion · SiteClic",
+  description: "Connectez-vous à SiteClic pour modifier votre site, voir vos réservations et vos statistiques.",
+  alternates: { canonical: "/connexion" },
+};
 
 export default async function Page({ searchParams }: { searchParams: Promise<{ raison?: string }> }) {
   const { raison } = await searchParams;

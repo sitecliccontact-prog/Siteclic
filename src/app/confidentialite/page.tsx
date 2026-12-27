@@ -2,7 +2,11 @@ import type { Metadata } from "next";
 import { LegalPage, Section } from "@/components/LegalPage";
 import { LEGAL } from "@/lib/legal";
 
-export const metadata: Metadata = { title: "Confidentialité · SiteClic" };
+export const metadata: Metadata = {
+  title: "Confidentialité · SiteClic",
+  description: "Quelles données SiteClic garde, pourquoi, combien de temps, et comment les faire effacer.",
+  alternates: { canonical: "/confidentialite" },
+};
 
 export default function Page() {
   return (

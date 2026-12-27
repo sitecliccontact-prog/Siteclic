@@ -24,9 +24,16 @@
   --font-display: var(--font-display-sans);
 }
 
-html {
-  scroll-behavior: smooth;
+@media (prefers-reduced-motion: no-preference) {
+  html { scroll-behavior: smooth; }
 }
+
+/* Contour visible quand on navigue au clavier (rien au toucher ni à la souris) */
+:where(a, button, summary, [role="button"]):focus-visible {
+  outline: 2px solid var(--clic);
+  outline-offset: 3px;
+}
+h1.font-display, h2.font-display { text-wrap: balance; }
 
 body {
   background: var(--cream);

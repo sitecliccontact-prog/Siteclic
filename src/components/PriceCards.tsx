@@ -49,7 +49,7 @@ export function PriceCards({ compact, trialPass }: { compact?: boolean; trialPas
         <div className={`mt-5 grid grid-cols-2 gap-3 ${compact ? "" : "sm:grid-cols-5"}`}>
           {EDIT_PACKS.map((p, i) => (
             <div key={p.id} className={`relative rounded-2xl border bg-card p-4 ${p.highlight ? "border-clic/60" : "border-line"} ${i === EDIT_PACKS.length - 1 ? (compact ? "col-span-2" : "col-span-2 sm:col-span-1") : ""}`}>
-              {p.highlight && <span className="absolute -top-2.5 right-3 rounded-full bg-clic px-2 py-0.5 text-[10px] font-semibold text-white">Le plus pris</span>}
+              {p.highlight && <span className="absolute -top-2.5 right-3 rounded-full bg-clic px-2 py-0.5 text-[10px] font-semibold text-white">Conseillé</span>}
               <p className="flex items-baseline gap-1.5">
                 <span className="font-display text-2xl font-semibold tracking-tight">{p.edits.toLocaleString("fr-FR")}</span>
                 <span className="text-xs text-muted">modifs</span>
@@ -94,7 +94,7 @@ export function PriceCards({ compact, trialPass }: { compact?: boolean; trialPas
                 : "border-line bg-card"}`}>
               <div className="mb-4 flex flex-wrap gap-2">
                 <span className="rounded-full border border-clic/60 px-3 py-1 text-xs font-semibold text-clic">✓ {p.included}</span>
-                {p.highlight && <span className="rounded-full bg-clic px-3 py-1 text-xs font-medium text-white">Le plus choisi</span>}
+                {p.highlight && <span className="rounded-full bg-clic px-3 py-1 text-xs font-medium text-white">Conseillé</span>}
               </div>
               <p className="font-medium">{p.name}</p>
               <p className="mt-1 text-sm text-muted">{p.tagline}</p>
@@ -159,7 +159,7 @@ export function SimplePricing({ trialPass }: { trialPass?: boolean }) {
           <div key={p.id} className={`flex flex-col rounded-[2rem] border bg-card p-6 ${p.highlight ? "border-clic/60" : "border-line"}`}>
             <div className="flex items-center justify-between gap-2">
               <p className="font-medium">{p.name}</p>
-              {p.highlight && <span className="rounded-full bg-clic px-3 py-1 text-xs font-medium text-white">Le plus choisi</span>}
+              {p.highlight && <span className="rounded-full bg-clic px-3 py-1 text-xs font-medium text-white">Conseillé</span>}
             </div>
             <p className="mt-3 flex items-baseline gap-x-2">
               <span className="font-display text-4xl font-semibold tracking-tight">{p.month}</span>

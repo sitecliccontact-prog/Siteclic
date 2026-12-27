@@ -67,7 +67,7 @@ export function EditPacksPanel({ id }: { id: string }) {
                     <p className="flex flex-wrap items-center gap-2 font-medium">
                       {p.name}
                       {mine && <span className="rounded-full bg-clic px-2 py-0.5 text-[10px] font-semibold text-white">Ma formule</span>}
-                      {!mine && p.highlight && <span className="rounded-full border border-clic/60 px-2 py-0.5 text-[10px] font-semibold text-clic">Le plus choisi</span>}
+                      {!mine && p.highlight && <span className="rounded-full border border-clic/60 px-2 py-0.5 text-[10px] font-semibold text-clic">Conseillé</span>}
                     </p>
                     {p.included && <p className="mt-0.5 text-[11px] font-semibold text-clic">✓ {p.included}</p>}
                     <p className="mt-1 text-xs text-muted">{p.tagline}</p>
@@ -130,7 +130,7 @@ export function EditPacksPanel({ id }: { id: string }) {
           {EDIT_PACKS.map((p, i) => (
             <button key={p.id} type="button" aria-pressed={chosen === p.id} onClick={() => setChosen(p.id)}
               className={`relative rounded-2xl border p-4 text-left transition ${i === EDIT_PACKS.length - 1 ? "col-span-2" : ""} ${chosen === p.id ? "border-clic bg-clic/10" : "border-line bg-card hover:border-ink/30"}`}>
-              {p.highlight && <span className="absolute -top-2.5 right-3 rounded-full bg-clic px-2 py-0.5 text-[10px] font-semibold text-white">Le plus pris</span>}
+              {p.highlight && <span className="absolute -top-2.5 right-3 rounded-full bg-clic px-2 py-0.5 text-[10px] font-semibold text-white">Conseillé</span>}
               <span className="flex items-baseline gap-1.5">
                 <span className="font-display text-3xl font-semibold tracking-tight">{p.edits.toLocaleString("fr-FR")}</span>
                 <span className="text-xs text-muted">modifs</span>

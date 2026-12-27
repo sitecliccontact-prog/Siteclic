@@ -179,7 +179,7 @@ export function HeroBuilder() {
         <div className="hb-screen" style={vars} key={i}>
           <div className="hb-url">
             <svg viewBox="0 0 12 12" width="9" height="9" fill="currentColor"><path d="M3 5V4a3 3 0 0 1 6 0v1h.5A1.5 1.5 0 0 1 11 6.5v4A1.5 1.5 0 0 1 9.5 12h-7A1.5 1.5 0 0 1 1 10.5v-4A1.5 1.5 0 0 1 2.5 5zm1.5 0h3V4a1.5 1.5 0 0 0-3 0z" /></svg>
-            <span className="hb-url-text">{s.url}.siteclic.fr</span>
+            <span className="hb-url-text">siteclic.vercel.app/s/{s.url}</span>
           </div>
 
           <div className="hb-grid">
@@ -232,7 +232,7 @@ export function HeroBuilder() {
           </span>
           <span>
             <b>En ligne</b>
-            <small>{s.url}.siteclic.fr</small>
+            <small>siteclic.vercel.app/s/{s.url}</small>
           </span>
         </div>
       </div>

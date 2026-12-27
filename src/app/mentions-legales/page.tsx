@@ -2,7 +2,11 @@ import type { Metadata } from "next";
 import { LegalPage, Section } from "@/components/LegalPage";
 import { LEGAL, LEGAL_PENDING } from "@/lib/legal";
 
-export const metadata: Metadata = { title: "Mentions légales · SiteClic" };
+export const metadata: Metadata = {
+  title: "Mentions légales · SiteClic",
+  description: "Éditeur, hébergeur et contact du site SiteClic.",
+  alternates: { canonical: "/mentions-legales" },
+};
 
 export default function Page() {
   return (
