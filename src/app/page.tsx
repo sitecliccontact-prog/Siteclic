@@ -5,7 +5,7 @@ import { SimplePricing } from "@/components/PriceCards";
 import { billingEnabled } from "@/lib/billing/stripe";
 import { Logo } from "@/components/Logo";
 import { EditDemo } from "@/components/EditDemo";
-import { HeroBuilder } from "@/components/HeroBuilder";
+import { ShopScene } from "@/components/ShopScene";
 import { HowItWorksVideo } from "@/components/HowItWorksVideo";
 import { SHOWCASES } from "@/lib/site/showcase";
 import { ldJson } from "@/lib/site/structured";
@@ -52,6 +52,7 @@ export default function Home() {
       <a href="#contenu" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-full focus:bg-ink focus:px-5 focus:py-3 focus:text-cream">Aller au contenu</a>
       <Nav />
       <Hero />
+      <ShopScene />
       <Examples />
       <TryIt />
       <HowItWorks />
@@ -95,10 +96,9 @@ function Nav() {
 function Hero() {
   return (
     <section id="contenu">
-      <div className="mx-auto grid max-w-6xl items-center gap-14 px-5 pb-20 pt-12 md:grid-cols-[1.1fr_1fr] md:pt-20">
-        <div>
-          <h1 className="rise font-display text-[2.9rem] font-semibold leading-none sm:text-6xl md:text-[4.6rem]">
-            L&apos;élégance d&apos;une agence. La simplicité d&apos;un clic.
+      <div className="mx-auto max-w-6xl px-5 pb-16 pt-12 md:pb-20 md:pt-20">
+          <h1 className="rise max-w-5xl font-display text-[2.9rem] font-semibold leading-none sm:text-6xl md:text-[5rem]">
+            <span className="block">L&apos;élégance d&apos;une agence.</span> <span className="block">La simplicité d&apos;un clic.</span>
           </h1>
           <p className="rise rise-2 mt-6 max-w-lg text-lg leading-relaxed text-muted">
             SiteClic crée le site internet de votre commerce. Vous le décrivez, l&apos;IA le prépare en quelques minutes, puis vous le
@@ -113,10 +113,6 @@ function Hero() {
             </a>
           </div>
           <p className="mt-5 max-w-md text-sm leading-relaxed text-muted">Vous voyez votre site avant de payer, et vous arrêtez quand vous voulez.</p>
-        </div>
-        <div className="rise rise-2">
-          <HeroBuilder />
-        </div>
       </div>
     </section>
   );
@@ -126,7 +122,7 @@ function Hero() {
 /* ---------- Sites d'exemple ---------- */
 function Examples() {
   return (
-    <section id="exemples" className="mx-auto max-w-6xl scroll-mt-20 px-5 pb-20 pt-12">
+    <section id="exemples" className="mx-auto max-w-6xl scroll-mt-20 px-5 pb-20 pt-20 md:pt-28">
       <SectionTitle title="À quoi ressemble un site SiteClic ?" />
       <p className="mt-4 max-w-xl text-lg leading-relaxed text-muted">
         Ouvrez ces trois exemples et essayez les boutons. SiteClic convient aussi aux fleuristes, cafés, instituts de beauté, artisans et boutiques.
