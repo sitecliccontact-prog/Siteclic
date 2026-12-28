@@ -108,7 +108,7 @@ function Hero() {
             plus beau. Ensuite, vous le modifiez simplement en écrivant.
           </p>
           <div className="rise rise-3 mt-9 flex flex-col gap-3 sm:flex-row">
-            <Link href="/inscription" className="rounded-full bg-clic px-7 py-4 text-center font-medium text-white shadow-[0_10px_30px_-10px_rgba(255,91,31,.6)] transition hover:bg-clic-dark">
+            <Link href="/inscription" className="rounded-full bg-clic px-7 py-4 text-center font-medium text-onclic shadow-[0_10px_30px_-10px_rgba(255,91,31,.6)] transition hover:bg-clic-dark">
               Créer mon site gratuitement
             </Link>
             <a href="#exemples" className="rounded-full border border-ink/15 px-7 py-4 text-center font-medium transition hover:border-ink">
@@ -147,7 +147,7 @@ function Examples() {
       <div className="mt-12 grid gap-5 md:grid-cols-3">
         {SHOWCASES.map((s) => (
           <Link key={s.slug} href={`/exemples/${s.slug}`} className="group block overflow-hidden rounded-3xl border border-line bg-card transition hover:-translate-y-1 hover:shadow-[0_30px_60px_-35px_rgba(18,19,26,.45)]">
-            <div className="relative aspect-[4/5] overflow-hidden bg-ink">
+            <div className="relative aspect-[4/5] overflow-hidden bg-sand">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={s.cover} alt={`Site d'exemple ${s.content.brand.name}`} width={800} height={1000} loading="lazy" className="h-full w-full object-cover transition duration-700 group-hover:scale-105" />
               <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/10 to-transparent" />
@@ -206,6 +206,14 @@ function TwoWays() {
               Répondez à quelques questions et découvrez votre site en quelques minutes. L&apos;aperçu est gratuit : vous ne payez que
               si vous le mettez en ligne.
             </p>
+            <dl className="mt-7 divide-y divide-cream/10 rounded-2xl border border-cream/10 px-4 text-sm">
+              {[["Votre métier ?", "Boulangerie"], ["Votre ville ?", "Bandol"], ["Que proposez-vous ?", "Pain au levain, croissants"]].map(([q, a]) => (
+                <div key={q} className="flex items-baseline justify-between gap-4 py-3">
+                  <dt className="shrink-0 text-cream/65">{q}</dt>
+                  <dd className="text-right font-medium">{a}</dd>
+                </div>
+              ))}
+            </dl>
           </div>
           <div className="rounded-3xl border border-line bg-card p-9">
             <p className="text-sm font-medium uppercase tracking-[0.18em] text-clic">Votre site a vieilli ?</p>
@@ -261,7 +269,7 @@ function EditByWriting() {
             <div key={q} className="space-y-2">
               <div className="ml-auto w-fit max-w-[85%] rounded-2xl rounded-br-md bg-ink px-4 py-3 text-[15px] text-cream">{q}</div>
               <div className="flex w-fit max-w-[85%] items-start gap-2 rounded-2xl rounded-bl-md bg-sand px-4 py-3 text-[15px]">
-                <span className="mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full bg-clic text-[10px] text-white">✓</span>
+                <span className="mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full bg-clic text-[10px] text-onclic">✓</span>
                 {a}
               </div>
             </div>
@@ -371,7 +379,7 @@ function FinalCta() {
           Votre commerce mérite d&apos;être vu.
         </h2>
         <p className="mx-auto mt-4 max-w-md text-lg text-muted">Découvrez votre futur site dans quelques minutes. C&apos;est gratuit.</p>
-        <Link href="/inscription" className="mt-9 inline-block rounded-full bg-clic px-8 py-4 font-medium text-white transition hover:bg-clic-dark">
+        <Link href="/inscription" className="mt-9 inline-block rounded-full bg-clic px-8 py-4 font-medium text-onclic transition hover:bg-clic-dark">
           Créer mon site gratuitement
         </Link>
       </div>

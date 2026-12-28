@@ -60,7 +60,7 @@ export function Celebration() {
           <span key={`s${i}`} className="cel-spark absolute h-1.5 w-1.5 rounded-full bg-[#ff5b1f]"
             style={{ "--a": `${(360 / 14) * i}deg`, "--r": `${110 + (i % 3) * 28}px`, animationDelay: `${0.12 + (i % 4) * 0.03}s` } as React.CSSProperties} />
         ))}
-        <span className="cel-badge relative grid h-24 w-24 place-items-center rounded-full bg-[#ff5b1f] text-white shadow-[0_0_80px_10px_rgba(255,91,31,.45)]">
+        <span className="cel-badge relative grid h-24 w-24 place-items-center rounded-full bg-[#ff5b1f] text-onclic shadow-[0_0_80px_10px_rgba(255,91,31,.45)]">
           <Check size={42} draw />
         </span>
         <p className="cel-text absolute top-[calc(100%+28px)] w-[80vw] max-w-sm text-center font-display text-2xl font-bold tracking-tight text-[#f5f4f0]">

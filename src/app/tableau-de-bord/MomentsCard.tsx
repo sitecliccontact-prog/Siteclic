@@ -35,7 +35,7 @@ export function MomentsCard({ siteId }: { siteId: string }) {
           );
         })}
       </ul>
-      <Link href={`/tableau-de-bord/sites/${siteId}?onglet=main`} className="mt-5 inline-flex rounded-full bg-clic px-4 py-2 text-sm font-medium text-white">
+      <Link href={`/tableau-de-bord/sites/${siteId}?onglet=main`} className="mt-5 inline-flex rounded-full bg-clic px-4 py-2 text-sm font-medium text-onclic">
         Préparer mon site →
       </Link>
     </div>

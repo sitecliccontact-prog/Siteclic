@@ -14,7 +14,7 @@ export default function Page() {
         <p>2. Sur l&apos;écran <strong>Mes sites</strong>, appuyez sur <strong>Mon compte</strong> en haut.</p>
         <p>3. Tout en bas, appuyez sur <strong>Supprimer mon compte</strong>, écrivez SUPPRIMER, puis confirmez.</p>
         <p>
-          <Link href="/tableau-de-bord/compte#supprimer" className="mt-2 inline-flex rounded-full bg-clic px-5 py-2.5 font-medium text-white">Aller à Mon compte</Link>
+          <Link href="/tableau-de-bord/compte#supprimer" className="mt-2 inline-flex rounded-full bg-clic px-5 py-2.5 font-medium text-onclic">Aller à Mon compte</Link>
         </p>
       </Section>
       <Section title="Ce qui est effacé">

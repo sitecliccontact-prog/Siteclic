@@ -60,7 +60,7 @@ export function LoyaltyCard({ slug, brand, goal, reward }: { slug: string; brand
             {Array.from({ length: goal }, (_, k) => {
               const on = stamps !== null && k < stamps;
               return (
-                <span key={k} className={`grid aspect-square place-items-center rounded-full text-sm transition-all duration-500 ${on ? "bg-[#ff5b1f] text-white shadow-[0_6px_20px_-6px_#ff5b1f]" : "border border-dashed border-white/25 text-white/30"} ${pop === k ? "scale-125" : ""}`}>
+                <span key={k} className={`grid aspect-square place-items-center rounded-full text-sm transition-all duration-500 ${on ? "bg-[#ff5b1f] text-onclic shadow-[0_6px_20px_-6px_#ff5b1f]" : "border border-dashed border-white/25 text-white/30"} ${pop === k ? "scale-125" : ""}`}>
                   {on ? "✓" : k === goal - 1 ? "🎁" : k + 1}
                 </span>
               );
@@ -75,7 +75,7 @@ export function LoyaltyCard({ slug, brand, goal, reward }: { slug: string; brand
             <input value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 4))} inputMode="numeric" placeholder="0000" aria-label="Code du jour"
               className="w-24 shrink-0 rounded-2xl border border-white/15 bg-black/40 px-4 py-3 text-center font-mono text-xl tracking-[0.3em] outline-none focus:border-[#ff5b1f]" />
             <button type="button" disabled={busy || preview} onClick={() => send(full)}
-              className="flex-1 rounded-2xl bg-[#ff5b1f] px-3 py-3 text-sm font-medium text-white disabled:opacity-50">
+              className="flex-1 rounded-2xl bg-[#ff5b1f] px-3 py-3 text-sm font-medium text-onclic disabled:opacity-50">
               {busy ? "…" : full ? "Utiliser ma récompense" : "Ajouter mon tampon"}
             </button>
           </div>

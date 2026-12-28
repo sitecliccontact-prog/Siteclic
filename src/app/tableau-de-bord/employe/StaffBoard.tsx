@@ -10,7 +10,7 @@ export type StaffSite = {
 };
 
 const input = "w-full rounded-xl border border-line bg-cream px-3 py-2.5 text-[15px] outline-none focus:border-ink/60";
-const primary = "rounded-full bg-clic px-5 py-2.5 text-sm font-medium text-white disabled:opacity-40";
+const primary = "rounded-full bg-clic px-5 py-2.5 text-sm font-medium text-onclic disabled:opacity-40";
 const DAYS = ["Dim", "Lun", "Mar", "Mer", "Jeu", "Ven", "Sam"];
 
 export function StaffBoard({ sites }: { sites: StaffSite[] }) {
@@ -58,7 +58,7 @@ function SiteBlock({ s }: { s: StaffSite }) {
       <div className="mt-2 flex flex-wrap gap-1.5">
         {DAYS.map((d, k) => (
           <button key={d} type="button" onClick={() => setHappy({ ...happy, days: happy.days.includes(k) ? happy.days.filter((x) => x !== k) : [...happy.days, k] })}
-            className={`rounded-full px-3 py-1 text-xs ${happy.days.includes(k) ? "bg-clic text-white" : "border border-line text-muted"}`}>{d}</button>
+            className={`rounded-full px-3 py-1 text-xs ${happy.days.includes(k) ? "bg-clic text-onclic" : "border border-line text-muted"}`}>{d}</button>
         ))}
       </div>
       <div className="mt-2 grid grid-cols-2 gap-2">

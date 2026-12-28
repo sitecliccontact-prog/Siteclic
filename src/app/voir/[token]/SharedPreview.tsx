@@ -50,7 +50,7 @@ export function SharedPreview({ token, initial }: { token: string; initial: Site
     else setNote(data.error ?? "Pas de connexion, réessayez.");
   }
 
-  const chip = (on: boolean) => `rounded-full px-3 py-1.5 text-xs transition ${on ? "bg-clic text-white" : "border border-line text-muted hover:text-ink"}`;
+  const chip = (on: boolean) => `rounded-full px-3 py-1.5 text-xs transition ${on ? "bg-clic text-onclic" : "border border-line text-muted hover:text-ink"}`;
 
   return (
     <>
@@ -69,7 +69,7 @@ export function SharedPreview({ token, initial }: { token: string; initial: Site
 
       {!open && !want && (
         <button type="button" onClick={() => setWant("form")}
-          className="fixed bottom-24 left-4 z-[60] flex items-center gap-2 rounded-full bg-[#ff5b1f] px-5 py-3 text-sm font-semibold text-white shadow-[0_12px_40px_-10px_rgba(255,91,31,.7)]">
+          className="fixed bottom-24 left-4 z-[60] flex items-center gap-2 rounded-full bg-[#ff5b1f] px-5 py-3 text-sm font-semibold text-onclic shadow-[0_12px_40px_-10px_rgba(255,91,31,.7)]">
           Je veux ce site →
         </button>
       )}
@@ -92,7 +92,7 @@ export function SharedPreview({ token, initial }: { token: string; initial: Site
                 className="mt-2 w-full rounded-2xl border border-white/15 bg-white/5 px-4 py-3 text-[#f5f4f0] placeholder:text-[#77767a]" />
               {wErr && <p className="mt-2 text-sm text-red-400">{wErr}</p>}
               <button type="button" disabled={wBusy || wPhone.replace(/\D/g, "").length < 9} onClick={sendWant}
-                className="mt-4 w-full rounded-full bg-[#ff5b1f] px-5 py-3.5 font-semibold text-white disabled:opacity-50">{wBusy ? "Envoi…" : "Rappelez-moi"}</button>
+                className="mt-4 w-full rounded-full bg-[#ff5b1f] px-5 py-3.5 font-semibold text-onclic disabled:opacity-50">{wBusy ? "Envoi…" : "Rappelez-moi"}</button>
             </>
           )}
         </div>
@@ -157,7 +157,7 @@ export function SharedPreview({ token, initial }: { token: string; initial: Site
             <button type="button" disabled={!changed || busy} onClick={() => { setContent(saved); setNote(""); }}
               className="rounded-full border border-line px-4 py-2.5 text-xs text-muted disabled:opacity-40">Annuler</button>
             <button type="button" disabled={!changed || busy} onClick={save}
-              className="flex-1 rounded-full bg-clic py-2.5 text-sm font-semibold text-white disabled:opacity-40">
+              className="flex-1 rounded-full bg-clic py-2.5 text-sm font-semibold text-onclic disabled:opacity-40">
               {busy ? "Enregistrement…" : "Enregistrer mes choix"}
             </button>
           </div>

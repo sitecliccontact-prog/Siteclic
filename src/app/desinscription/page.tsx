@@ -36,7 +36,7 @@ export default async function Unsubscribe({ searchParams }: Props) {
           )}
           <input type="hidden" name="s" value={q.s ?? ""} />
           <input type="hidden" name="t" value={q.t ?? ""} />
-          <button type="submit" className="mt-6 w-full rounded-full bg-clic px-6 py-4 font-semibold text-white">Me désinscrire</button>
+          <button type="submit" className="mt-6 w-full rounded-full bg-clic px-6 py-4 font-semibold text-onclic">Me désinscrire</button>
         </form>
       )}
     </main>

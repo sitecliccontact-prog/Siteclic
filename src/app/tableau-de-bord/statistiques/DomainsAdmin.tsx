@@ -33,7 +33,7 @@ export function DomainsAdmin({ initial }: { initial: DomainRow[] }) {
             {r.status === "demande" && (
               <div className="mt-2 flex flex-wrap gap-2">
                 <a href={`https://vercel.com/domains/search?q=${encodeURIComponent(r.domain)}`} target="_blank" rel="noreferrer" className="rounded-full border border-line px-3 py-1.5 text-xs">Acheter sur Vercel</a>
-                <button type="button" onClick={() => set(r.id, "actif")} className="rounded-full bg-clic px-3 py-1.5 text-xs font-medium text-white">C&apos;est branché</button>
+                <button type="button" onClick={() => set(r.id, "actif")} className="rounded-full bg-clic px-3 py-1.5 text-xs font-medium text-onclic">C&apos;est branché</button>
                 <button type="button" onClick={() => set(r.id, "refuse")} className="rounded-full border border-line px-3 py-1.5 text-xs text-muted">Pas disponible</button>
               </div>
             )}

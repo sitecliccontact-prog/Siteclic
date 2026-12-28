@@ -19,7 +19,7 @@ export function QtyStepper({ qty, setQty, unit, label, cents }: { qty: number; s
       <div className="mt-2 flex flex-wrap justify-center gap-1.5">
         {[1, 5, 10, 50, 100].map((n) => (
           <button key={n} type="button" onClick={() => setQty(n)}
-            className={`rounded-full border px-2.5 py-1 text-[11px] ${qty === n ? "border-clic bg-clic text-white" : "border-line hover:border-ink/40"}`}>
+            className={`rounded-full border px-2.5 py-1 text-[11px] ${qty === n ? "border-clic bg-clic text-onclic" : "border-line hover:border-ink/40"}`}>
             {(unit * n).toLocaleString("fr-FR")}
           </button>
         ))}

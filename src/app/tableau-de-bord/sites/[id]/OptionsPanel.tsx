@@ -13,7 +13,7 @@ type Save = (body: object, ok: string) => Promise<void>;
 type P = { id: string; content: SiteContent; busy: boolean; save: Save; team: boolean };
 
 export const input = "w-full rounded-xl border border-line bg-cream px-3 py-2.5 text-[15px] outline-none focus:border-ink/60";
-export const primary = "w-full rounded-full bg-clic py-2.5 text-sm font-medium text-white disabled:opacity-40";
+export const primary = "w-full rounded-full bg-clic py-2.5 text-sm font-medium text-onclic disabled:opacity-40";
 export const ghost = "rounded-full border border-line px-4 py-2 text-sm disabled:opacity-40";
 const parisDay = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Paris" }).format(new Date());
 export const TEAM = /^siteclic\.contact(\+[^@]*)?@gmail\.com$/i;
@@ -311,7 +311,7 @@ function AllergensCard({ id, content, busy, save, team }: P) {
               <div className="mt-1 flex flex-wrap gap-1">
                 {ALLERGENS.map((a) => {
                   const on = map[d]?.includes(a);
-                  return <button key={a} type="button" onClick={() => toggle(d, a)} className={`rounded-full px-2 py-0.5 text-[11px] ${on ? "bg-clic text-white" : "border border-line text-muted"}`}>{a}</button>;
+                  return <button key={a} type="button" onClick={() => toggle(d, a)} className={`rounded-full px-2 py-0.5 text-[11px] ${on ? "bg-clic text-onclic" : "border border-line text-muted"}`}>{a}</button>;
                 })}
               </div>
             </div>
@@ -382,12 +382,12 @@ function NewsletterCard({ id, content, busy, save, team }: P) {
           <p className="text-[11px] text-muted">SMS : {msg.sms.length} caractères</p>
           <div className="flex flex-wrap gap-2">
             {chunks(emails, 40).map((c, k, all) => (
-              <a key={`e${k}`} href={`mailto:?bcc=${c.join(",")}&subject=${encodeURIComponent(msg.subject)}&body=${encodeURIComponent(msg.email + unsubLine(slug))}`} className="rounded-full bg-clic px-4 py-2 text-sm font-medium text-white">
+              <a key={`e${k}`} href={`mailto:?bcc=${c.join(",")}&subject=${encodeURIComponent(msg.subject)}&body=${encodeURIComponent(msg.email + unsubLine(slug))}`} className="rounded-full bg-clic px-4 py-2 text-sm font-medium text-onclic">
                 ✉️ Envoyer les e-mails{all.length > 1 ? ` (${k + 1}/${all.length})` : ""}
               </a>
             ))}
             {chunks(phones, 20).map((c, k, all) => (
-              <a key={`s${k}`} href={`sms:${c.join(",")}?body=${encodeURIComponent(msg.sms)}`} className="rounded-full bg-clic px-4 py-2 text-sm font-medium text-white">
+              <a key={`s${k}`} href={`sms:${c.join(",")}?body=${encodeURIComponent(msg.sms)}`} className="rounded-full bg-clic px-4 py-2 text-sm font-medium text-onclic">
                 💬 Envoyer les SMS{all.length > 1 ? ` (${k + 1}/${all.length})` : ""}
               </a>
             ))}
@@ -418,7 +418,7 @@ function JobsCard({ content, busy, save, team }: P) {
           <div key={k} className="space-y-2 rounded-xl border border-line p-3">
             <input value={j.title} onChange={(e) => set(k, { title: e.target.value })} maxLength={60} placeholder="Poste (ex. Serveur / Serveuse)" className={input} />
             <div className="flex flex-wrap gap-1.5">
-              {KINDS.map((t) => <button key={t} type="button" onClick={() => set(k, { kind: t })} className={`rounded-full px-3 py-1 text-xs ${j.kind === t ? "bg-clic text-white" : "border border-line text-muted"}`}>{t}</button>)}
+              {KINDS.map((t) => <button key={t} type="button" onClick={() => set(k, { kind: t })} className={`rounded-full px-3 py-1 text-xs ${j.kind === t ? "bg-clic text-onclic" : "border border-line text-muted"}`}>{t}</button>)}
             </div>
             <textarea value={j.text} onChange={(e) => set(k, { text: e.target.value })} maxLength={500} rows={2} placeholder="Horaires, expérience, salaire… (facultatif)" className={input} />
             {items.length > 1 && <button type="button" onClick={() => setItems((l) => l.filter((_, i) => i !== k))} className="text-xs text-muted underline underline-offset-4">Retirer</button>}

@@ -5,6 +5,7 @@ import { after } from "next/server";
 import { redirect } from "next/navigation";
 import { ManageButton } from "@/components/BillingButtons";
 import { Logo } from "@/components/Logo";
+import { LoadFailed } from "@/components/RetryButton";
 import { billingEnabled, getSubscription } from "@/lib/billing/stripe";
 import { createClient } from "@/lib/supabase/server";
 import { Backdrop } from "./Backdrop";
@@ -118,9 +119,7 @@ export default async function Dashboard() {
         <p className="rise rise-3 mt-4 max-w-xl text-lg leading-relaxed text-ink/70">{hello.line}</p>
         <p className="rise rise-3 mt-3 text-xs text-muted/70">Connecté avec {user.email}</p>
         {error && (
-          <p role="alert" className="mt-4 rounded-2xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-300">
-            Impossible d&apos;afficher vos sites pour le moment. Rechargez la page dans un instant.
-          </p>
+          <LoadFailed title="Vos sites ne se sont pas affichés" text="Ils sont bien enregistrés, et ceux qui sont en ligne le restent. Vérifiez votre connexion, puis réessayez." />
         )}
 
         {billingEnabled() && (
@@ -133,19 +132,36 @@ export default async function Dashboard() {
             ) : (
               <>
                 <span className="text-muted">Aperçu gratuit. Mettez votre site en ligne à partir de 20 €.</span>
-                <Link href="/abonnement" className="ml-auto rounded-full bg-clic px-4 py-2 font-medium text-white">Voir les tarifs</Link>
+                <Link href="/abonnement" className="ml-auto rounded-full bg-clic px-4 py-2 font-medium text-onclic">Voir les tarifs</Link>
               </>
             )}
+          </div>
+        )}
+
+        {sites.length > 0 && (
+          <div className="mt-10">
+            <h2 className="font-display text-2xl font-semibold">{sites.length > 1 ? "Vos sites" : "Votre site"}</h2>
+            <ul className="mt-4 grid gap-3 sm:grid-cols-2">
+              {sites.map((s) => <SiteCard key={s.id} site={s} />)}
+            </ul>
+          </div>
+        )}
+
+        {sites.length > 0 && (
+          <div className="mt-8 flex flex-wrap gap-2 text-sm">
+            <Link href="/tableau-de-bord/reservations" className="inline-flex items-center gap-2 rounded-full border border-line bg-card/80 px-4 py-2 hover:border-ink/50">Réservations<NewCount n={newBookings} /></Link>
+            <Link href="/tableau-de-bord/commandes" className="inline-flex items-center gap-2 rounded-full border border-line bg-card/80 px-4 py-2 hover:border-ink/50">Commandes et cartes cadeaux<NewCount n={newOrders ?? 0} /></Link>
+            <Link href="/tableau-de-bord/clients" className="rounded-full border border-line bg-card/80 px-4 py-2 hover:border-ink/50">Inscrits et candidatures</Link>
+            {staffCount > 0 && <Link href="/tableau-de-bord/employe" className="rounded-full border border-clic/60 bg-clic/10 px-4 py-2 text-ink">👩‍🍳 Mon espace employé</Link>}
+            {isTeam(user) && <Link href="/tableau-de-bord/statistiques" className="rounded-full border border-clic/60 bg-clic/10 px-4 py-2 text-ink">📊 Mes statistiques</Link>}
           </div>
         )}
 
         {reservations.length > 0 && (
           <div className="mt-14">
             <div className="flex items-center justify-between gap-4">
-              <h2 className="flex items-center gap-2 text-xs font-medium uppercase tracking-[0.18em] text-muted">
-                <span className="h-1.5 w-1.5 rounded-full bg-clic" /> Réservations à venir
-              </h2>
-              <Link href="/tableau-de-bord/reservations" className="text-sm font-medium text-clic">Tableau complet →</Link>
+              <h2 className="font-display text-2xl font-semibold">Réservations à venir</h2>
+              <Link href="/tableau-de-bord/reservations" className="shrink-0 text-sm font-medium text-clic">Tout voir</Link>
             </div>
             <ul className="mt-4 grid gap-3 sm:grid-cols-2">
               {reservations.slice(0, 4).map((r) => <ReservationCard key={r.id} r={r} site={sites.length > 1 ? siteName.get(r.site_id) : undefined} />)}
@@ -159,16 +175,6 @@ export default async function Dashboard() {
           </Link>
         )}
 
-        {sites.length > 0 && (
-          <div className="mt-10 flex flex-wrap gap-2 text-sm">
-            <Link href="/tableau-de-bord/reservations" className="inline-flex items-center gap-2 rounded-full border border-line bg-card/80 px-4 py-2 hover:border-ink/50">Réservations<NewCount n={newBookings} /></Link>
-            <Link href="/tableau-de-bord/commandes" className="inline-flex items-center gap-2 rounded-full border border-line bg-card/80 px-4 py-2 hover:border-ink/50">Commandes et cartes cadeaux<NewCount n={newOrders ?? 0} /></Link>
-            <Link href="/tableau-de-bord/clients" className="rounded-full border border-line bg-card/80 px-4 py-2 hover:border-ink/50">Inscrits et candidatures</Link>
-            {staffCount > 0 && <Link href="/tableau-de-bord/employe" className="rounded-full border border-clic/60 bg-clic/10 px-4 py-2 text-ink">👩‍🍳 Mon espace employé</Link>}
-            {isTeam(user) && <Link href="/tableau-de-bord/statistiques" className="rounded-full border border-clic/60 bg-clic/10 px-4 py-2 text-ink">📊 Mes statistiques</Link>}
-          </div>
-        )}
-
         {week.length > 0 && <WeekCard week={week} />}
 
         {sites.length > 0 && <MomentsCard siteId={sites[0].id} />}
@@ -180,36 +186,30 @@ export default async function Dashboard() {
           </div>
         )}
 
-        {sites.length > 0 && (
-          <div className="mt-10">
-            <h2 className="text-xs font-medium uppercase tracking-[0.18em] text-muted">Vos sites</h2>
-            <ul className="mt-4 grid gap-3 sm:grid-cols-2">
-              {sites.map((s) => <SiteCard key={s.id} site={s} />)}
-            </ul>
+        {/* Sites illisibles : on ne propose pas « Créer mon site » à quelqu'un qui en a peut-être déjà un. */}
+        {!error && (
+          <div className="mt-10 grid gap-4 lg:grid-cols-3">
+            <ActionCard
+              href="/tableau-de-bord/creer"
+              title={sites.length ? "Créer un autre site" : "Créer mon site"}
+              text="Répondez à quelques questions, l'IA crée un site élégant pour votre commerce."
+              icon="spark"
+              primary
+            />
+            <ActionCard
+              href="/tableau-de-bord/photo"
+              title="Créer avec une photo"
+              text="Photographiez votre vitrine ou votre carte : l'IA lit tout et crée votre site en une minute."
+              icon="camera"
+            />
+            <ActionCard
+              href="/tableau-de-bord/importer"
+              title="Importer mon site actuel"
+              text="Collez l'adresse de votre site, l'IA en fait une version plus belle et plus moderne."
+              icon="import"
+            />
           </div>
         )}
-
-        <div className="mt-10 grid gap-4 sm:grid-cols-2">
-          <ActionCard
-            href="/tableau-de-bord/creer"
-            title={sites.length ? "Créer un autre site" : "Créer mon site"}
-            text="Répondez à quelques questions, l'IA crée un site élégant pour votre commerce."
-            icon="spark"
-            primary
-          />
-          <ActionCard
-            href="/tableau-de-bord/photo"
-            title="Créer avec une photo"
-            text="Photographiez votre vitrine ou votre carte : l'IA lit tout et crée votre site en une minute."
-            icon="camera"
-          />
-          <ActionCard
-            href="/tableau-de-bord/importer"
-            title="Importer mon site actuel"
-            text="Collez l'adresse de votre site, l'IA en fait une version plus belle et plus moderne."
-            icon="import"
-          />
-        </div>
 
         <div className="mt-10 grid gap-3">
           <ReportProblemCard />
@@ -241,7 +241,7 @@ function ReservationCard({ r, site }: { r: Reservation; site?: string }) {
       </div>
       {r.message && <p className="mt-3 rounded-2xl bg-white/5 px-3 py-2 text-sm text-ink/80">{r.message}</p>}
       <a href={`tel:${r.phone.replace(/[^\d+]/g, "")}`}
-        className={`mt-4 inline-flex rounded-full px-4 py-2 text-sm font-medium ${confirmed ? "border border-line" : "bg-clic text-white"}`}>
+        className={`mt-4 inline-flex rounded-full px-4 py-2 text-sm font-medium ${confirmed ? "border border-line" : "bg-clic text-onclic"}`}>
         {confirmed ? "Appeler" : "Appeler pour confirmer"} · {r.phone}
       </a>
     </li>
@@ -251,7 +251,7 @@ function ReservationCard({ r, site }: { r: Reservation; site?: string }) {
 function NewCount({ n }: { n: number }) {
   if (n <= 0) return null;
   return (
-    <span className="grid h-5 min-w-5 place-items-center rounded-full bg-clic px-1.5 text-xs font-semibold text-white" aria-label={`${n} nouvelle${n > 1 ? "s" : ""}`}>
+    <span className="grid h-5 min-w-5 place-items-center rounded-full bg-clic px-1.5 text-xs font-semibold text-onclic" aria-label={`${n} nouvelle${n > 1 ? "s" : ""}`}>
       {n > 9 ? "9+" : n}
     </span>
   );
@@ -317,13 +317,13 @@ function ActionCard({ title, text, badge, primary, href, icon }: { title: string
         </span>
       )}
       {icon && (
-        <span className={`mb-6 grid h-11 w-11 place-items-center rounded-full ${primary ? "bg-clic text-white" : "border border-line text-clic"}`}>
+        <span className={`mb-6 grid h-11 w-11 place-items-center rounded-full ${primary ? "bg-clic text-onclic" : "border border-line text-clic"}`}>
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>{ICONS[icon]}</svg>
         </span>
       )}
       <h2 className="font-display text-2xl font-semibold">{title}</h2>
       <p className={`mt-2 text-[15px] leading-relaxed ${primary ? "text-cream/70" : "text-muted"}`}>{text}</p>
-      {href && <p className="mt-5 font-medium text-clic">Commencer →</p>}
+      {href && <p className={`mt-5 font-medium ${primary ? "text-[#b8360a]" : "text-clic"}`}>Commencer</p>}
     </div>
   );
   return href ? <Link href={href} className="block">{body}</Link> : body;

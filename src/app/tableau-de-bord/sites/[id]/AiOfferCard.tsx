@@ -60,7 +60,7 @@ export function AiOfferCard({ id, quiet = false }: { id: string; quiet?: boolean
               onClick={() => setAsked(p.id)}
               className={`flex items-center justify-between gap-3 rounded-xl border p-3 text-left transition ${asked === p.id ? "border-clic bg-clic/10" : p.highlight ? "border-clic/50" : "border-line hover:border-ink/40"}`}>
               <span>
-                <span className="block text-sm font-medium">{p.name}{p.highlight ? <span className="ml-2 rounded-full bg-clic px-2 py-0.5 text-[10px] text-white">Conseillé</span> : null}</span>
+                <span className="block text-sm font-medium">{p.name}{p.highlight ? <span className="ml-2 rounded-full bg-clic px-2 py-0.5 text-[10px] text-onclic">Conseillé</span> : null}</span>
                 <span className="mt-0.5 block text-[11px] text-muted">{p.note}</span>
               </span>
               <span className="font-display text-2xl font-semibold tracking-tight">{p.price}</span>

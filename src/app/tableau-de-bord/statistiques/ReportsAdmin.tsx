@@ -21,7 +21,7 @@ export function ReportsAdmin({ reports, incidents, ready }: { reports: ReportRow
   return (
     <>
       <div id="signalements" className="mt-6 rounded-3xl border border-line bg-card p-5">
-        <p className="font-medium">🛠 Signalements des commerçants {open > 0 && <span className="ml-1 rounded-full bg-clic px-2 py-0.5 text-xs text-white">{open} à traiter</span>}</p>
+        <p className="font-medium">🛠 Signalements des commerçants {open > 0 && <span className="ml-1 rounded-full bg-clic px-2 py-0.5 text-xs text-onclic">{open} à traiter</span>}</p>
         <p className="mt-1 text-xs leading-relaxed text-muted">Promesse des CGV : réponse sous 48 h ouvrées. Répondez depuis l&apos;e-mail reçu (bouton « Répondre »), puis appuyez sur « Réglé ».</p>
         {!ready && <p className="mt-3 text-sm text-clic">Texte SQL 29 pas encore lancé dans Supabase.</p>}
         {ready && !rows.length && <p className="mt-3 text-sm text-muted">Aucun signalement pour l&apos;instant 👍</p>}
@@ -32,7 +32,7 @@ export function ReportsAdmin({ reports, incidents, ready }: { reports: ReportRow
                 <p className="text-xs text-muted">{ticket(r.id)} · {when(r.created_at)} · {r.site_name || r.email}</p>
                 {r.status === "regle"
                   ? <span className="shrink-0 rounded-full bg-emerald-400/10 px-2 py-0.5 text-[11px] text-emerald-300">Réglé</span>
-                  : <button type="button" onClick={() => done(r.id)} className="shrink-0 rounded-full bg-clic px-3 py-1 text-xs font-medium text-white">Réglé</button>}
+                  : <button type="button" onClick={() => done(r.id)} className="shrink-0 rounded-full bg-clic px-3 py-1 text-xs font-medium text-onclic">Réglé</button>}
               </div>
               <p className="mt-1 text-sm">« {r.message} »</p>
               <p className="mt-1 break-words text-[11px] text-muted">{r.email} · {r.page} · {r.device}{r.last_error ? ` · Erreur : ${r.last_error}` : ""}</p>

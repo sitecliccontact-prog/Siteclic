@@ -44,7 +44,7 @@ export function OwnerSettings({ initial }: { initial: AppSettings }) {
       </div>
       <Row title="Mise en ligne gratuite" text="Tant que Stripe n'est pas ouvert, seuls tes comptes peuvent mettre un site en ligne. Active ceci seulement pour une opération spéciale." on={s.free_publish} onClick={() => setS({ ...s, free_publish: !s.free_publish })} />
       <button type="button" disabled={!dirty || busy} onClick={save}
-        className="mt-4 w-full rounded-full bg-clic py-2.5 text-sm font-medium text-white disabled:opacity-40">{busy ? "Enregistrement…" : "Enregistrer"}</button>
+        className="mt-4 w-full rounded-full bg-clic py-2.5 text-sm font-medium text-onclic disabled:opacity-40">{busy ? "Enregistrement…" : "Enregistrer"}</button>
       {msg && <p className="mt-2 text-xs text-muted" role="status">{msg}</p>}
     </div>
   );

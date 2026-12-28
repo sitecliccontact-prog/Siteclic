@@ -128,7 +128,7 @@ function KindEditor({ id, kind, variant, content, busy, save }: { id: string; ki
                 return (
                   <li key={it.id} className="flex items-center justify-between gap-2 px-3 py-2">
                     <button type="button" onClick={() => flip(it)} aria-label={`${cur ? "Retirer" : "Ajouter"} ${it.label}`}
-                      className={`grid h-5 w-5 shrink-0 place-items-center rounded-md border text-[11px] ${cur ? "border-clic bg-clic text-white" : "border-line"}`}>{cur ? "✓" : ""}</button>
+                      className={`grid h-5 w-5 shrink-0 place-items-center rounded-md border text-[11px] ${cur ? "border-clic bg-clic text-onclic" : "border-line"}`}>{cur ? "✓" : ""}</button>
                     {cur ? <input aria-label={`Nom ${it.label}`} value={cur.label} maxLength={50} onChange={(e) => edit(it.id, { label: e.target.value })}
                       className="min-w-0 flex-1 rounded-lg border border-transparent bg-transparent px-1 py-1 text-sm outline-none focus:border-line" />
                       : <button type="button" onClick={() => flip(it)} className="flex-1 text-left text-sm text-muted">{it.label}</button>}
@@ -142,7 +142,7 @@ function KindEditor({ id, kind, variant, content, busy, save }: { id: string; ki
         {missing.length > 0 && <p className="rounded-lg bg-amber-400/10 px-3 py-2 text-xs text-amber-200">Choisissez au moins un élément pour : {missing.map((m) => m.label.toLowerCase()).join(", ")}.</p>}
         {!priceCents(s.price) && <p className="rounded-lg bg-amber-400/10 px-3 py-2 text-xs text-amber-200">Indiquez le prix de départ (ex. « {euroText(K.price)} »).</p>}
         <button type="button" disabled={busy || !priceCents(s.price) || missing.length > 0} onClick={() => save({ compose: { ...s, enabled: true } }, `${title} enregistré ✓`)}
-          className="w-full rounded-full bg-clic py-2.5 text-sm font-medium text-white disabled:opacity-40">{on ? "Enregistrer" : "Enregistrer et allumer"}</button>
+          className="w-full rounded-full bg-clic py-2.5 text-sm font-medium text-onclic disabled:opacity-40">{on ? "Enregistrer" : "Enregistrer et allumer"}</button>
       </div>
     </div>
   );

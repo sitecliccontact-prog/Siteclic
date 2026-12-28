@@ -15,7 +15,7 @@ type P = { id: string; content: SiteContent; busy: boolean; save: Save; onSaved:
 
 const parisDay = (offset = 0) => new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Paris" }).format(new Date(Date.now() + offset * 86400000));
 const input = "w-full rounded-xl border border-line bg-cream px-3 py-2.5 text-[15px] outline-none focus:border-ink/60";
-const primary = "w-full rounded-full bg-clic py-2.5 text-sm font-medium text-white disabled:opacity-40";
+const primary = "w-full rounded-full bg-clic py-2.5 text-sm font-medium text-onclic disabled:opacity-40";
 
 /** Les cartes de ce fichier, rangées ensuite par ordre d'importance dans DailyPanel. */
 export function useMoreCards(p: P) {
@@ -134,7 +134,7 @@ function VisitorReviewsCard({ id, content, busy, save, onSaved }: P) {
               <p className="text-sm"><span className="text-clic">{"★".repeat(r.stars)}</span><span className="text-white/20">{"★".repeat(5 - r.stars)}</span> <b className="ml-1">{r.name}</b></p>
               <p className="mt-1 text-sm leading-relaxed text-muted">« {r.text} »</p>
               <div className="mt-2 flex gap-2">
-                <button type="button" disabled={work !== null} onClick={() => act(r.id, "publier")} className="rounded-full bg-clic px-4 py-1.5 text-xs font-medium text-white disabled:opacity-40">{work === r.id ? "…" : "Publier sur le site"}</button>
+                <button type="button" disabled={work !== null} onClick={() => act(r.id, "publier")} className="rounded-full bg-clic px-4 py-1.5 text-xs font-medium text-onclic disabled:opacity-40">{work === r.id ? "…" : "Publier sur le site"}</button>
                 <button type="button" disabled={work !== null} onClick={() => act(r.id, "refuser")} className="rounded-full border border-line px-4 py-1.5 text-xs text-muted disabled:opacity-40">Effacer</button>
               </div>
             </li>

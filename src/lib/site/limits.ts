@@ -36,7 +36,7 @@ type Counts = { total: number; last_day: number; last_month: number };
 export type Blocked = { message: string; subscribe: boolean; pass?: boolean; packs?: boolean };
 
 const NOT_READY: Blocked = {
-  message: "L'IA est momentanément indisponible (compteur d'utilisation non activé, code BDD-LIMITES). Réessayez plus tard.",
+  message: "L'IA est indisponible pour le moment. Réessayez dans quelques minutes.",
   subscribe: false,
 };
 

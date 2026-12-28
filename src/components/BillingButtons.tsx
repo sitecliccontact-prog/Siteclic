@@ -111,7 +111,7 @@ export function SubscribeButton({ retour, offer = "site", hosting = "an", plan =
   return (
     <div>
       <button onClick={go} disabled={busy || !accepted}
-        className="w-full rounded-full bg-clic px-6 py-4 text-base font-semibold text-white transition hover:bg-clic-dark disabled:opacity-60">
+        className="w-full rounded-full bg-clic px-6 py-4 text-base font-semibold text-onclic transition hover:bg-clic-dark disabled:opacity-60">
         {busy ? "Ouverture du paiement…" : label}
       </button>
       {!accepted && <p className="mt-2 text-center text-xs text-muted">Cochez la case ci-dessus pour continuer.</p>}
@@ -139,7 +139,7 @@ export function TrialPassButton({ retour, className }: { retour?: string; classN
   return (
     <div>
       <button type="button" onClick={go} disabled={busy}
-        className={className ?? "w-full rounded-full bg-clic px-5 py-3 font-medium text-white disabled:opacity-60"}>
+        className={className ?? "w-full rounded-full bg-clic px-5 py-3 font-medium text-onclic disabled:opacity-60"}>
         {busy ? "Ouverture du paiement…" : `Essayer pour ${TRIAL_PASS.price}`}
       </button>
       <p className="mt-2 text-center text-xs text-muted">{TRIAL_PASS.sites} site créé par l&apos;IA + {TRIAL_PASS.edits} modifications par l&apos;IA. Paiement unique, sans abonnement.</p>

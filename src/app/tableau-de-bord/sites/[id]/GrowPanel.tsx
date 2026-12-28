@@ -23,7 +23,7 @@ type P = { id: string; content: SiteContent; busy: boolean; save: Save; onConten
 
 const parisDay = (offset = 0) => new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Paris" }).format(new Date(Date.now() + offset * 86400000));
 const input = "w-full rounded-xl border border-line bg-cream px-3 py-2.5 text-[15px] outline-none focus:border-ink/60";
-const primary = "w-full rounded-full bg-clic py-2.5 text-sm font-medium text-white disabled:opacity-40";
+const primary = "w-full rounded-full bg-clic py-2.5 text-sm font-medium text-onclic disabled:opacity-40";
 
 /** Les cartes de ce fichier, rangées ensuite par ordre d'importance dans DailyPanel. */
 export function useGrowCards(p: P) {
@@ -158,7 +158,7 @@ function HolidayHoursCard({ content, busy, save }: P) {
                 <input type="date" value={r.date} min={today} onChange={(e) => set(i, { date: e.target.value })}
                   className="rounded-xl border border-line bg-cream px-3 py-2 text-sm text-ink" />
                 <button type="button" onClick={() => set(i, { time: "Fermé" })}
-                  className={`rounded-full px-3 py-1.5 text-xs ${/^ferm/i.test(r.time) ? "bg-clic text-white" : "border border-line text-muted"}`}>Fermé</button>
+                  className={`rounded-full px-3 py-1.5 text-xs ${/^ferm/i.test(r.time) ? "bg-clic text-onclic" : "border border-line text-muted"}`}>Fermé</button>
                 <input value={/^ferm/i.test(r.time) ? "" : r.time} onChange={(e) => set(i, { time: e.target.value })} maxLength={60}
                   placeholder="ou les heures, ex. 9h – 16h" className="w-full min-w-0 rounded-xl border border-line bg-cream px-3 py-2 text-sm outline-none focus:border-ink/60" />
               </div>
@@ -276,7 +276,7 @@ function VideoProgress({ at, step, position, done }: { at: string; step: "queue"
       <ul className="relative mt-4 space-y-2">
         {steps.map((s) => (
           <li key={s.label} className={`flex items-center gap-2.5 text-xs transition-opacity duration-500 ${s.on ? "opacity-100" : "opacity-35"}`}>
-            <span className={`grid h-5 w-5 shrink-0 place-items-center rounded-full border text-[10px] ${s.ok ? "border-clic bg-clic text-white" : s.on ? "border-clic text-clic" : "border-white/25 text-white/40"}`}>
+            <span className={`grid h-5 w-5 shrink-0 place-items-center rounded-full border text-[10px] ${s.ok ? "border-clic bg-clic text-onclic" : s.on ? "border-clic text-clic" : "border-white/25 text-white/40"}`}>
               {s.ok ? "✓" : s.on ? <span className="vp-anim h-1.5 w-1.5 rounded-full bg-clic" style={{ animation: "vp-glow 1s ease-in-out infinite" }} /> : ""}
             </span>
             <span className={s.ok ? "text-white/60" : "text-white"}>{s.label}</span>
@@ -432,7 +432,7 @@ function AiVideoBox({ id, content, busy, onContent }: P) {
         {voice.supported && !pending && (
           <button type="button" onClick={() => (voice.listening ? voice.stop() : voice.start(wish, "long"))}
             aria-label={voice.listening ? "Arrêter la dictée" : "Dire ma vidéo"}
-            className={`absolute right-2 top-2 grid h-9 w-9 place-items-center rounded-full border transition ${voice.listening ? "border-clic bg-clic text-white" : "border-line text-muted hover:text-ink"}`}>
+            className={`absolute right-2 top-2 grid h-9 w-9 place-items-center rounded-full border transition ${voice.listening ? "border-clic bg-clic text-onclic" : "border-line text-muted hover:text-ink"}`}>
             {voice.listening ? "■" : "🎤"}
           </button>
         )}
@@ -476,7 +476,7 @@ function AiVideoBox({ id, content, busy, onContent }: P) {
       ) : (
         <button type="button" disabled={busy || sending || wish.trim().length < 3}
           onClick={() => { if (!armed) { setArmed(true); return; } setArmed(false); void create(); }}
-          className={`mt-2 w-full rounded-full py-2.5 text-sm font-medium text-white transition disabled:opacity-40 ${armed ? "bg-ink ring-2 ring-clic" : "bg-clic"}`}>
+          className={`mt-2 w-full rounded-full py-2.5 text-sm font-medium transition disabled:opacity-40 ${armed ? "bg-ink text-cream ring-2 ring-clic" : "bg-clic text-onclic"}`}>
           {sending ? "L'IA prépare le tournage…" : armed ? `Toucher encore pour lancer · ${quality === "max" ? "3 crédits" : "1 crédit"}` : ai?.status === "ready" ? "Refaire une vidéo" : "Créer ma vidéo"}
         </button>
       )}
@@ -502,7 +502,7 @@ function AiVideoBox({ id, content, busy, onContent }: P) {
                 {" "}Votre essai reste en ligne en attendant.
               </p>
               <button type="button" disabled={busy || sending} onClick={() => create(true)}
-                className="mt-2 w-full rounded-full bg-clic px-3 py-2 text-xs font-medium text-white disabled:opacity-40">
+                className="mt-2 w-full rounded-full bg-clic px-3 py-2 text-xs font-medium text-onclic disabled:opacity-40">
                 {sending ? "Lancement…" : "✨ Passer en Qualité max · 3 crédits"}
               </button>
             </div>
@@ -564,7 +564,7 @@ function MyVideos({ id, content, onContent, onEdit }: { id: string; content: Sit
               className="aspect-[9/16] w-full rounded-xl bg-black object-cover" />
             <p className="mt-1 truncate text-[10px] text-muted">{v.at ? new Date(v.at).toLocaleDateString("fr-FR", { day: "numeric", month: "short" }) : ""}{v.quality === "max" ? " · Qualité max" : v.quality === "essai" ? " · Essai" : ""}</p>
             <button type="button" disabled={!!busy || cur?.status === "pending"} onClick={() => act(v.src, "use")}
-              className="mt-1 w-full rounded-full bg-clic px-2 py-1.5 text-[11px] font-medium text-white disabled:opacity-40">
+              className="mt-1 w-full rounded-full bg-clic px-2 py-1.5 text-[11px] font-medium text-onclic disabled:opacity-40">
               {busy === v.src ? "…" : "Mettre sur le site"}
             </button>
             <div className="mt-1 flex gap-1">
@@ -624,7 +624,7 @@ function WishWriter({ id, wish, setWish, editBase }: { id: string; wish: string;
             if (editBase && wish.trim().length >= 3) keep.current = wish; else { keep.current = null; setWish(""); }
             talk.start("", "long");
           }}
-          className={`mt-2 flex w-full items-center justify-center gap-2 rounded-full py-2.5 text-sm font-medium transition disabled:opacity-40 ${talk.listening ? "bg-clic text-white" : "border border-clic text-ink"}`}>
+          className={`mt-2 flex w-full items-center justify-center gap-2 rounded-full py-2.5 text-sm font-medium transition disabled:opacity-40 ${talk.listening ? "bg-clic text-onclic" : "border border-clic text-ink"}`}>
           {talk.listening ? <><span className="h-2 w-2 animate-pulse rounded-full bg-white" /> Je vous écoute… appuyez quand vous avez fini</> : editBase && wish.trim().length >= 3 ? "🎤 Dire ce que je veux changer" : "🎤 Parler à l'IA"}
         </button>
       )}
@@ -747,7 +747,7 @@ function CinemaCard(p: P) {
   const [word, setWord] = useState(c.giantText);
   const photos = content.photos.filter((u) => /^https?:\/\//.test(u)).length;
   const scenes = Math.min(photos, 4) + (photos >= 2 && content.offer.categories.some((cat) => cat.items.length) ? 1 : 0);
-  const chip = (on: boolean) => `rounded-full px-3 py-1.5 text-xs transition ${on ? "bg-clic text-white" : "border border-line text-muted hover:border-clic/60 hover:text-ink"}`;
+  const chip = (on: boolean) => `rounded-full px-3 py-1.5 text-xs transition ${on ? "bg-clic text-onclic" : "border border-line text-muted hover:border-clic/60 hover:text-ink"}`;
   const look = CINEMA_LOOKS.find((l) => l.id === c.look) ?? CINEMA_LOOKS[0];
   const put = (patch: Partial<typeof c>, ok: string) => save({ cinema: { ...c, ...patch } }, ok);
   const label = "mt-3 text-[11px] font-medium uppercase tracking-wider text-muted";
@@ -842,7 +842,7 @@ function CinemaCard(p: P) {
             <div className="mt-2 flex gap-2">
               <input value={word} maxLength={20} onChange={(e) => setWord(e.target.value)} placeholder="Ex. BURGER, SAVEURS, BANDOL" className={input} />
               <button type="button" disabled={busy || !word.trim() || word.trim() === c.giantText} onClick={() => put({ giant: "perso", giantText: word.trim() }, "Votre mot est en place ✓")}
-                className="shrink-0 rounded-full bg-clic px-4 text-sm font-medium text-white disabled:opacity-40">OK</button>
+                className="shrink-0 rounded-full bg-clic px-4 text-sm font-medium text-onclic disabled:opacity-40">OK</button>
             </div>
           )}
           <p className={`mt-3 text-xs ${photos < 2 ? "text-clic" : "text-muted"}`}>
@@ -998,7 +998,7 @@ function FlavorEditor({ content, busy, c, put }: { content: SiteContent; busy: b
         <button type="button" onClick={() => setList(fromMenu())} className="rounded-full border border-line px-3 py-1.5 text-xs">↺ Reprendre ma carte</button>
         <button type="button" disabled={busy || list.filter((f) => f.name.trim()).length < 2}
           onClick={() => put({ flavors: list.filter((f) => f.name.trim()).map((f) => ({ ...f, name: f.name.trim(), text: f.text.trim(), price: f.price.trim() })) }, "Défilé des saveurs enregistré ✓ Regardez l'aperçu.")}
-          className="rounded-full bg-clic px-4 py-1.5 text-xs font-medium text-white disabled:opacity-40">Enregistrer le défilé</button>
+          className="rounded-full bg-clic px-4 py-1.5 text-xs font-medium text-onclic disabled:opacity-40">Enregistrer le défilé</button>
       </div>
     </div>
   );
@@ -1027,7 +1027,7 @@ function FestiveCard({ content, busy, save }: P) {
       ? now ? `En ce moment : décor ${FESTIVE_INFO[now].label}.` : next ? `Prochain décor : ${FESTIVE_INFO[next.festive].label}, à partir du ${dateLong(next.date)}.` : ""
       : `Décor ${FESTIVE_INFO[mode].label} affiché tous les jours, jusqu'à ce que vous le changiez.`;
   const pick = (m: FestiveMode, ok: string) => save({ festive: m }, ok);
-  const chip = (on: boolean) => `rounded-full px-3 py-1.5 text-xs transition ${on ? "bg-clic text-white" : "border border-line text-muted hover:border-clic/60 hover:text-ink"}`;
+  const chip = (on: boolean) => `rounded-full px-3 py-1.5 text-xs transition ${on ? "bg-clic text-onclic" : "border border-line text-muted hover:border-clic/60 hover:text-ink"}`;
   return (
     <Card hot={mode !== "off"} title="Décor de fêtes"
       text="Votre site se met aux couleurs des fêtes : neige et traîneau du Père Noël, citrouilles d'Halloween, œufs de Pâques, cœurs de la Saint-Valentin… Discret, il ne cache jamais vos textes."
@@ -1054,7 +1054,7 @@ function FestiveCard({ content, busy, save }: P) {
               return (
                 <button key={z} type="button" disabled={busy || (on && zones.length === 1)} aria-pressed={on}
                   onClick={() => save({ festiveZones: next }, on ? `Décor retiré : ${label.toLowerCase()} ✓` : `Décor ajouté : ${label.toLowerCase()} ✓`)}
-                  className={`rounded-xl px-3 py-2 text-left transition ${on ? "bg-clic text-white" : "border border-line text-muted hover:border-clic/60 hover:text-ink"}`}>
+                  className={`rounded-xl px-3 py-2 text-left transition ${on ? "bg-clic text-onclic" : "border border-line text-muted hover:border-clic/60 hover:text-ink"}`}>
                   <span className="block text-xs font-medium">{on ? "✓ " : "+ "}{label}</span>
                   <span className={`block text-[11px] ${on ? "text-white/80" : "text-muted"}`}>{sub}</span>
                 </button>
@@ -1366,7 +1366,7 @@ function PostPreview({ post, content }: { post: Post; content: SiteContent }) {
       <canvas ref={canvas} width={1080} height={1350} className="w-full rounded-xl" />
       <p className="mt-3 whitespace-pre-line text-sm leading-relaxed">{caption}</p>
       <div className="mt-3 grid grid-cols-2 gap-2">
-        <button type="button" onClick={download} className="rounded-full bg-clic py-2.5 text-sm font-medium text-white">Enregistrer l&apos;image</button>
+        <button type="button" onClick={download} className="rounded-full bg-clic py-2.5 text-sm font-medium text-onclic">Enregistrer l&apos;image</button>
         <button type="button" onClick={() => { void navigator.clipboard?.writeText(caption); setCopied(true); setTimeout(() => setCopied(false), 1800); }}
           className="rounded-full border border-line py-2.5 text-sm">{copied ? "Texte copié ✓" : "Copier le texte"}</button>
       </div>

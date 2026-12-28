@@ -87,7 +87,7 @@ export function Board({ initial, multiSite, sites = [] }: { initial: Resa[]; mul
           <p className="mt-1 text-xs leading-relaxed text-muted">Un petit SMS la veille, et presque plus aucune table vide. Touchez chaque nom : le message est déjà écrit.</p>
           <div className="mt-3 flex flex-wrap gap-2">
             {reminders.map((r) => (
-              <a key={r.id} href={smsLink(r.phone, reminderText(r))} className="rounded-full bg-clic px-4 py-2 text-sm font-medium text-white">
+              <a key={r.id} href={smsLink(r.phone, reminderText(r))} className="rounded-full bg-clic px-4 py-2 text-sm font-medium text-onclic">
                 {r.time.replace(":", "h")} · {first(r.name)}
               </a>
             ))}
@@ -105,7 +105,7 @@ export function Board({ initial, multiSite, sites = [] }: { initial: Resa[]; mul
                 <span className="text-muted">{r.people} pers. · {r.time.replace(":", "h")}{r.day !== today ? ` · ${fmtDay(r.day)}` : ""}</span>
                 <span className="ml-auto flex gap-1.5">
                   <a href={smsLink(r.phone, `Bonjour ${first(r.name)}, bonne nouvelle : une table pour ${r.people} vient de se libérer${r.site ? ` chez ${r.site}` : ""} ! Elle vous attend à ${r.time.replace(":", "h")}. Répondez OUI pour la garder.`)}
-                    className="rounded-full bg-clic px-3 py-1.5 font-medium text-white">Table libre</a>
+                    className="rounded-full bg-clic px-3 py-1.5 font-medium text-onclic">Table libre</a>
                   <button onClick={() => setStatus(r, "confirmee")} className="rounded-full border border-line px-3 py-1.5">Confirmer</button>
                   <button onClick={() => remove(r)} className="grid h-8 w-8 place-items-center text-muted" aria-label={`Retirer ${first(r.name)} de la liste d'attente`}>✕</button>
                 </span>
@@ -213,7 +213,7 @@ function Card({ r, multiSite, onStatus, onRemove, onChange }: { r: Resa; multiSi
       <div className="mt-3 flex flex-wrap gap-2 text-sm">
         {r.status === "nouvelle" && !refusing && (
           <>
-            <button onClick={() => onStatus(r, "confirmee")} className="rounded-full bg-clic px-4 py-2 font-medium text-white">Confirmer</button>
+            <button onClick={() => onStatus(r, "confirmee")} className="rounded-full bg-clic px-4 py-2 font-medium text-onclic">Confirmer</button>
             <button onClick={() => setRefusing(true)} className="rounded-full border border-line px-4 py-2">Refuser</button>
           </>
         )}
@@ -244,7 +244,7 @@ function Card({ r, multiSite, onStatus, onRemove, onChange }: { r: Resa; multiSi
             {r.status === "confirmee" && r.email && <p className="text-xs text-muted">Le client reçoit un e-mail avec la nouvelle date.</p>}
             <div className="flex gap-2">
               <button disabled={saving} onClick={async () => { setSaving(true); if (await onChange(r, ed)) setEditing(false); setSaving(false); }}
-                className="rounded-full bg-clic px-4 py-2 font-medium text-white disabled:opacity-50">{saving ? "Un instant…" : "Enregistrer"}</button>
+                className="rounded-full bg-clic px-4 py-2 font-medium text-onclic disabled:opacity-50">{saving ? "Un instant…" : "Enregistrer"}</button>
               <button onClick={() => { setEditing(false); setEd({ day: r.day, time: r.time.slice(0, 5), people: r.people }); }} className="rounded-full border border-line px-4 py-2">Retour</button>
             </div>
           </div>
@@ -258,7 +258,7 @@ function Card({ r, multiSite, onStatus, onRemove, onChange }: { r: Resa; multiSi
           <a href={smsLink(r.phone, reminderText(r))} className="rounded-full border border-clic/60 px-4 py-2 text-clic">Rappel de demain</a>
         )}
         {r.status === "confirmee" && r.day < today && r.review && (
-          <a href={smsLink(r.phone, reviewText(r))} className="rounded-full bg-clic px-4 py-2 font-medium text-white">★ Demander un avis</a>
+          <a href={smsLink(r.phone, reviewText(r))} className="rounded-full bg-clic px-4 py-2 font-medium text-onclic">★ Demander un avis</a>
         )}
         <a href={`tel:${tel(r.phone)}`} className="rounded-full border border-line px-4 py-2">Appeler</a>
         {r.pay_mode === "acompte" && !r.pay_refunded && ((r.status === "confirmee" && r.day >= today) || r.status === "refusee") && (
@@ -373,7 +373,7 @@ function QuoteTools({ r }: { r: Resa }) {
           <p className="whitespace-pre-line">{text}</p>
           <div className="mt-2 flex gap-2">
             <button type="button" onClick={() => navigator.clipboard.writeText(text)} className="rounded-full border border-line px-3 py-1.5 text-xs">Copier</button>
-            {r.email && <a href={`mailto:${r.email}?subject=${encodeURIComponent("Votre devis")}&body=${encodeURIComponent(text)}`} className="rounded-full bg-clic px-3 py-1.5 text-xs text-white">Envoyer par e-mail</a>}
+            {r.email && <a href={`mailto:${r.email}?subject=${encodeURIComponent("Votre devis")}&body=${encodeURIComponent(text)}`} className="rounded-full bg-clic px-3 py-1.5 text-xs text-onclic">Envoyer par e-mail</a>}
           </div>
         </div>
       )}
@@ -435,7 +435,7 @@ function AddBooking({ sites, onAdded }: { sites: { id: string; name: string }[];
         <input value={message} onChange={(e) => setMessage(e.target.value)} maxLength={300} placeholder="Note (facultatif) : anniversaire, terrasse…" className={`${field} sm:col-span-2`} />
       </div>
       {err && <p className="mt-2 text-sm text-red-400">{err}</p>}
-      <button type="submit" disabled={busy || !name.trim()} className="mt-3 w-full rounded-full bg-clic px-5 py-3 font-medium text-white disabled:opacity-50">{busy ? "Ajout…" : "Ajouter"}</button>
+      <button type="submit" disabled={busy || !name.trim()} className="mt-3 w-full rounded-full bg-clic px-5 py-3 font-medium text-onclic disabled:opacity-50">{busy ? "Ajout…" : "Ajouter"}</button>
     </form>
   );
 }

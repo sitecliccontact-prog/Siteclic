@@ -6,7 +6,7 @@ import { useEffect, useState } from "react";
 /* Tableau de bord : notifications sur le téléphone, parrainage. */
 
 const card = "rounded-3xl border border-line bg-card/80 p-5 backdrop-blur";
-const btn = "rounded-full bg-clic px-4 py-2 text-sm font-medium text-white disabled:opacity-40";
+const btn = "rounded-full bg-clic px-4 py-2 text-sm font-medium text-onclic disabled:opacity-40";
 
 function b64ToBytes(b64: string) {
   const s = atob(b64.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((b64.length + 3) % 4));

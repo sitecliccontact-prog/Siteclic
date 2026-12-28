@@ -113,7 +113,7 @@ function TonightCard({ id, content, busy, save, team }: P) {
       </div>
       {live && (emails.length > 0 || phones.length > 0) && (
         <div className="mt-3 flex flex-wrap gap-2">
-          {emails.length > 0 && <a href={`mailto:?bcc=${emails.slice(0, 80).join(",")}&subject=${encodeURIComponent(`Ce soir chez ${content.brand.name}`)}&body=${encodeURIComponent(msg + unsubLine(slug))}`} className="rounded-full bg-clic px-4 py-2 text-sm font-medium text-white">✉️ Prévenir {emails.length} client{emails.length > 1 ? "s" : ""} par e-mail</a>}
+          {emails.length > 0 && <a href={`mailto:?bcc=${emails.slice(0, 80).join(",")}&subject=${encodeURIComponent(`Ce soir chez ${content.brand.name}`)}&body=${encodeURIComponent(msg + unsubLine(slug))}`} className="rounded-full bg-clic px-4 py-2 text-sm font-medium text-onclic">✉️ Prévenir {emails.length} client{emails.length > 1 ? "s" : ""} par e-mail</a>}
           {phones.length > 0 && <a href={`sms:${phones.slice(0, 40).join(",")}?&body=${encodeURIComponent(msg)}`} className="rounded-full border border-clic/60 px-4 py-2 text-sm font-medium text-clic">💬 Par message ({phones.length})</a>}
         </div>
       )}
@@ -562,7 +562,7 @@ function PubCard({ id, team }: P) {
   async function launch() {
     setErr(await send("pub", { goal: goal.trim(), text: texts[pick] ?? "", budget, radius, weeks }));
   }
-  const chip = (on: boolean) => `rounded-full px-3 py-1 text-xs ${on ? "bg-clic text-white" : "border border-line text-muted"}`;
+  const chip = (on: boolean) => `rounded-full px-3 py-1 text-xs ${on ? "bg-clic text-onclic" : "border border-line text-muted"}`;
   return (
     <Card option="pub" team={team} hot={req?.status === "actif"} title="Pub Instagram du quartier"
       text="Votre pub montrée aux gens qui habitent ou passent autour de chez vous, sur Instagram et Facebook. L'IA écrit le texte, vous choisissez le budget, on lance et on suit la pub pour vous.">

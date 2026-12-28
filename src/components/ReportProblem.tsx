@@ -56,11 +56,11 @@ export function ReportProblemSheet({ onClose, site = "" }: { onClose: () => void
         className="rise w-full max-w-md rounded-t-[28px] border border-white/10 bg-[#141417] p-6 text-[#f5f4f0] shadow-2xl sm:rounded-[28px]">
         {done !== null ? (
           <div className="py-2 text-center">
-            <span className="mx-auto grid h-14 w-14 place-items-center rounded-full bg-[#ff5b1f] text-2xl text-white" aria-hidden>✓</span>
+            <span className="mx-auto grid h-14 w-14 place-items-center rounded-full bg-[#ff5b1f] text-2xl text-onclic" aria-hidden>✓</span>
             <h2 className="mt-5 text-2xl font-semibold tracking-tight">C&apos;est bien reçu.</h2>
             {done && <p className="mt-2 text-sm text-white/60">Votre numéro : <strong className="text-white">{done}</strong></p>}
             <p className="mt-4 text-white/75">Nous vous répondons <strong className="text-white">sous 48 heures ouvrées</strong> au plus tard, par e-mail. Un accusé de réception vient de vous être envoyé.</p>
-            <button onClick={onClose} className="mt-7 w-full rounded-full bg-[#ff5b1f] px-6 py-3.5 font-medium text-white">Fermer</button>
+            <button onClick={onClose} className="mt-7 w-full rounded-full bg-[#ff5b1f] px-6 py-3.5 font-medium text-onclic">Fermer</button>
           </div>
         ) : (
           <>
@@ -82,7 +82,7 @@ export function ReportProblemSheet({ onClose, site = "" }: { onClose: () => void
             </div>
             {error && <p className="mt-3 text-sm text-red-400">{error}</p>}
             <button onClick={send} disabled={busy || message.trim().length < 3}
-              className="mt-5 w-full rounded-full bg-[#ff5b1f] px-6 py-3.5 font-medium text-white transition disabled:opacity-40">
+              className="mt-5 w-full rounded-full bg-[#ff5b1f] px-6 py-3.5 font-medium text-onclic transition disabled:opacity-40">
               {busy ? "Envoi…" : "Envoyer"}
             </button>
             <p className="mt-3 text-center text-xs text-white/45">Réponse sous 48 h ouvrées · ou écrivez à {CONTACT_EMAIL}</p>
@@ -101,7 +101,7 @@ export function ReportProblemCard() {
     <>
       <button type="button" onClick={() => setOpen(true)}
         className="group flex w-full items-center gap-4 rounded-3xl border border-line bg-card/80 p-5 text-left backdrop-blur transition hover:-translate-y-0.5">
-        <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-white" style={{ backgroundColor: "#ff5b1f" }}>
+        <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-onclic" style={{ backgroundColor: "#ff5b1f" }}>
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
             <path d="M12 9v4M12 17h.01" /><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z" />
           </svg>

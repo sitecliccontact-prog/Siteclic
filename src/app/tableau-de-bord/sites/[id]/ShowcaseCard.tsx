@@ -17,8 +17,8 @@ type Item = Data["items"][number];
 type Stat = Data["stats"][number];
 
 const input = "w-full rounded-xl border border-line bg-cream px-3 py-2.5 text-[15px] outline-none focus:border-ink/60";
-const primary = "w-full rounded-full bg-clic py-2.5 text-sm font-medium text-white disabled:opacity-40";
-const chip = (on: boolean) => `rounded-full px-3 py-1.5 text-xs transition ${on ? "bg-clic text-white" : "border border-line text-muted hover:text-ink"}`;
+const primary = "w-full rounded-full bg-clic py-2.5 text-sm font-medium text-onclic disabled:opacity-40";
+const chip = (on: boolean) => `rounded-full px-3 py-1.5 text-xs transition ${on ? "bg-clic text-onclic" : "border border-line text-muted hover:text-ink"}`;
 const MAX_PHOTOS = 8;
 
 const WORDS: Record<Kind, { one: string; add: string; cats: string[]; tags: string[]; stats: Stat[]; title: string; place: string; price: string; area: string; detail: string; text: string }> = {

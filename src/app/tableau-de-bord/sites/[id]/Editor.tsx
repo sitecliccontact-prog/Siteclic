@@ -173,7 +173,7 @@ export function Editor({ id, initial, publish, tab: firstTab }: { id: string; in
             <p className="font-display text-lg font-semibold">Vos modifications ne sont pas encore en ligne</p>
             <p className="mt-1.5 text-sm text-muted">Vos clients voient encore l&apos;ancienne version. Touchez « Publier » en haut pour les mettre en ligne.</p>
             <div className="mt-4 grid gap-2">
-              <button onClick={() => setLeaveAsk(false)} className="rounded-full bg-[#ff5b1f] py-3 font-medium text-white">Rester et publier</button>
+              <button onClick={() => setLeaveAsk(false)} className="rounded-full bg-[#ff5b1f] py-3 font-medium text-onclic">Rester et publier</button>
               <Link href="/tableau-de-bord" className="rounded-full border border-line py-3 text-center text-sm font-medium">Quitter quand même</Link>
             </div>
           </div>
@@ -416,7 +416,7 @@ function AiPanel({ id, photoCount, onResult, beforeSend, addPhotos, onPacks, sug
       <div className="flex-1 space-y-3 overflow-y-auto p-4">
         {msgs.map((m, i) => (
           <div key={i}
-            className={`w-fit max-w-[88%] rounded-2xl text-[15px] leading-relaxed ${m.image ? "ml-auto overflow-hidden p-1" : `px-4 py-3 ${m.from === "moi" ? "ml-auto rounded-br-md bg-clic text-white" : "rounded-bl-md bg-card"}`}`}>
+            className={`w-fit max-w-[88%] rounded-2xl text-[15px] leading-relaxed ${m.image ? "ml-auto overflow-hidden p-1" : `px-4 py-3 ${m.from === "moi" ? "ml-auto rounded-br-md bg-clic text-onclic" : "rounded-bl-md bg-card"}`}`}>
             {m.image && (
               // eslint-disable-next-line @next/next/no-img-element
               <img src={m.image} alt="" className="max-h-56 rounded-xl object-cover" />
@@ -424,14 +424,14 @@ function AiPanel({ id, photoCount, onResult, beforeSend, addPhotos, onPacks, sug
             {m.text}
             {m.packs && (
               <button type="button" onClick={onPacks}
-                className="mt-3 block w-full rounded-full bg-clic px-4 py-2 text-center text-sm font-medium text-white">
+                className="mt-3 block w-full rounded-full bg-clic px-4 py-2 text-center text-sm font-medium text-onclic">
                 Recharger mes modifications (dès 3 €)
               </button>
             )}
-            {m.pass && <div className="mt-3"><TrialPassButton retour={`/tableau-de-bord/sites/${id}`} className="w-full rounded-full bg-clic px-4 py-2 text-sm font-medium text-white disabled:opacity-60" /></div>}
+            {m.pass && <div className="mt-3"><TrialPassButton retour={`/tableau-de-bord/sites/${id}`} className="w-full rounded-full bg-clic px-4 py-2 text-sm font-medium text-onclic disabled:opacity-60" /></div>}
             {m.subscribe && (
               <Link href={`/abonnement?retour=/tableau-de-bord/sites/${id}`}
-                className={`mt-3 block rounded-full px-4 py-2 ${m.packs ? "border border-line" : "bg-clic text-white"} text-center text-sm font-medium`}>
+                className={`mt-3 block rounded-full px-4 py-2 ${m.packs ? "border border-line" : "bg-clic text-onclic"} text-center text-sm font-medium`}>
                 Voir les tarifs
               </Link>
             )}
@@ -454,7 +454,7 @@ function AiPanel({ id, photoCount, onResult, beforeSend, addPhotos, onPacks, sug
             <span className="hidden text-xs font-normal text-muted sm:inline">· elle vous répond à voix haute</span>
           </button>
         ) : (
-          <div className="mb-3 flex items-center gap-3 rounded-2xl bg-clic px-4 py-3 text-white">
+          <div className="mb-3 flex items-center gap-3 rounded-2xl bg-clic px-4 py-3 text-onclic">
             <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-full bg-white/20 ${talk === "listening" ? "animate-pulse" : ""}`}><Waves /></span>
             <span className="flex-1 text-[15px] font-medium">
               {talk === "listening" ? (text || "Je vous écoute…") : talk === "thinking" ? "Je modifie votre site…" : "Je vous réponds…"}
@@ -515,7 +515,7 @@ function AiPanel({ id, photoCount, onResult, beforeSend, addPhotos, onPacks, sug
               aria-label={voice.listening ? "Arrêter la dictée" : "Parler"} title={voice.listening ? "Arrêter la dictée" : "Parler"}
               aria-pressed={voice.listening}
               className={`relative grid h-[48px] w-[48px] shrink-0 place-items-center rounded-full border transition disabled:opacity-30 ${
-                voice.listening ? "border-clic bg-clic text-white" : "border-line text-muted hover:border-ink/40 hover:text-ink"}`}>
+                voice.listening ? "border-clic bg-clic text-onclic" : "border-line text-muted hover:border-ink/40 hover:text-ink"}`}>
               {voice.listening && <span className="absolute inset-0 animate-ping rounded-full bg-clic/40" aria-hidden />}
               <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden className="relative">
                 {voice.listening
@@ -526,7 +526,7 @@ function AiPanel({ id, photoCount, onResult, beforeSend, addPhotos, onPacks, sug
           )}
             <span className="flex-1 truncate text-right text-[11px] text-muted">{text.length > 2800 ? `${3500 - text.length} caractères restants` : ""}</span>
           <button disabled={busy || capturing || (!text.trim() && !capture?.url)} aria-label="Envoyer"
-            className="grid h-[48px] w-[48px] shrink-0 place-items-center rounded-full bg-clic text-xl text-white disabled:opacity-30">
+            className="grid h-[48px] w-[48px] shrink-0 place-items-center rounded-full bg-clic text-xl text-onclic disabled:opacity-30">
             ↑
           </button>
           </div>
@@ -606,7 +606,7 @@ function ManualPanel({ id, content: c, edit, addPhotos, daily, score }: ManualPr
           <div className="absolute inset-0 flex flex-col justify-end bg-gradient-to-t from-black/80 via-black/30 to-transparent p-3">
             <p className="text-sm font-medium text-white">Photo de fond</p>
             <p className="text-xs text-white/70">{c.photos[0] ? "En grand, tout en haut de votre site." : "Ajoutez une belle photo de votre commerce : elle s'affiche en grand, tout en haut."}</p>
-            <label className={`mt-2 inline-flex w-fit cursor-pointer items-center gap-1.5 rounded-full bg-clic px-3.5 py-1.5 text-xs font-medium text-white ${upload ? "pointer-events-none opacity-60" : ""}`}>
+            <label className={`mt-2 inline-flex w-fit cursor-pointer items-center gap-1.5 rounded-full bg-clic px-3.5 py-1.5 text-xs font-medium text-onclic ${upload ? "pointer-events-none opacity-60" : ""}`}>
               <input type="file" accept="image/*" className="hidden" onChange={(e) => { addFiles(e.target.files, true); e.target.value = ""; }} />
               {c.photos[0] ? "Changer la photo de fond" : "Choisir une photo de fond"}
             </label>
@@ -617,7 +617,7 @@ function ManualPanel({ id, content: c, edit, addPhotos, daily, score }: ManualPr
             <div key={src} className="relative">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={src} alt="" referrerPolicy="no-referrer" className="aspect-square w-full rounded-xl object-cover" />
-              {i === 0 && <span className="absolute left-1.5 top-1.5 rounded-full bg-clic px-2 py-0.5 text-[10px] font-medium text-white">Fond</span>}
+              {i === 0 && <span className="absolute left-1.5 top-1.5 rounded-full bg-clic px-2 py-0.5 text-[10px] font-medium text-onclic">Fond</span>}
               <div className="absolute bottom-1.5 right-1.5 flex gap-1">
                 {i > 0 && (
                   <button title="Mettre en photo de fond" aria-label="Mettre en photo de fond" onClick={() => edit((d) => { d.photos.splice(i, 1); d.photos.unshift(src); })}

@@ -59,7 +59,7 @@ export function GuaranteeCard({ id, content, busy, onSave }: {
       <div className="mt-3 flex gap-1 rounded-full border border-line p-1 text-xs">
         {([["aucun", "Non"], ["acompte", "Payer d'avance"], ["empreinte", "Carte gardée"]] as const).map(([m, label]) => (
           <button key={m} type="button" onClick={() => setMode(m)}
-            className={`flex-auto whitespace-nowrap rounded-full px-2 py-2 ${mode === m ? "bg-clic text-white" : "text-muted"}`}>{label}</button>
+            className={`flex-auto whitespace-nowrap rounded-full px-2 py-2 ${mode === m ? "bg-clic text-onclic" : "text-muted"}`}>{label}</button>
         ))}
       </div>
       {mode !== "aucun" && (
@@ -118,7 +118,7 @@ export function GuaranteeCard({ id, content, busy, onSave }: {
       {err && <p className="mt-2 text-xs text-red-400">{err}</p>}
 
       <button type="button" disabled={busy || !dirty || (mode !== "aucun" && amount < 1)} onClick={() => onSave({ mode, perPerson: amount, refundHours })}
-        className="mt-3 w-full rounded-full bg-clic py-2.5 text-sm font-medium text-white disabled:opacity-40">
+        className="mt-3 w-full rounded-full bg-clic py-2.5 text-sm font-medium text-onclic disabled:opacity-40">
         Enregistrer
       </button>
       {live && <p className="mt-2 text-center text-xs text-muted">Actif sur votre site ✓</p>}

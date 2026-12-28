@@ -87,7 +87,7 @@ export function LegalStep({ id, brand, city, current, then, onDone, onClose }: P
               <span className="block font-medium">{h.company}{h.form ? <span className="text-white/50"> · {h.form}</span> : null}</span>
               <span className="mt-1 block text-[13px] text-white/55">{h.address}</span>
               <span className="mt-1 block text-[12px] text-white/40">SIRET {spaced(h.siret)}</span>
-              <span className="mt-3 inline-block rounded-full bg-[#ff5b1f] px-4 py-1.5 text-[13px] font-medium text-white">C&apos;est moi · {then}</span>
+              <span className="mt-3 inline-block rounded-full bg-[#ff5b1f] px-4 py-1.5 text-[13px] font-medium text-onclic">C&apos;est moi · {then}</span>
             </button>
           ))}
           {!searching && hits?.length === 0 && (

@@ -36,7 +36,7 @@ export function AcceptTerms({ version }: { version: string }) {
         </p>
         {error && <p className="mt-3 text-sm text-red-400">{error}</p>}
         <button type="button" onClick={accept} disabled={busy}
-          className="mt-5 w-full rounded-full py-3.5 text-base font-semibold text-white transition active:scale-[.98] disabled:opacity-60"
+          className="mt-5 w-full rounded-full py-3.5 text-base font-semibold text-onclic transition active:scale-[.98] disabled:opacity-60"
           style={{ backgroundColor: "#ff5b1f" }}>
           {busy ? "Un instant…" : "J'accepte"}
         </button>

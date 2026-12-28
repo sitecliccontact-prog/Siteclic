@@ -54,7 +54,7 @@ export function PosterEditor({ id, brand, tagline, address, photo, qr, ideas, pa
         <div className="mb-4 space-y-3 print:hidden">
           <div className="flex items-center justify-between">
             <Link href={`/tableau-de-bord/sites/${id}`} className="text-sm text-white/60">← Retour</Link>
-            <button type="button" onClick={() => window.print()} className="rounded-full bg-[#ff5b1f] px-5 py-2.5 text-sm font-medium text-white">Imprimer</button>
+            <button type="button" onClick={() => window.print()} className="rounded-full bg-[#ff5b1f] px-5 py-2.5 text-sm font-medium text-onclic">Imprimer</button>
           </div>
           <div className="flex flex-wrap gap-2">
             {ideas.map((x, i) => <button key={x.label + i} type="button" onClick={() => pick(i)} className={`rounded-full px-3 py-1.5 text-xs ${k === i ? "bg-white text-black" : "border border-white/15 text-white/70"}`}>{x.label}</button>)}

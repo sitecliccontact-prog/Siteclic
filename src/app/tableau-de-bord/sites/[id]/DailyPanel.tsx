@@ -135,7 +135,7 @@ export function DailyPanel({ id, content, onSaved, beforeSave }: Props) {
           {voice.supported && (
             <button type="button" onClick={() => (voice.listening ? voice.stop() : voice.start(text, "long"))}
               aria-label={voice.listening ? "Arrêter la dictée" : "Dicter le menu"}
-              className={`absolute right-2 top-2 grid h-10 w-10 place-items-center rounded-full border transition ${voice.listening ? "border-clic bg-clic text-white" : "border-line text-muted hover:text-ink"}`}>
+              className={`absolute right-2 top-2 grid h-10 w-10 place-items-center rounded-full border transition ${voice.listening ? "border-clic bg-clic text-onclic" : "border-line text-muted hover:text-ink"}`}>
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
                 {voice.listening ? <rect x="7" y="7" width="10" height="10" rx="2" fill="currentColor" /> : <><rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5 11a7 7 0 0 0 14 0M12 18v3" /></>}
               </svg>
@@ -147,7 +147,7 @@ export function DailyPanel({ id, content, onSaved, beforeSave }: Props) {
         <div className="mt-3 flex items-center gap-3">
           <button type="button" disabled={busy !== null || !text.trim()}
             onClick={() => run("menu", { special: { title, text } }, "C'est sur votre site ✓")}
-            className="flex-1 rounded-full bg-clic py-2.5 text-sm font-medium text-white disabled:opacity-40">
+            className="flex-1 rounded-full bg-clic py-2.5 text-sm font-medium text-onclic disabled:opacity-40">
             {busy === "menu" ? "Envoi…" : fresh ? "Mettre à jour" : "Afficher sur mon site"}
           </button>
           {fresh && (
@@ -228,7 +228,7 @@ export function DailyPanel({ id, content, onSaved, beforeSave }: Props) {
             {notesVoice.supported && (
               <button type="button" onClick={() => (notesVoice.listening ? notesVoice.stop() : notesVoice.start(notes, "long"))}
                 aria-label={notesVoice.listening ? "Arrêter la dictée" : "Dicter"}
-                className={`absolute right-2 top-2 grid h-10 w-10 place-items-center rounded-full border transition ${notesVoice.listening ? "border-clic bg-clic text-white" : "border-line text-muted hover:text-ink"}`}>
+                className={`absolute right-2 top-2 grid h-10 w-10 place-items-center rounded-full border transition ${notesVoice.listening ? "border-clic bg-clic text-onclic" : "border-line text-muted hover:text-ink"}`}>
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
                   {notesVoice.listening ? <rect x="7" y="7" width="10" height="10" rx="2" fill="currentColor" /> : <><rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5 11a7 7 0 0 0 14 0M12 18v3" /></>}
                 </svg>
@@ -237,7 +237,7 @@ export function DailyPanel({ id, content, onSaved, beforeSave }: Props) {
           </div>
           <button type="button" disabled={busy !== null || notes === (content.assistant?.notes ?? "")}
             onClick={() => run("notes", { assistant: { notes } }, "C'est noté ✓ L'assistant le sait maintenant.")}
-            className="mt-2 w-full rounded-full bg-clic py-2.5 text-sm font-medium text-white disabled:opacity-40">
+            className="mt-2 w-full rounded-full bg-clic py-2.5 text-sm font-medium text-onclic disabled:opacity-40">
             {busy === "notes" ? "Enregistrement…" : "Enregistrer"}
           </button>
         </div>
@@ -297,7 +297,7 @@ export function DailyPanel({ id, content, onSaved, beforeSave }: Props) {
               )}
               {video.clips.length < 5 && (
                 <button type="button" disabled={busy !== null} onClick={() => clipRef.current?.click()}
-                  className="mt-3 w-full rounded-full bg-clic py-2.5 text-sm font-medium text-white disabled:opacity-40">
+                  className="mt-3 w-full rounded-full bg-clic py-2.5 text-sm font-medium text-onclic disabled:opacity-40">
                   {busy === "video" ? "Envoi…" : video.clips.length ? `+ Ajouter un clip (${video.clips.length}/5)` : "+ Ajouter mes petits clips"}
                 </button>
               )}
@@ -394,7 +394,7 @@ function BookingRules({ groupMax, lastBefore, busy, onSave }: { groupMax: number
           className="w-20 rounded-xl border border-line bg-cream px-3 py-2.5 text-[15px] outline-none focus:border-ink/60" aria-label="Personnes maximum en ligne" />
         <span className="text-sm text-muted">personnes maximum en ligne</span>
         <button type="button" disabled={busy || n === groupMax} onClick={() => onSave({ groupMax: n }, `C'est noté : au-delà de ${n} personnes, on vous appelle ✓`)}
-          className="ml-auto rounded-full bg-clic px-4 py-2.5 text-sm font-medium text-white disabled:opacity-40">OK</button>
+          className="ml-auto rounded-full bg-clic px-4 py-2.5 text-sm font-medium text-onclic disabled:opacity-40">OK</button>
       </div>
       <p className="mt-5 font-medium">Dernière réservation</p>
       <p className="mt-1 text-xs leading-relaxed text-muted">Combien de temps avant la fermeture de chaque service (le midi, le soir) on peut encore réserver.</p>
@@ -425,7 +425,7 @@ function CapacityField({ value, busy, onSave }: { value: number; busy: boolean; 
           className="w-28 rounded-xl border border-line bg-cream px-3 py-2.5 text-[15px] outline-none focus:border-ink/60" />
         <span className="text-sm text-muted">couverts</span>
         <button type="button" disabled={busy || n === value} onClick={() => onSave(n)}
-          className="ml-auto rounded-full bg-clic px-4 py-2.5 text-sm font-medium text-white disabled:opacity-40">
+          className="ml-auto rounded-full bg-clic px-4 py-2.5 text-sm font-medium text-onclic disabled:opacity-40">
           Enregistrer
         </button>
       </div>

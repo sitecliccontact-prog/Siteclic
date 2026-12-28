@@ -19,7 +19,7 @@ export function AgendaCard({ sites, origin }: { sites: { id: string; name: strin
           <div key={s.id} className="mt-4 space-y-2">
             {sites.length > 1 && <p className="text-sm font-medium">{s.name}</p>}
             <a href={`https://calendar.google.com/calendar/render?cid=${encodeURIComponent(`webcal://${path}`)}`} target="_blank" rel="noreferrer"
-              className="flex items-center justify-center gap-2 rounded-full bg-clic py-3 text-sm font-medium text-white">
+              className="flex items-center justify-center gap-2 rounded-full bg-clic py-3 text-sm font-medium text-onclic">
               Ajouter à Google Agenda
             </a>
             <div className="flex gap-2">
