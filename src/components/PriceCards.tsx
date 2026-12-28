@@ -144,21 +144,21 @@ export function SimplePricing({ trialPass }: { trialPass?: boolean }) {
   const [hosting, pro] = PLANS;
   return (
     <div>
-      <div className="rounded-[2rem] border border-clic/50 bg-card p-7 text-center shadow-[0_40px_80px_-40px_rgba(255,91,31,.45)] sm:p-10">
-        <p className="font-display text-4xl font-semibold leading-tight tracking-tight sm:text-5xl">
+      <div className="border-t-2 border-clic pt-8">
+        <p className="font-display text-4xl font-bold leading-tight tracking-tight sm:text-6xl">
           <span className="whitespace-nowrap">{site.price}</span> pour créer votre site,<br className="hidden sm:block" /> puis <span className="whitespace-nowrap">{hosting.month}</span> par mois.
         </p>
-        <p className="mx-auto mt-4 max-w-md text-muted">
+        <p className="mt-4 max-w-lg text-lg text-muted">
           Gratuit pour essayer : vous créez et regardez votre site sans payer. Sans engagement.
           {trialPass ? <> Ou un essai complet pour {TRIAL_PASS.price}.</> : null}
         </p>
       </div>
 
-      <div className="mt-6 grid gap-4 md:grid-cols-3">
+      <div className="mt-10 grid divide-y divide-line overflow-hidden rounded-3xl border border-line bg-card md:grid-cols-3 md:divide-x md:divide-y-0">
         {PLANS.map((p) => (
-          <div key={p.id} className={`flex flex-col rounded-[2rem] border bg-card p-6 ${p.highlight ? "border-clic/60" : "border-line"}`}>
+          <div key={p.id} className={`flex flex-col p-6 sm:p-8 ${p.highlight ? "bg-clic/10" : ""}`}>
             <div className="flex items-center justify-between gap-2">
-              <p className="font-medium">{p.name}</p>
+              <h3 className="font-display text-xl font-semibold">{p.name}</h3>
               {p.highlight && <span className="rounded-full bg-clic px-3 py-1 text-xs font-medium text-onclic">Conseillé</span>}
             </div>
             <p className="mt-3 flex items-baseline gap-x-2">
@@ -175,10 +175,9 @@ export function SimplePricing({ trialPass }: { trialPass?: boolean }) {
         ))}
       </div>
 
-      <div className="mt-6 rounded-[2rem] border border-line bg-card/60 p-6 sm:p-7">
-        <p className="text-xs font-medium uppercase tracking-[.2em] text-clic">Exemple : un restaurant</p>
-        <p className="mt-2 text-[15px] leading-relaxed">
-          Site {site.price} une fois + formule {pro.name} {pro.month} par mois : réservations en ligne, plan de salle, menu du jour, avis et horaires.
+      <div className="mt-8 max-w-3xl">
+        <p className="leading-relaxed text-muted">
+          <strong className="font-semibold text-ink">Par exemple, pour un restaurant :</strong> site {site.price} une fois + formule {pro.name} {pro.month} par mois : réservations en ligne, plan de salle, menu du jour, avis et horaires.
           L&apos;assistant IA qui prend les réservations à toute heure est en plus, seulement si vous le voulez : packs dès {AI_PLANS[0].price}, sans abonnement.
         </p>
       </div>

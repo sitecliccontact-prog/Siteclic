@@ -252,3 +252,18 @@ h1.font-display em {
 .sk::after { content: ""; position: absolute; inset: 0; transform: translateX(-100%); background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--ink) 8%, transparent), transparent); animation: sk 1.3s linear infinite; }
 @keyframes sk { to { transform: translateX(100%); } }
 @media (prefers-reduced-motion: reduce) { .sk::after { animation: none; } }
+
+/* ===== Accueil : police des titres, appui des boutons, démonstration « écrivez, ça change » ===== */
+.home h1.font-display, .home h2.font-display { font-weight: 700; letter-spacing: -0.035em; }
+.press { transition: transform .16s cubic-bezier(.2,.7,.2,1), background-color .2s, border-color .2s, color .2s; }
+.press:active { transform: scale(.97); }
+.demo-fold { display: grid; grid-template-rows: 0fr; opacity: 0; visibility: hidden; transition: grid-template-rows .38s cubic-bezier(.2,.7,.2,1), opacity .25s, visibility 0s .38s; }
+.demo-fold > * { min-height: 0; }
+.demo-fold.is-open { grid-template-rows: 1fr; opacity: 1; visibility: visible; transition-delay: 0s; }
+.demo-mark { color: #23180f; padding: .1em .3em; margin-right: -.3em; border-radius: .2em; background: linear-gradient(#ffb48f, #ffb48f) no-repeat 0 0 / 100% 100%; animation: demo-mark .45s cubic-bezier(.2,.7,.2,1); }
+@keyframes demo-mark { from { background-size: 0 100%; } }
+@media (prefers-reduced-motion: reduce) {
+  .press, .demo-fold { transition: none; }
+  .press:active { transform: none; }
+  .demo-mark { animation: none; }
+}
