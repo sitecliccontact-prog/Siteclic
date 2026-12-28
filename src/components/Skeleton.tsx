@@ -17,7 +17,7 @@ function Frame({ wide, children }: { wide?: boolean; children: React.ReactNode }
 export function DashboardSkeleton() {
   return (
     <Frame wide>
-      <div className="sk mt-16 h-4 w-36 sm:mt-24" />
+      <div className="sk mt-9 h-4 w-36 sm:mt-24" />
       <div className="sk mt-5 h-11 w-4/5 max-w-lg sm:h-14" />
       <div className="sk mt-5 h-5 w-3/5 max-w-sm" />
       <div className="mt-14 grid gap-3 sm:grid-cols-2">

@@ -108,7 +108,7 @@ export default async function Dashboard() {
         </div>
       </header>
 
-      <section className="mx-auto mt-16 max-w-5xl sm:mt-24">
+      <section className="mx-auto mt-9 max-w-5xl sm:mt-24">
         <p className="rise flex items-center gap-2 text-sm font-medium text-ink/70">
           <span className="h-1.5 w-1.5 rounded-full bg-clic" />
           {todayLabel()}
