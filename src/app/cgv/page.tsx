@@ -4,7 +4,11 @@ import { LegalPage, Section } from "@/components/LegalPage";
 import { LEGAL, LEGAL_PENDING } from "@/lib/legal";
 import { AI_FREE, AI_PLANS, BOOKING_FEE, VIDEO_CREDITS, VIDEO_INCLUDED, VIDEO_PACKS, EDIT_PACKS, EDITS_PER_SITE, HOSTING, OFFERS, OPTIONS, PLAN_OF, PLANS } from "@/lib/pricing";
 
-export const metadata: Metadata = { title: "Conditions générales de vente · SiteClic" };
+export const metadata: Metadata = {
+  title: "Conditions générales de vente · SiteClic",
+  description: "Prix, engagement, résiliation, remboursement et propriété de votre site : les conditions de vente de SiteClic.",
+  alternates: { canonical: "/cgv" },
+};
 
 /* Conditions générales de vente. Les prix viennent de src/lib/pricing.ts et l'identité de l'entreprise de src/lib/legal.ts :
    rien à recopier ici quand un prix ou le SIRET change. Modèle à faire relire par un professionnel avant les premières ventes. */

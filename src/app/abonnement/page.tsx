@@ -45,7 +45,7 @@ export default async function SubscriptionPage({ searchParams }: { searchParams:
               <p className="mt-3 text-sm text-amber-300">Le dernier paiement n&apos;est pas passé. Mettez à jour votre carte pour garder votre site en ligne.</p>
             )}
             <div className="mt-6 flex flex-wrap gap-3">
-              <Link href={retour} className="rounded-full bg-clic px-5 py-3 font-medium text-white">Continuer</Link>
+              <Link href={retour} className="rounded-full bg-clic px-5 py-3 font-medium text-onclic">Continuer</Link>
               <ManageButton className="rounded-full border border-line px-5 py-3 font-medium hover:border-ink/40" />
             </div>
           </div>

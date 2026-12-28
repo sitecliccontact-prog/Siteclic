@@ -78,14 +78,14 @@ export function FloorEditor({ enabled, tables: initial, busy, onSave }: Props) {
               <button key={t.id} type="button"
                 onPointerDown={(e) => { (e.target as HTMLElement).setPointerCapture?.(e.pointerId); drag.current = { id: t.id, moved: false }; setSel(t.id); }}
                 className={`absolute grid -translate-x-1/2 -translate-y-1/2 place-content-center border-2 text-center transition-colors ${SIZE[t.shape]} ${
-                  sel === t.id ? "border-clic bg-clic text-white shadow-[0_8px_24px_-6px_var(--clic)]" : "border-white/30 bg-[#232326] text-white"}`}
+                  sel === t.id ? "border-clic bg-clic text-onclic shadow-[0_8px_24px_-6px_var(--clic)]" : "border-white/30 bg-[#232326] text-white"}`}
                 style={{ left: `${t.x}%`, top: `${t.y}%` }}>
                 <span className="text-xs font-semibold leading-none">{t.label}</span>
                 <span className="text-[9px] leading-tight opacity-70">{t.seats} pl.</span>
               </button>
             ))}
             {!tables.length && (
-              <button type="button" onClick={() => change(SAMPLE)} className="absolute inset-0 m-auto h-fit w-fit rounded-full bg-clic px-4 py-2 text-sm font-medium text-white">
+              <button type="button" onClick={() => change(SAMPLE)} className="absolute inset-0 m-auto h-fit w-fit rounded-full bg-clic px-4 py-2 text-sm font-medium text-onclic">
                 Commencer avec un plan exemple
               </button>
             )}
@@ -129,7 +129,7 @@ export function FloorEditor({ enabled, tables: initial, busy, onSave }: Props) {
 
           <button type="button" disabled={busy || !dirty || tables.some((t) => !t.label.trim())}
             onClick={() => onSave({ enabled: true, tables }).then(() => setDirty(false))}
-            className="mt-3 w-full rounded-full bg-clic py-2.5 text-sm font-medium text-white disabled:opacity-40">
+            className="mt-3 w-full rounded-full bg-clic py-2.5 text-sm font-medium text-onclic disabled:opacity-40">
             {dirty ? "Enregistrer le plan" : "Plan enregistré ✓"}
           </button>
         </div>

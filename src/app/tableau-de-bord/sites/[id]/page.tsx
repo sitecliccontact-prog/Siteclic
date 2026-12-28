@@ -22,7 +22,9 @@ export default async function EditPage({ params, searchParams }: { params: Promi
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect((await publicPathForSite(id)) ?? "/connexion");
-  const { data } = await supabase.from("sites").select("*").eq("id", id).maybeSingle();
+  const { data, error } = await supabase.from("sites").select("*").eq("id", id).maybeSingle();
+  // Base injoignable : écran « Réessayer » (22P02 = adresse mal copiée, là c'est bien « page introuvable »).
+  if (error && error.code !== "22P02") throw new Error(`Lecture du site impossible (${error.code})`);
   const content = parseStoredContent(data?.content);
   if (!content) {
     // Lien de l'éditeur ouvert par quelqu'un d'autre (lien partagé par erreur) : on montre le vrai site en ligne.

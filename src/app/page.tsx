@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { SimplePricing } from "@/components/PriceCards";
 import { billingEnabled } from "@/lib/billing/stripe";
@@ -5,12 +6,47 @@ import { Logo } from "@/components/Logo";
 import { HeroBuilder } from "@/components/HeroBuilder";
 import { HowItWorksVideo } from "@/components/HowItWorksVideo";
 import { SHOWCASES } from "@/lib/site/showcase";
+import { ldJson } from "@/lib/site/structured";
+import { OFFERS, PLANS } from "@/lib/pricing";
+
+const TITLE = "Créer le site internet de votre commerce avec l'IA | SiteClic";
+const DESCRIPTION = `Restaurant, boulangerie, salon de coiffure : décrivez votre commerce, l'IA crée votre site en quelques minutes. Aperçu gratuit, ${OFFERS[0].price} pour le mettre en ligne.`;
+
+export const metadata: Metadata = {
+  title: { absolute: TITLE },
+  description: DESCRIPTION,
+  alternates: { canonical: "/" },
+};
+
+/* Fiche de SiteClic lue par Google et les assistants IA. Les prix viennent de pricing.ts : jamais de chiffre recopié ici. */
+const URL_HOME = "https://siteclic.vercel.app";
+const euros = (cents: number) => (cents / 100).toFixed(2);
+const homeLd = {
+  "@context": "https://schema.org",
+  "@graph": [
+    { "@type": "Organization", "@id": `${URL_HOME}/#organisation`, name: "SiteClic", url: URL_HOME, logo: `${URL_HOME}/icon.png`, email: "siteclic.contact@gmail.com" },
+    { "@type": "WebSite", "@id": `${URL_HOME}/#site`, name: "SiteClic", url: URL_HOME, inLanguage: "fr-FR", publisher: { "@id": `${URL_HOME}/#organisation` } },
+    {
+      "@type": "SoftwareApplication", name: "SiteClic", url: URL_HOME, applicationCategory: "BusinessApplication", operatingSystem: "Web",
+      description: DESCRIPTION, publisher: { "@id": `${URL_HOME}/#organisation` },
+      offers: [
+        { "@type": "Offer", name: `${OFFERS[0].name} (paiement unique)`, price: euros(OFFERS[0].cents), priceCurrency: "EUR" },
+        ...PLANS.map((p) => ({
+          "@type": "Offer", name: `Formule ${p.name}`, description: p.tagline, price: euros(p.monthCents), priceCurrency: "EUR",
+          priceSpecification: { "@type": "UnitPriceSpecification", price: euros(p.monthCents), priceCurrency: "EUR", unitText: "mois" },
+        })),
+      ],
+    },
+  ],
+};
 
 const trades = ["Restaurants", "Boulangeries", "Coiffeurs", "Fleuristes", "Instituts de beauté", "Cafés", "Artisans", "Boutiques"];
 
 export default function Home() {
   return (
     <main className="overflow-x-clip">
+      <script type="application/ld+json" dangerouslySetInnerHTML={ldJson(homeLd)} />
+      <a href="#contenu" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-full focus:bg-ink focus:px-5 focus:py-3 focus:text-cream">Aller au contenu</a>
       <Nav />
       <Hero />
       <Trades />
@@ -34,7 +70,7 @@ function Nav() {
     <header className="sticky top-0 z-30 border-b border-line/60 bg-cream/80 backdrop-blur-md">
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-5">
         <Logo />
-        <nav className="hidden items-center gap-8 text-sm text-muted md:flex">
+        <nav aria-label="Sections de la page" className="hidden items-center gap-8 text-sm text-muted md:flex [&_a]:py-2">
           <a href="#exemples" className="hover:text-ink">Exemples</a>
           <a href="#comment" className="hover:text-ink">Comment ça marche</a>
           <a href="#tarif" className="hover:text-ink">Tarifs</a>
@@ -45,7 +81,7 @@ function Nav() {
             <span className="sm:hidden">Connexion</span>
             <span className="hidden sm:inline">Se connecter</span>
           </Link>
-          <Link href="/inscription" className="rounded-full bg-ink px-4 py-2 text-sm font-medium text-cream transition hover:bg-black">
+          <Link href="/inscription" className="rounded-full bg-ink px-4 py-2 text-sm font-medium text-cream transition hover:bg-white">
             Créer mon site
           </Link>
         </div>
@@ -57,11 +93,11 @@ function Nav() {
 /* ---------- Hero ---------- */
 function Hero() {
   return (
-    <section className="grain relative">
+    <section id="contenu" className="grain relative">
       <div className="mx-auto grid max-w-6xl items-center gap-14 px-5 pb-16 pt-12 md:grid-cols-[1.1fr_1fr] md:pt-24">
         <div>
           <p className="rise inline-flex items-center gap-2 rounded-full border border-line bg-card/70 px-3 py-1 text-xs font-medium text-muted">
-            <span className="h-1.5 w-1.5 rounded-full bg-clic" /> Pour les commerces de quartier
+            <span className="h-1.5 w-1.5 rounded-full bg-clic" /> Création de site internet pour les commerces
           </p>
           <h1 className="rise rise-2 mt-6 font-display text-[2.9rem] font-semibold leading-[1.02] tracking-tight sm:text-6xl md:text-[4.4rem]">
             L&apos;élégance d&apos;une agence.{" "}
@@ -72,7 +108,7 @@ function Hero() {
             plus beau. Ensuite, vous le modifiez simplement en écrivant.
           </p>
           <div className="rise rise-3 mt-9 flex flex-col gap-3 sm:flex-row">
-            <Link href="/inscription" className="rounded-full bg-clic px-7 py-4 text-center font-medium text-white shadow-[0_10px_30px_-10px_rgba(255,91,31,.6)] transition hover:bg-clic-dark">
+            <Link href="/inscription" className="rounded-full bg-clic px-7 py-4 text-center font-medium text-onclic shadow-[0_10px_30px_-10px_rgba(255,91,31,.6)] transition hover:bg-clic-dark">
               Créer mon site gratuitement
             </Link>
             <a href="#exemples" className="rounded-full border border-ink/15 px-7 py-4 text-center font-medium transition hover:border-ink">
@@ -106,14 +142,14 @@ function Trades() {
 function Examples() {
   return (
     <section id="exemples" className="mx-auto max-w-6xl scroll-mt-20 px-5 pb-10 pt-20">
-      <SectionTitle eyebrow="Exemples" title="Voyez à quoi ressemble un site SiteClic." />
+      <SectionTitle title="Voyez à quoi ressemble un site SiteClic." />
       <p className="mx-auto mt-4 max-w-xl text-center text-lg text-muted">Ouvrez-les, faites défiler, essayez les boutons : ce sont de vrais sites.</p>
       <div className="mt-12 grid gap-5 md:grid-cols-3">
         {SHOWCASES.map((s) => (
           <Link key={s.slug} href={`/exemples/${s.slug}`} className="group block overflow-hidden rounded-3xl border border-line bg-card transition hover:-translate-y-1 hover:shadow-[0_30px_60px_-35px_rgba(18,19,26,.45)]">
-            <div className="relative aspect-[4/5] overflow-hidden bg-ink">
+            <div className="relative aspect-[4/5] overflow-hidden bg-sand">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={s.cover} alt={`Site d'exemple ${s.content.brand.name}`} loading="lazy" className="h-full w-full object-cover transition duration-700 group-hover:scale-105" />
+              <img src={s.cover} alt={`Site d'exemple ${s.content.brand.name}`} width={800} height={1000} loading="lazy" className="h-full w-full object-cover transition duration-700 group-hover:scale-105" />
               <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/10 to-transparent" />
               <div className="absolute inset-x-0 bottom-0 p-6 text-white">
                 <p className="text-xs font-medium uppercase tracking-[0.18em] text-white/70">{s.trade} · {s.city}</p>
@@ -142,7 +178,7 @@ function HowItWorks() {
   ];
   return (
     <section id="comment" className="mx-auto max-w-6xl scroll-mt-20 px-5 py-24">
-      <SectionTitle eyebrow="Comment ça marche" title="Trois étapes, aucune technique." />
+      <SectionTitle title="Trois étapes, aucune technique." />
       <div className="mt-14 grid gap-5 md:grid-cols-3">
         {steps.map((s) => (
           <div key={s.n} className="rounded-3xl border border-line bg-card p-8">
@@ -161,15 +197,23 @@ function TwoWays() {
   return (
     <section className="bg-sand/60">
       <div className="mx-auto max-w-6xl px-5 py-24">
-        <SectionTitle eyebrow="Deux façons de commencer" title="Partez de zéro, ou de votre site actuel." />
+        <SectionTitle title="Partez de zéro, ou de votre site actuel." />
         <div className="mt-14 grid gap-5 md:grid-cols-2">
           <div className="rounded-3xl bg-ink p-9 text-cream">
-            <p className="text-sm font-medium uppercase tracking-[0.18em] text-clic">Pas encore de site ?</p>
+            <p className="text-sm font-medium uppercase tracking-[0.18em] text-[#b8360a]">Pas encore de site ?</p>
             <h3 className="mt-4 font-display text-3xl font-semibold">Créez-le avec l&apos;IA</h3>
             <p className="mt-3 leading-relaxed text-cream/70">
               Répondez à quelques questions et découvrez votre site en quelques minutes. L&apos;aperçu est gratuit : vous ne payez que
               si vous le mettez en ligne.
             </p>
+            <dl className="mt-7 divide-y divide-cream/10 rounded-2xl border border-cream/10 px-4 text-sm">
+              {[["Votre métier ?", "Boulangerie"], ["Votre ville ?", "Bandol"], ["Que proposez-vous ?", "Pain au levain, croissants"]].map(([q, a]) => (
+                <div key={q} className="flex items-baseline justify-between gap-4 py-3">
+                  <dt className="shrink-0 text-cream/65">{q}</dt>
+                  <dd className="text-right font-medium">{a}</dd>
+                </div>
+              ))}
+            </dl>
           </div>
           <div className="rounded-3xl border border-line bg-card p-9">
             <p className="text-sm font-medium uppercase tracking-[0.18em] text-clic">Votre site a vieilli ?</p>
@@ -214,7 +258,7 @@ function EditByWriting() {
     <section className="mx-auto max-w-6xl px-5 py-24">
       <div className="grid items-center gap-14 md:grid-cols-2">
         <div>
-          <SectionTitle eyebrow="Modifiez en écrivant" title="Votre site change quand votre commerce change." align="left" />
+          <SectionTitle title="Votre site change quand votre commerce change." align="left" />
           <p className="mt-5 max-w-md text-lg leading-relaxed text-muted">
             Plus besoin d&apos;appeler quelqu&apos;un ni de chercher le bon bouton. Écrivez ce que vous voulez, comme dans un message :
             c&apos;est fait en quelques secondes.
@@ -225,7 +269,7 @@ function EditByWriting() {
             <div key={q} className="space-y-2">
               <div className="ml-auto w-fit max-w-[85%] rounded-2xl rounded-br-md bg-ink px-4 py-3 text-[15px] text-cream">{q}</div>
               <div className="flex w-fit max-w-[85%] items-start gap-2 rounded-2xl rounded-bl-md bg-sand px-4 py-3 text-[15px]">
-                <span className="mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full bg-clic text-[10px] text-white">✓</span>
+                <span className="mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full bg-clic text-[10px] text-onclic">✓</span>
                 {a}
               </div>
             </div>
@@ -277,7 +321,7 @@ function Faq() {
   ];
   return (
     <section id="questions" className="mx-auto max-w-3xl scroll-mt-20 px-5 py-24">
-      <SectionTitle eyebrow="Questions fréquentes" title="Vous vous demandez peut-être…" />
+      <SectionTitle title="Questions fréquentes" />
       <div className="mt-12 divide-y divide-line border-y border-line">
         {qs.map(([q, a]) => (
           <details key={q} className="group py-5">
@@ -304,7 +348,7 @@ function About() {
   return (
     <section id="qui-sommes-nous" className="scroll-mt-20 px-5 pb-24">
       <div className="mx-auto max-w-6xl rounded-[2.5rem] bg-ink px-6 py-16 text-cream sm:px-12">
-        <p className="text-sm font-medium uppercase tracking-[0.18em] text-clic">Qui sommes-nous</p>
+        <p className="text-sm font-medium uppercase tracking-[0.18em] text-[#b8360a]">Qui sommes-nous</p>
         <h2 className="mt-3 max-w-3xl font-display text-4xl font-semibold tracking-tight sm:text-5xl">
           SiteClic est né dans le Var, pour les commerces de quartier.
         </h2>
@@ -335,7 +379,7 @@ function FinalCta() {
           Votre commerce mérite d&apos;être vu.
         </h2>
         <p className="mx-auto mt-4 max-w-md text-lg text-muted">Découvrez votre futur site dans quelques minutes. C&apos;est gratuit.</p>
-        <Link href="/inscription" className="mt-9 inline-block rounded-full bg-clic px-8 py-4 font-medium text-white transition hover:bg-clic-dark">
+        <Link href="/inscription" className="mt-9 inline-block rounded-full bg-clic px-8 py-4 font-medium text-onclic transition hover:bg-clic-dark">
           Créer mon site gratuitement
         </Link>
       </div>
@@ -348,7 +392,7 @@ function Footer() {
     <footer className="border-t border-line">
       <div className="mx-auto flex max-w-6xl flex-col items-start justify-between gap-4 px-5 py-10 text-sm text-muted sm:flex-row sm:items-center">
         <Logo />
-        <nav className="flex flex-wrap gap-x-5 gap-y-2">
+        <nav aria-label="Informations" className="flex flex-wrap gap-x-5 [&_a]:py-2">
           <a href="mailto:siteclic.contact@gmail.com" className="hover:text-ink">siteclic.contact@gmail.com</a>
           <Link href="/mentions-legales" className="hover:text-ink">Mentions légales</Link>
           <Link href="/confidentialite" className="hover:text-ink">Confidentialité</Link>
@@ -360,11 +404,10 @@ function Footer() {
   );
 }
 
-function SectionTitle({ eyebrow, title, align = "center" }: { eyebrow: string; title: string; align?: "center" | "left" }) {
+function SectionTitle({ title, align = "center" }: { title: string; align?: "center" | "left" }) {
   return (
     <div className={align === "center" ? "text-center" : ""}>
-      <p className="text-sm font-medium uppercase tracking-[0.18em] text-clic">{eyebrow}</p>
-      <h2 className={`mt-3 font-display text-4xl font-semibold tracking-tight sm:text-5xl ${align === "center" ? "mx-auto max-w-2xl" : ""}`}>
+      <h2 className={`font-display text-4xl font-semibold tracking-tight sm:text-5xl ${align === "center" ? "mx-auto max-w-2xl" : ""}`}>
         {title}
       </h2>
     </div>

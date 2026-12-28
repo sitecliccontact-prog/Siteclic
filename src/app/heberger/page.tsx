@@ -21,12 +21,12 @@ export default async function HostingShortcut() {
         {!user ? (
           <>
             <p className="mt-3 text-white/65">Connectez-vous d&apos;abord à votre compte SiteClic, puis rouvrez ce lien.</p>
-            <Link href="/connexion" className="mt-6 inline-block w-full rounded-full bg-[#ff5b1f] px-6 py-4 font-semibold text-white">Me connecter</Link>
+            <Link href="/connexion" className="mt-6 inline-block w-full rounded-full bg-[#ff5b1f] px-6 py-4 font-semibold text-onclic">Me connecter</Link>
           </>
         ) : !sites.length ? (
           <>
             <p className="mt-3 text-white/65">Vous n&apos;avez pas encore de site. Créez-le d&apos;abord, puis revenez ici.</p>
-            <Link href="/tableau-de-bord" className="mt-6 inline-block w-full rounded-full bg-[#ff5b1f] px-6 py-4 font-semibold text-white">Mes sites</Link>
+            <Link href="/tableau-de-bord" className="mt-6 inline-block w-full rounded-full bg-[#ff5b1f] px-6 py-4 font-semibold text-onclic">Mes sites</Link>
           </>
         ) : (
           <>

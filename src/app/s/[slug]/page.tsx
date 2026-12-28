@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { SiteRenderer } from "@/components/site/SiteRenderer";
 import { getPublishedSite } from "@/lib/site/published";
-import { faqItems, socialUrl } from "@/lib/site/schema";
+import { faqItems } from "@/lib/site/schema";
+import { businessJsonLd, ldJson } from "@/lib/site/structured";
 
 // La page est gardée en mémoire et rafraîchie dès que le client publie une modification.
 export const revalidate = 3600;
@@ -35,22 +36,7 @@ export default async function PublishedSite({ params }: Props) {
   const { content } = site;
   if (!site.available) return <Unavailable name={content.brand.name} />;
 
-  const jsonLd = {
-    "@context": "https://schema.org",
-    "@type": "LocalBusiness",
-    name: content.brand.name,
-    description: content.seo.description || content.hero.subtitle,
-    address: content.contact.address || undefined,
-    telephone: content.contact.phone || undefined,
-    email: content.contact.email || undefined,
-    image: content.photos[0] || undefined,
-    url: `https://siteclic.vercel.app/s/${slug}`,
-    sameAs: [socialUrl("instagram", content.links?.instagram), socialUrl("facebook", content.links?.facebook)].filter(Boolean),
-    openingHours: content.hours.length ? content.hours.map((h) => `${h.days} ${h.time}`).join(" ; ") : undefined,
-    // Option « Bien sortir sur Google » : mots-clés et ville travaillés par l'IA.
-    keywords: content.seoLocal?.keywords.length ? content.seoLocal.keywords.join(", ") : undefined,
-    areaServed: content.seoLocal?.city || undefined,
-  };
+  const jsonLd = businessJsonLd(content, `https://siteclic.vercel.app/s/${slug}`);
 
   const faq = faqItems(content);
   const faqLd = faq.length ? {
@@ -61,8 +47,8 @@ export default async function PublishedSite({ params }: Props) {
 
   return (
     <>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
-      {faqLd && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faqLd).replace(/</g, "\\u003c") }} />}
+      <script type="application/ld+json" dangerouslySetInnerHTML={ldJson(jsonLd)} />
+      {faqLd && <script type="application/ld+json" dangerouslySetInnerHTML={ldJson(faqLd)} />}
       <SiteRenderer content={content} credit slug={slug} />
     </>
   );

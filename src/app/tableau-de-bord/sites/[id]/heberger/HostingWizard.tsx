@@ -148,7 +148,7 @@ export function HostingWizard({ id, name, demo }: { id: string; name: string; de
         {/* Le guide : lit l'étape à voix haute, et l'aide IA répond si on bloque. */}
         <section className="mt-6 rounded-3xl border border-[#ff5b1f]/40 bg-gradient-to-b from-[#ff5b1f]/[.12] to-transparent p-5" aria-live="polite">
           <div className="flex items-center gap-3">
-            <span className="relative grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[#ff5b1f] text-white">
+            <span className="relative grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[#ff5b1f] text-onclic">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M12 3l1.9 4.6L19 9.5l-4 3.4 1.2 5.1L12 15.4 7.8 18l1.2-5.1-4-3.4 5.1-1.9z" /></svg>
               <span className="absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full border-2 border-[#1a0f0a] bg-emerald-400" />
             </span>
@@ -160,7 +160,7 @@ export function HostingWizard({ id, name, demo }: { id: string; name: string; de
           <p className="mt-4 text-[15px] leading-relaxed text-white/90">{line}</p>
           <div className="mt-4 grid grid-cols-2 gap-2">
             <button type="button" onClick={listen}
-              className={`flex items-center justify-center gap-2 rounded-full border px-4 py-3 text-sm font-medium ${talking ? "border-[#ff5b1f] bg-[#ff5b1f] text-white" : "border-white/20 text-white/85"}`}>
+              className={`flex items-center justify-center gap-2 rounded-full border px-4 py-3 text-sm font-medium ${talking ? "border-[#ff5b1f] bg-[#ff5b1f] text-onclic" : "border-white/20 text-white/85"}`}>
               <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M4 9v6h4l5 4V5L8 9z" /><path d="M16.5 8.5a5 5 0 0 1 0 7" /></svg>
               {talking ? "Arrêter" : "Écouter"}
             </button>
@@ -180,7 +180,7 @@ export function HostingWizard({ id, name, demo }: { id: string; name: string; de
             <p className="mt-3 break-all font-display text-2xl font-bold tracking-tight">{status.url?.replace(/^https?:\/\//, "")}</p>
             {status.account && <p className="mt-1 text-sm text-white/55">Compte Netlify : {status.account}</p>}
             <div className="mt-5 grid gap-2 sm:grid-cols-2">
-              <a href={status.url ?? "#"} target="_blank" rel="noreferrer" className={`${btn} bg-[#ff5b1f] text-white`}>Voir mon site</a>
+              <a href={status.url ?? "#"} target="_blank" rel="noreferrer" className={`${btn} bg-[#ff5b1f] text-onclic`}>Voir mon site</a>
               <button type="button" onClick={() => copy(status.url ?? "", "url")} className={`${btn} border border-white/20`}>{copied === "url" ? "Adresse copiée ✓" : "Copier l'adresse"}</button>
             </div>
             {status.lastError && <p role="alert" className="mt-4 rounded-2xl bg-red-500/10 p-3 text-sm text-red-300">{status.lastError}</p>}
@@ -202,7 +202,7 @@ export function HostingWizard({ id, name, demo }: { id: string; name: string; de
               {/* Étape 1 */}
               <StepCard n={1} step={step} title="Créez votre compte Netlify (gratuit)" onOpen={() => setStep(1)}>
                 <p>Netlify est un hébergeur connu et gratuit. Le compte est <strong className="text-white">à votre nom</strong> : votre site vous appartient.</p>
-                <a href={SIGNUP} target="_blank" rel="noreferrer" className={`${btn} mt-4 bg-[#ff5b1f] text-white`}>Ouvrir Netlify ↗</a>
+                <a href={SIGNUP} target="_blank" rel="noreferrer" className={`${btn} mt-4 bg-[#ff5b1f] text-onclic`}>Ouvrir Netlify ↗</a>
                 <ul className="mt-4 space-y-1.5">
                   <li>1. Touchez <Q>Sign up with Google</Q> (le plus simple).</li>
                   <li>2. Netlify pose des questions ? Répondez au plus simple ou touchez <Q>Skip</Q>.</li>
@@ -217,13 +217,13 @@ export function HostingWizard({ id, name, demo }: { id: string; name: string; de
                 {status.oauth ? (
                   <>
                     <p>Netlify vous demande si SiteClic peut déposer votre site sur votre compte. Touchez <Q>Authorize</Q> : vous revenez ici tout seul.</p>
-                    <button type="button" onClick={connectOauth} className={`${btn} mt-4 bg-[#ff5b1f] text-white`}>Relier mon compte Netlify</button>
+                    <button type="button" onClick={connectOauth} className={`${btn} mt-4 bg-[#ff5b1f] text-onclic`}>Relier mon compte Netlify</button>
                     <button type="button" onClick={() => setStep(3)} className="mt-3 w-full text-center text-sm text-white/50 underline underline-offset-4">Ça ne marche pas : je préfère coller un code</button>
                   </>
                 ) : (
                   <>
                     <p>Ce code permet à SiteClic de déposer votre site sur votre compte. Rien d&apos;autre.</p>
-                    <a href={TOKENS} target="_blank" rel="noreferrer" className={`${btn} mt-4 bg-[#ff5b1f] text-white`}>Ouvrir la page des codes ↗</a>
+                    <a href={TOKENS} target="_blank" rel="noreferrer" className={`${btn} mt-4 bg-[#ff5b1f] text-onclic`}>Ouvrir la page des codes ↗</a>
                     <ul className="mt-4 space-y-1.5">
                       <li>1. Touchez <Q>New access token</Q>.</li>
                       <li>2. Dans la case du nom, écrivez :</li>
@@ -256,7 +256,7 @@ export function HostingWizard({ id, name, demo }: { id: string; name: string; de
                     <Link href="/cgv#heberger-soi-meme" target="_blank" className="text-[#ff5b1f] underline underline-offset-2">Conditions</Link>
                   </span>
                 </label>
-                <button type="button" disabled={busy || !agree || token.trim().length < 10} onClick={() => send(token)} className={`${btn} mt-4 bg-[#ff5b1f] text-white`}>
+                <button type="button" disabled={busy || !agree || token.trim().length < 10} onClick={() => send(token)} className={`${btn} mt-4 bg-[#ff5b1f] text-onclic`}>
                   {busy ? WAIT[wait] : "Mettre mon site en ligne chez moi"}
                 </button>
                 {busy && <p className="mt-2 text-center text-xs text-white/50">Gardez cette page ouverte, environ une minute.</p>}
@@ -296,7 +296,7 @@ function StepCard({ n, step, title, onOpen, children }: { n: Step; step: Step; t
   return (
     <li className={`rounded-3xl border p-5 transition ${open ? "border-white/20 bg-white/[.04]" : "border-white/10"}`}>
       <button type="button" onClick={onOpen} className="flex w-full items-center gap-3 text-left" aria-expanded={open}>
-        <span className={`grid h-8 w-8 shrink-0 place-items-center rounded-full text-sm font-bold ${past ? "bg-emerald-400 text-[#0b0b0d]" : open ? "bg-[#ff5b1f] text-white" : "bg-white/10 text-white/60"}`}>
+        <span className={`grid h-8 w-8 shrink-0 place-items-center rounded-full text-sm font-bold ${past ? "bg-emerald-400 text-[#0b0b0d]" : open ? "bg-[#ff5b1f] text-onclic" : "bg-white/10 text-white/60"}`}>
           {past ? "✓" : n}
         </span>
         <span className={`font-semibold ${open ? "text-white" : "text-white/60"}`}>{title}</span>

@@ -108,7 +108,7 @@ function PrintMenuCard({ id }: { id: string }) {
 function QrCard({ id }: { id: string }) {
   return (
     <Card title="QR code de la carte" text="À imprimer et poser sur les tables ou en vitrine : on scanne et on voit votre carte et le menu du jour, toujours à jour.">
-      <Link href={`/tableau-de-bord/sites/${id}/qr`} className="mt-3 block w-full rounded-full bg-clic py-2.5 text-center text-sm font-medium text-white">
+      <Link href={`/tableau-de-bord/sites/${id}/qr`} className="mt-3 block w-full rounded-full bg-clic py-2.5 text-center text-sm font-medium text-onclic">
         Voir et imprimer mon QR code
       </Link>
     </Card>
@@ -164,7 +164,7 @@ function ReviewsCard({ content, busy, save }: { content: SiteContent; busy: bool
       )}
       <button type="button" disabled={busy || !dirty || !urlOk}
         onClick={() => save({ reviews: { googleUrl: url, items } }, "Avis en ligne ✓")}
-        className="mt-3 w-full rounded-full bg-clic py-2.5 text-sm font-medium text-white disabled:opacity-40">Enregistrer les avis</button>
+        className="mt-3 w-full rounded-full bg-clic py-2.5 text-sm font-medium text-onclic disabled:opacity-40">Enregistrer les avis</button>
     </Card>
   );
 }
@@ -191,7 +191,7 @@ function OrderCard({ content, busy, save, stripeReady }: { content: SiteContent;
           <div className="mt-3 grid grid-cols-2 gap-1 rounded-full border border-line p-1 text-xs">
             {([[false, "Payé sur place"], [true, "Payé en ligne"]] as const).map(([v, label]) => (
               <button key={label} type="button" disabled={busy} onClick={() => v !== o.online && save({ order: { enabled: true, online: v } }, v ? "Paiement en ligne choisi ✓" : "Paiement sur place choisi ✓")}
-                className={`rounded-full py-2 ${o.online === v ? "bg-clic text-white" : "text-muted"}`}>{label}</button>
+                className={`rounded-full py-2 ${o.online === v ? "bg-clic text-onclic" : "text-muted"}`}>{label}</button>
             ))}
           </div>
           {o.online && <StripeNote ready={stripeReady} />}
@@ -245,7 +245,7 @@ function PizzaCard({ content, busy, save }: { content: SiteContent; busy: boolea
                 return (
                   <li key={id} className="flex items-center justify-between gap-3 px-3 py-2">
                     <button type="button" onClick={() => flip(id)} className={`flex flex-1 items-center gap-2 text-left text-sm ${sel ? "" : "text-muted"}`}>
-                      <span className={`grid h-5 w-5 place-items-center rounded-md border text-[11px] ${sel ? "border-clic bg-clic text-white" : "border-line"}`}>{sel ? "✓" : ""}</span>
+                      <span className={`grid h-5 w-5 place-items-center rounded-md border text-[11px] ${sel ? "border-clic bg-clic text-onclic" : "border-line"}`}>{sel ? "✓" : ""}</span>
                       {TOPPING_INFO[id].label}
                     </button>
                     {sel && <input aria-label={`Prix ${TOPPING_INFO[id].label}`} value={has.get(id) ?? ""} maxLength={20} className={input}
@@ -263,7 +263,7 @@ function PizzaCard({ content, busy, save }: { content: SiteContent; busy: boolea
           </label>
           {!priceCents(p.price) && <p className="rounded-lg bg-amber-400/10 px-3 py-2 text-xs text-amber-200">Indiquez le prix de la pizza de base (ex. « 9 € »).</p>}
           <button type="button" disabled={busy || !priceCents(p.price) || !p.toppings.length} onClick={() => save({ pizza: { ...p, enabled: true } }, "Pizzas enregistrées ✓")}
-            className="w-full rounded-full bg-clic py-2.5 text-sm font-medium text-white disabled:opacity-40">Enregistrer</button>
+            className="w-full rounded-full bg-clic py-2.5 text-sm font-medium text-onclic disabled:opacity-40">Enregistrer</button>
           <p className="text-xs leading-relaxed text-muted">Pour que le client paie en ligne, allumez « Commande à emporter » et choisissez « Payé en ligne ». Sinon il paie sur place.</p>
         </div>
       )}
@@ -299,7 +299,7 @@ function GiftCard({ content, busy, save, stripeReady }: { content: SiteContent; 
           </div>
           {dirty && (
             <button type="button" disabled={busy} onClick={() => save({ gift: { enabled: true, amounts } }, "Montants enregistrés ✓")}
-              className="mt-3 w-full rounded-full bg-clic py-2.5 text-sm font-medium text-white disabled:opacity-40">Enregistrer les montants</button>
+              className="mt-3 w-full rounded-full bg-clic py-2.5 text-sm font-medium text-onclic disabled:opacity-40">Enregistrer les montants</button>
           )}
           <StripeNote ready={stripeReady} />
           <Link href="/tableau-de-bord/commandes" className="mt-3 inline-block text-sm text-clic underline underline-offset-4">Voir les cartes vendues →</Link>
@@ -326,7 +326,7 @@ function EnglishCard({ id, content, busy, onTranslated }: { id: string; content:
     <Card title="Mon site en anglais" text="Un bouton « EN » en haut de votre site pour les touristes. Traduit une fois par l'IA, en anglais soigné. Après une grosse modification, retraduisez en un geste.">
       {done && <p className="mt-2 text-xs text-emerald-300">Traduit le {new Date(done).toLocaleDateString("fr-FR")}</p>}
       <button type="button" disabled={busy || working} onClick={go}
-        className="mt-3 w-full rounded-full bg-clic py-2.5 text-sm font-medium text-white disabled:opacity-40">
+        className="mt-3 w-full rounded-full bg-clic py-2.5 text-sm font-medium text-onclic disabled:opacity-40">
         {working ? "Traduction…" : done ? "Retraduire mon site" : "Traduire mon site en anglais"}
       </button>
       {msg && <p className="mt-2 text-xs text-muted" role="status">{msg}</p>}

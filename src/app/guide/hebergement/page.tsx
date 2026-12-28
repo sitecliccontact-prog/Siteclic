@@ -66,7 +66,7 @@ function Block({ n, title, children }: { n: string; title: string; children: Rea
   return (
     <section className="mt-7">
       <h2 className="mb-3 flex items-center gap-3 font-semibold">
-        <span className="grid h-7 w-7 place-items-center rounded-full bg-[#ff5b1f] text-sm font-bold text-white">{n}</span>
+        <span className="grid h-7 w-7 place-items-center rounded-full bg-[#ff5b1f] text-sm font-bold text-onclic">{n}</span>
         {title}
       </h2>
       {children}

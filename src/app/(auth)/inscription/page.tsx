@@ -1,7 +1,11 @@
 import type { Metadata } from "next";
 import { AuthForm } from "../AuthForm";
 
-export const metadata: Metadata = { title: "Créer mon compte · SiteClic" };
+export const metadata: Metadata = {
+  title: "Créer mon compte · SiteClic",
+  description: "Créez votre compte SiteClic : le site de votre commerce est prêt en quelques minutes, et l'aperçu est gratuit.",
+  alternates: { canonical: "/inscription" },
+};
 
 export default function Page() {
   return (

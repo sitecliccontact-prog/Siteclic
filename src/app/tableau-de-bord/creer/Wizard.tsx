@@ -113,10 +113,19 @@ export function Wizard({ defaultName }: { defaultName: string }) {
     }
   }
 
+  // Nouvelle étape : on remonte au titre (sur téléphone, on restait en bas, au niveau du bouton « Continuer »).
+  const top = useRef<HTMLDivElement>(null);
+  const shown = useRef(step);
+  useEffect(() => {
+    if (shown.current === step) return;
+    shown.current = step;
+    if (top.current && top.current.getBoundingClientRect().top < 0) window.scrollTo({ top: 0, behavior: "instant" });
+  }, [step]);
+
   if (loading) return <Generating mood={b.mood} />;
 
   return (
-    <div className="mx-auto max-w-xl">
+    <div ref={top} className="mx-auto max-w-xl">
       {/* Progression */}
       <div className="mb-10 flex gap-1.5" aria-hidden>
         {STEPS.map((s, i) => (
@@ -219,7 +228,7 @@ export function Wizard({ defaultName }: { defaultName: string }) {
       {error && <p role="alert" className="mt-6 rounded-2xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-300">{error}</p>}
       {error && needsOffer && offerPass && <div className="mt-3"><TrialPassButton retour="/tableau-de-bord/creer" /></div>}
       {error && needsOffer && (
-        <a href="/abonnement?retour=/tableau-de-bord/creer" className="mt-3 block rounded-full bg-clic px-5 py-3 text-center font-medium text-white">Voir les tarifs</a>
+        <a href="/abonnement?retour=/tableau-de-bord/creer" className="mt-3 block rounded-full bg-clic px-5 py-3 text-center font-medium text-onclic">Voir les tarifs</a>
       )}
 
       {/* Jury-500 n°80 : on dit pourquoi « Continuer » est grisé. */}
@@ -242,7 +251,7 @@ export function Wizard({ defaultName }: { defaultName: string }) {
           </button>
         ) : (
           <button disabled={!canNext} onClick={submit}
-            className="rounded-full bg-clic px-7 py-3.5 font-medium text-white shadow-[0_10px_30px_-10px_rgba(255,91,31,.6)] transition hover:bg-clic-dark disabled:opacity-30">
+            className="rounded-full bg-clic px-7 py-3.5 font-medium text-onclic shadow-[0_10px_30px_-10px_rgba(255,91,31,.6)] transition hover:bg-clic-dark disabled:opacity-30">
             Créer mon site
           </button>
         )}
@@ -311,7 +320,7 @@ export function Generating({ steps = LOADING, mood = "" }: { steps?: string[]; m
       <ul className="mt-4 w-full max-w-xs space-y-2 text-left text-sm">
         {steps.map((st, k) => (
           <li key={st} className={`gen-step flex items-center gap-2.5 ${k < i ? "text-ink" : k === i ? "text-ink" : "text-muted/50"}`}>
-            <span className={`grid h-5 w-5 shrink-0 place-items-center rounded-full text-[11px] ${k < i ? "bg-clic text-white" : k === i ? "border-2 border-clic border-t-transparent animate-spin" : "border border-line"}`}>
+            <span className={`grid h-5 w-5 shrink-0 place-items-center rounded-full text-[11px] ${k < i ? "bg-clic text-onclic" : k === i ? "border-2 border-clic border-t-transparent animate-spin" : "border border-line"}`}>
               {k < i ? "✓" : ""}
             </span>
             {st.replace(/…$/, "")}
@@ -378,7 +387,7 @@ function VideoChoice({ b, setB }: { b: Brief; setB: React.Dispatch<React.SetStat
     <div>
       <div className="grid gap-2.5">
         <Choice active={b.video === "auto"} onClick={() => setB((p) => ({ ...p, video: "auto" }))}>
-          <span className="flex items-center gap-2 font-semibold">Oui, faites-la pour moi <span className="rounded-full bg-clic px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white">Conseillé</span></span>
+          <span className="flex items-center gap-2 font-semibold">Oui, faites-la pour moi <span className="rounded-full bg-clic px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-onclic">Conseillé</span></span>
           <span className="mt-0.5 block text-sm opacity-60">Nous montons un film avec vos petits clips ou vos photos, vos textes et votre nom. Gratuit.</span>
         </Choice>
         <Choice active={b.video === "perso"} onClick={() => (b.videoUrl ? setB((p) => ({ ...p, video: "perso" })) : ref.current?.click())}>

@@ -23,7 +23,7 @@ export default function Error({ error, reset }: { error: Error & { digest?: stri
         <h1 className="mt-6 font-display text-3xl font-semibold tracking-tight">Un petit souci de notre côté.</h1>
         <p className="mt-3 text-muted">Rien n&apos;est perdu : votre site est bien enregistré. Réessayez dans un instant.</p>
         <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:justify-center">
-          <button onClick={reset} className="rounded-full bg-clic px-6 py-3.5 font-medium text-white">Réessayer</button>
+          <button onClick={reset} className="rounded-full bg-clic px-6 py-3.5 font-medium text-onclic">Réessayer</button>
           <Link href="/tableau-de-bord" className="rounded-full border border-line px-6 py-3.5 font-medium hover:border-ink/40">Mes sites</Link>
         </div>
         {error.digest && <p className="mt-6 text-xs text-muted/70">Code : {error.digest}</p>}

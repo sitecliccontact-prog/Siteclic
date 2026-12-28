@@ -14,22 +14,32 @@ export function ClientsBoard({ applications, subscribers, multiSite }: { applica
   const [apps, setApps] = useState(applications);
   const [subs, setSubs] = useState(subscribers);
   const [sure, setSure] = useState<string | null>(null);
+  const [err, setErr] = useState("");
   const supabase = createClient();
 
   async function openCv(path: string) {
+    setErr("");
+    // L'onglet s'ouvre dès le toucher : ouvert plus tard, le téléphone le bloquerait.
+    const tab = window.open("", "_blank");
     const { data } = await supabase.storage.from("cv").createSignedUrl(path, 600);
-    if (data?.signedUrl) window.open(data.signedUrl, "_blank", "noopener");
+    if (!data?.signedUrl) { tab?.close(); setErr("Le CV ne s'est pas ouvert. Vérifiez votre connexion, puis réessayez."); return; }
+    if (tab) { tab.opener = null; tab.location.href = data.signedUrl; } else window.location.href = data.signedUrl;
   }
   async function remove(id: string) {
-    await supabase.from("job_applications").delete().eq("id", id);
+    setErr("");
+    const { error } = await supabase.from("job_applications").delete().eq("id", id);
+    if (error) { setErr("La candidature n'a pas été supprimée. Réessayez."); return; }
     setApps((l) => l.filter((a) => a.id !== id));
   }
   async function seen(id: string) {
-    await supabase.from("job_applications").update({ seen: true }).eq("id", id);
+    const { error } = await supabase.from("job_applications").update({ seen: true }).eq("id", id);
+    if (error) return;
     setApps((l) => l.map((a) => (a.id === id ? { ...a, seen: true } : a)));
   }
   async function unsub(id: string) {
-    await supabase.from("subscribers").delete().eq("id", id);
+    setErr("");
+    const { error } = await supabase.from("subscribers").delete().eq("id", id);
+    if (error) { setErr("La désinscription n'est pas passée. Réessayez."); return; }
     setSubs((l) => l.filter((s) => s.id !== id));
   }
 
@@ -39,6 +49,7 @@ export function ClientsBoard({ applications, subscribers, multiSite }: { applica
         <button type="button" onClick={() => setTab("cand")} className={`rounded-full px-4 py-2 text-sm ${tab === "cand" ? "bg-ink text-cream" : "border border-line"}`}>Candidatures ({apps.length})</button>
         <button type="button" onClick={() => setTab("subs")} className={`rounded-full px-4 py-2 text-sm ${tab === "subs" ? "bg-ink text-cream" : "border border-line"}`}>Inscrits ({subs.length})</button>
       </div>
+      {err && <p role="alert" className="mt-4 text-sm text-red-400">{err}</p>}
       {tab === "cand" ? (
         <ul className="mt-5 space-y-3">
           {!apps.length && <li className="rounded-3xl border border-line bg-card p-5 text-sm text-muted">Aucune candidature pour l&apos;instant. Publiez une annonce dans « Modifier moi-même » → Offres d&apos;emploi.</li>}
@@ -53,7 +64,7 @@ export function ClientsBoard({ applications, subscribers, multiSite }: { applica
               </div>
               {a.message && <p className="mt-3 whitespace-pre-line rounded-2xl bg-white/5 px-3 py-2 text-sm text-ink/80">{a.message}</p>}
               <div className="mt-4 flex flex-wrap gap-2">
-                {a.phone && <a href={`tel:${a.phone.replace(/[^\d+]/g, "")}`} onClick={() => seen(a.id)} className="rounded-full bg-clic px-4 py-2 text-sm font-medium text-white">Appeler · {a.phone}</a>}
+                {a.phone && <a href={`tel:${a.phone.replace(/[^\d+]/g, "")}`} onClick={() => seen(a.id)} className="rounded-full bg-clic px-4 py-2 text-sm font-medium text-onclic">Appeler · {a.phone}</a>}
                 {a.phone && <a href={`sms:${a.phone.replace(/[^\d+]/g, "")}?body=${encodeURIComponent(`Bonjour ${first(a.name)}, merci pour votre candidature${a.site ? ` chez ${a.site}` : ""}. Seriez-vous disponible pour un entretien ?`)}`} onClick={() => seen(a.id)} className="rounded-full border border-line px-4 py-2 text-sm">SMS entretien</a>}
                 {a.email && <a href={`mailto:${a.email}`} onClick={() => seen(a.id)} className="rounded-full border border-line px-4 py-2 text-sm">E-mail</a>}
                 {a.cv && <button type="button" onClick={() => { void openCv(a.cv); void seen(a.id); }} className="rounded-full border border-line px-4 py-2 text-sm">📎 Voir le CV</button>}

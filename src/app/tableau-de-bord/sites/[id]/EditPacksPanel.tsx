@@ -66,8 +66,8 @@ export function EditPacksPanel({ id }: { id: string }) {
                   <div>
                     <p className="flex flex-wrap items-center gap-2 font-medium">
                       {p.name}
-                      {mine && <span className="rounded-full bg-clic px-2 py-0.5 text-[10px] font-semibold text-white">Ma formule</span>}
-                      {!mine && p.highlight && <span className="rounded-full border border-clic/60 px-2 py-0.5 text-[10px] font-semibold text-clic">Le plus choisi</span>}
+                      {mine && <span className="rounded-full bg-clic px-2 py-0.5 text-[10px] font-semibold text-onclic">Ma formule</span>}
+                      {!mine && p.highlight && <span className="rounded-full border border-clic/60 px-2 py-0.5 text-[10px] font-semibold text-clic">Conseillé</span>}
                     </p>
                     {p.included && <p className="mt-0.5 text-[11px] font-semibold text-clic">✓ {p.included}</p>}
                     <p className="mt-1 text-xs text-muted">{p.tagline}</p>
@@ -89,7 +89,7 @@ export function EditPacksPanel({ id }: { id: string }) {
         ) : current ? (
           <ManageButton className="mt-4 w-full rounded-full border border-line px-5 py-3 font-medium hover:border-ink/40" />
         ) : state?.payment === false ? null : (
-          <Link href={`/abonnement?retour=${encodeURIComponent(retour)}`} className="mt-4 block w-full rounded-full bg-clic px-6 py-4 text-center text-base font-semibold text-white">
+          <Link href={`/abonnement?retour=${encodeURIComponent(retour)}`} className="mt-4 block w-full rounded-full bg-clic px-6 py-4 text-center text-base font-semibold text-onclic">
             Choisir ma formule
           </Link>
         )}
@@ -130,7 +130,7 @@ export function EditPacksPanel({ id }: { id: string }) {
           {EDIT_PACKS.map((p, i) => (
             <button key={p.id} type="button" aria-pressed={chosen === p.id} onClick={() => setChosen(p.id)}
               className={`relative rounded-2xl border p-4 text-left transition ${i === EDIT_PACKS.length - 1 ? "col-span-2" : ""} ${chosen === p.id ? "border-clic bg-clic/10" : "border-line bg-card hover:border-ink/30"}`}>
-              {p.highlight && <span className="absolute -top-2.5 right-3 rounded-full bg-clic px-2 py-0.5 text-[10px] font-semibold text-white">Le plus pris</span>}
+              {p.highlight && <span className="absolute -top-2.5 right-3 rounded-full bg-clic px-2 py-0.5 text-[10px] font-semibold text-onclic">Conseillé</span>}
               <span className="flex items-baseline gap-1.5">
                 <span className="font-display text-3xl font-semibold tracking-tight">{p.edits.toLocaleString("fr-FR")}</span>
                 <span className="text-xs text-muted">modifs</span>
@@ -142,7 +142,7 @@ export function EditPacksPanel({ id }: { id: string }) {
         </div>
         {big && <QtyStepper qty={qty} setQty={setQty} unit={BIG.edits} cents={BIG.cents} label="modifications" />}
         <button type="button" onClick={() => buy(pack.id)} disabled={busy !== null || state?.payment === false}
-          className="mt-5 w-full rounded-full bg-clic px-6 py-4 text-base font-semibold text-white transition hover:bg-clic-dark disabled:opacity-60">
+          className="mt-5 w-full rounded-full bg-clic px-6 py-4 text-base font-semibold text-onclic transition hover:bg-clic-dark disabled:opacity-60">
           {busy ? "Ouverture du paiement…" : `Acheter ${(pack.edits * n).toLocaleString("fr-FR")} modifications · ${n > 1 ? `${((pack.cents * n) / 100).toLocaleString("fr-FR")} €` : pack.price}`}
         </button>
         {error && <p role="alert" className="mt-3 text-center text-sm text-red-400">{error}</p>}

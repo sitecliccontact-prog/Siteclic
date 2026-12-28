@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 /* Animation de la page d'accueil : on voit un commerçant écrire une phrase,
    puis l'IA dessiner son site, le mettre en couleurs et le mettre en ligne.
-   Trois commerces défilent en boucle (boulangerie, restaurant, coiffeur). */
+   Trois commerces défilent une fois (boulangerie, restaurant, coiffeur), puis l'image se pose sur le dernier site.
+   L'animation attend d'être visible à l'écran : sur téléphone, on ne la rate pas et elle n'use pas la batterie. */
 
 type Scene = {
   prompt: string;
@@ -120,7 +121,17 @@ export function HeroBuilder() {
   const [phase, setPhase] = useState<Phase>("type");
   const [typed, setTyped] = useState(0);
   const [still, setStill] = useState(false);
+  const [visible, setVisible] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
+  const finished = useRef(false);
   const s = SCENES[i];
+
+  useEffect(() => {
+    if (!box.current) return;
+    const seen = new IntersectionObserver(([e]) => setVisible(e.isIntersecting), { threshold: 0.25 });
+    seen.observe(box.current);
+    return () => seen.disconnect();
+  }, []);
 
   useEffect(() => {
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
@@ -129,6 +140,8 @@ export function HeroBuilder() {
       setTyped(SCENES[0].prompt.length);
       return;
     }
+    if (!visible || finished.current) return;
+    const last = i === SCENES.length - 1;
     const timers: ReturnType<typeof setTimeout>[] = [];
     const len = SCENES[i].prompt.length;
     setPhase("type");
@@ -137,11 +150,13 @@ export function HeroBuilder() {
     for (let k = 1; k <= len; k++) timers.push(setTimeout(() => setTyped(k), 350 + k * per));
     timers.push(setTimeout(() => setPhase("build"), 2900));
     timers.push(setTimeout(() => setPhase("design"), 4500));
-    timers.push(setTimeout(() => setPhase("live"), 6900));
-    timers.push(setTimeout(() => setPhase("out"), 10200));
-    timers.push(setTimeout(() => setI((x) => (x + 1) % SCENES.length), 10800));
+    timers.push(setTimeout(() => { setPhase("live"); if (last) finished.current = true; }, 6900));
+    if (!last) {
+      timers.push(setTimeout(() => setPhase("out"), 10200));
+      timers.push(setTimeout(() => setI(i + 1), 10800));
+    }
     return () => timers.forEach(clearTimeout);
-  }, [i]);
+  }, [i, visible]);
 
   const vars = {
     "--s-bg": s.bg,
@@ -152,7 +167,7 @@ export function HeroBuilder() {
   } as React.CSSProperties;
 
   return (
-    <div className="hb" data-phase={phase} data-still={still ? "1" : undefined} aria-hidden="true">
+    <div ref={box} className="hb" data-phase={phase} data-still={still ? "1" : undefined} aria-hidden="true">
       <div className="hb-halo" />
 
       {/* Ce que le commerçant écrit */}
@@ -179,7 +194,7 @@ export function HeroBuilder() {
         <div className="hb-screen" style={vars} key={i}>
           <div className="hb-url">
             <svg viewBox="0 0 12 12" width="9" height="9" fill="currentColor"><path d="M3 5V4a3 3 0 0 1 6 0v1h.5A1.5 1.5 0 0 1 11 6.5v4A1.5 1.5 0 0 1 9.5 12h-7A1.5 1.5 0 0 1 1 10.5v-4A1.5 1.5 0 0 1 2.5 5zm1.5 0h3V4a1.5 1.5 0 0 0-3 0z" /></svg>
-            <span className="hb-url-text">{s.url}.siteclic.fr</span>
+            <span className="hb-url-text">siteclic.vercel.app/s/{s.url}</span>
           </div>
 
           <div className="hb-grid">
@@ -232,7 +247,7 @@ export function HeroBuilder() {
           </span>
           <span>
             <b>En ligne</b>
-            <small>{s.url}.siteclic.fr</small>
+            <small>siteclic.vercel.app/s/{s.url}</small>
           </span>
         </div>
       </div>

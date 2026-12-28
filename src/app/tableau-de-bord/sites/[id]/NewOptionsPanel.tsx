@@ -262,7 +262,7 @@ function WinbackCard({ content, busy, save, team }: P) {
     <Card option="relance" team={team} hot={w.enabled} title="Relance des clients absents"
       text="Un client qui a réservé avec son e-mail et qu'on n'a pas revu depuis quelques mois reçoit tout seul : « Vous nous manquez ! » avec une petite offre.">
       <div className="mt-3 flex flex-wrap gap-1.5">
-        {[1, 2, 3, 6].map((m) => <button key={m} type="button" onClick={() => setMonths(m)} className={`rounded-full px-3 py-1 text-xs ${months === m ? "bg-clic text-white" : "border border-line text-muted"}`}>{m} mois</button>)}
+        {[1, 2, 3, 6].map((m) => <button key={m} type="button" onClick={() => setMonths(m)} className={`rounded-full px-3 py-1 text-xs ${months === m ? "bg-clic text-onclic" : "border border-line text-muted"}`}>{m} mois</button>)}
       </div>
       <input value={offer} onChange={(e) => setOffer(e.target.value)} maxLength={120} className={`${input} mt-2`} placeholder="L'offre pour les faire revenir" />
       <Row><span className="text-sm">{w.enabled ? "Activé" : "Activer"}</span>
@@ -415,7 +415,7 @@ function HappyCard({ content, busy, save, team }: P) {
       <div className="mt-2 flex flex-wrap gap-1.5">
         {DAYS.map((d, k) => (
           <button key={d} type="button" onClick={() => setH({ ...h, days: h.days.includes(k) ? h.days.filter((x) => x !== k) : [...h.days, k] })}
-            className={`rounded-full px-3 py-1 text-xs ${h.days.includes(k) ? "bg-clic text-white" : "border border-line text-muted"}`}>{d}</button>
+            className={`rounded-full px-3 py-1 text-xs ${h.days.includes(k) ? "bg-clic text-onclic" : "border border-line text-muted"}`}>{d}</button>
         ))}
       </div>
       <div className="mt-2 grid grid-cols-2 gap-2">

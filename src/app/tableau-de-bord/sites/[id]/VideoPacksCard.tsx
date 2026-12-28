@@ -57,7 +57,7 @@ export function VideoPacksCard({ id, quiet = false }: { id: string; quiet?: bool
               <button key={p.id} type="button" aria-pressed={chosen === p.id} onClick={() => setChosen(p.id)}
                 className={`flex items-center justify-between gap-3 rounded-xl border p-3 text-left transition ${chosen === p.id ? "border-clic bg-clic/10" : p.highlight ? "border-clic/50" : "border-line hover:border-ink/40"}`}>
                 <span>
-                  <span className="block text-sm font-medium">{p.name}{p.highlight ? <span className="ml-2 rounded-full bg-clic px-2 py-0.5 text-[10px] text-white">Conseillé</span> : null}</span>
+                  <span className="block text-sm font-medium">{p.name}{p.highlight ? <span className="ml-2 rounded-full bg-clic px-2 py-0.5 text-[10px] text-onclic">Conseillé</span> : null}</span>
                   <span className="mt-0.5 block text-[11px] text-muted">{p.note} · {p.credits} crédits</span>
                 </span>
                 <span className="font-display text-2xl font-semibold tracking-tight">{p.price}</span>
@@ -65,7 +65,7 @@ export function VideoPacksCard({ id, quiet = false }: { id: string; quiet?: bool
             ))}
           </div>
           <button type="button" onClick={buy} disabled={busy || state?.payment === false}
-            className="mt-3 w-full rounded-full bg-clic px-5 py-3 text-sm font-semibold text-white disabled:opacity-60">
+            className="mt-3 w-full rounded-full bg-clic px-5 py-3 text-sm font-semibold text-onclic disabled:opacity-60">
             {busy ? "Ouverture du paiement…" : `Acheter « ${pack.name} » · ${pack.price}`}
           </button>
           {state?.payment === false && !quiet && <p className="mt-2 text-center text-xs text-muted">Le paiement en ligne ouvre bientôt. En attendant, tout est inclus : écrivez-nous si vous avez besoin de plus.</p>}

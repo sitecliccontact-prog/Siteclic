@@ -3,6 +3,7 @@ import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { SiteRenderer } from "@/components/site/SiteRenderer";
 import { parseStoredContent } from "@/lib/site/schema";
+import { businessJsonLd, ldJson } from "@/lib/site/structured";
 import { createClient } from "@/lib/supabase/server";
 
 /* Version « hébergée chez le client » du site en ligne, lue par « Héberger mon site moi-même » pour fabriquer
@@ -44,19 +45,10 @@ export default async function HostedVersion({ params }: Props) {
   // Page envoyée chez Netlify : le lien des mentions légales doit pointer vers SiteClic.
   const h = await headers();
   const origin = `${h.get("x-forwarded-proto") ?? "https"}://${h.get("host") ?? "siteclic.vercel.app"}`;
-  const jsonLd = {
-    "@context": "https://schema.org",
-    "@type": "LocalBusiness",
-    name: content.brand.name,
-    description: content.seo.description || content.hero.subtitle,
-    address: content.contact.address || undefined,
-    telephone: content.contact.phone || undefined,
-    email: content.contact.email || undefined,
-    openingHours: content.hours.length ? content.hours.map((h) => `${h.days} ${h.time}`).join(" ; ") : undefined,
-  };
+  const jsonLd = businessJsonLd(content);
   return (
     <>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={ldJson(jsonLd)} />
       <SiteRenderer content={content} credit slug={slug} legalHref={`${origin}/s/${slug}/mentions-legales`} />
     </>
   );

@@ -105,7 +105,7 @@ export function OrdersBoard({ orders, gifts, multiSite }: { orders: Order[]; gif
                 <p className="text-sm text-muted">Pour {g.recipient || "—"} · de {g.buyer || "—"}{multiSite && g.site ? ` · ${g.site}` : ""}</p>
                 <p className="text-xs text-muted/70">Achetée le {when(g.created_at)} · payée ✓</p>
               </div>
-              <button onClick={() => setUsed(g, !g.used)} className={`shrink-0 rounded-full px-4 py-2 text-sm ${g.used ? "border border-line text-muted" : "bg-clic font-medium text-white"}`}>
+              <button onClick={() => setUsed(g, !g.used)} className={`shrink-0 rounded-full px-4 py-2 text-sm ${g.used ? "border border-line text-muted" : "bg-clic font-medium text-onclic"}`}>
                 {g.used ? "Utilisée ✓" : "Marquer utilisée"}
               </button>
             </li>
@@ -163,7 +163,7 @@ function OrderCard({ o, multiSite, onStatus }: { o: Order; multiSite: boolean; o
       <div className="mt-3 flex flex-wrap gap-2 text-sm">
         {o.status === "nouvelle" && (
           <>
-            <button onClick={() => onStatus(o, "prete")} className="rounded-full bg-clic px-4 py-2 font-medium text-white">C&apos;est prêt</button>
+            <button onClick={() => onStatus(o, "prete")} className="rounded-full bg-clic px-4 py-2 font-medium text-onclic">C&apos;est prêt</button>
             {sure ? (
               <>
                 <button onClick={() => { setSure(false); onStatus(o, "annulee"); }} className="rounded-full bg-red-500/80 px-4 py-2 font-medium text-white">Oui, annuler</button>

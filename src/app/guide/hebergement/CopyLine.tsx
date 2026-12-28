@@ -10,7 +10,7 @@ export function CopyLine({ text }: { text: string }) {
       <div className="mt-3 grid grid-cols-2 gap-2">
         <button type="button" onClick={() => navigator.clipboard?.writeText(text).then(() => { setDone(true); setTimeout(() => setDone(false), 1600); })}
           className="rounded-full border border-white/20 py-3 text-sm font-medium">{done ? "Copié ✓" : "Copier"}</button>
-        <a href={`sms:?&body=${encodeURIComponent(text)}`} className="rounded-full bg-[#ff5b1f] py-3 text-center text-sm font-semibold text-white">Envoyer par SMS</a>
+        <a href={`sms:?&body=${encodeURIComponent(text)}`} className="rounded-full bg-[#ff5b1f] py-3 text-center text-sm font-semibold text-onclic">Envoyer par SMS</a>
       </div>
     </div>
   );

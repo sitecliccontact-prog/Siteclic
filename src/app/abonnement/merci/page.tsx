@@ -14,7 +14,7 @@ export default async function ThanksPage({ searchParams }: { searchParams: Promi
         <p className="text-sm font-medium uppercase tracking-[0.18em] text-clic">Bienvenue</p>
         <h1 className="mt-3 font-display text-4xl font-bold tracking-tight sm:text-5xl">Merci, c&apos;est parti.</h1>
         <p className="mt-4 text-muted">Votre paiement est validé. Vous pouvez mettre votre site en ligne et le modifier quand vous voulez.</p>
-        <Link href={retour} className="mt-8 inline-block rounded-full bg-clic px-8 py-4 font-semibold text-white">Continuer</Link>
+        <Link href={retour} className="mt-8 inline-block rounded-full bg-clic px-8 py-4 font-semibold text-onclic">Continuer</Link>
         <p className="mt-6 text-xs text-muted">Votre reçu vous est envoyé par e-mail.</p>
       </section>
     </main>

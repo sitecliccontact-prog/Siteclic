@@ -113,7 +113,7 @@ export function ColorStudio({ siteId, base, look, onChange }: { /** Absent = ape
         <div className="grid grid-cols-4 gap-1 rounded-full border border-line p-1">
           {TARGETS.map((t) => (
             <button key={t.id} type="button" onClick={() => setTarget(t.id)}
-              className={`flex items-center justify-center gap-1.5 rounded-full py-2 text-xs ${target === t.id ? "bg-clic text-white" : "text-muted"}`}>
+              className={`flex items-center justify-center gap-1.5 rounded-full py-2 text-xs ${target === t.id ? "bg-clic text-onclic" : "text-muted"}`}>
               <i className="h-3 w-3 rounded-full border border-white/40" style={{ background: t.id === "accent2" ? a2 || "transparent" : p[t.id] }} />
               {t.label}
             </button>
@@ -270,7 +270,7 @@ function AiRelief({ siteId, onCreated }: { siteId: string; onCreated: (c: NonNul
         placeholder="Ex. des vagues dorées style art déco, des feuilles d'olivier très discrètes, un ciel étoilé…"
         className="mt-3 w-full resize-none rounded-xl border border-line bg-cream px-3 py-2.5 text-[15px] outline-none focus:border-ink/60" />
       <button type="button" onClick={create} disabled={busy || prompt.trim().length < 3}
-        className="mt-2 w-full rounded-full bg-clic py-2.5 text-sm font-semibold text-white disabled:opacity-50">
+        className="mt-2 w-full rounded-full bg-clic py-2.5 text-sm font-semibold text-onclic disabled:opacity-50">
         {busy ? "L'IA dessine votre relief…" : "Créer mon relief"}
       </button>
       {msg && <p className="mt-2 text-xs">{msg}</p>}

@@ -64,7 +64,7 @@ export default async function ResaLink({ params, searchParams }: Props) {
           <input type="hidden" name="id" value={id} />
           <input type="hidden" name="a" value={a} />
           <input type="hidden" name="t" value={q.t} />
-          <button type="submit" className={`mt-6 w-full rounded-full px-6 py-4 font-semibold text-white ${a === "confirmee" ? "bg-clic" : a === "annulee" ? "bg-red-500/90" : "bg-white/10"}`}>{t.button}</button>
+          <button type="submit" className={`mt-6 w-full rounded-full px-6 py-4 font-semibold ${a === "confirmee" ? "bg-clic text-onclic" : a === "annulee" ? "bg-red-500/90 text-white" : "bg-white/10 text-white"}`}>{t.button}</button>
         </form>
       )}
     </main>

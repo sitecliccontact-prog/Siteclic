@@ -95,12 +95,12 @@ export function PhotoForm() {
 
       {error && <p role="alert" className="mt-5 rounded-2xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-300">{error}</p>}
       {error && needsOffer && (
-        <a href="/abonnement?retour=/tableau-de-bord/photo" className="mt-3 block rounded-full bg-clic px-5 py-3 text-center font-medium text-white">Voir les tarifs</a>
+        <a href="/abonnement?retour=/tableau-de-bord/photo" className="mt-3 block rounded-full bg-clic px-5 py-3 text-center font-medium text-onclic">Voir les tarifs</a>
       )}
       <div className="mt-8 flex items-center justify-between gap-3">
         <button type="button" onClick={() => router.push("/tableau-de-bord")} className="rounded-full px-5 py-3 text-sm font-medium text-muted hover:text-ink">← Annuler</button>
         <button type="button" disabled={!files.length || step !== "choose"} onClick={go}
-          className="rounded-full bg-clic px-7 py-3.5 font-medium text-white shadow-[0_10px_30px_-10px_rgba(255,91,31,.6)] disabled:opacity-30">
+          className="rounded-full bg-clic px-7 py-3.5 font-medium text-onclic shadow-[0_10px_30px_-10px_rgba(255,91,31,.6)] disabled:opacity-30">
           {step === "upload" ? "Envoi des photos…" : "Créer mon site"}
         </button>
       </div>

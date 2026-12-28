@@ -8,6 +8,7 @@
   --line: #26262c;
   --clic: #ff5b1f;
   --clic-dark: #e84a10;
+  --on-clic: #0b0b0d; /* texte posé sur l'orange : le noir se lit deux fois mieux que le blanc */
   --card: #141417;
 }
 
@@ -19,14 +20,22 @@
   --color-line: var(--line);
   --color-clic: var(--clic);
   --color-clic-dark: var(--clic-dark);
+  --color-onclic: var(--on-clic);
   --color-card: var(--card);
   --font-sans: var(--font-inter);
   --font-display: var(--font-display-sans);
 }
 
-html {
-  scroll-behavior: smooth;
+@media (prefers-reduced-motion: no-preference) {
+  html { scroll-behavior: smooth; }
 }
+
+/* Contour visible quand on navigue au clavier (rien au toucher ni à la souris) */
+:where(a, button, summary, [role="button"]):focus-visible {
+  outline: 2px solid var(--clic);
+  outline-offset: 3px;
+}
+h1.font-display, h2.font-display { text-wrap: balance; }
 
 body {
   background: var(--cream);
@@ -155,8 +164,8 @@ h1.font-display em {
 .hb:not([data-phase="type"]) .hb-caret { opacity: 0; animation: none; }
 @keyframes hb-blink { 50% { opacity: 0; } }
 .hb-go { position: relative; flex: none; display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; background: var(--sand); color: var(--muted); transition: background .3s, color .3s, transform .2s; }
-.hb[data-phase="build"] .hb-go { background: var(--clic); color: #fff; animation: hb-press .45s ease; }
-.hb[data-phase="design"] .hb-go, .hb[data-phase="live"] .hb-go, .hb[data-phase="out"] .hb-go { background: var(--clic); color: #fff; }
+.hb[data-phase="build"] .hb-go { background: var(--clic); color: var(--on-clic); animation: hb-press .45s ease; }
+.hb[data-phase="design"] .hb-go, .hb[data-phase="live"] .hb-go, .hb[data-phase="out"] .hb-go { background: var(--clic); color: var(--on-clic); }
 @keyframes hb-press { 40% { transform: scale(.84); } }
 .hb-go-ring { position: absolute; inset: 0; border-radius: 50%; border: 2px solid var(--clic); opacity: 0; }
 .hb[data-phase="build"] .hb-go-ring { animation: hb-ring .8s ease-out; }
@@ -219,7 +228,7 @@ h1.font-display em {
 .hb-badge { position: absolute; z-index: 6; right: -26px; top: 15%; display: flex; align-items: center; gap: 9px; padding: 9px 13px 9px 9px; border-radius: 16px; background: #fff; color: #0b0b0d; box-shadow: 0 20px 40px -18px rgba(0,0,0,.8); opacity: 0; transform: translateY(10px) scale(.8); transition: opacity .4s, transform .55s cubic-bezier(.2,1.4,.4,1); }
 .hb-badge b { display: block; font-size: 12.5px; line-height: 1.1; }
 .hb-badge small { display: block; font-size: 9.5px; color: #6b6b73; }
-.hb-check { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--clic); color: #fff; }
+.hb-check { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--clic); color: var(--on-clic); }
 .hb[data-phase="live"] .hb-badge { opacity: 1; transform: none; transition-delay: .35s; }
 
 .hb-caption { margin-top: 18px; min-height: 1.4em; font-size: 14px; color: var(--muted); text-align: center; animation: rise .5s cubic-bezier(.2,.7,.2,1) both; }
@@ -227,7 +236,7 @@ h1.font-display em {
 .hb-steps li { display: flex; align-items: center; gap: 6px; padding: 6px 11px 6px 6px; border-radius: 99px; border: 1px solid var(--line); font-size: 12px; color: var(--muted); white-space: nowrap; transition: all .4s; }
 .hb-step-n { display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--sand); font-size: 10.5px; font-weight: 700; color: var(--ink); }
 .hb-steps li.is-now { border-color: var(--clic); color: var(--ink); background: color-mix(in srgb, var(--clic) 12%, transparent); }
-.hb-steps li.is-now .hb-step-n { background: var(--clic); color: #fff; }
+.hb-steps li.is-now .hb-step-n { background: var(--clic); color: var(--on-clic); }
 .hb-steps li.is-done .hb-step-n { background: color-mix(in srgb, var(--clic) 30%, transparent); color: var(--clic); }
 
 @media (max-width: 380px) { .hb-badge { right: -8px; } .hb-steps li { padding-right: 8px; font-size: 11px; } }
@@ -237,3 +246,9 @@ h1.font-display em {
 @media (max-width: 639px) {
   body.help-space { padding-bottom: calc(76px + env(safe-area-inset-bottom)); }
 }
+
+/* Silhouette grise d'un écran pendant qu'il charge */
+.sk { position: relative; overflow: hidden; background: color-mix(in srgb, var(--ink) 7%, transparent); border-radius: 12px; }
+.sk::after { content: ""; position: absolute; inset: 0; transform: translateX(-100%); background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--ink) 8%, transparent), transparent); animation: sk 1.3s linear infinite; }
+@keyframes sk { to { transform: translateX(100%); } }
+@media (prefers-reduced-motion: reduce) { .sk::after { animation: none; } }

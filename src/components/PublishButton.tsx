@@ -110,7 +110,7 @@ export function PublishButton({ id, initial, beforePublish, onPublished, compact
         disabled={busy !== null}
         className={`inline-flex shrink-0 items-center gap-2 rounded-full font-medium transition disabled:opacity-60 ${
           compact ? "h-9 px-3.5 text-[13px] sm:h-auto sm:py-1.5 sm:text-xs" : "px-4 py-2 text-sm"
-        } ${state.online && !state.hasChanges ? "border border-white/15 bg-white/5 text-[#f5f4f0]" : "bg-[#ff5b1f] text-white hover:bg-[#e84a10]"}`}
+        } ${state.online && !state.hasChanges ? "border border-white/15 bg-white/5 text-[#f5f4f0]" : "bg-[#ff5b1f] text-onclic hover:bg-[#e84a10]"}`}
       >
         {state.online && !state.hasChanges && <span className="h-2 w-2 rounded-full bg-emerald-400" />}
         {label}
@@ -122,7 +122,7 @@ export function PublishButton({ id, initial, beforePublish, onPublished, compact
             <p className="text-sm font-medium uppercase tracking-[0.18em] text-clic">Avant de publier</p>
             <p className="mt-2 text-2xl font-semibold tracking-tight">Il manque {list}.</p>
             <p className="mt-2 text-sm text-white/60">Vos clients en ont besoin pour vous appeler ou venir. Ça prend 30 secondes.</p>
-            <button type="button" onClick={() => { setCheck(null); onFix?.(); }} className="mt-5 w-full rounded-full bg-clic py-3 font-medium text-white">Ajouter maintenant</button>
+            <button type="button" onClick={() => { setCheck(null); onFix?.(); }} className="mt-5 w-full rounded-full bg-clic py-3 font-medium text-onclic">Ajouter maintenant</button>
             <button type="button" onClick={() => { checked.current = true; setCheck(null); void publish(); }} className="mt-2 w-full rounded-full border border-white/15 py-3 text-sm font-medium text-white/80">Publier quand même</button>
           </div>
         </div>
@@ -172,7 +172,7 @@ export function PublishButton({ id, initial, beforePublish, onPublished, compact
 
                 <div className="mt-4 grid grid-cols-2 gap-3">
                   <a href={url} target="_blank" rel="noopener"
-                    className="rounded-full bg-[#ff5b1f] py-3 text-center font-medium text-white hover:bg-[#e84a10]">
+                    className="rounded-full bg-[#ff5b1f] py-3 text-center font-medium text-onclic hover:bg-[#e84a10]">
                     Voir mon site
                   </a>
                   <button onClick={share} className="rounded-full border border-white/15 py-3 font-medium hover:border-white/40">

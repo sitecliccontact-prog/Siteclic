@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Logo } from "@/components/Logo";
+import { LoadFailed } from "@/components/RetryButton";
 import { ownAccount } from "@/lib/billing/connect";
 import { stripe } from "@/lib/billing/stripe";
 import { createClient } from "@/lib/supabase/server";
@@ -45,18 +46,16 @@ export default async function OrdersPage() {
         <Link href="/tableau-de-bord" className="text-sm text-muted hover:text-ink">← Mes sites</Link>
       </header>
       <section className="rise mx-auto mt-10 max-w-3xl pb-20">
-        <p className="text-sm font-medium uppercase tracking-[0.18em] text-clic">Tableau</p>
         <div className="mt-2 flex flex-wrap items-end justify-between gap-3">
           <h1 className="font-display text-4xl font-semibold tracking-tight">Commandes</h1>
           <a href="/api/export?quoi=commandes" download className="rounded-full border border-line px-4 py-2 text-sm text-muted hover:border-ink/60 hover:text-ink">⬇ Exporter en Excel</a>
         </div>
         <p className="mt-3 text-muted">Les commandes à emporter et les cartes cadeaux achetées sur votre site. Quand une commande est prête, prévenez le client par SMS en un geste.</p>
-        {orders.error && (
-          <p className="mt-6 rounded-2xl border border-amber-400/30 bg-amber-400/10 px-4 py-3 text-sm text-amber-200">
-            Les commandes ne sont pas encore prêtes. Réessayez plus tard.
-          </p>
+        {orders.error ? (
+          <LoadFailed title="Les commandes ne se sont pas affichées" text="Rien n'est perdu : les commandes reçues sont bien enregistrées. Vérifiez votre connexion, puis réessayez." />
+        ) : (
+          <OrdersBoard orders={orderList} gifts={giftList} multiSite={(sites ?? []).length > 1} />
         )}
-        <OrdersBoard orders={orderList} gifts={giftList} multiSite={(sites ?? []).length > 1} />
       </section>
     </main>
   );
