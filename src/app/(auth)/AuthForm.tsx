@@ -25,6 +25,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
   const [canResend, setCanResend] = useState(false);
   const [wait, setWait] = useState(0);
   const [resent, setResent] = useState(false);
+  const [trade, setTrade] = useState("");
   const typo = emailTypo(email);
   const isSignup = mode === "inscription";
 
@@ -32,6 +33,12 @@ export function AuthForm({ mode }: { mode: Mode }) {
   useEffect(() => {
     const code = new URLSearchParams(window.location.search).get("parrain");
     if (code && /^[A-Za-z0-9]{6}$/.test(code)) try { localStorage.setItem("sc_parrain", code.toUpperCase()); } catch {}
+    // Métier touché sur la page d'accueil : gardé pour le questionnaire.
+    const asked = new URLSearchParams(window.location.search).get("metier");
+    if (asked && asked.length <= 30) {
+      setTrade(asked);
+      try { localStorage.setItem("sc_metier", asked); } catch {}
+    }
   }, []);
 
   useEffect(() => {
@@ -105,6 +112,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
 
   return (
     <form onSubmit={onSubmit} className="space-y-4" noValidate>
+      {isSignup && trade && <p className="rounded-xl bg-sand px-4 py-3 text-sm">Votre métier : <span className="font-medium">{trade}</span> ✓</p>}
       {isSignup && (
         <Field label="Nom de votre commerce" htmlFor="shop">
           <input id="shop" required value={shopName} onChange={(e) => setShopName(e.target.value)}
@@ -121,7 +129,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
         )}
       </Field>
       <Field label="Mot de passe" htmlFor="password"
-        hint={isSignup ? "8 caractères minimum" : <Link href="/mot-de-passe-oublie" className="text-clic underline-offset-4 hover:underline">Mot de passe oublié ?</Link>}>
+        hint={isSignup ? "8 caractères minimum" : undefined}>
         <div className="relative">
           <input id="password" type={show ? "text" : "password"} required minLength={8} value={password}
             onChange={(e) => setPassword(e.target.value)}
@@ -159,6 +167,11 @@ export function AuthForm({ mode }: { mode: Mode }) {
         className="w-full rounded-full bg-ink py-3.5 font-medium text-cream transition hover:bg-white disabled:opacity-60">
         {loading ? "Un instant…" : isSignup ? "Créer mon compte" : "Me connecter"}
       </button>
+      {!isSignup && (
+        <p className="text-center">
+          <Link href="/mot-de-passe-oublie" className="inline-block py-2 text-base font-medium text-clic underline underline-offset-4">Mot de passe oublié ?</Link>
+        </p>
+      )}
       {isSignup && (
         <p className="text-center text-xs leading-relaxed text-muted">
           En créant votre compte, vous acceptez les <Link href="/cgv" className="underline underline-offset-2">conditions de vente</Link> et

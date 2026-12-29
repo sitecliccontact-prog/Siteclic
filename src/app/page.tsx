@@ -40,7 +40,11 @@ const homeLd = {
   ],
 };
 
-const trades = ["Restaurants", "Boulangeries", "Coiffeurs", "Fleuristes", "Instituts de beauté", "Cafés", "Artisans", "Boutiques"];
+/** Nom affiché, puis métier choisi d'avance dans le questionnaire. */
+const trades = [
+  ["Restaurants", "Restaurant"], ["Boulangeries", "Boulangerie"], ["Coiffeurs", "Coiffeur"], ["Fleuristes", "Fleuriste"],
+  ["Instituts de beauté", "Institut de beauté"], ["Cafés", "Café"], ["Artisans", "Artisan"], ["Boutiques", "Boutique"],
+] as const;
 
 export default function Home() {
   return (
@@ -129,8 +133,8 @@ function Trades() {
   return (
     <section className="border-y border-line bg-card/60">
       <div className="mx-auto flex max-w-6xl flex-wrap justify-center gap-x-8 gap-y-3 px-5 py-6 text-sm text-muted">
-        {trades.map((t) => (
-          <span key={t} className="font-display text-base italic">{t}</span>
+        {trades.map(([label, trade]) => (
+          <Link key={trade} href={`/inscription?metier=${encodeURIComponent(trade)}`} aria-label={`Créer mon site : ${trade}`} className="py-2 font-display text-base italic underline decoration-line underline-offset-8 transition hover:text-ink hover:decoration-clic">{label}</Link>
         ))}
       </div>
     </section>

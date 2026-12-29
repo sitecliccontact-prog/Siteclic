@@ -165,10 +165,10 @@ export const SiteExtrasSchema = z.object({
   }).optional(),
   /** Version anglaise du site (traduite une fois par l'IA, gardée). */
   translations: z.object({
-    en: z.unknown().optional(), enAt: z.string().optional(),
-    es: z.unknown().optional(), esAt: z.string().optional(),
-    de: z.unknown().optional(), deAt: z.string().optional(),
-    it: z.unknown().optional(), itAt: z.string().optional(),
+    en: z.unknown().optional(), enAt: z.string().optional(), enSrc: z.string().max(40).optional(),
+    es: z.unknown().optional(), esAt: z.string().optional(), esSrc: z.string().max(40).optional(),
+    de: z.unknown().optional(), deAt: z.string().optional(), deSrc: z.string().max(40).optional(),
+    it: z.unknown().optional(), itAt: z.string().optional(), itSrc: z.string().max(40).optional(),
   }).optional(),
   /** Commande à emporter (click & collect). */
   order: z.object({ enabled: z.boolean(), online: z.boolean().default(false), account: z.string().max(60).optional() }).optional(),

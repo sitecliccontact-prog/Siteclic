@@ -4,6 +4,7 @@ import { explainError } from "@/lib/site/generate";
 import { consumeAi } from "@/lib/site/limits";
 import { parseStoredContent } from "@/lib/site/schema";
 import { publicPath } from "@/lib/site/slug";
+import { textStamp } from "@/lib/site/stamp";
 import { translateTo } from "@/lib/site/translate";
 import { createClient } from "@/lib/supabase/server";
 
@@ -28,8 +29,10 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   const limit = await consumeAi(supabase, user, "modification");
   if (limit) return NextResponse.json({ error: limit.message, needsSubscription: limit.subscribe }, { status: 429 });
 
+  // Site en ligne : on traduit ce que les visiteurs voient. Sinon, la version de l'éditeur.
+  const source = row.status === "en_ligne" ? published ?? content : content;
   try {
-    const translations = { ...content.translations, [lang]: await translateTo(published ?? content, lang), [`${lang}At`]: new Date().toISOString() };
+    const translations = { ...content.translations, [lang]: await translateTo(source, lang), [`${lang}At`]: new Date().toISOString(), [`${lang}Src`]: textStamp(source) };
     const next = { ...content, translations };
     const update: Record<string, unknown> = { content: next };
     if (published) update.published_content = { ...published, translations };

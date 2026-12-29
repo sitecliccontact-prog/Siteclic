@@ -5,7 +5,9 @@ import { TrialPassButton } from "@/components/BillingButtons";
 import { friendlyError, NeedsOffer } from "@/lib/errors";
 import { useEffect, useRef, useState } from "react";
 import { THEMES } from "@/components/site/themes";
+import { PhoneHint } from "@/components/PhoneHint";
 import { MOODS } from "@/lib/site/moods";
+import { formatPhone } from "@/lib/site/phone-format";
 import { uploadVideo } from "@/lib/site/videos";
 
 const TRADES = [
@@ -71,6 +73,10 @@ export function Wizard({ defaultName, defaultEmail = "" }: { defaultName: string
         setB({ ...EMPTY, ...d, services: txt(d.services), payments: txt(d.payments) });
         setStep(Math.min(Math.max(0, saved.step), STEPS.length - 1));
       }
+      // Métier touché sur la page d'accueil (« Restaurants », « Coiffeurs »…) : déjà choisi ici.
+      const picked = localStorage.getItem("sc_metier");
+      localStorage.removeItem("sc_metier");
+      if (picked && TRADES.includes(picked) && !saved?.b?.trade) setB((p) => ({ ...p, trade: picked }));
     } catch {}
     restored.current = true;
   }, []);
@@ -214,7 +220,10 @@ export function Wizard({ defaultName, defaultEmail = "" }: { defaultName: string
             <HoursByDay value={b.hours} onChange={set("hours")} />
             <Input label="Adresse" optional value={b.address} onChange={set("address")} placeholder="Ex. 12 rue du Port, 83150 Bandol" auto="street-address" max={160} />
             <div className="grid gap-4 sm:grid-cols-2">
-              <Input label="Téléphone" optional value={b.phone} onChange={set("phone")} placeholder="Ex. 04 00 00 00 00" type="tel" auto="tel" max={40} />
+              <div onBlur={() => set("phone")(formatPhone(b.phone))}>
+                <Input label="Téléphone" optional value={b.phone} onChange={set("phone")} placeholder="Ex. 04 00 00 00 00" type="tel" auto="tel" max={40} />
+                <PhoneHint value={b.phone} />
+              </div>
               <Input label="E-mail" optional value={b.email} onChange={set("email")} placeholder="contact@exemple.fr" type="email" auto="email" max={120} />
             </div>
             <div className="grid gap-4 sm:grid-cols-2">

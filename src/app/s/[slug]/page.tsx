@@ -61,7 +61,8 @@ function Unavailable({ name, phone, address }: { name: string; phone?: string; a
     <main className="grid min-h-dvh place-items-center bg-[#0b0b0d] px-6 text-center text-[#f5f4f0]">
       <div>
         <p className="font-display text-3xl font-bold tracking-tight">{name}</p>
-        <p className="mt-3 text-white/60">Ce site est momentanément indisponible.{phone || address ? " Vous pouvez toujours nous joindre :" : ""}</p>
+        <p className="mt-3 text-white/60">Ce site est en pause. Les commandes et les réservations en ligne sont coupées pour le moment.</p>
+        {(phone || address) && <p className="mt-2 text-white/60">Pour commander ou réserver, contactez-nous directement :</p>}
         {phone && <a href={`tel:${phone.replace(/[^\d+]/g, "")}`} className="mt-6 inline-block rounded-full bg-[#f5f4f0] px-7 py-3.5 text-lg font-semibold text-[#0b0b0d]">{formatPhone(phone)}</a>}
         {address && <p className="mt-5"><a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${name} ${address}`)}`} className="text-white/80 underline underline-offset-4">{address}</a></p>}
       </div>

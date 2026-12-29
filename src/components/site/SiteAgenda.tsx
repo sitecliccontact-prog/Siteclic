@@ -1,5 +1,6 @@
 "use client";
 
+import { PhoneWhy } from "./PhoneWhy";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { friendlyError } from "@/lib/errors";
@@ -179,7 +180,7 @@ function SessionDialog(p: {
             </div>
             <div className="s-field-row">
               <label className="s-field"><span>{L("Nom", "Name")}</span><input name="name" autoComplete="name" required maxLength={80} /></label>
-              <label className="s-field"><span>{L("Téléphone", "Phone")}</span><input name="phone" type="tel" autoComplete="tel" required minLength={6} maxLength={30} /></label>
+              <label className="s-field"><span>{L("Téléphone", "Phone")}</span><input name="phone" type="tel" autoComplete="tel" required minLength={6} maxLength={30} /><PhoneWhy lang={L("fr", "en")} /></label>
             </div>
             <label className="s-field"><span>Message <em>{L("(facultatif)", "(optional)")}</em></span><textarea name="message" rows={2} maxLength={300} /></label>
             {error && <p className="s-modal-error" role="alert">{error}</p>}

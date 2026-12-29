@@ -1,5 +1,6 @@
 "use client";
 
+import { PhoneWhy } from "./PhoneWhy";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { friendlyError } from "@/lib/errors";
 import { tr, type Lang } from "@/lib/site/i18n";
@@ -273,7 +274,7 @@ export function PizzaStudio({ slug, brand, settings, online, lang }: { slug?: st
                   <>
                     <div className="s-field-row">
                       <label className="s-field"><span>{tr(lang, "Nom")}</span><input name="name" autoComplete="name" required maxLength={80} /></label>
-                      <label className="s-field"><span>{tr(lang, "Téléphone")}</span><input name="phone" type="tel" autoComplete="tel" required minLength={6} maxLength={30} /></label>
+                      <label className="s-field"><span>{tr(lang, "Téléphone")}</span><input name="phone" type="tel" autoComplete="tel" required minLength={6} maxLength={30} /><PhoneWhy lang={lang} /></label>
                     </div>
                     <label className="s-field"><span>{en ? "Pickup time" : "Heure de retrait"}</span><input name="pickup" type="time" required step={900} defaultValue="19:30" /></label>
                     <label className="s-field"><span>E-mail <em>{tr(lang, "(facultatif)")}</em></span><input name="email" type="email" autoComplete="email" maxLength={120} placeholder={en ? "To receive a summary" : "Pour recevoir le récapitulatif"} /></label>

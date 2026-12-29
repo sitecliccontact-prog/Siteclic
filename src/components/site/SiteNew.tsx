@@ -1,5 +1,6 @@
 "use client";
 
+import { PhoneWhy } from "./PhoneWhy";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { friendlyError } from "@/lib/errors";
 import type { SiteContent } from "@/lib/site/schema";
@@ -358,7 +359,7 @@ export function RequestDialog({ slug, brand, content, lang }: { slug?: string; b
 
             <div className="s-field-row">
               <label className="s-field"><span>{L("Nom", "Name")}</span><input name="name" autoComplete="name" required maxLength={80} /></label>
-              <label className="s-field"><span>{L("Téléphone", "Phone")}</span><input name="phone" type="tel" autoComplete="tel" required minLength={6} maxLength={30} /></label>
+              <label className="s-field"><span>{L("Téléphone", "Phone")}</span><input name="phone" type="tel" autoComplete="tel" required minLength={6} maxLength={30} /><PhoneWhy lang={lang} /></label>
             </div>
             <label className="s-field"><span>E-mail <em>{L("(facultatif)", "(optional)")}</em></span><input name="email" type="email" autoComplete="email" maxLength={120} /></label>
             <label className="s-field"><span>{kind === "devis" ? L("Décrivez votre besoin", "Describe what you need") : L("Message", "Message")} {kind !== "devis" && <em>{L("(facultatif)", "(optional)")}</em>}</span>

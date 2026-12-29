@@ -1210,7 +1210,7 @@ function ShopCard({ id, content, busy, save }: P) {
   }
 
   return (
-    <Card title="Mini-boutique" text="Vendez vos produits sur votre site (coffrets, pâtisseries, cosmétiques…). Retrait en boutique ou livraison. Paiement à la remise, ou en ligne quand Stripe sera actif (2 %)."
+    <Card title="Mini-boutique" text="Vendez vos produits sur votre site (coffrets, pâtisseries, cosmétiques…). Retrait en boutique ou livraison. Paiement à la remise (paiement en ligne possible plus tard, 2 %)."
       right={<Toggle on={sh.enabled} label="Mini-boutique" disabled={busy}
         onClick={() => save(body(!sh.enabled), sh.enabled ? "Boutique retirée." : "Boutique en ligne ✓")} />}>
       {sh.enabled && (
