@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { realPhone } from "@/lib/site/phone-check";
 import { bookingAllowed, bookTable } from "@/lib/site/booking";
 import { gated } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
@@ -14,7 +15,7 @@ import { dayLoad } from "@/lib/site/load";
 const Body = z.object({
   slug: z.string().min(1).max(120),
   name: z.string().trim().min(1).max(80),
-  phone: z.string().trim().min(6).max(30),
+  phone: z.string().trim().max(30).refine(realPhone),
   day: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
   time: z.string().regex(/^[0-2]\d:[0-5]\d$/),
   people: z.coerce.number().int().min(1).max(30),

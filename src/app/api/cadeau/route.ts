@@ -3,6 +3,7 @@ import { z } from "zod";
 import { shopAccount } from "@/lib/billing/shop";
 import { stripe } from "@/lib/billing/stripe";
 import { BOOKING_FEE } from "@/lib/pricing";
+import { allow, HOUR, visitorKey } from "@/lib/rate";
 import { getPublishedSite } from "@/lib/site/published";
 import { createClient } from "@/lib/supabase/server";
 
@@ -23,6 +24,8 @@ export async function POST(request: Request) {
   const site = await getPublishedSite(b.slug);
   const gift = site?.content.gift;
   if (!site?.available || !gift?.enabled || !gift.amounts.includes(b.amount)) return NextResponse.json({ error: "Carte cadeau indisponible." }, { status: 404 });
+  // Jury 29/12 n°10 : limite par visiteur.
+  if (!(await allow(`cadeau:${b.slug}:${visitorKey(request)}`, 10, HOUR))) return NextResponse.json({ error: "Trop d'essais. Réessayez dans une heure, ou appelez-nous." }, { status: 429 });
   const acct = await shopAccount(gift.account, site.ownerId).catch(() => null);
   if (!acct) return NextResponse.json({ error: "Le paiement des cartes cadeaux n'est pas encore activé." }, { status: 503 });
 

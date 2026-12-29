@@ -268,7 +268,7 @@ export function SiteRenderer({ content, credit = false, slug, siteId, lang = "fr
       ) : heroPhoto ? (
         <section id="top" className="s-hero-photo">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={heroPhoto} alt="" referrerPolicy="no-referrer" fetchPriority="high" />
+          <img src={heroPhoto} {...responsive(heroPhoto, "100vw")} alt={brand.name} referrerPolicy="no-referrer" fetchPriority="high" />
           <div className="s-hero-shade" />
           {zones.has("haut") && <FestiveScene mode={content.festive} lang={lang} photo rain={!festiveAll} />}
           <div className="s-wrap s-hero-photo-inner">
@@ -374,12 +374,12 @@ export function SiteRenderer({ content, credit = false, slug, siteId, lang = "fr
               zones.has("photo2") ? (
                 <div className="fx-photo-frame" data-r>
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={aboutPhoto} {...responsive(aboutPhoto)} alt="" loading="lazy" referrerPolicy="no-referrer" className="s-about-img" />
+                  <img src={aboutPhoto} {...responsive(aboutPhoto)} alt={about.title || brand.name} loading="lazy" referrerPolicy="no-referrer" className="s-about-img" />
                   <FestiveScene mode={content.festive} lang={lang} small rain={!festiveAll} />
                 </div>
               ) : (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img src={aboutPhoto} {...responsive(aboutPhoto)} alt="" loading="lazy" referrerPolicy="no-referrer" className="s-about-img" data-r />
+                <img src={aboutPhoto} {...responsive(aboutPhoto)} alt={about.title || brand.name} loading="lazy" referrerPolicy="no-referrer" className="s-about-img" data-r />
               )
             )}
           </div>
@@ -441,7 +441,7 @@ export function SiteRenderer({ content, credit = false, slug, siteId, lang = "fr
       {gallery.length > 0 && (
         <section className={`s-gallery ${zones.has("galerie") ? "fx-gallery" : ""}`} aria-label="Photos">
           {zones.has("galerie") && <FestiveScene mode={content.festive} lang={lang} small rain={!festiveAll} />}
-          <PhotoGallery photos={gallery.slice(0, 6)} className={`s-gallery-grid n${Math.min(gallery.length, 6)}`} lang={lang} />
+          <PhotoGallery name={brand.name} photos={gallery.slice(0, 6)} className={`s-gallery-grid n${Math.min(gallery.length, 6)}`} lang={lang} />
         </section>
       )}
 
@@ -653,7 +653,7 @@ export function SiteRenderer({ content, credit = false, slug, siteId, lang = "fr
                 <article key={i} className="s-product" data-r style={{ "--d": `${(i % 3) * 90}ms` } as CSSProperties}>
                   {p.photo ? (
                     // eslint-disable-next-line @next/next/no-img-element
-                    <img src={p.photo} {...responsive(p.photo, "(max-width: 700px) 100vw, 33vw")} alt="" loading="lazy" referrerPolicy="no-referrer" />
+                    <img src={p.photo} {...responsive(p.photo, "(max-width: 700px) 100vw, 33vw")} alt={p.name} loading="lazy" referrerPolicy="no-referrer" />
                   ) : <div className="s-product-ph" aria-hidden>{p.name.slice(0, 1)}</div>}
                   <div className="s-product-body">
                     <h3 className="s-display">{p.name}</h3>
@@ -1058,7 +1058,7 @@ export function SiteRenderer({ content, credit = false, slug, siteId, lang = "fr
       {shop && shopItems.length > 0 && <OrderDialog slug={slug} brand={brand.name} items={shopItems} online={Boolean(shop.account)} lang={lang} shop={{ delivery: shop.delivery, deliveryNote: shop.deliveryNote }} />}
       {events.length > 0 && <><EventSeats slug={slug} events={events} lang={lang} /><EventDialog slug={slug} brand={brand.name} events={events} lang={lang} /></>}
       {jobs && <JobDialog slug={slug} brand={brand.name} jobs={jobs} lang={lang} />}
-      {appts && <AppointmentDialog slug={slug} brand={brand.name} appts={appts} lang={lang} />}
+      {appts && <AppointmentDialog slug={slug} brand={brand.name} appts={appts} lang={lang} hours={content.hours} special={content.specialHours} />}
       {asking && <RequestDialog slug={slug} brand={brand.name} content={content} lang={lang} />}
       {gift && <GiftDialog slug={slug} brand={brand.name} amounts={gift.amounts} lang={lang} />}
       {(content.assistant?.enabled || booking) && (

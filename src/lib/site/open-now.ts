@@ -129,3 +129,37 @@ export function rangesOn(rows: Row[], special: { date: string; time: string }[] 
 export function rangesLabel(r: [number, number][]) {
   return r.length ? r.map(([a, b]) => `${fmt(a)} – ${fmt(b)}`).join(" et ") : "fermé";
 }
+
+const parisNow = (now: Date) => {
+  const [h, m] = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Paris", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(now).split(":").map(Number);
+  return { day: new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Paris" }).format(now), min: h * 60 + m };
+};
+const minutesOf = (time: string) => Number(time.slice(0, 2)) * 60 + Number(time.slice(3, 5));
+const isInside = (r: [number, number][], m: number) => r.some(([a, b]) => (m >= a && m <= b) || (m + 1440 >= a && m + 1440 <= b));
+
+/** Jury 29/12 n°3 : quel jour retirer une commande à cette heure ? Aujourd'hui si c'est encore possible, sinon le prochain
+    jour ouvert (demain, ou jusqu'à `ahead` jours). day = null : fermé à cette heure-là. undefined : horaires illisibles. */
+export function pickupDay(rows: Row[], special: { date: string; time: string }[] | undefined, time: string, ahead = 1, closed: (day: string) => boolean = () => false, now = new Date()): string | null | undefined {
+  const at = parisNow(now);
+  const m = minutesOf(time);
+  if (rangesOn(rows, special, at.day) === null) return undefined;
+  for (let k = 0; k <= ahead; k++) {
+    const day = shiftDay(at.day, k);
+    const r = rangesOn(rows, special, day);
+    if (r === null || closed(day)) continue;
+    // Aujourd'hui, une heure déjà passée ne compte pas (sauf une fermeture après minuit : commande à 23 h pour 0 h 30).
+    if (k === 0 && m < at.min && !r.some(([a, b]) => m + 1440 >= a && m + 1440 <= b)) continue;
+    if (isInside(r, m)) return day;
+  }
+  return null;
+}
+
+/** Jury 29/12 n°4 : le créneau tombe-t-il pendant une pause (ex. midi) ou un jour exceptionnellement fermé ?
+    Les heures du matin et du soir restent celles choisies dans l'option « rendez-vous ». */
+export function duringBreak(rows: Row[], special: { date: string; time: string }[] | undefined, day: string, start: number, minutes: number): boolean {
+  const r = rangesOn(rows, special, day);
+  if (!r) return false;
+  if (!r.length) return (special ?? []).some((s) => s.date === day);
+  const sorted = [...r].sort((a, b) => a[0] - b[0]);
+  return sorted.some(([, end], i) => i + 1 < sorted.length && start < sorted[i + 1][0] && start + minutes > end);
+}

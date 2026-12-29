@@ -199,7 +199,12 @@ function translate(msg: string) {
   if (/rate limit|too many|seconds/i.test(msg)) return "Trop d'essais d'affilée. Patientez une minute, puis réessayez.";
   if (/fetch|network/i.test(msg)) return "Pas de connexion Internet. Vérifiez votre réseau, puis réessayez.";
   if (/already registered/i.test(msg)) return "Un compte existe déjà avec cet e-mail.";
-  if (/password/i.test(msg)) return "Le mot de passe doit faire au moins 8 caractères.";
+  // Jury 29/12 n°30 : la vraie raison, pas toujours « 8 caractères ».
+  if (/different from the old|same_password/i.test(msg)) return "Choisissez un mot de passe différent de l'ancien.";
+  if (/pwned|leaked|compromised|known to be weak|easy to guess/i.test(msg)) return "Ce mot de passe est trop connu, on pourrait le deviner. Choisissez-en un autre.";
+  if (/should contain|at least one character/i.test(msg)) return "Ajoutez une majuscule, une minuscule et un chiffre à votre mot de passe.";
+  if (/password.*(at least|characters|short|length)/i.test(msg)) return "Le mot de passe doit faire au moins 8 caractères.";
+  if (/password/i.test(msg)) return "Ce mot de passe n'est pas accepté. Essayez-en un plus long, avec des lettres et des chiffres.";
   if (/email/i.test(msg)) return "Cette adresse e-mail ne semble pas valide.";
   return "Une erreur est survenue. Réessayez dans un instant.";
 }

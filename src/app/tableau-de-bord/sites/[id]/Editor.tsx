@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import dynamic from "next/dynamic";
 import { THEMES } from "@/components/site/themes";
-import { useEffect, useRef, useState } from "react";
+import { memo, useDeferredValue, useEffect, useRef, useState } from "react";
 import { TrialPassButton } from "@/components/BillingButtons";
 import { PublishButton, type PublishState } from "@/components/PublishButton";
 import { SharePreviewButton } from "@/components/SharePreviewButton";
@@ -31,14 +31,30 @@ const PanelLoading = () => <div className="mx-auto my-10 h-6 w-6 animate-spin ro
 const DailyPanel = dynamic(() => loadDaily().then((m) => m.DailyPanel), { loading: PanelLoading });
 const ColorStudio = dynamic(() => loadColors().then((m) => m.ColorStudio), { loading: PanelLoading });
 
+// L'aperçu ne se redessine que si le site a changé (et jamais pendant la frappe).
+const LiveSite = memo(SiteRenderer);
+
 type Tab = "ia" | "main" | "packs" | "apercu";
-type Msg = { from: "moi" | "ia"; text: string; subscribe?: boolean; pass?: boolean; packs?: boolean; image?: string };
+type Msg = { from: "moi" | "ia"; text: string; subscribe?: boolean; pass?: boolean; packs?: boolean; image?: string; edited?: boolean };
 type SaveState = "ok" | "saving" | "error";
+
+const WELCOME: Msg = { from: "ia", text: "Que voulez-vous changer ? Écrivez ou parlez. Par exemple : « On ferme à 19h le samedi »." };
+
+/** Première section du site qui a changé (pour la montrer), ou null. */
+function changedSection(a: SiteContent, b: SiteContent): string | null {
+  const diff = (k: keyof SiteContent) => JSON.stringify(a[k]) !== JSON.stringify(b[k]);
+  const where: [string, (keyof SiteContent)[]][] = [
+    ["offre", ["offer"]], ["infos", ["hours", "contact", "specialHours", "practical", "links"]], ["menu-du-jour", ["special"]],
+    ["avis", ["reviews"]], ["offre-du-moment", ["promo"]], ["maison", ["about", "highlights"]], ["top", ["hero", "brand", "photos", "theme", "look", "notice"]],
+  ];
+  return where.find(([, keys]) => keys.some(diff))?.[0] ?? null;
+}
 
 
 
 export function Editor({ id, initial, publish, tab: firstTab }: { id: string; initial: SiteContent; publish: PublishState; tab?: Tab }) {
   const [content, setContent] = useState<SiteContent>(initial);
+  const shown = useDeferredValue(content);
   const [history, setHistory] = useState<SiteContent[]>([]);
   const [tab, setTab] = useState<Tab>(firstTab ?? "ia");
   // « Modifier moi-même » n'est construit qu'à la première ouverture (puis reste ouvert).
@@ -115,6 +131,31 @@ export function Editor({ id, initial, publish, tab: firstTab }: { id: string; in
     setContent(next);
     queueSave(next);
     await flush();
+  }
+
+  // Dernière modification par l'IA : sert à montrer ce qui a changé et à l'annuler.
+  const [aiEdit, setAiEdit] = useState<{ before: SiteContent; after: SiteContent } | null>(null);
+  const preview = useRef<HTMLElement>(null);
+  const [flash, setFlash] = useState<string | null>(null);
+  useEffect(() => {
+    // Sur téléphone, on attend que l'onglet « Voir » soit ouvert.
+    if (!flash || shown !== content || !preview.current?.offsetParent) return;
+    const el = preview.current.querySelector<HTMLElement>(`#${flash}`);
+    setFlash(null);
+    if (!el) return;
+    el.scrollIntoView({ behavior: "smooth", block: "start" });
+    el.classList.add("sc-flash");
+    setTimeout(() => el.classList.remove("sc-flash"), 2600);
+  }, [flash, tab, shown, content]);
+
+  async function undoAi(): Promise<boolean> {
+    if (!aiEdit) return false;
+    setContent(aiEdit.before);
+    queueSave(aiEdit.before);
+    setHistory((h) => (h.at(-1) === aiEdit.before ? h.slice(0, -1) : h));
+    setAiEdit(null);
+    const res = await fetch(`/api/sites/${id}/ia`, { method: "DELETE" }).then((r) => r.json()).catch(() => ({}));
+    return Boolean(res.back);
   }
 
   function undo() {
@@ -201,6 +242,11 @@ export function Editor({ id, initial, publish, tab: firstTab }: { id: string; in
               </button>
             ))}
           </div>
+          {/* Sur téléphone : une ligne pour le bouton « ? », qui ne cache plus le texte (jury 29/12 n°35). */}
+          <p className="flex h-12 shrink-0 items-center gap-2 border-b border-line pl-4 pr-16 text-xs text-muted lg:hidden">
+            <span className={`h-2 w-2 shrink-0 rounded-full ${online ? "bg-emerald-400" : "bg-amber-400"}`} />
+            <span className="truncate">{online ? (changed ? "En ligne · changements à publier" : "Votre site est en ligne") : "Aperçu : pas encore en ligne"}</span>
+          </p>
           {/* Les deux panneaux restent ouverts : la discussion avec l'IA n'est pas perdue en changeant d'onglet. */}
           <div className={`${tab === "main" ? "flex" : "hidden"} min-h-0 flex-1 flex-col`}>
             {(mainSeen || tab === "main") && <ManualPanel id={id} content={content} score={<SiteScore content={content} online={online} />} edit={(fn) => { remember(); edit(fn); }} addPhotos={addPhotos}
@@ -214,15 +260,16 @@ export function Editor({ id, initial, publish, tab: firstTab }: { id: string; in
           )}
           <div className={`${tab === "main" || tab === "packs" ? "hidden" : "flex"} min-h-0 flex-1 flex-col`}>
             <AiPanel id={id} suggestions={suggestionsFor(tradeOf(content))} onPacks={() => setTab("packs")} photoCount={content.photos.length} beforeSend={flush} addPhotos={addPhotos}
-              onResult={(c) => { remember(true); setContent(c); setChanged(true); }} />
+              canUndo={Boolean(aiEdit && aiEdit.after === content)} onUndo={undoAi} onShow={() => { setTab("apercu"); }}
+              onResult={(c) => { remember(true); setAiEdit({ before: content, after: c }); setFlash(changedSection(content, c)); setContent(c); setChanged(true); }} />
           </div>
         </aside>
 
         {/* Aperçu en direct */}
-        <section className={`${tab === "apercu" ? "block" : "hidden"} min-w-0 flex-1 overflow-y-auto bg-sand lg:block`}>
+        <section ref={preview} className={`${tab === "apercu" ? "block" : "hidden"} min-w-0 flex-1 overflow-y-auto bg-sand lg:block`}>
           <div className="lg:p-6">
             <div className="overflow-clip lg:rounded-2xl lg:border lg:border-line lg:shadow-2xl">
-              <SiteRenderer content={content} siteId={id} />
+              <LiveSite content={shown} siteId={id} />
             </div>
           </div>
         </section>
@@ -241,9 +288,13 @@ type AiProps = {
   addPhotos: (urls: string[], asCover?: boolean) => Promise<void>;
   onPacks: () => void;
   suggestions: string[];
+  /** La dernière modification par l'IA peut encore être annulée (rien d'autre n'a changé depuis). */
+  canUndo: boolean;
+  onUndo: () => Promise<boolean>;
+  onShow: () => void;
 };
 
-function AiPanel({ id, photoCount, onResult, beforeSend, addPhotos, onPacks, suggestions }: AiProps) {
+function AiPanel({ id, photoCount, onResult, beforeSend, addPhotos, onPacks, suggestions, canUndo, onUndo, onShow }: AiProps) {
   // Jury-500 n°63 : combien de modifications par l'IA il reste (rien pour l'équipe SiteClic, sans limite).
   const [left, setLeft] = useState<number | null>(null);
   const refreshLeft = () => {
@@ -252,9 +303,29 @@ function AiPanel({ id, photoCount, onResult, beforeSend, addPhotos, onPacks, sug
     }).catch(() => null);
   };
   useEffect(refreshLeft, []);
-  const [msgs, setMsgs] = useState<Msg[]>([
-    { from: "ia", text: "Bonjour ! Dites-moi ce que vous voulez changer sur votre site, comme dans un message. Par exemple : « On ferme à 19h le samedi ». Vous pouvez aussi parler (micro), ou coller une capture d'écran pour me montrer ce qu'il faut changer." },
-  ]);
+  const [msgs, setMsgs] = useState<Msg[]>([WELCOME]);
+  // La conversation est gardée sur ce téléphone (20 derniers messages), même si on quitte l'éditeur.
+  const chatKey = `sc_chat_${id}`;
+  const loaded = useRef(false);
+  useEffect(() => {
+    try {
+      const old = JSON.parse(localStorage.getItem(chatKey) ?? "null");
+      if (Array.isArray(old) && old.length) setMsgs([WELCOME, ...old.filter((m) => typeof m?.text === "string").map((m): Msg => ({ from: m.from === "moi" ? "moi" : "ia", text: m.text, ...(typeof m.image === "string" ? { image: m.image } : {}) }))]);
+    } catch {}
+    loaded.current = true;
+  }, [chatKey]);
+  useEffect(() => {
+    if (!loaded.current || msgs.length < 2) return;
+    try { localStorage.setItem(chatKey, JSON.stringify(msgs.slice(1).slice(-20).map(({ from, text, image }) => ({ from, text, image })))); } catch {}
+  }, [msgs, chatKey]);
+  const [undoing, setUndoing] = useState(false);
+  async function undoLast() {
+    setUndoing(true);
+    const back = await onUndo();
+    setUndoing(false);
+    refreshLeft();
+    setMsgs((m) => [...m, { from: "ia", text: back ? "C'est annulé, votre site est revenu comme avant. Cette modification ne compte pas." : "C'est annulé, votre site est revenu comme avant." }]);
+  }
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
   const end = useRef<HTMLDivElement>(null);
@@ -397,10 +468,11 @@ function AiPanel({ id, photoCount, onResult, beforeSend, addPhotos, onPacks, sug
         return;
       }
       if (!res.ok) throw new Error(data.error || "La modification a échoué.");
-      onResult(data.content);
+      if (data.changed !== false) onResult(data.content);
       refreshLeft();
-      setMsgs((m) => [...m, { from: "ia", text: data.reply }]);
-      celebrate("Site mis à jour");
+      const edited = data.changed !== false;
+      setMsgs((m) => [...m, { from: "ia", text: data.reply, edited }]);
+      if (edited) celebrate("Site mis à jour");
       answer(data.reply);
     } catch (e) {
       const t = friendlyError(e, "La modification a échoué.");
@@ -422,6 +494,12 @@ function AiPanel({ id, photoCount, onResult, beforeSend, addPhotos, onPacks, sug
               <img src={m.image} alt="" className="max-h-56 rounded-xl object-cover" />
             )}
             {m.text}
+            {m.edited && i === msgs.length - 1 && canUndo && !busy && (
+              <div className="mt-3 flex flex-wrap gap-2">
+                <button type="button" onClick={onShow} className="rounded-full bg-clic px-4 py-2 text-sm font-medium text-onclic lg:hidden">Voir le changement</button>
+                <button type="button" onClick={undoLast} disabled={undoing} className="rounded-full border border-line px-4 py-2 text-sm font-medium disabled:opacity-50">↶ Annuler ce changement</button>
+              </div>
+            )}
             {m.packs && (
               <button type="button" onClick={onPacks}
                 className="mt-3 block w-full rounded-full bg-clic px-4 py-2 text-center text-sm font-medium text-onclic">
@@ -497,31 +575,34 @@ function AiPanel({ id, photoCount, onResult, beforeSend, addPhotos, onPacks, sug
           <div className="flex items-center gap-2">
           <input ref={fileInput} type="file" accept="image/*" className="hidden" onChange={(e) => attach(e.target.files)} />
           <button type="button" onClick={() => fileInput.current?.click()} disabled={busy} aria-label="Ajouter une photo" title="Ajouter une photo"
-            className="grid h-[48px] w-[48px] shrink-0 place-items-center rounded-full border border-line text-muted transition hover:border-ink/40 hover:text-ink disabled:opacity-30">
+            className="flex h-[52px] w-[58px] shrink-0 flex-col items-center justify-center gap-0.5 rounded-2xl border border-line text-muted transition hover:border-ink/40 hover:text-ink disabled:opacity-30">
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
               <path d="M4 8h3l2-3h6l2 3h3v11H4z" /><circle cx="12" cy="13" r="3.5" />
             </svg>
+            <span className="text-[11px] leading-none">Photo</span>
           </button>
           <input ref={captureInput} type="file" accept="image/*" className="hidden" onChange={(e) => addCapture(e.target.files?.[0])} />
           <button type="button" onClick={() => captureInput.current?.click()} disabled={busy || capturing}
             aria-label="Montrer une capture d'écran à l'IA" title="Montrer une capture d'écran à l'IA"
-            className="grid h-[48px] w-[48px] shrink-0 place-items-center rounded-full border border-line text-muted transition hover:border-ink/40 hover:text-ink disabled:opacity-30">
+            className="flex h-[52px] w-[58px] shrink-0 flex-col items-center justify-center gap-0.5 rounded-2xl border border-line text-muted transition hover:border-ink/40 hover:text-ink disabled:opacity-30">
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
               <path d="M8 3H5a2 2 0 0 0-2 2v3M16 3h3a2 2 0 0 1 2 2v3M8 21H5a2 2 0 0 1-2-2v-3M16 21h3a2 2 0 0 0 2-2v-3" /><circle cx="12" cy="12" r="3" />
             </svg>
+            <span className="text-[11px] leading-none">Capture</span>
           </button>
           {voice.supported && (
             <button type="button" disabled={busy} onClick={() => (voice.listening ? voice.stop() : voice.start(text, "long"))}
               aria-label={voice.listening ? "Arrêter la dictée" : "Parler"} title={voice.listening ? "Arrêter la dictée" : "Parler"}
               aria-pressed={voice.listening}
-              className={`relative grid h-[48px] w-[48px] shrink-0 place-items-center rounded-full border transition disabled:opacity-30 ${
+              className={`relative flex h-[52px] w-[58px] shrink-0 flex-col items-center justify-center gap-0.5 rounded-2xl border transition disabled:opacity-30 ${
                 voice.listening ? "border-clic bg-clic text-onclic" : "border-line text-muted hover:border-ink/40 hover:text-ink"}`}>
-              {voice.listening && <span className="absolute inset-0 animate-ping rounded-full bg-clic/40" aria-hidden />}
+              {voice.listening && <span className="absolute inset-0 animate-ping rounded-2xl bg-clic/40" aria-hidden />}
               <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden className="relative">
                 {voice.listening
                   ? <rect x="7" y="7" width="10" height="10" rx="2" fill="currentColor" />
                   : <><rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5 11a7 7 0 0 0 14 0M12 18v3" /></>}
               </svg>
+              <span className="relative text-[11px] leading-none">{voice.listening ? "Stop" : "Dicter"}</span>
             </button>
           )}
             <span className="flex-1 truncate text-right text-[11px] text-muted">{text.length > 2800 ? `${3500 - text.length} caractères restants` : ""}</span>
@@ -596,6 +677,7 @@ function ManualPanel({ id, content: c, edit, addPhotos, daily, score }: ManualPr
       </Block>
 
       <Block title="Photos">
+        <p className={`text-sm ${c.photos.length >= MAX_PHOTOS ? "text-amber-300" : "text-muted"}`}>{c.photos.length} / {MAX_PHOTOS} photos{c.photos.length >= MAX_PHOTOS ? " · retirez-en une pour en ajouter une autre" : ""}</p>
         <div className="relative overflow-hidden rounded-2xl border border-line">
           {c.photos[0] ? (
             // eslint-disable-next-line @next/next/no-img-element

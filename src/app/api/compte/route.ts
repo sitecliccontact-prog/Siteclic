@@ -9,7 +9,7 @@ import { notReadyResponse } from "@/lib/not-ready-server";
 
 /* « Mon compte » : préférence e-mails (PATCH) et suppression définitive du compte (DELETE). */
 
-const Prefs = z.object({ emailNotify: z.boolean() });
+const Prefs = z.object({ emailNotify: z.boolean().optional(), shopName: z.string().trim().min(1).max(80).optional() });
 
 export async function PATCH(request: Request) {
   const supabase = await createClient();
@@ -17,6 +17,11 @@ export async function PATCH(request: Request) {
   if (!user) return NextResponse.json({ error: "Veuillez vous reconnecter." }, { status: 401 });
   const parsed = Prefs.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: "Réglage invalide." }, { status: 400 });
+  if (parsed.data.shopName !== undefined) {
+    const { error } = await supabase.auth.updateUser({ data: { shop_name: parsed.data.shopName } });
+    if (error) return NextResponse.json({ error: "Le nom n'a pas pu être enregistré. Réessayez." }, { status: 503 });
+  }
+  if (parsed.data.emailNotify === undefined) return NextResponse.json({ ok: true });
   const { error } = await supabase.rpc("set_email_notify", { p_on: parsed.data.emailNotify });
   if (error) {
     console.error("Préférences", error);

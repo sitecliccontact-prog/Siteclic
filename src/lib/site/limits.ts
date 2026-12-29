@@ -20,6 +20,8 @@ export const FREE_EDITS = 10;
 
 /** Comptes de l'équipe SiteClic : jamais bloqués. */
 export { isTeam } from "@/lib/team";
+import { adminClient } from "@/lib/supabase/admin";
+import { allow, DAY } from "@/lib/rate";
 import { isTeam } from "@/lib/team";
 
 /** Nombre de sites payés (0 = compte gratuit). */
@@ -229,4 +231,17 @@ export async function recordVideo(supabase: SupabaseClient, user: User, cost: nu
     const { error } = await supabase.rpc("record_ai_use", { p_kind: "video" }).single<Counts>();
     if (error) { console.error("Compteur vidéo : enregistrement impossible", error); return; }
   }
+}
+
+/** Jury 29/12 n°6 et 36 : rend la dernière modification par l'IA (annulée tout de suite, ou rien n'a changé).
+    Limité par jour : l'IA a quand même travaillé. Sans la clé serveur, rien n'est rendu. */
+export async function giveBackEdit(user: User, reason: "annule" | "rien", perDay: number): Promise<boolean> {
+  const db = adminClient();
+  if (!db || isTeam(user)) return false;
+  const { data } = await db.from("ai_usage").select("id").eq("user_id", user.id).eq("kind", "modification")
+    .gte("created_at", new Date(Date.now() - 10 * 60_000).toISOString()).order("created_at", { ascending: false }).limit(1).maybeSingle();
+  if (!data || !(await allow(`rendu-${reason}:${user.id}`, perDay, DAY))) return false;
+  const { error } = await db.from("ai_usage").delete().eq("id", data.id);
+  if (error) console.error("Modification non rendue", error);
+  return !error;
 }

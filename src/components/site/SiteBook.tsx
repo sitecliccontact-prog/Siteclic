@@ -3,6 +3,7 @@
 import { friendlyError } from "@/lib/errors";
 import { AddToCalendar, type CalEvent } from "./AddToCalendar";
 import { useEffect, useMemo, useState } from "react";
+import { duringBreak } from "@/lib/site/open-now";
 import type { SiteContent } from "@/lib/site/schema";
 
 /* Prise de rendez-vous (coiffeurs, instituts…) : prestation, personne, jour, créneau libre. S'ouvre avec tout lien vers #rendez-vous. */
@@ -33,7 +34,7 @@ const dayChip = (iso: string, en = false) => {
   };
 };
 
-export function AppointmentDialog({ slug, brand, appts, lang }: { slug?: string; brand: string; appts: Appts; lang?: string }) {
+export function AppointmentDialog({ slug, brand, appts, lang, hours, special }: { slug?: string; brand: string; appts: Appts; lang?: string; hours: SiteContent["hours"]; special?: SiteContent["specialHours"] }) {
   const en = (lang ?? "fr") !== "fr";
   const L = (fr: string, english: string) => (en ? english : fr);
   const [open, setOpen] = useState(false);
@@ -74,12 +75,13 @@ export function AppointmentDialog({ slug, brand, appts, lang }: { slug?: string;
     const out: { t: string; free: boolean }[] = [];
     for (let m = toMin(appts.open); m + svc.minutes <= toMin(appts.close); m += 15) {
       if (m < now) continue;
+      if (duringBreak(hours, special, day, m, svc.minutes)) continue; // pause de midi, fermeture exceptionnelle
       const over = busy.filter((b) => toMin(b.at_time) < m + svc.minutes && toMin(b.at_time) + b.minutes > m);
       const free = over.length < team && !(staff && over.some((b) => b.staff === staff));
       out.push({ t: toTime(m), free });
     }
     return out;
-  }, [svc, busy, staff, team, appts.open, appts.close, day]);
+  }, [svc, busy, staff, team, appts.open, appts.close, day, hours, special]);
 
   async function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();

@@ -66,6 +66,8 @@ type Mail = {
   /** Lien « Me désinscrire » (e-mails envoyés aux clients d'un commerce). */
   unsubscribe?: string;
   replyTo?: string;
+  /** Nom du commerce affiché comme expéditeur (e-mails envoyés aux clients d'un commerce), à la place de « SiteClic ». */
+  fromName?: string;
 };
 
 /** Gabarit « Nuit » : fond noir, titre serré, touche orange. Fonctionne dans Gmail, Outlook et Apple Mail. */
@@ -80,7 +82,7 @@ export function renderEmail(m: Omit<Mail, "to" | "subject" | "replyTo">) {
 <body style="margin:0;background:#0b0b0d;padding:32px 16px;font-family:Inter,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#f5f4f0">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px">
-<tr><td style="padding-bottom:28px;font-weight:800;font-size:20px;letter-spacing:-0.03em;color:#f5f4f0">Site<span style="color:#ff5b1f">Clic</span></td></tr>
+<tr><td style="padding-bottom:28px;font-weight:800;font-size:20px;letter-spacing:-0.03em;color:#f5f4f0">${m.fromName ? esc(m.fromName) : `Site<span style="color:#ff5b1f">Clic</span>`}</td></tr>
 <tr><td style="background:#151517;border:1px solid #26262a;border-radius:24px;padding:32px 28px">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
 ${m.kicker ? `<tr><td style="font-size:12px;letter-spacing:0.16em;text-transform:uppercase;color:#ff5b1f;padding-bottom:10px">${esc(m.kicker)}</td></tr>` : ""}
@@ -89,7 +91,7 @@ ${m.lines.map((l) => `<tr><td style="font-size:15px;line-height:1.6;color:#c9c8c
 ${cta}
 ${links}
 </table></td></tr>
-<tr><td style="padding:24px 8px 0;font-size:12px;line-height:1.6;color:#77767a">${esc(m.footer ?? "L'élégance d'une agence. La simplicité d'un clic.")}${m.unsubscribe ? ` <a href="${esc(m.unsubscribe)}" style="color:#a9a8ac;text-decoration:underline">Me désinscrire</a>` : ""}</td></tr>
+<tr><td style="padding:24px 8px 0;font-size:12px;line-height:1.6;color:#77767a">${esc(m.footer ?? "L'élégance d'une agence. La simplicité d'un clic.")}${m.unsubscribe ? ` <a href="${esc(m.unsubscribe)}" style="color:#a9a8ac;text-decoration:underline">Me désinscrire</a>` : ""}${m.fromName ? "<br>Envoyé avec SiteClic" : ""}</td></tr>
 </table></td></tr></table></body></html>`;
 }
 
@@ -97,13 +99,18 @@ ${links}
 export async function sendEmail(m: Mail): Promise<boolean> {
   if (!emailEnabled() || !m.to.includes("@")) return false;
   try {
-    const from = process.env.EMAIL_FROM || `SiteClic <${process.env.SMTP_USER}>`;
+    const base = process.env.EMAIL_FROM || `SiteClic <${process.env.SMTP_USER}>`;
+    const address = base.match(/<([^>]+)>/)?.[1] ?? base;
+    const shop = m.fromName?.replace(/[\r\n"<>]/g, " ").trim().slice(0, 60);
+    const from = shop ? { name: shop, address } : base;
+    // Désinscription en un geste (bouton « Se désabonner » de Gmail) : adresse qui accepte l'envoi direct.
+    const oneClick = m.unsubscribe?.replace("/desinscription?", "/api/desinscription?");
     await mailer().sendMail({
       from,
       to: m.to,
       replyTo: m.replyTo,
       subject: m.subject,
-      ...(m.unsubscribe ? { list: { unsubscribe: m.unsubscribe } } : {}),
+      ...(m.unsubscribe ? { headers: { "List-Unsubscribe": `<${oneClick}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" } } : {}),
       html: renderEmail(m),
       text: [m.kicker, m.title, "", ...m.lines, m.cta ? `\n${m.cta.label} : ${m.cta.url}` : "", ...(m.links ?? []).map((l) => `${l.label} : ${l.url}`), "", m.footer ?? "", m.unsubscribe ? `Me désinscrire : ${m.unsubscribe}` : ""].filter((x) => x !== undefined).join("\n"),
     });

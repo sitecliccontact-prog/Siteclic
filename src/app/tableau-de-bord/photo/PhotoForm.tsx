@@ -59,7 +59,7 @@ export function PhotoForm() {
     <div className="rise mx-auto max-w-xl">
       <p className="text-sm font-medium uppercase tracking-[0.18em] text-clic">Photo → site</p>
       <h1 className="mt-2 font-display text-4xl font-extrabold tracking-tight">Prenez une photo. On fait le site.</h1>
-      <p className="mt-3 text-muted">1 à 4 photos suffisent. L&apos;IA lit votre enseigne, votre carte et vos prix, puis crée un site complet en une minute.</p>
+      <p className="mt-3 text-muted">1 à 4 photos suffisent. L&apos;IA lit votre enseigne, votre carte et vos prix, puis crée un site complet en 1 à 2 minutes.</p>
 
       <ul className="mt-6 grid grid-cols-2 gap-2 text-sm">
         {IDEAS.map((t, k) => (

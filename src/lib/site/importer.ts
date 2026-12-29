@@ -31,6 +31,9 @@ export function normalizeUrl(input: string): URL {
     throw new ImportError("Cette adresse ne semble pas valide. Exemple : www.mon-commerce.fr");
   }
   if (url.port && url.port !== "80" && url.port !== "443") throw new ImportError("Cette adresse n'est pas acceptée.");
+  // Jury 29/12 n°28 : ces pages demandent un compte pour être lues, on le dit clairement.
+  const social = /(^|\.)(facebook|fb|instagram|tiktok|linktr)\.[a-z]+$/i.test(url.hostname) || /(^|\.)google\.[a-z.]+$|goo\.gl$|(^|\.)tripadvisor\.[a-z.]+$/i.test(url.hostname);
+  if (social) throw new ImportError("Cette page (Facebook, Instagram, Google…) ne nous laisse pas lire son contenu. Prenez plutôt une photo de votre vitrine ou de votre carte, ou répondez à quelques questions.");
   url.hash = "";
   return url;
 }

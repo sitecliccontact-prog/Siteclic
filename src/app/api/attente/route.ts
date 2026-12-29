@@ -1,6 +1,7 @@
 import { after, NextResponse } from "next/server";
 import { notifyOwner, whenLabel } from "@/lib/push";
 import { z } from "zod";
+import { realPhone } from "@/lib/site/phone-check";
 import { createClient } from "@/lib/supabase/server";
 
 /* Liste d'attente : le restaurant est complet, le client laisse son numéro (prévenu par SMS si une table se libère). */
@@ -8,7 +9,7 @@ import { createClient } from "@/lib/supabase/server";
 const Body = z.object({
   slug: z.string().regex(/^[a-z0-9-]{1,60}$/),
   name: z.string().trim().min(1).max(80),
-  phone: z.string().trim().min(6).max(30),
+  phone: z.string().trim().max(30).refine(realPhone),
   day: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
   time: z.string().regex(/^[0-2]\d:[0-5]\d$/),
   people: z.coerce.number().int().min(1).max(30),

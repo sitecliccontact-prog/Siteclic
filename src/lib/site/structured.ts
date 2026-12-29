@@ -44,6 +44,15 @@ function specialHours(c: SiteContent) {
   return rows.length ? rows : undefined;
 }
 
+/** « 12 rue du Port, 83150 Bandol » → rue, code postal et ville séparés, comme Google le demande. Sinon, l'adresse telle quelle. */
+export function postalAddress(raw: string) {
+  const a = raw.replace(/\s+/g, " ").trim();
+  if (!a) return undefined;
+  const m = a.match(/^(.*?)[\s,·–-]*\b(\d{5})\b[\s,]*([^,·]+?)(?:[\s,]+France)?$/i);
+  if (!m || !m[3].trim()) return a;
+  return { "@type": "PostalAddress", streetAddress: m[1].trim() || undefined, postalCode: m[2], addressLocality: m[3].trim(), addressCountry: "FR" };
+}
+
 export function businessJsonLd(content: SiteContent, url?: string) {
   const sameAs = [socialUrl("instagram", content.links?.instagram), socialUrl("facebook", content.links?.facebook)].filter(Boolean);
   return {
@@ -51,7 +60,7 @@ export function businessJsonLd(content: SiteContent, url?: string) {
     "@type": businessType(content),
     name: content.brand.name,
     description: content.seo.description || content.hero.subtitle,
-    address: content.contact.address || undefined,
+    address: postalAddress(content.contact.address),
     telephone: content.contact.phone || undefined,
     email: content.contact.email || undefined,
     image: content.photos[0] || undefined,

@@ -53,7 +53,7 @@ export async function mailCustomer(r: CustomerResa, ok: boolean, note = ""): Pro
   if (ok) {
     const title = rdv ? `${r.service || "Rendez-vous"} chez ${brand}` : `Table chez ${brand} (${people})`;
     return sendEmail({
-      to: email, replyTo,
+      to: email, replyTo, fromName: brand,
       subject: `Votre ${noun} chez ${brand} est confirmé${rdv ? "" : "e"}`,
       kicker: brand,
       title: `Votre ${noun} est confirmé${rdv ? "" : "e"}`,
@@ -73,7 +73,7 @@ export async function mailCustomer(r: CustomerResa, ok: boolean, note = ""): Pro
     });
   }
   return sendEmail({
-    to: email, replyTo,
+    to: email, replyTo, fromName: brand,
     subject: `Votre demande de ${noun} chez ${brand}`,
     kicker: brand,
     title: "Désolé, ce n'est pas possible",

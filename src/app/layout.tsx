@@ -16,7 +16,7 @@ const interTight = Inter_Tight({
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://siteclic.vercel.app"),
-  title: "SiteClic · Ton site en un clic",
+  title: "SiteClic · Votre site en un clic",
   description:
     "Créez le site de votre commerce avec l'IA, ou améliorez celui que vous avez déjà. Modifiez-le simplement en écrivant.",
   applicationName: "SiteClic",

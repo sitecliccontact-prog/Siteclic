@@ -25,7 +25,14 @@ export const dynamic = "force-dynamic";
 
 type Reservation = { id: string; site_id: string; name: string; phone: string; day: string; time: string; people: number; message: string; created_at: string; status?: string; kind?: string; service?: string };
 
-type SiteRow = { id: string; name: string; trade: string | null; status: string; created_at: string; photos?: unknown; theme?: unknown; slug?: string | null; updated_at?: string | null; published_at?: string | null };
+type SiteRow = { id: string; name: string; trade: string | null; status: string; created_at: string; photos?: unknown; theme?: unknown; slug?: string | null; updated_at?: string | null; published_at?: string | null } & Partial<Record<OptionFlag, unknown>>;
+
+/** Options lues pour ne montrer que les boutons utiles (jury 29/12 n°41). */
+const BOOKING_FLAGS = ["booking", "appointments", "cakes", "groups", "stay", "quote", "plans", "business", "phoneAi"] as const;
+const ORDER_FLAGS = ["order", "shop", "gift", "pizza", "compose"] as const;
+const CLIENT_FLAGS = ["newsletter", "jobs", "birthday"] as const;
+type OptionFlag = (typeof BOOKING_FLAGS | typeof ORDER_FLAGS | typeof CLIENT_FLAGS)[number] | "sessions" | "events";
+const FLAGS_SELECT = [...BOOKING_FLAGS, ...ORDER_FLAGS, ...CLIENT_FLAGS].map((f) => `${f}:content->${f}->enabled`).join(", ");
 
 /** Couleurs de fond / d'accent de chaque style, pour la vignette quand le site n'a pas de photo. */
 const SWATCH: Record<string, [string, string, string]> = {
@@ -47,10 +54,11 @@ export default async function Dashboard() {
 
   const { data, error } = await supabase
     .from("sites")
-    .select("id, name, trade, status, created_at, slug, updated_at, published_at, photos:content->photos, theme:content->theme")
+    .select(`id, name, trade, status, created_at, slug, updated_at, published_at, photos:content->photos, theme:content->theme, sessions:content->sessions->enabled, events:content->events, ${FLAGS_SELECT}`)
     .order("created_at", { ascending: false });
   if (error) console.error("Lecture des sites impossible", error);
-  const sites = (data ?? []) as SiteRow[];
+  const sites = (data ?? []) as unknown as SiteRow[];
+  const has = (flags: readonly OptionFlag[]) => sites.some((s) => flags.some((f) => s[f] === true));
   // Accès employé : sites d'autres commerçants où cette personne peut changer le menu du jour (texte SQL 23).
   const { data: staff } = await supabase.rpc("staff_sites");
   const staffCount = Array.isArray(staff) ? staff.length : 0;
@@ -94,6 +102,12 @@ export default async function Dashboard() {
     }
   }
   const { data: weekData } = sites.some((s) => s.status === "en_ligne") ? await supabase.rpc("my_week") : { data: null };
+  // Seulement les pages utiles ; les autres (option éteinte) restent dans « Autres pages », on n'y perd rien.
+  const tools = [
+    { href: "/tableau-de-bord/reservations", label: "Réservations", n: newBookings, on: reservations.length > 0 || has([...BOOKING_FLAGS, "sessions"]) || sites.some((s) => Array.isArray(s.events) && s.events.length > 0) },
+    { href: "/tableau-de-bord/commandes", label: "Commandes et cartes cadeaux", n: newOrders ?? 0, on: (newOrders ?? 0) > 0 || has(ORDER_FLAGS) },
+    { href: "/tableau-de-bord/clients", label: "Inscrits et candidatures", n: 0, on: has(CLIENT_FLAGS) },
+  ];
   const week = (Array.isArray(weekData) ? weekData : []) as WeekRow[];
 
   return (
@@ -122,7 +136,7 @@ export default async function Dashboard() {
           <LoadFailed title="Vos sites ne se sont pas affichés" text="Ils sont bien enregistrés, et ceux qui sont en ligne le restent. Vérifiez votre connexion, puis réessayez." />
         )}
 
-        {billingEnabled() && (
+        {billingEnabled() && sub && (
           <div className="mt-8 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-2xl border border-line bg-card/80 px-5 py-4 text-sm backdrop-blur">
             {sub?.active ? (
               <>
@@ -131,8 +145,8 @@ export default async function Dashboard() {
               </>
             ) : (
               <>
-                <span className="text-muted">Aperçu gratuit. Mettez votre site en ligne à partir de 20 €.</span>
-                <Link href="/abonnement" className="ml-auto rounded-full bg-clic px-4 py-2 font-medium text-onclic">Voir les tarifs</Link>
+                <span className="text-muted">{sites.some((s) => s.status === "en_ligne") ? "Votre formule est arrêtée : vos clients ne voient plus votre site." : "Aperçu gratuit. Mettez votre site en ligne à partir de 20 €."}</span>
+                <Link href="/abonnement" className="ml-auto rounded-full bg-clic px-4 py-2 font-medium text-onclic">{sites.some((s) => s.status === "en_ligne") ? "Reprendre ma formule" : "Voir les tarifs"}</Link>
               </>
             )}
           </div>
@@ -149,11 +163,17 @@ export default async function Dashboard() {
 
         {sites.length > 0 && (
           <div className="mt-8 flex flex-wrap gap-2 text-sm">
-            <Link href="/tableau-de-bord/reservations" className="inline-flex items-center gap-2 rounded-full border border-line bg-card/80 px-4 py-2 hover:border-ink/50">Réservations<NewCount n={newBookings} /></Link>
-            <Link href="/tableau-de-bord/commandes" className="inline-flex items-center gap-2 rounded-full border border-line bg-card/80 px-4 py-2 hover:border-ink/50">Commandes et cartes cadeaux<NewCount n={newOrders ?? 0} /></Link>
-            <Link href="/tableau-de-bord/clients" className="rounded-full border border-line bg-card/80 px-4 py-2 hover:border-ink/50">Inscrits et candidatures</Link>
+            {tools.filter((t) => t.on).map((t) => <ToolLink key={t.href} href={t.href} label={t.label} n={t.n} />)}
             {staffCount > 0 && <Link href="/tableau-de-bord/employe" className="rounded-full border border-clic/60 bg-clic/10 px-4 py-2 text-ink">👩‍🍳 Mon espace employé</Link>}
             {isTeam(user) && <Link href="/tableau-de-bord/statistiques" className="rounded-full border border-clic/60 bg-clic/10 px-4 py-2 text-ink">📊 Mes statistiques</Link>}
+            {tools.some((t) => !t.on) && (
+              <details className="basis-full">
+                <summary className="w-fit cursor-pointer py-1.5 text-muted hover:text-ink">Autres pages</summary>
+                <div className="mt-2 flex flex-wrap gap-2">
+                  {tools.filter((t) => !t.on).map((t) => <ToolLink key={t.href} href={t.href} label={t.label} n={t.n} />)}
+                </div>
+              </details>
+            )}
           </div>
         )}
 
@@ -177,7 +197,7 @@ export default async function Dashboard() {
 
         {week.length > 0 && <WeekCard week={week} />}
 
-        {sites.length > 0 && <MomentsCard siteId={sites[0].id} />}
+        {sites.length > 0 && <MomentsCard sites={sites.map((s) => ({ id: s.id, name: s.name }))} />}
 
         {sites.length > 0 && (
           <div className="mt-6 grid gap-3 sm:grid-cols-2">
@@ -199,7 +219,7 @@ export default async function Dashboard() {
             <ActionCard
               href="/tableau-de-bord/photo"
               title="Créer avec une photo"
-              text="Photographiez votre vitrine ou votre carte : l'IA lit tout et crée votre site en une minute."
+              text="Photographiez votre vitrine ou votre carte : l'IA lit tout et crée votre site en 1 à 2 minutes."
               icon="camera"
             />
             <ActionCard
@@ -255,6 +275,10 @@ function NewCount({ n }: { n: number }) {
       {n > 9 ? "9+" : n}
     </span>
   );
+}
+
+function ToolLink({ href, label, n }: { href: string; label: string; n: number }) {
+  return <Link href={href} className="inline-flex items-center gap-2 rounded-full border border-line bg-card/80 px-4 py-2 hover:border-ink/50">{label}<NewCount n={n} /></Link>;
 }
 
 function SiteCard({ site: s }: { site: SiteRow }) {

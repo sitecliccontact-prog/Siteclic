@@ -27,6 +27,9 @@ export function FloorEditor({ enabled, tables: initial, busy, onSave }: Props) {
   const [tables, setTables] = useState<FloorTable[]>(initial);
   const [sel, setSel] = useState<string | null>(null);
   const [dirty, setDirty] = useState(false);
+  // Jury 29/12 n°8 : le plan d'exemple ne part jamais en ligne tout seul, il faut l'enregistrer.
+  const [draft, setDraft] = useState(false);
+  const isSample = tables.length > 0 && JSON.stringify(tables) === JSON.stringify(SAMPLE);
   const box = useRef<HTMLDivElement>(null);
   const drag = useRef<{ id: string; moved: boolean } | null>(null);
 
@@ -61,15 +64,20 @@ export function FloorEditor({ enabled, tables: initial, busy, onSave }: Props) {
           <p className="mt-2 font-medium">Plan de salle</p>
           <p className="mt-1 text-xs leading-relaxed text-muted">Vos clients choisissent leur table en réservant, comme une place de cinéma. Les tables déjà prises sont grisées.</p>
         </div>
-        <button type="button" role="switch" aria-checked={enabled} aria-label="Plan de salle" disabled={busy}
-          onClick={() => onSave({ enabled: !enabled, tables: tables.length ? tables : SAMPLE }).then(() => { if (!tables.length) setTables(SAMPLE); setDirty(false); })}
-          className={`relative h-7 w-12 shrink-0 rounded-full transition ${enabled ? "bg-clic" : "bg-white/15"}`}>
-          <span className={`absolute top-1 h-5 w-5 rounded-full bg-white transition-all ${enabled ? "left-6" : "left-1"}`} />
+        <button type="button" role="switch" aria-checked={enabled || draft} aria-label="Plan de salle" disabled={busy}
+          onClick={() => {
+            if (draft) { setDraft(false); setDirty(false); setTables(initial); return; }
+            if (!enabled && (!tables.length || isSample)) { setTables(SAMPLE); setDraft(true); setDirty(true); return; }
+            void onSave({ enabled: !enabled, tables }).then(() => setDirty(false));
+          }}
+          className={`relative h-7 w-12 shrink-0 rounded-full transition ${enabled || draft ? "bg-clic" : "bg-white/15"}`}>
+          <span className={`absolute top-1 h-5 w-5 rounded-full bg-white transition-all ${enabled || draft ? "left-6" : "left-1"}`} />
         </button>
       </div>
 
-      {enabled && (
+      {(enabled || draft) && (
         <div className="mt-4">
+          {isSample && <p className="mb-3 rounded-xl border border-amber-400/40 bg-amber-400/10 px-3 py-2.5 text-xs leading-relaxed text-amber-200">Ce plan est un exemple. Mettez vos vraies tables{draft ? ", puis touchez « Enregistrer le plan ». Rien n'est en ligne avant." : " : vos clients voient celles-ci."}</p>}
           <p className="mb-2 text-xs text-muted">Faites glisser les tables du doigt. Touchez une table pour la modifier.</p>
           <div ref={box} onPointerMove={move} onPointerUp={() => { drag.current = null; }} onPointerLeave={() => { drag.current = null; }}
             className="relative aspect-[4/3] touch-none select-none overflow-hidden rounded-xl border border-line"
@@ -128,7 +136,7 @@ export function FloorEditor({ enabled, tables: initial, busy, onSave }: Props) {
           )}
 
           <button type="button" disabled={busy || !dirty || tables.some((t) => !t.label.trim())}
-            onClick={() => onSave({ enabled: true, tables }).then(() => setDirty(false))}
+            onClick={() => onSave({ enabled: true, tables }).then(() => { setDirty(false); setDraft(false); })}
             className="mt-3 w-full rounded-full bg-clic py-2.5 text-sm font-medium text-onclic disabled:opacity-40">
             {dirty ? "Enregistrer le plan" : "Plan enregistré ✓"}
           </button>

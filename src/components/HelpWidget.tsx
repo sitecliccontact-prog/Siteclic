@@ -105,7 +105,7 @@ export function HelpWidget() {
   sendRef.current = send;
 
   const launcherPos = editor
-    ? "right-3 top-[116px] lg:top-auto lg:bottom-5 lg:right-5"
+    ? "right-3 top-[101px] lg:top-auto lg:bottom-5 lg:right-5"
     : preview
       ? "left-4 bottom-[88px] lg:bottom-5"
       : "right-4 bottom-5";

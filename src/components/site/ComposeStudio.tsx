@@ -204,7 +204,7 @@ export function ComposeStudio({ slug, brand, settings, online, lang }: { slug?: 
       const res = await fetch("/api/commande", {
         method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          slug, name: String(f.get("name") ?? ""), phone: String(f.get("phone") ?? ""), pickup: String(f.get("pickup") ?? ""),
+          slug, name: String(f.get("name") ?? ""), phone: String(f.get("phone") ?? ""), pickup: String(f.get("pickup") ?? ""), email: String(f.get("email") ?? "").trim(),
           day: String(f.get("day") ?? ""), note: String(f.get("note") ?? ""), items: [], composes: basket,
         }),
       });
@@ -214,7 +214,7 @@ export function ComposeStudio({ slug, brand, settings, online, lang }: { slug?: 
       setPhase("done");
       setDoneText(K.booking
         ? (en ? "Thank you! Your request is sent. The salon will call you to confirm." : `Merci ! Votre demande est envoyée. ${brand} vous rappelle pour confirmer le rendez-vous.`)
-        : (en ? "Thank you! Your order has been sent. You pay when you pick it up." : `Merci ! Votre commande est envoyée. Vous payez sur place en la retirant chez ${brand}.`));
+        : (en ? "Thank you! Your order has been sent. You pay when you pick it up." : `Merci ! Votre commande est envoyée. ${d.when ? `À retirer ${d.when}. ` : ""}Vous payez sur place en la retirant chez ${brand}.`));
       setBasket([]);
     } catch (err) {
       setError(friendlyError(err, "La demande n'est pas passée."));
@@ -320,6 +320,7 @@ export function ComposeStudio({ slug, brand, settings, online, lang }: { slug?: 
                       {K.date && <label className="s-field"><span>{K.booking ? (en ? "Preferred day" : "Jour souhaité") : (en ? "Pickup day" : "Jour de retrait")}</span><input name="day" type="date" required min={tomorrow} defaultValue={tomorrow} /></label>}
                       <label className="s-field"><span>{K.booking ? (en ? "Preferred time" : "Heure souhaitée") : (en ? "Pickup time" : "Heure de retrait")}</span><input name="pickup" type="time" required step={900} defaultValue={K.booking ? "10:00" : K.date ? "11:00" : "12:30"} /></label>
                     </div>
+                    <label className="s-field"><span>E-mail <em>{tr(lang, "(facultatif)")}</em></span><input name="email" type="email" autoComplete="email" maxLength={120} placeholder={en ? "To receive a summary" : "Pour recevoir le récapitulatif"} /></label>
                     <label className="s-field"><span>{tr(lang, "Message")} <em>{tr(lang, "(facultatif)")}</em></span><textarea name="note" rows={2} maxLength={300} placeholder={K.booking ? (en ? "Photo inspiration, hair length…" : "Longueur actuelle, une photo d'inspiration…") : (en ? "Allergies, delivery…" : "Allergies, précisions…")} /></label>
                     {error && <p className="s-modal-error" role="alert">{error}</p>}
                     <button className="s-btn s-btn-full" disabled={busy}>{busy ? tr(lang, "Envoi…") : K.booking ? `${en ? "Request this appointment" : "Demander ce rendez-vous"} · ${euro(total)}` : `${payOnline ? (en ? "Pay" : "Payer") : (en ? "Order" : "Commander")} · ${euro(total)}`}</button>

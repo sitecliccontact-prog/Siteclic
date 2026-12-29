@@ -7,11 +7,28 @@ import { friendlyError } from "@/lib/errors";
 
 const card = "rounded-3xl border border-line bg-card/80 p-6 backdrop-blur";
 
-export function AccountPanel({ emailNotify, emailReady }: { emailNotify: boolean; emailReady: boolean }) {
+export function AccountPanel({ emailNotify, emailReady, shopName }: { emailNotify: boolean; emailReady: boolean; shopName: string }) {
   const router = useRouter();
   const [on, setOn] = useState(emailNotify);
   const [saving, setSaving] = useState(false);
   const [note, setNote] = useState("");
+  const [shop, setShop] = useState(shopName);
+  const [savedShop, setSavedShop] = useState(shopName);
+  const [shopNote, setShopNote] = useState("");
+  async function saveShop(e: React.FormEvent) {
+    e.preventDefault();
+    setShopNote("");
+    try {
+      const res = await fetch("/api/compte", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ shopName: shop.trim() }) });
+      const d = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(d.error || "Le nom n'a pas pu être enregistré.");
+      setSavedShop(shop.trim());
+      setShopNote("C'est enregistré.");
+      router.refresh();
+    } catch (err) {
+      setShopNote(friendlyError(err, "Le nom n'a pas pu être enregistré."));
+    }
+  }
   const [open, setOpen] = useState(false);
   const [typed, setTyped] = useState("");
   const [busy, setBusy] = useState(false);
@@ -51,7 +68,17 @@ export function AccountPanel({ emailNotify, emailReady }: { emailNotify: boolean
   }
 
   return (
-    <div className="mt-10 grid gap-4">
+    <div className="mt-10 grid grid-cols-1 gap-4">
+      <form onSubmit={saveShop} className={card}>
+        <label htmlFor="shop-name" className="font-display text-xl font-semibold">Nom de votre commerce</label>
+        <p className="mt-1 text-sm text-muted">Celui qu&apos;on utilise pour vous dire bonjour. Le nom affiché sur votre site se change dans l&apos;éditeur.</p>
+        <div className="mt-4 flex gap-2">
+          <input id="shop-name" value={shop} maxLength={80} autoComplete="organization" onChange={(e) => setShop(e.target.value)}
+            className="min-w-0 flex-1 rounded-2xl border border-line bg-transparent px-4 py-2.5 text-base outline-none focus:border-ink/60" />
+          <button disabled={!shop.trim() || shop.trim() === savedShop} className="rounded-full bg-clic px-5 text-sm font-medium text-onclic disabled:opacity-40">Enregistrer</button>
+        </div>
+        {shopNote && <p role="status" className="mt-3 text-sm text-ink/80">{shopNote}</p>}
+      </form>
       <div className={card}>
         <div className="flex items-start justify-between gap-4">
           <div>

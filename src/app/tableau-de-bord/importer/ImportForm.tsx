@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { friendlyError, NeedsOffer } from "@/lib/errors";
 import { useState } from "react";
@@ -33,6 +34,7 @@ export function ImportForm() {
       const data = await res.json().catch(() => ({}));
       if (!res.ok && data.needsSubscription) throw new NeedsOffer(data.error);
       if (!res.ok) throw new Error(data.error || "Ça n'a pas marché. Réessayez dans 1 minute.");
+      try { if (Array.isArray(data.found)) sessionStorage.setItem(`sc_repris_${data.id}`, JSON.stringify(data.found)); } catch {}
       router.push(`/apercu/${data.id}?nouveau=1`);
     } catch (err) {
       setNeedsOffer(err instanceof NeedsOffer);
@@ -66,6 +68,12 @@ export function ImportForm() {
       {error && <p role="alert" className="mt-5 rounded-2xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-300">{error}</p>}
       {error && needsOffer && (
         <a href="/abonnement?retour=/tableau-de-bord/importer" className="mt-3 block rounded-full bg-clic px-5 py-3 text-center font-medium text-onclic">Voir les tarifs</a>
+      )}
+      {error && !needsOffer && (
+        <div className="mt-3 grid gap-2 sm:grid-cols-2">
+          <Link href="/tableau-de-bord/photo" className="rounded-2xl border border-line bg-card px-4 py-3.5 text-center text-sm font-medium hover:border-ink/50">Créer avec une photo</Link>
+          <Link href="/tableau-de-bord/creer" className="rounded-2xl border border-line bg-card px-4 py-3.5 text-center text-sm font-medium hover:border-ink/50">Répondre à quelques questions</Link>
+        </div>
       )}
       <div className="mt-8 flex items-center justify-between gap-3">
         <button type="button" onClick={() => router.push("/tableau-de-bord")} className="rounded-full px-5 py-3 text-sm font-medium text-muted hover:text-ink">

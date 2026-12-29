@@ -22,7 +22,7 @@ export function BeforeAfter({ before, after, caption, lang }: { before: string; 
         <img src={after} alt={L("Après", "After")} loading="lazy" referrerPolicy="no-referrer" />
         <div className="s-ba-before" aria-hidden>
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={before} alt="" loading="lazy" referrerPolicy="no-referrer" />
+          <img src={before} alt={L("Avant", "Before")} loading="lazy" referrerPolicy="no-referrer" />
         </div>
         <span className="s-ba-tag s-ba-tag-l">{L("Avant", "Before")}</span>
         <span className="s-ba-tag s-ba-tag-r">{L("Après", "After")}</span>
@@ -143,7 +143,7 @@ export function ReviewForm({ slug, brand, lang }: { slug?: string; brand: string
 }
 
 /** Galerie : un toucher sur une photo l'ouvre en grand (on glisse ou on touche les flèches pour passer à la suivante). */
-export function PhotoGallery({ photos, className, lang }: { photos: string[]; className: string; lang?: Lang }) {
+export function PhotoGallery({ photos, className, lang, name }: { photos: string[]; className: string; lang?: Lang; name?: string }) {
   const L = pick(lang);
   const [open, setOpen] = useState<number | null>(null);
   const startX = useRef<number | null>(null);
@@ -172,8 +172,8 @@ export function PhotoGallery({ photos, className, lang }: { photos: string[]; cl
       <div className={className}>
         {photos.map((src, i) => (
           // eslint-disable-next-line @next/next/no-img-element
-          <img key={i} src={src} {...responsive(src)} alt="" loading="lazy" referrerPolicy="no-referrer" data-r role="button" tabIndex={0}
-            aria-label={L(`Agrandir la photo ${i + 1}`, `Enlarge photo ${i + 1}`)}
+          <img key={i} src={src} {...responsive(src)} alt={`${name ?? ""} · photo ${i + 1}`} loading="lazy" referrerPolicy="no-referrer" data-r role="button" tabIndex={0}
+            aria-label={`${name ? `${name} · ` : ""}${L(`Agrandir la photo ${i + 1}`, `Enlarge photo ${i + 1}`)}`}
             onClick={() => setOpen(i)} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setOpen(i); } }}
             style={{ "--d": `${(i % 3) * 110}ms` } as CSSProperties} />
         ))}
@@ -190,7 +190,7 @@ export function PhotoGallery({ photos, className, lang }: { photos: string[]; cl
           style={{ position: "fixed", inset: 0, zIndex: 1000, display: "grid", placeItems: "center", background: "rgba(6,6,8,.95)", animation: "sc-zoom .22s ease" }}>
           <style>{"@keyframes sc-zoom{from{opacity:0}to{opacity:1}}"}</style>
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={photos[open]} alt="" referrerPolicy="no-referrer" onClick={(e) => e.stopPropagation()}
+          <img src={photos[open]} alt={`${name ?? ""} · photo ${open + 1}`} referrerPolicy="no-referrer" onClick={(e) => e.stopPropagation()}
             style={{ maxWidth: "min(94vw, 1400px)", maxHeight: "82dvh", objectFit: "contain", borderRadius: 6, boxShadow: "0 30px 80px rgba(0,0,0,.5)" }} />
           <button type="button" aria-label={L("Fermer", "Close")} onClick={() => setOpen(null)} style={{ ...round, top: 16, right: 16 }}>×</button>
           {n > 1 && <>

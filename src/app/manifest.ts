@@ -4,7 +4,7 @@ export default function manifest(): MetadataRoute.Manifest {
   return {
     name: "SiteClic",
     short_name: "SiteClic",
-    description: "Ton site en un clic, créé et modifié avec l'IA.",
+    description: "Votre site en un clic, créé et modifié avec l'IA.",
     start_url: "/tableau-de-bord",
     display: "standalone",
     background_color: "#0b0b0d",

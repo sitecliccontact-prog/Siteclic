@@ -143,7 +143,7 @@ async function tellPaid(r: PaidRow) {
   });
   if (!r.email.includes("@")) return;
   await sendEmail({
-    to: r.email, replyTo: await ownerReplyTo(r.slug, r.content?.contact?.email),
+    to: r.email, fromName: brand, replyTo: await ownerReplyTo(r.slug, r.content?.contact?.email),
     subject: `${prepaid ? "Paiement reçu" : "Carte enregistrée"} : votre réservation chez ${brand}`,
     kicker: brand, title: prepaid ? "Votre paiement est bien reçu" : "Votre carte est bien enregistrée",
     lines: [

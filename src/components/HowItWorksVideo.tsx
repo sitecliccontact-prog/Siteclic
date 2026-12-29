@@ -13,10 +13,10 @@ export function HowItWorksVideo() {
     <section id="video" className="scroll-mt-20 px-5 pb-16">
       <div className="mx-auto grid max-w-6xl items-center gap-10 overflow-hidden rounded-[2.5rem] border border-line bg-card bg-[radial-gradient(ellipse_at_top_left,rgba(255,91,31,.18),transparent_60%)] p-8 sm:p-12 md:grid-cols-[1.2fr_1fr]">
         <div>
-          <p className="text-sm font-medium uppercase tracking-[0.18em] text-clic">En vidéo · 1 minute</p>
+          <p className="text-sm font-medium uppercase tracking-[0.18em] text-clic">En vidéo · 1 minute · sans le son</p>
           <h2 className="mt-3 font-display text-4xl font-semibold tracking-tight sm:text-5xl">Comment ça marche&nbsp;?</h2>
           <p className="mt-4 max-w-md text-lg leading-relaxed text-muted">
-            De la description de votre commerce à la mise en ligne : regardez SiteClic en action, étape par étape.
+            De la description de votre commerce à la mise en ligne : regardez SiteClic en action. Tout est écrit à l&apos;écran, pas besoin du son.
           </p>
           <button
             type="button"

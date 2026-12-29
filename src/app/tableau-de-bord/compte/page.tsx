@@ -32,7 +32,7 @@ export default async function AccountPage() {
         <p className="rise rise-2 mt-3 text-muted">
           {user.email} · client depuis {since}
         </p>
-        <AccountPanel emailNotify={emailNotify} emailReady={emailEnabled()} />
+        <AccountPanel shopName={(user.user_metadata?.shop_name as string) || ""} emailNotify={emailNotify} emailReady={emailEnabled()} />
       </section>
     </main>
   );
