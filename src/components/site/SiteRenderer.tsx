@@ -547,6 +547,7 @@ export function SiteRenderer({ content, credit = false, slug, siteId, lang = "fr
                 ))}
               </div>
             )}
+            {reviews.items.length > 0 && <p style={{ marginTop: 18, fontSize: 12, color: "var(--muted)", textAlign: "center" }}>{T("Avis relus et publiés par l'établissement, sans vérification d'achat.")}</p>}
             {(askReviews || (reviews.googleUrl && /^https:\/\//.test(reviews.googleUrl))) && (
               <div className="s-order-cta s-rv-cta">
                 {askReviews && <ReviewForm slug={slug} brand={brand.name} lang={lang} />}
@@ -1000,7 +1001,8 @@ export function SiteRenderer({ content, credit = false, slug, siteId, lang = "fr
         <div className="s-wrap s-band-inner" data-r>
           {ornament}
           <h2 className="s-display s-h2">{closing.title}</h2>
-          {closing.text && <p>{closing.text}</p>}
+          {/* Réservation en ligne activée : la phrase de fin ne dit plus « par téléphone » seulement. */}
+          {closing.text && <p>{content.appointments?.enabled || content.booking?.enabled ? closing.text.replace(/((?:réserv|rendez-vous)[^.!?]{0,20}?) par téléphone/i, "$1 en ligne ou par téléphone") : closing.text}</p>}
           {ctaLabel && <a href={ctaHref} className="s-btn s-btn-inv">{ctaLabel}</a>}
           {gift && <a href="#cadeau" className="s-link s-gift-link">{T("Offrir une carte cadeau")}</a>}
           {slug && <ShareButton brand={brand.name} lang={lang} className="s-link s-gift-link s-share" />}

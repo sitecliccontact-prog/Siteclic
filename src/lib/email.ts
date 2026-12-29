@@ -91,7 +91,7 @@ ${m.lines.map((l) => `<tr><td style="font-size:15px;line-height:1.6;color:#c9c8c
 ${cta}
 ${links}
 </table></td></tr>
-<tr><td style="padding:24px 8px 0;font-size:12px;line-height:1.6;color:#77767a">${esc(m.footer ?? "L'élégance d'une agence. La simplicité d'un clic.")}${m.unsubscribe ? ` <a href="${esc(m.unsubscribe)}" style="color:#a9a8ac;text-decoration:underline">Me désinscrire</a>` : ""}${m.fromName ? "<br>Envoyé avec SiteClic" : ""}</td></tr>
+<tr><td style="padding:24px 8px 0;font-size:12px;line-height:1.6;color:#77767a">${esc(m.footer ?? "L'élégance d'une agence. La simplicité d'un clic.")}${m.unsubscribe ? ` <a href="${esc(m.unsubscribe)}" style="color:#a9a8ac;text-decoration:underline">Me désinscrire</a>` : ""}${m.fromName ? `<div style="padding-top:14px;font-size:10px;color:#5c5b60">Envoyé avec SiteClic</div>` : ""}</td></tr>
 </table></td></tr></table></body></html>`;
 }
 

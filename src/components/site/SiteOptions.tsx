@@ -1,5 +1,6 @@
 "use client";
 
+import { PhoneWhy } from "./PhoneWhy";
 import { friendlyError } from "@/lib/errors";
 import { AddToCalendar } from "./AddToCalendar";
 import { useEffect, useState } from "react";
@@ -107,7 +108,7 @@ export function EventDialog({ slug, brand, events, lang }: { slug?: string; bran
             </div>
             <div className="s-field-row">
               <label className="s-field"><span>{(lang ?? "fr") !== "fr" ? "Name" : "Nom"}</span><input name="name" autoComplete="name" required maxLength={80} /></label>
-              <label className="s-field"><span>{(lang ?? "fr") !== "fr" ? "Phone" : "Téléphone"}</span><input name="phone" type="tel" autoComplete="tel" required minLength={6} maxLength={30} /></label>
+              <label className="s-field"><span>{(lang ?? "fr") !== "fr" ? "Phone" : "Téléphone"}</span><input name="phone" type="tel" autoComplete="tel" required minLength={6} maxLength={30} /><PhoneWhy lang={lang} /></label>
             </div>
             <label className="s-field"><span>Message <em>{(lang ?? "fr") !== "fr" ? "(optional)" : "(facultatif)"}</em></span><textarea name="message" rows={2} maxLength={300} /></label>
             {error && <p className="s-modal-error" role="alert">{error}</p>}

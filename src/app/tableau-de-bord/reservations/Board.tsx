@@ -3,12 +3,15 @@
 import { euros } from "@/lib/site/pay-rule";
 import { useState } from "react";
 import { celebrate } from "@/components/Celebration";
+import { useUndoable } from "@/lib/hooks/useUndoable";
 
 export type Resa = {
   id: string; site_id: string; site: string; name: string; phone: string; day: string; time: string;
   people: number; message: string; status: "nouvelle" | "confirmee" | "refusee" | "attente"; kind?: string; service?: string; duration?: number; created_at: string; table_label?: string;
   pay_mode?: string; pay_amount?: number; pay_charged?: number; pay_refunded?: number; review?: string;
   email?: string; day_end?: string | null; photos?: string[];
+  /** Le client vient de recevoir l'e-mail de confirmation (connu seulement juste après avoir répondu). */
+  mailed?: boolean;
 };
 
 /** Demandes des options du 04/12 : un petit badge pour les reconnaître. */
@@ -31,7 +34,7 @@ export function Board({ initial, multiSite, sites = [] }: { initial: Resa[]; mul
   async function setStatus(r: Resa, status: Resa["status"], note = "") {
     setErr("");
     setList((l) => l.map((x) => (x.id === r.id ? { ...x, status } : x)));
-    const res = await fetch(`/api/reservations/${r.id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ status, ...(note ? { note } : {}) }) }).catch(() => null);
+    const res = await fetch(`/api/reservations/${r.id}`, { method: "PATCH", keepalive: true, headers: { "Content-Type": "application/json" }, body: JSON.stringify({ status, ...(note ? { note } : {}) }) }).catch(() => null);
     if (!res?.ok) {
       setErr("La modification n'est pas passée. Réessayez.");
       setList((l) => l.map((x) => (x.id === r.id ? r : x)));
@@ -39,6 +42,7 @@ export function Board({ initial, multiSite, sites = [] }: { initial: Resa[]; mul
     }
     if (status === "confirmee") celebrate("Réservation confirmée");
     const d = await res.json().catch(() => ({}));
+    setList((l) => l.map((x) => (x.id === r.id ? { ...x, mailed: Boolean(d.mailed) } : x)));
     if (d.refunded) refunded(r, d.refunded);
     if (d.refundFailed) setErr("La réservation est annulée, mais le remboursement n'est pas passé. Touchez « Rembourser » (dans « Passées et refusées »).");
   }
@@ -171,6 +175,7 @@ function Card({ r, multiSite, onStatus, onRemove, onChange }: { r: Resa; multiSi
   // Jury-500 n°295 : petit mot facultatif au client en cas de refus.
   const [refusing, setRefusing] = useState(false);
   const [note, setNote] = useState("");
+  const undo = useUndoable();
   const [editing, setEditing] = useState(false);
   const [ed, setEd] = useState({ day: r.day, time: r.time.slice(0, 5), people: r.people });
   const [saving, setSaving] = useState(false);
@@ -211,7 +216,13 @@ function Card({ r, multiSite, onStatus, onRemove, onChange }: { r: Resa; multiSi
         {r.status === "refusee" && <span className="shrink-0 rounded-full bg-white/5 px-2.5 py-1 text-xs text-muted">Refusée</span>}
       </div>
       <div className="mt-3 flex flex-wrap gap-2 text-sm">
-        {r.status === "nouvelle" && !refusing && (
+        {undo.waiting && (
+          <div className="flex w-full items-center justify-between gap-3 rounded-2xl bg-white/5 px-4 py-2.5" role="status">
+            <span>Refusée. Envoi dans 5 secondes…</span>
+            <button type="button" onClick={undo.cancel} className="rounded-full bg-ink px-4 py-2 font-medium text-cream">Annuler</button>
+          </div>
+        )}
+        {r.status === "nouvelle" && !refusing && !undo.waiting && (
           <>
             <button onClick={() => onStatus(r, "confirmee")} className="rounded-full bg-clic px-4 py-2 font-medium text-onclic">Confirmer</button>
             <button onClick={() => setRefusing(true)} className="rounded-full border border-line px-4 py-2">Refuser</button>
@@ -225,12 +236,12 @@ function Card({ r, multiSite, onStatus, onRemove, onChange }: { r: Resa; multiSi
               className="w-full rounded-xl border border-line bg-cream px-3 py-2 text-[15px] outline-none focus:border-ink/50" />
             {r.pay_mode === "acompte" && <p className="text-xs text-muted">Le client est remboursé tout seul : {euros(r.pay_amount ?? 0)}.</p>}
             <div className="flex gap-2">
-              <button onClick={() => { setRefusing(false); onStatus(r, "refusee", note.trim()); }} className="rounded-full bg-red-500/80 px-4 py-2 font-medium text-white">Refuser</button>
+              <button onClick={() => { setRefusing(false); undo.start(() => onStatus(r, "refusee", note.trim())); }} className="rounded-full bg-red-500/80 px-4 py-2 font-medium text-white">Refuser</button>
               <button onClick={() => setRefusing(false)} className="rounded-full border border-line px-4 py-2">Retour</button>
             </div>
           </div>
         )}
-        {(r.status === "nouvelle" || r.status === "confirmee") && r.day >= today && !refusing && (editing ? (
+        {(r.status === "nouvelle" || r.status === "confirmee") && r.day >= today && !refusing && !undo.waiting && (editing ? (
           <div className="w-full space-y-2 rounded-2xl border border-line p-3">
             <div className="flex flex-wrap gap-2">
               <input type="date" value={ed.day} min={today} onChange={(e) => setEd({ ...ed, day: e.target.value })} className="rounded-xl border border-line bg-cream px-3 py-2" aria-label="Jour" />
@@ -252,7 +263,8 @@ function Card({ r, multiSite, onStatus, onRemove, onChange }: { r: Resa; multiSi
           <button onClick={() => setEditing(true)} className="rounded-full border border-line px-4 py-2">Modifier</button>
         ))}
         {r.status === "confirmee" && r.day >= today && (
-          <a href={smsLink(r.phone, sms)} className="rounded-full bg-emerald-500/90 px-4 py-2 font-medium text-white">Prévenir par SMS</a>
+          r.mailed ? <span className="px-1 py-2 text-emerald-300">✉️ Client prévenu par e-mail</span>
+            : <a href={smsLink(r.phone, sms)} className={r.email && r.mailed === undefined ? "rounded-full border border-line px-4 py-2" : "rounded-full bg-emerald-500/90 px-4 py-2 font-medium text-white"}>{r.email && r.mailed === undefined ? "Prévenir aussi par SMS" : "Prévenir par SMS"}</a>
         )}
         {r.status === "confirmee" && r.day === parisDay(1) && (
           <a href={smsLink(r.phone, reminderText(r))} className="rounded-full border border-clic/60 px-4 py-2 text-clic">Rappel de demain</a>

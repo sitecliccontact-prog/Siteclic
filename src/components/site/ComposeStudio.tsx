@@ -1,5 +1,6 @@
 "use client";
 
+import { PhoneWhy } from "./PhoneWhy";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { friendlyError } from "@/lib/errors";
 import { tr, type Lang } from "@/lib/site/i18n";
@@ -314,7 +315,7 @@ export function ComposeStudio({ slug, brand, settings, online, lang }: { slug?: 
                   <>
                     <div className="s-field-row">
                       <label className="s-field"><span>{tr(lang, "Nom")}</span><input name="name" autoComplete="name" required maxLength={80} /></label>
-                      <label className="s-field"><span>{tr(lang, "Téléphone")}</span><input name="phone" type="tel" autoComplete="tel" required minLength={6} maxLength={30} /></label>
+                      <label className="s-field"><span>{tr(lang, "Téléphone")}</span><input name="phone" type="tel" autoComplete="tel" required minLength={6} maxLength={30} /><PhoneWhy lang={lang} /></label>
                     </div>
                     <div className="s-field-row">
                       {K.date && <label className="s-field"><span>{K.booking ? (en ? "Preferred day" : "Jour souhaité") : (en ? "Pickup day" : "Jour de retrait")}</span><input name="day" type="date" required min={tomorrow} defaultValue={tomorrow} /></label>}

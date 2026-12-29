@@ -1,5 +1,6 @@
 "use client";
 
+import { PhoneWhy } from "./PhoneWhy";
 import { refundText, type PayRule } from "@/lib/site/pay-rule";
 import { friendlyError } from "@/lib/errors";
 import { AddToCalendar, type CalEvent } from "./AddToCalendar";
@@ -288,7 +289,7 @@ export function BookingDialog({ slug, brand, phone, phoneHref, floor = [], guara
                     taken={taken.filter((t) => Math.abs(minutes(t.time) - minutes(time)) < 120).map((t) => t.table)} />
                 )}
                 <label className="s-field"><span>{L("Nom", "Name")}</span><input name="name" autoComplete="name" required maxLength={80} /></label>
-                <label className="s-field"><span>{L("Téléphone", "Phone")}</span><input name="phone" type="tel" autoComplete="tel" required minLength={6} maxLength={30} /></label>
+                <label className="s-field"><span>{L("Téléphone", "Phone")}</span><input name="phone" type="tel" autoComplete="tel" required minLength={6} maxLength={30} /><PhoneWhy lang={lang} /></label>
                 {closedDay && <p className="s-modal-error" role="alert">{allSlots?.length
                   ? L("Plus de créneau aujourd'hui : choisissez une autre date.", "No more times today: please choose another date.")
                   : L(`${brand} est fermé ce jour-là : choisissez une autre date.`, `${brand} is closed that day: please choose another date.`)}</p>}

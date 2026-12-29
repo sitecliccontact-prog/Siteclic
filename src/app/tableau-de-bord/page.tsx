@@ -12,6 +12,7 @@ import { Backdrop } from "./Backdrop";
 import { greeting, todayLabel } from "./greeting";
 import { SignOutButton } from "./SignOutButton";
 import { NotifyCard, ReferralCard } from "./Extras";
+import { ResaActions } from "./ResaActions";
 import { WeekCard, type WeekRow } from "./WeekCard";
 import { MomentsCard } from "./MomentsCard";
 import { ContactTeamCard } from "@/components/ContactTeam";
@@ -168,7 +169,7 @@ export default async function Dashboard() {
             {isTeam(user) && <Link href="/tableau-de-bord/statistiques" className="rounded-full border border-clic/60 bg-clic/10 px-4 py-2 text-ink">📊 Mes statistiques</Link>}
             {tools.some((t) => !t.on) && (
               <details className="basis-full">
-                <summary className="w-fit cursor-pointer py-1.5 text-muted hover:text-ink">Autres pages</summary>
+                <summary className="inline-flex w-fit cursor-pointer list-none items-center gap-2 rounded-full border border-dashed border-ink/40 px-4 py-2 font-medium text-ink/90 hover:border-ink [&::-webkit-details-marker]:hidden"><span aria-hidden className="text-clic">+</span>Autres pages</summary>
                 <div className="mt-2 flex flex-wrap gap-2">
                   {tools.filter((t) => !t.on).map((t) => <ToolLink key={t.href} href={t.href} label={t.label} n={t.n} />)}
                 </div>
@@ -260,10 +261,7 @@ function ReservationCard({ r, site }: { r: Reservation; site?: string }) {
           : isNew && <span className="shrink-0 rounded-full bg-clic/15 px-2.5 py-1 text-xs font-medium text-clic">Nouveau</span>}
       </div>
       {r.message && <p className="mt-3 rounded-2xl bg-white/5 px-3 py-2 text-sm text-ink/80">{r.message}</p>}
-      <a href={`tel:${r.phone.replace(/[^\d+]/g, "")}`}
-        className={`mt-4 inline-flex rounded-full px-4 py-2 text-sm font-medium ${confirmed ? "border border-line" : "bg-clic text-onclic"}`}>
-        {confirmed ? "Appeler" : "Appeler pour confirmer"} · {r.phone}
-      </a>
+      <ResaActions id={r.id} phone={r.phone} status={r.status ?? "nouvelle"} />
     </li>
   );
 }

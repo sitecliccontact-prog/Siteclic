@@ -12,6 +12,8 @@ import { EditPacksPanel } from "./EditPacksPanel";
 import { DownloadSite } from "./DownloadSite";
 import { SelfHostCard } from "./SelfHostCard";
 import { SiteScore } from "./SiteScore";
+import { StaleTranslation } from "./StaleTranslation";
+import { PhoneHint } from "@/components/PhoneHint";
 import { OptionSearch } from "./OptionSearch";
 import { celebrate } from "@/components/Celebration";
 import { friendlyError } from "@/lib/errors";
@@ -247,6 +249,8 @@ export function Editor({ id, initial, publish, tab: firstTab }: { id: string; in
             <span className={`h-2 w-2 shrink-0 rounded-full ${online ? "bg-emerald-400" : "bg-amber-400"}`} />
             <span className="truncate">{online ? (changed ? "En ligne · changements à publier" : "Votre site est en ligne") : "Aperçu : pas encore en ligne"}</span>
           </p>
+          <StaleTranslation id={id} content={shown} toPublish={online && changed} beforeSend={flush}
+            onDone={(translations) => setContent((prev) => ({ ...prev, translations }))} />
           {/* Les deux panneaux restent ouverts : la discussion avec l'IA n'est pas perdue en changeant d'onglet. */}
           <div className={`${tab === "main" ? "flex" : "hidden"} min-h-0 flex-1 flex-col`}>
             {(mainSeen || tab === "main") && <ManualPanel id={id} content={content} score={<SiteScore content={content} online={online} />} edit={(fn) => { remember(); edit(fn); }} addPhotos={addPhotos}
@@ -318,6 +322,12 @@ function AiPanel({ id, photoCount, onResult, beforeSend, addPhotos, onPacks, sug
     if (!loaded.current || msgs.length < 2) return;
     try { localStorage.setItem(chatKey, JSON.stringify(msgs.slice(1).slice(-20).map(({ from, text, image }) => ({ from, text, image })))); } catch {}
   }, [msgs, chatKey]);
+  const [wipe, setWipe] = useState(false);
+  function clearChat() {
+    try { localStorage.removeItem(chatKey); } catch {}
+    setMsgs([WELCOME]);
+    setWipe(false);
+  }
   const [undoing, setUndoing] = useState(false);
   async function undoLast() {
     setUndoing(true);
@@ -486,6 +496,17 @@ function AiPanel({ id, photoCount, onResult, beforeSend, addPhotos, onPacks, sug
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <div className="flex-1 space-y-3 overflow-y-auto p-4">
+        {msgs.length > 1 && (
+          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs text-muted">
+            <span>Conversation gardée seulement sur cet appareil.</span>
+            {wipe ? (
+              <span className="flex gap-1">
+                <button type="button" onClick={clearChat} className="rounded-full bg-red-500/80 px-3 py-2 font-medium text-white">Oui, effacer</button>
+                <button type="button" onClick={() => setWipe(false)} className="px-3 py-2">Non</button>
+              </span>
+            ) : <button type="button" disabled={busy} onClick={() => setWipe(true)} className="py-2 underline underline-offset-4 disabled:opacity-40">Effacer la conversation</button>}
+          </div>
+        )}
         {msgs.map((m, i) => (
           <div key={i}
             className={`w-fit max-w-[88%] rounded-2xl text-[15px] leading-relaxed ${m.image ? "ml-auto overflow-hidden p-1" : `px-4 py-3 ${m.from === "moi" ? "ml-auto rounded-br-md bg-clic text-onclic" : "rounded-bl-md bg-card"}`}`}>
@@ -774,6 +795,7 @@ function ManualPanel({ id, content: c, edit, addPhotos, daily, score }: ManualPr
       <Block title="Contact">
         <Field label="Adresse" value={c.contact.address} onChange={(v) => edit((d) => { d.contact.address = v; })} />
         <Field label="Téléphone" type="tel" value={c.contact.phone} onChange={(v) => edit((d) => { d.contact.phone = v; })} />
+        <PhoneHint value={c.contact.phone} />
         <Field label="E-mail" type="email" value={c.contact.email} onChange={(v) => edit((d) => { d.contact.email = v; })} />
         <Field label="Instagram" value={c.links?.instagram ?? ""} onChange={(v) => edit((d) => { d.links = { ...d.links, instagram: v }; })} />
         <Field label="Facebook" value={c.links?.facebook ?? ""} onChange={(v) => edit((d) => { d.links = { ...d.links, facebook: v }; })} />
