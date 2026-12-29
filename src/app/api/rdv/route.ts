@@ -2,6 +2,8 @@ import { closedOn } from "@/lib/site/schema";
 import { after, NextResponse } from "next/server";
 import { notifyOwner, whenLabel } from "@/lib/push";
 import { z } from "zod";
+import { duringBreak } from "@/lib/site/open-now";
+import { realPhone } from "@/lib/site/phone-check";
 import { getPublishedSite } from "@/lib/site/published";
 import { createClient } from "@/lib/supabase/server";
 import { gated } from "@/lib/supabase/admin";
@@ -25,7 +27,7 @@ export async function GET(request: Request) {
 const Body = z.object({
   slug: Slug,
   name: z.string().trim().min(1).max(80),
-  phone: z.string().trim().min(6).max(30),
+  phone: z.string().trim().max(30).refine(realPhone),
   day: Day,
   time: z.string().regex(/^[0-2]\d:[0-5]\d$/),
   service: z.number().int().min(0).max(29),
@@ -43,6 +45,7 @@ export async function POST(request: Request) {
   const service = a?.services[b.service];
   if (!site?.available || !a?.enabled || !service) return NextResponse.json({ error: "La prise de rendez-vous n'est pas disponible." }, { status: 404 });
   if (closedOn(site.content, b.day)) return NextResponse.json({ error: `${site.content.notice!.text} : pas de rendez-vous ce jour-là. Choisissez un autre jour.` }, { status: 409 });
+  if (duringBreak(site.content.hours, site.content.specialHours, b.day, Number(b.time.slice(0, 2)) * 60 + Number(b.time.slice(3, 5)), service.minutes)) return NextResponse.json({ error: "Nous sommes fermés à cette heure-là. Choisissez un autre créneau." }, { status: 409 });
   if (b.staff && !a.staff.includes(b.staff)) return NextResponse.json({ error: "Choisissez une personne de l'équipe." }, { status: 400 });
   const supabase = await createClient();
   const { error } = await supabase.rpc("book_appointment", {

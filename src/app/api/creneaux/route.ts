@@ -1,5 +1,6 @@
 import { after, NextResponse } from "next/server";
 import { z } from "zod";
+import { realPhone } from "@/lib/site/phone-check";
 import { notifyOwner, whenLabel } from "@/lib/push";
 import { getPublishedSite } from "@/lib/site/published";
 import { liveSessions } from "@/lib/site/sessions";
@@ -26,7 +27,7 @@ const Body = z.object({
   time: z.string().regex(/^[0-2]\d:[0-5]\d$/),
   activity: z.number().int().min(0).max(7),
   name: z.string().trim().min(1).max(80),
-  phone: z.string().trim().min(6).max(30),
+  phone: z.string().trim().max(30).refine(realPhone),
   people: z.coerce.number().int().min(1).max(50),
   message: z.string().trim().max(300).default(""),
 });

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { celebrate } from "@/components/Celebration";
 import { PublishButton, type PublishState } from "@/components/PublishButton";
 import { SharePreviewButton } from "@/components/SharePreviewButton";
@@ -9,6 +9,14 @@ import { SharePreviewButton } from "@/components/SharePreviewButton";
 /** Cadre de l'aperçu gratuit : bandeau SiteClic, filigrane, copie désactivée. */
 export function PreviewShell({ id, publish, clean, children }: { id: string; publish: PublishState; clean: boolean; children: React.ReactNode }) {
   // Juste après la création : petite célébration, puis on retire « ?nouveau=1 » de l'adresse.
+  const [found, setFound] = useState<[string, boolean][] | null>(null);
+  useEffect(() => {
+    try {
+      const saved = JSON.parse(sessionStorage.getItem(`sc_repris_${id}`) ?? "null");
+      if (Array.isArray(saved)) setFound(saved);
+    } catch {}
+  }, [id]);
+  const closeFound = () => { setFound(null); try { sessionStorage.removeItem(`sc_repris_${id}`); } catch {} };
   useEffect(() => {
     const url = new URL(window.location.href);
     if (url.searchParams.get("nouveau") !== "1") return;
@@ -39,6 +47,22 @@ export function PreviewShell({ id, publish, clean, children }: { id: string; pub
         {!publish.online && <SharePreviewButton id={id} compact iconOnPhone className="grid h-9 w-9 place-items-center rounded-full border border-white/20 text-xs font-medium hover:border-white/50 disabled:opacity-60 sm:h-auto sm:w-auto sm:px-3 sm:py-1.5" />}
         <PublishButton id={id} initial={publish} compact />
       </div>
+      {found && (
+        <div role="status" className="border-b border-white/10 bg-[#151517] px-4 py-4 text-sm text-[#f5f4f0]">
+          <div className="mx-auto max-w-2xl">
+            <div className="flex items-start justify-between gap-3">
+              <p className="font-semibold">Ce que nous avons repris de votre ancien site</p>
+              <button type="button" onClick={closeFound} aria-label="Fermer" className="-mr-1 -mt-1 grid h-9 w-9 shrink-0 place-items-center rounded-full text-lg text-white/60 hover:text-white">×</button>
+            </div>
+            <ul className="mt-2 flex flex-wrap gap-2">
+              {found.map(([label, ok]) => (
+                <li key={label} className={`rounded-full border px-3 py-1 ${ok ? "border-white/15 text-white/85" : "border-[#ff5b1f]/60 text-[#ff8a5c]"}`}>{ok ? "✓ " : ""}{label}{ok ? "" : " : à compléter"}</li>
+              ))}
+            </ul>
+            {found.some(([, ok]) => !ok) && <Link href={`/tableau-de-bord/sites/${id}?onglet=main`} className="mt-3 inline-block rounded-full bg-[#ff5b1f] px-4 py-2 font-medium text-onclic">Compléter</Link>}
+          </div>
+        </div>
+      )}
       <div className="relative">
         {children}
         {!clean && <div aria-hidden className="pointer-events-none absolute inset-0 z-40 overflow-hidden">

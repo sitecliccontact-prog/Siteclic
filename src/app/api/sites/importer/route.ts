@@ -46,7 +46,17 @@ export async function POST(request: Request) {
       .select("id")
       .single();
     if (error) throw error;
-    return NextResponse.json({ id: data.id });
+    // Jury 29/12 n°29 : ce qui a été repris, et ce qu'il reste à compléter.
+    const items = content.offer.categories.reduce((n, c) => n + c.items.length, 0);
+    const found: [string, boolean][] = [
+      [content.photos.length ? `${content.photos.length} photo${content.photos.length > 1 ? "s" : ""}` : "Photos", content.photos.length > 0],
+      [items ? `${items} produit${items > 1 ? "s" : ""} ou service${items > 1 ? "s" : ""}` : "Produits et prix", items > 0],
+      ["Horaires", content.hours.some((h) => h.time.trim())],
+      ["Téléphone", Boolean(content.contact.phone.trim())],
+      ["Adresse", Boolean(content.contact.address.trim())],
+      ["E-mail", Boolean(content.contact.email.trim())],
+    ];
+    return NextResponse.json({ id: data.id, found });
   } catch (err) {
     console.error("Import échoué", err);
     const message = err instanceof ImportError ? err.message : explainError(err, "L'import a échoué. Réessayez dans un instant.");

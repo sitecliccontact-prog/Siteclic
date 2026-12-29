@@ -2,6 +2,8 @@ import { after, NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 import { notifyOwner, whenLabel } from "@/lib/push";
 import { getPublishedSite } from "@/lib/site/published";
+import { realPhone } from "@/lib/site/phone-check";
+import { allow, HOUR, visitorKey } from "@/lib/rate";
 import { supabaseAnonKey, supabaseUrl } from "@/lib/supabase/config";
 
 /* Demandes envoyées depuis le site d'un commerçant (options du 04/12) :
@@ -30,11 +32,13 @@ export async function POST(request: Request) {
   const day = str(f, "day", 10), dayEnd = str(f, "dayEnd", 10), time = str(f, "time", 5);
   const people = Math.max(1, Math.min(500, Number(f.get("people")) || 1));
   const service = str(f, "service", 200), message = str(f, "message", 1500);
-  if (!name || phone.replace(/\D/g, "").length < 6) return NextResponse.json({ error: "Indiquez votre nom et votre téléphone." }, { status: 400 });
+  if (!name || !realPhone(phone)) return NextResponse.json({ error: "Indiquez votre nom et un numéro de téléphone complet." }, { status: 400 });
   if (email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return NextResponse.json({ error: "Cet e-mail ne semble pas valide." }, { status: 400 });
   if ((day && !isDay(day)) || (dayEnd && !isDay(dayEnd)) || (time && !/^[0-2]\d:[0-5]\d$/.test(time))) {
     return NextResponse.json({ error: "Vérifiez la date et l'heure." }, { status: 400 });
   }
+  // Jury 29/12 n°10 : limite par visiteur (contre les fausses demandes en rafale).
+  if (!(await allow(`demande:${slug}:${visitorKey(request)}`, 8, HOUR))) return NextResponse.json({ error: "Beaucoup de demandes envoyées. Merci d'appeler directement." }, { status: 429 });
   if (kind === "sejour") {
     const nights = day && dayEnd ? Math.round((Date.parse(dayEnd) - Date.parse(day)) / 86400000) : 0;
     const min = site.content.stay?.minNights ?? 1;

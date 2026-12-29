@@ -252,3 +252,8 @@ h1.font-display em {
 .sk::after { content: ""; position: absolute; inset: 0; transform: translateX(-100%); background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--ink) 8%, transparent), transparent); animation: sk 1.3s linear infinite; }
 @keyframes sk { to { transform: translateX(100%); } }
 @media (prefers-reduced-motion: reduce) { .sk::after { animation: none; } }
+
+/* Éditeur : la partie que l'IA vient de changer brille 2 secondes. */
+.sc-flash { position: relative; }
+.sc-flash::after { content: ""; position: absolute; inset: 0; z-index: 5; pointer-events: none; box-shadow: inset 0 0 0 4px #ff5b1f; background: rgb(255 91 31 / .14); animation: sc-flash 2.6s ease-out forwards; }
+@keyframes sc-flash { 0%, 55% { opacity: 1; } 100% { opacity: 0; } }

@@ -3,7 +3,7 @@ import { daysUntil, upcomingMoments } from "@/lib/site/moments";
 
 /* « À préparer » : les prochaines fêtes qui font vendre (Noël, Saint-Valentin, fête des mères…),
    avec une idée concrète et l'outil SiteClic à utiliser. Calculé sur place : gratuit, sans IA. */
-export function MomentsCard({ siteId }: { siteId: string }) {
+export function MomentsCard({ sites }: { sites: { id: string; name: string }[] }) {
   const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Paris" }).format(new Date());
   const moments = upcomingMoments(today);
   if (!moments.length) return null;
@@ -35,9 +35,13 @@ export function MomentsCard({ siteId }: { siteId: string }) {
           );
         })}
       </ul>
-      <Link href={`/tableau-de-bord/sites/${siteId}?onglet=main`} className="mt-5 inline-flex rounded-full bg-clic px-4 py-2 text-sm font-medium text-onclic">
-        Préparer mon site →
-      </Link>
+      <div className="mt-5 flex flex-wrap gap-2">
+        {sites.slice(0, 6).map((s) => (
+          <Link key={s.id} href={`/tableau-de-bord/sites/${s.id}?onglet=main`} className="inline-flex max-w-full rounded-full bg-clic px-4 py-2 text-sm font-medium text-onclic">
+            <span className="truncate">Préparer {sites.length > 1 ? s.name : "mon site"} →</span>
+          </Link>
+        ))}
+      </div>
     </div>
   );
 }

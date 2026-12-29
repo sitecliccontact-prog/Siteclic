@@ -1,6 +1,11 @@
 import { after, NextResponse } from "next/server";
 import { notifyOwner } from "@/lib/push";
 import { z } from "zod";
+import { sendEmail } from "@/lib/email";
+import { ownerReplyTo } from "@/lib/push";
+import { allow, HOUR, visitorKey } from "@/lib/rate";
+import { pickupDay, rangesLabel, rangesOn } from "@/lib/site/open-now";
+import { realPhone } from "@/lib/site/phone-check";
 import { shopAccount } from "@/lib/billing/shop";
 import { stripe } from "@/lib/billing/stripe";
 import { BOOKING_FEE } from "@/lib/pricing";
@@ -15,7 +20,7 @@ import { createClient } from "@/lib/supabase/server";
 const Body = z.object({
   slug: z.string().regex(/^[a-z0-9-]{1,60}$/),
   name: z.string().trim().min(1).max(80),
-  phone: z.string().trim().min(6).max(30),
+  phone: z.string().trim().max(30).refine(realPhone),
   pickup: z.string().regex(/^[0-2]\d:[0-5]\d$/),
   note: z.string().trim().max(300).default(""),
   items: z.array(z.object({ key: z.string().regex(/^(p|\d{1,2})-\d{1,3}$/), qty: z.number().int().min(1).max(20) })).max(40).default([]),
@@ -26,6 +31,8 @@ const Body = z.object({
   /** Jour de retrait ou de rendez-vous (gâteau, bouquet, coupe). */
   day: z.string().regex(/^(\d{4}-\d{2}-\d{2})?$/).default(""),
   /** Boutique : retrait ou livraison (avec adresse). */
+  /** Facultatif : pour recevoir le récapitulatif de sa commande. */
+  email: z.string().trim().max(120).default(""),
   delivery: z.boolean().default(false),
   address: z.string().trim().max(200).default(""),
 });
@@ -46,8 +53,22 @@ export async function POST(request: Request) {
   if (fromPizza && (b.items.length || fromCompose || !pizza)) return NextResponse.json({ error: "La commande en ligne n'est pas disponible." }, { status: 404 });
   if (fromCompose && (b.items.length || !compose)) return NextResponse.json({ error: "La commande en ligne n'est pas disponible." }, { status: 404 });
   if (!site?.available || (!custom && (fromShop ? !shop : !site.content.order?.enabled))) return NextResponse.json({ error: "La commande en ligne n'est pas disponible." }, { status: 404 });
+  // Jury 29/12 n°3 : l'heure de retrait doit tomber pendant les horaires d'ouverture (aujourd'hui, ou le prochain jour ouvert).
+  const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Paris" }).format(new Date());
+  const { hours, specialHours } = site.content;
+  const closedDay = (d: string) => Boolean(closedOn(site.content, d));
+  const slot = b.day || b.delivery ? undefined : pickupDay(hours, specialHours, b.pickup, fromShop ? 7 : 1, closedDay);
+  if (slot === null && !closedDay(today)) {
+    const r = rangesOn(hours, specialHours, today);
+    return NextResponse.json({ error: r?.length ? `Nous sommes fermés à cette heure-là. Aujourd'hui, retrait possible : ${rangesLabel(r)}.` : "Nous sommes fermés à cette heure-là. Choisissez une autre heure." }, { status: 409 });
+  }
+  if (b.day && !b.delivery) {
+    const r = rangesOn(hours, specialHours, b.day);
+    const m = Number(b.pickup.slice(0, 2)) * 60 + Number(b.pickup.slice(3, 5));
+    if (r && !r.some(([a, z]) => (m >= a && m <= z) || (m + 1440 >= a && m + 1440 <= z))) return NextResponse.json({ error: r.length ? `Ce jour-là, nous sommes ouverts : ${rangesLabel(r)}. Choisissez une autre heure.` : "Nous sommes fermés ce jour-là. Choisissez un autre jour." }, { status: 409 });
+  }
   // Jury-500 n°209 : fermé (congés) = pas de commande ce jour-là.
-  const orderDay = b.day || new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Paris" }).format(new Date());
+  const orderDay = b.day || slot || today;
   if (closedOn(site.content, orderDay)) return NextResponse.json({ error: `${site.content.notice!.text} : pas de commande ce jour-là. Merci et à bientôt !` }, { status: 409 });
   const kind = compose ? KINDS[compose.kind] : null;
   if (fromCompose && kind?.date) {
@@ -92,7 +113,8 @@ export async function POST(request: Request) {
     }
   }
   const total = lines.reduce((s, l) => s + l.qty * l.price, 0);
-  const dayText = fromCompose && b.day ? `📅 ${kind?.booking ? "Rendez-vous souhaité le" : "Pour le"} ${new Date(`${b.day}T12:00:00`).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" })}${kind?.booking ? ` à ${b.pickup}` : ""}` : "";
+  const laterDay = slot && slot !== today ? new Date(`${slot}T12:00:00`).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" }) : "";
+  const dayText = laterDay ? `📅 Pour le ${laterDay}` : fromCompose && b.day ? `📅 ${kind?.booking ? "Rendez-vous souhaité le" : "Pour le"} ${new Date(`${b.day}T12:00:00`).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" })}${kind?.booking ? ` à ${b.pickup}` : ""}` : "";
 
   const supabase = await createClient();
   const { data: orderId, error } = await supabase.rpc("place_order", {
@@ -114,7 +136,29 @@ export async function POST(request: Request) {
   // Paiement en ligne si le restaurant l'a activé et que son compte Stripe est prêt.
   const pay = fromShop ? { online: true, account: shop?.account } : kind?.booking && fromCompose ? null : custom && !site.content.order?.enabled ? null : site.content.order;
   const acct = pay?.online ? await shopAccount(pay.account, site.ownerId).catch(() => null) : null;
-  if (!acct) return NextResponse.json({ ok: true });
+  // Jury 29/12 n°5 : récapitulatif par e-mail (paiement en ligne : c'est Stripe qui envoie le reçu).
+  const wantsMail = /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(b.email) && (await allow(`commande-mail:${visitorKey(request)}`, 5, HOUR));
+  const recap = async () => {
+    const c = site.content;
+    const day = b.day ? new Date(`${b.day}T12:00:00`).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" }) : laterDay || "aujourd'hui";
+    const booking = Boolean(fromCompose && kind?.booking);
+    await sendEmail({
+      to: b.email, fromName: c.brand.name, replyTo: await ownerReplyTo(b.slug, c.contact.email),
+      subject: `Votre ${booking ? "demande" : "commande"} chez ${c.brand.name}`, kicker: c.brand.name, title: booking ? "Votre demande est bien envoyée" : "Votre commande est bien envoyée",
+      lines: [
+        ...lines.map((l) => `${l.qty} × ${l.name.replace(/ · «.*»$/, "")} · ${((l.qty * l.price) / 100).toFixed(2).replace(".", ",")} €`),
+        `Total : ${(total / 100).toFixed(2).replace(".", ",")} €, à payer ${b.delivery ? "à la livraison" : "sur place"}.`,
+        `${b.delivery ? "Livraison souhaitée" : booking ? "Rendez-vous souhaité" : "À retirer"} : ${day} à ${b.pickup.replace(":", "h")}.`,
+        ...(c.contact.address && !b.delivery ? [`Adresse : ${c.contact.address}`] : []),
+        ...(c.contact.phone ? [`Un changement ? Appelez le ${c.contact.phone}.`] : []),
+      ],
+      footer: `Vous recevez cet e-mail car vous avez commandé sur le site de ${c.brand.name}.`,
+    });
+  };
+  if (!acct) {
+    if (wantsMail) after(recap);
+    return NextResponse.json({ ok: true, ...(laterDay ? { when: `${laterDay} à ${b.pickup.replace(":", "h")}` } : {}) });
+  }
   try {
     const back = `${new URL(request.url).origin}/s/${b.slug}`;
     const hash = fromPizza ? "#composer" : fromCompose ? "#compose" : fromShop ? "#boutique" : "#commander";
@@ -122,7 +166,8 @@ export async function POST(request: Request) {
       mode: "payment",
       locale: "fr",
       line_items: lines.map((l) => ({ quantity: l.qty, price_data: { currency: "eur", unit_amount: l.price, product_data: { name: l.name } } })),
-      payment_intent_data: { application_fee_amount: Math.round(total * BOOKING_FEE), description: `Commande à emporter · ${b.name} · ${b.pickup}` },
+      ...(laterDay ? { custom_text: { submit: { message: `Retrait le ${laterDay} à ${b.pickup.replace(":", "h")}` } } } : {}),
+      payment_intent_data: { ...(wantsMail ? { receipt_email: b.email } : {}), application_fee_amount: Math.round(total * BOOKING_FEE), description: `Commande à emporter · ${b.name} · ${b.pickup}` },
       metadata: { order: orderId, slug: b.slug },
       success_url: `${back}?commande=ok${hash}`,
       cancel_url: `${back}?commande=annule${hash}`,

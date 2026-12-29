@@ -47,10 +47,14 @@ const LOADING = [
   "Nous mettons la dernière main à votre site…",
 ];
 
-export function Wizard({ defaultName }: { defaultName: string }) {
+const CREATING_KEY = "sc_creation_en_cours";
+
+export function Wizard({ defaultName, defaultEmail = "" }: { defaultName: string; defaultEmail?: string }) {
   const router = useRouter();
   const [step, setStep] = useState(0);
-  const [b, setB] = useState<Brief>({ ...EMPTY, name: defaultName });
+  const [b, setB] = useState<Brief>({ ...EMPTY, name: defaultName, email: defaultEmail });
+  // Page fermée pendant une création : le site se termine quand même, on le dit au retour.
+  const [maybeReady, setMaybeReady] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [needsOffer, setNeedsOffer] = useState(false);
@@ -59,6 +63,7 @@ export function Wizard({ defaultName }: { defaultName: string }) {
   const restored = useRef(false);
   useEffect(() => {
     try {
+      setMaybeReady(Date.now() - Number(localStorage.getItem(CREATING_KEY) ?? 0) < 15 * 60_000);
       const saved = JSON.parse(localStorage.getItem(DRAFT_KEY) ?? "null");
       if (saved?.b && typeof saved.step === "number") {
         const d = saved.b;
@@ -95,12 +100,17 @@ export function Wizard({ defaultName }: { defaultName: string }) {
   async function submit() {
     setLoading(true);
     setError(null);
+    setMaybeReady(false);
+    try { localStorage.setItem(CREATING_KEY, String(Date.now())); } catch {}
+    let answered = false;
     try {
       const res = await fetch("/api/sites/generer", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(b),
       });
+      answered = true;
+      try { localStorage.removeItem(CREATING_KEY); } catch {}
       const data = await res.json().catch(() => ({}));
       if (!res.ok && data.needsSubscription) { setOfferPass(Boolean(data.pass)); throw new NeedsOffer(data.error); }
       if (!res.ok) throw new Error(data.error || "Ça n'a pas marché. Réessayez dans 1 minute.");
@@ -108,7 +118,8 @@ export function Wizard({ defaultName }: { defaultName: string }) {
       router.push(`/apercu/${data.id}?nouveau=1`);
     } catch (e) {
       setNeedsOffer(e instanceof NeedsOffer);
-      setError(friendlyError(e, "La création a échoué."));
+      if (!answered) setMaybeReady(true);
+      setError(answered ? friendlyError(e, "La création a échoué.") : "La connexion a été coupée. Votre site continue peut-être de se créer : regardez d'abord dans « Mes sites » dans 2 minutes.");
       setLoading(false);
     }
   }
@@ -126,6 +137,11 @@ export function Wizard({ defaultName }: { defaultName: string }) {
 
   return (
     <div ref={top} className="mx-auto max-w-xl">
+      {maybeReady && (
+        <div role="status" className="mb-6 rounded-2xl border border-clic/40 bg-clic/10 px-4 py-3 text-sm">
+          Une création a été lancée il y a quelques minutes. Votre site est peut-être déjà prêt : <a href="/tableau-de-bord" className="font-medium text-clic underline underline-offset-4">voir Mes sites</a>
+        </div>
+      )}
       {/* Progression */}
       <div className="mb-10 flex gap-1.5" aria-hidden>
         {STEPS.map((s, i) => (
@@ -152,8 +168,8 @@ export function Wizard({ defaultName }: { defaultName: string }) {
 
         {step === 1 && (
           <Section title="Parlez-nous de votre commerce">
-            <Input label="Nom du commerce" value={b.name} onChange={set("name")} placeholder="Ex. Le Petit Provençal" />
-            <Input label="Ville" value={b.city} onChange={set("city")} placeholder="Ex. Aix-en-Provence" />
+            <Input label="Nom du commerce" value={b.name} onChange={set("name")} placeholder="Ex. Le Petit Provençal" auto="organization" max={80} />
+            <Input label="Ville" value={b.city} onChange={set("city")} placeholder="Ex. Bandol" auto="address-level2" max={80} />
             <Area
               label="Votre histoire, ce qui vous rend différent"
               optional
@@ -169,6 +185,7 @@ export function Wizard({ defaultName }: { defaultName: string }) {
             <Area
               label="Vos produits ou services"
               rows={8}
+              max={3000}
               value={b.offer}
               onChange={set("offer")}
               placeholder={"Ex.\nMenu du midi 18 €\nDaube provençale 22 €\nTian de légumes 16 €\nTarte au citron 8 €\nVins de la région"}
@@ -194,12 +211,11 @@ export function Wizard({ defaultName }: { defaultName: string }) {
 
         {step === 4 && (
           <Section title="Horaires et contact" subtitle="Tout est facultatif. Ce que vous laissez vide n'apparaîtra pas.">
-            <Area label="Horaires" optional rows={3} value={b.hours} onChange={set("hours")}
-              placeholder="Ex. du mardi au samedi, 12h-14h et 19h-22h. Fermé dimanche et lundi." />
-            <Input label="Adresse" optional value={b.address} onChange={set("address")} placeholder="Ex. 12 rue des Tanneurs, 13100 Aix-en-Provence" />
+            <HoursByDay value={b.hours} onChange={set("hours")} />
+            <Input label="Adresse" optional value={b.address} onChange={set("address")} placeholder="Ex. 12 rue du Port, 83150 Bandol" auto="street-address" max={160} />
             <div className="grid gap-4 sm:grid-cols-2">
-              <Input label="Téléphone" optional value={b.phone} onChange={set("phone")} placeholder="04 42 00 00 00" type="tel" />
-              <Input label="E-mail" optional value={b.email} onChange={set("email")} placeholder="contact@exemple.fr" type="email" />
+              <Input label="Téléphone" optional value={b.phone} onChange={set("phone")} placeholder="Ex. 04 00 00 00 00" type="tel" auto="tel" max={40} />
+              <Input label="E-mail" optional value={b.email} onChange={set("email")} placeholder="contact@exemple.fr" type="email" auto="email" max={120} />
             </div>
             <div className="grid gap-4 sm:grid-cols-2">
               <Input label="Instagram" optional value={b.instagram} onChange={set("instagram")} placeholder="@moncommerce" />
@@ -264,6 +280,21 @@ export function Generating({ steps = LOADING, mood = "" }: { steps?: string[]; m
   const [i, setI] = useState(0);
   const [pct, setPct] = useState(3);
   const [palette, setPalette] = useState(0);
+  // L'écran ne s'éteint pas pendant la création (si le téléphone le permet).
+  useEffect(() => {
+    let lock: { release: () => Promise<void> } | null = null;
+    let gone = false;
+    const ask = async () => {
+      if (document.visibilityState !== "visible") return;
+      try {
+        const l = await navigator.wakeLock?.request("screen");
+        if (gone) await l?.release(); else lock = l ?? null;
+      } catch { /* refusé (batterie faible) : rien de grave */ }
+    };
+    void ask();
+    document.addEventListener("visibilitychange", ask);
+    return () => { gone = true; document.removeEventListener("visibilitychange", ask); void lock?.release().catch(() => null); };
+  }, []);
   useEffect(() => {
     const a = setInterval(() => setI((n) => Math.min(n + 1, steps.length - 1)), 9000);
     // Progression qui ralentit en approchant de la fin (la création prend environ une minute).
@@ -327,7 +358,7 @@ export function Generating({ steps = LOADING, mood = "" }: { steps?: string[]; m
           </li>
         ))}
       </ul>
-      <p className="mt-8 text-sm text-muted/70">Environ une minute. Ne fermez pas cette page.</p>
+      <p className="mt-8 text-sm text-muted/70">1 à 2 minutes. Votre écran reste allumé tout seul. Si la page se ferme, retrouvez votre site dans « Mes sites ».</p>
     </div>
   );
 }
@@ -469,24 +500,60 @@ function Label({ label, optional }: { label: string; optional?: boolean }) {
   );
 }
 
-function Input({ label, optional, value, onChange, placeholder, type = "text" }: {
-  label: string; optional?: boolean; value: string; onChange: (v: string) => void; placeholder?: string; type?: string;
+function Input({ label, optional, value, onChange, placeholder, type = "text", auto, max }: {
+  label: string; optional?: boolean; value: string; onChange: (v: string) => void; placeholder?: string; type?: string; auto?: string; max?: number;
 }) {
   return (
     <label className="block">
       <Label label={label} optional={optional} />
-      <input type={type} value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} className={fieldCls} />
+      <input type={type} autoComplete={auto} maxLength={max} value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} className={fieldCls} />
     </label>
   );
 }
 
-function Area({ label, optional, value, onChange, placeholder, rows = 4 }: {
-  label: string; optional?: boolean; value: string; onChange: (v: string) => void; placeholder?: string; rows?: number;
+function Area({ label, optional, value, onChange, placeholder, rows = 4, max }: {
+  label: string; optional?: boolean; value: string; onChange: (v: string) => void; placeholder?: string; rows?: number; max?: number;
 }) {
   return (
     <label className="block">
       <Label label={label} optional={optional} />
-      <textarea rows={rows} value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} className={`${fieldCls} resize-none leading-relaxed`} />
+      <textarea rows={rows} maxLength={max} value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} className={`${fieldCls} resize-none leading-relaxed`} />
+      {max && <span className={`mt-1 block text-right text-xs ${value.length > max * 0.9 ? "text-amber-300" : "text-muted"}`}>{value.length.toLocaleString("fr-FR")} / {max.toLocaleString("fr-FR")} lettres{value.length >= max ? " · le reste pourra être ajouté ensuite dans l'éditeur" : ""}</span>}
     </label>
+  );
+}
+
+const WEEK_DAYS = ["Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi", "Samedi", "Dimanche"];
+
+/** Horaires jour par jour, à écrire (jury 29/12 n°24) : des horaires clairs, que les réservations savent lire.
+    Gardés en texte (« Mardi : 12h-14h et 19h-22h »), comme avant. */
+function HoursByDay({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+  const lines = value.split("\n");
+  const of = (d: string) => lines.find((l) => l.startsWith(`${d} : `))?.slice(d.length + 3) ?? "";
+  const rest = lines.filter((l) => !WEEK_DAYS.some((d) => l.startsWith(`${d} : `))).join("\n");
+  const write = (days: string[], more: string) => onChange([...WEEK_DAYS.flatMap((d, i) => (days[i] ? [`${d} : ${days[i]}`] : [])), ...(more ? [more] : [])].join("\n").slice(0, 600));
+  const days = WEEK_DAYS.map(of);
+  const first = days.findIndex((d) => d.trim());
+  return (
+    <div>
+      <Label label="Horaires" optional />
+      <div className="overflow-hidden rounded-2xl border border-line bg-card">
+        {WEEK_DAYS.map((d, i) => (
+          <label key={d} className="flex items-center border-b border-line last:border-0 focus-within:bg-ink/5">
+            <span className="w-28 shrink-0 pl-4 text-sm">{d}</span>
+            <input value={days[i]} maxLength={50} onChange={(e) => write(days.map((v, k) => (k === i ? e.target.value : v)), rest)}
+              placeholder={i === 0 ? "Fermé" : "12h-14h et 19h-22h"} className="min-w-0 flex-1 bg-transparent px-3 py-3 text-base outline-none placeholder:text-muted/40" />
+          </label>
+        ))}
+      </div>
+      {first >= 0 && days.some((d, i) => i > first && !d.trim()) && (
+        <button type="button" onClick={() => write(days.map((v, k) => (k > first && !v.trim() ? days[first] : v)), rest)}
+          className="mt-2 rounded-full border border-line px-3.5 py-2 text-sm text-muted hover:border-ink/40 hover:text-ink">
+          Recopier « {days[first]} » sur les jours vides en dessous
+        </button>
+      )}
+      <textarea rows={2} value={rest} maxLength={200} onChange={(e) => write(days, e.target.value)} aria-label="Précision sur les horaires"
+        placeholder="Une précision ? Ex. fermé en janvier" className={`${fieldCls} mt-2 resize-none leading-relaxed`} />
+    </div>
   );
 }

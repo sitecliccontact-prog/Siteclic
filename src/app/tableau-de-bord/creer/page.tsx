@@ -22,7 +22,7 @@ export default async function CreatePage() {
         {blocked ? (
           <CreationBlocked blocked={blocked} retour="/tableau-de-bord/creer" />
         ) : (
-          <Wizard defaultName={shopName} />
+          <Wizard defaultName={shopName} defaultEmail={user.email ?? ""} />
         )}
       </section>
     </main>

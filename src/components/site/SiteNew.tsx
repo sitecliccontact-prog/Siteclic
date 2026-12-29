@@ -453,7 +453,7 @@ export function TourViewer({ rooms, lang }: { rooms: Room[]; lang?: string }) {
           {rooms.map((x, i) => (
             <button key={x.name + i} type="button" role="tab" aria-selected={i === k} onClick={() => setK(i)} className={i === k ? "on" : ""}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={x.photo} alt="" referrerPolicy="no-referrer" /><span>{x.name}</span>
+              <img src={x.photo} alt={x.name} referrerPolicy="no-referrer" /><span>{x.name}</span>
             </button>
           ))}
         </div>

@@ -396,7 +396,7 @@ export async function editSiteContent(current: SiteContent, instruction: string,
 - Ne refuse jamais une demande raisonnable : fais toujours le maximum de ce qui est demandé, à l'endroit le plus proche du contenu (points forts, histoire, offre, fin de page).
 - Ce que tu ne peux pas faire toi-même, dis-le dans reply avec l'endroit exact : ajouter une photo (bouton appareil photo à côté du message), mettre le site en ligne (bouton « Mettre en ligne » en haut), commande à emporter, boutique, cartes cadeaux, rendez-vous, plan de salle, options et paiements (dans « Modifier moi-même »).
 - Bouton principal (hero.cta, en haut, dans le menu et en bas de page) : pour changer son texte, modifie hero.cta. Pour l'enlever (« enlève le bouton », « retire Nous appeler »…), mets hero.cta à "". Pour retirer le numéro de téléphone, mets contact.phone à "" : tous les boutons « Appeler » disparaissent alors d'eux-mêmes, et si hero.cta parle d'appeler, mets-le aussi à "". Ne réponds jamais que tu ne peux pas enlever un bouton.
-- Si la demande est vraiment floue, ne change rien et pose une question précise dans reply.
+- Si la demande est floue (« change les couleurs », « fais mieux », sans dire quoi ni comment), ne devine pas : ne change rien et pose UNE question précise dans reply, avec 2 ou 3 choix concrets.
 - Pour changer l'ambiance ou les couleurs, choisis le thème le plus proche parmi : bistrot, atelier, terracotta, minuit, jardin, riviera (méditerranée), galerie (minimaliste), retro.\n\n${WRITING_RULES}`,
       blocks.length ? [...blocks, { type: "text", text }] : text,
       "low",

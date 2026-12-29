@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
+import { billingEnabled, stripe } from "@/lib/billing/stripe";
 import { ownerReplyTo, serverKey } from "@/lib/push";
 import { clearPending } from "@/lib/site/paid-booking";
 import { getPublishedSite } from "@/lib/site/published";
@@ -60,24 +61,48 @@ export async function GET(request: Request) {
         if (await sendSms(r.contact, `Bonjour ${first(r.name)}, petit rappel : ${r.brand} vous attend demain à ${hour(r.time)} (${what}). Un empêchement ? Merci de nous prévenir.`)) sent++;
       } else if (emailEnabled()) {
         if (await sendEmail({
-          to: r.contact, subject: `À demain chez ${r.brand} !`, kicker: r.brand, title: `À demain, ${first(r.name)} !`,
+          to: r.contact, subject: `À demain chez ${r.brand} !`, fromName: r.brand, kicker: r.brand, title: `À demain, ${first(r.name)} !`,
           lines: [`Petit rappel : nous vous attendons demain à ${hour(r.time)} (${what}).`, "Un empêchement ? Merci de nous prévenir, la place pourra profiter à quelqu'un d'autre."],
           cta: { label: "Voir l'adresse et les horaires", url: `${site}#infos` }, footer: FOOTER, replyTo, unsubscribe: optoutUrl(r.contact, r.slug),
         })) sent++;
       }
     } else if (r.kind === "anniversaire" && emailEnabled()) {
       if (await sendEmail({
-        to: r.contact, subject: `Joyeux anniversaire de la part de ${r.brand} 🎂`, kicker: r.brand, title: "Joyeux anniversaire !",
+        to: r.contact, subject: `Joyeux anniversaire de la part de ${r.brand} 🎂`, fromName: r.brand, kicker: r.brand, title: "Joyeux anniversaire !",
         lines: [`Toute l'équipe de ${r.brand} vous souhaite une très belle journée.`, r.offer ? `Pour fêter ça : ${r.offer}. Montrez simplement cet e-mail.` : "Passez nous voir, on sera ravis de fêter ça avec vous."],
         cta: { label: `Venir chez ${r.brand}`, url: site }, footer: FOOTER, replyTo, unsubscribe: optoutUrl(r.contact, r.slug),
       })) sent++;
     } else if (r.kind === "relance" && emailEnabled()) {
       if (await sendEmail({
-        to: r.contact, subject: `Vous nous manquez, ${first(r.name) || "à bientôt"} !`, kicker: r.brand, title: "Ça fait un moment !",
+        to: r.contact, subject: `Vous nous manquez, ${first(r.name) || "à bientôt"} !`, fromName: r.brand, kicker: r.brand, title: "Ça fait un moment !",
         lines: [`Bonjour ${first(r.name)}, cela fait quelque temps qu'on ne vous a pas vu chez ${r.brand}.`, r.offer ? `Pour vous faire revenir : ${r.offer}. Montrez simplement cet e-mail.` : "On serait très contents de vous revoir."],
         cta: { label: "Réserver", url: `${site}#reserver` }, footer: FOOTER, replyTo, unsubscribe: optoutUrl(r.contact, r.slug),
       })) sent++;
     }
   }
-  return NextResponse.json({ ok: true, due: rows.length, sent, efface: Array.isArray(purged) ? purged[0] : null });
+  const refused = await warnRefusedPayments().catch((e) => { console.error("Paiements refusés", e); return 0; });
+  return NextResponse.json({ ok: true, refused, due: rows.length, sent, efface: Array.isArray(purged) ? purged[0] : null });
+}
+
+/** Jury 29/12 n°2 : le paiement d'un abonnement a été refusé → un e-mail au commerçant (un seul par facture). */
+async function warnRefusedPayments() {
+  if (!billingEnabled() || !emailEnabled()) return 0;
+  let n = 0;
+  for await (const sub of stripe().subscriptions.list({ status: "past_due", limit: 100, expand: ["data.customer"] })) {
+    const invoice = typeof sub.latest_invoice === "string" ? sub.latest_invoice : sub.latest_invoice?.id ?? "";
+    const customer = sub.customer;
+    if (!invoice || sub.metadata?.refus_prevenu === invoice || typeof customer === "string" || customer.deleted || !customer.email) continue;
+    if (await sendEmail({
+      to: customer.email, subject: "Votre paiement SiteClic n'est pas passé", title: "Votre paiement n'est pas passé.",
+      lines: [
+        "Votre banque a refusé le dernier paiement de votre formule SiteClic. Cela arrive souvent quand une carte a expiré.",
+        "Votre site reste en ligne pour le moment. Mettez votre carte à jour pour qu'il ne s'arrête pas.",
+      ],
+      cta: { label: "Mettre ma carte à jour", url: `${APP_URL}/abonnement` },
+    })) {
+      await stripe().subscriptions.update(sub.id, { metadata: { ...sub.metadata, refus_prevenu: invoice } });
+      n++;
+    }
+  }
+  return n;
 }

@@ -86,7 +86,7 @@ export function OrderDialog({ slug, brand, items, online, lang, shop }: {
     if (!count) return setError(en ? "Choose at least one item." : shop ? "Choisissez au moins un produit." : "Choisissez au moins un plat.");
     const f = new FormData(e.currentTarget);
     const body = {
-      slug, name: String(f.get("name") ?? ""), phone: String(f.get("phone") ?? ""), pickup: String(f.get("pickup") ?? ""),
+      slug, name: String(f.get("name") ?? ""), phone: String(f.get("phone") ?? ""), pickup: String(f.get("pickup") ?? ""), email: String(f.get("email") ?? "").trim(),
       note: String(f.get("note") ?? ""), items: items.filter((i) => qty[i.key]).map((i) => ({ key: i.key, qty: qty[i.key] })),
       delivery: Boolean(shop && delivery), address: String(f.get("address") ?? ""),
     };
@@ -98,9 +98,9 @@ export function OrderDialog({ slug, brand, items, online, lang, shop }: {
       const d = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(d.error || "La commande n'est pas passée. Merci d'appeler directement.");
       if (typeof d.payUrl === "string" && d.payUrl.startsWith("https://")) { window.location.href = d.payUrl; return; }
-      setDone(en ? "Thank you! Your order has been sent." : delivery
+      setDone(en ? `Thank you! Your order has been sent.${d.when ? ` Pickup: ${d.when}.` : ""}` : delivery
         ? `Merci ! Votre commande est envoyée. ${brand} vous appelle pour la livraison.`
-        : `Merci ! Votre commande est envoyée. Vous payez sur place en la retirant chez ${brand}.`);
+        : `Merci ! Votre commande est envoyée. ${d.when ? `À retirer ${d.when}. ` : ""}Vous payez sur place en la retirant chez ${brand}.`);
       setQty({});
     } catch (err) {
       setError(friendlyError(err, "La commande n'est pas passée."));
@@ -155,6 +155,7 @@ export function OrderDialog({ slug, brand, items, online, lang, shop }: {
                 {shop?.deliveryNote && <small className="s-modal-note">{shop.deliveryNote}</small>}</label>
             )}
             <label className="s-field"><span>{delivery ? (en ? "Preferred time" : "Heure souhaitée") : en ? "Pickup time" : "Heure de retrait"}</span><input name="pickup" type="time" required step={900} defaultValue={shop ? "17:00" : "12:30"} /></label>
+            <label className="s-field"><span>E-mail <em>{tr(lang, "(facultatif)")}</em></span><input name="email" type="email" autoComplete="email" maxLength={120} placeholder={en ? "To receive a summary" : "Pour recevoir le récapitulatif"} /></label>
             <label className="s-field"><span>{tr(lang, "Message")} <em>{tr(lang, "(facultatif)")}</em></span><textarea name="note" rows={2} maxLength={300} placeholder={en ? "Allergies, cutlery…" : "Allergies, couverts…"} /></label>
             {error && <p className="s-modal-error" role="alert">{error}</p>}
             <button className="s-btn s-btn-full" disabled={busy || !count}>

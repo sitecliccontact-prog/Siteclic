@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { SiteRenderer } from "@/components/site/SiteRenderer";
 import { getPublishedSite } from "@/lib/site/published";
 import { faqItems } from "@/lib/site/schema";
+import { formatPhone } from "@/lib/site/phone-format";
 import { businessJsonLd, ldJson } from "@/lib/site/structured";
 
 // La page est gardée en mémoire et rafraîchie dès que le client publie une modification.
@@ -34,7 +35,7 @@ export default async function PublishedSite({ params }: Props) {
   const site = await getPublishedSite(slug);
   if (!site) notFound();
   const { content } = site;
-  if (!site.available) return <Unavailable name={content.brand.name} />;
+  if (!site.available) return <Unavailable name={content.brand.name} phone={content.contact.phone} address={content.contact.address} />;
 
   const jsonLd = businessJsonLd(content, `https://siteclic.vercel.app/s/${slug}`);
 
@@ -55,12 +56,14 @@ export default async function PublishedSite({ params }: Props) {
 }
 
 /** Affiché quand l'abonnement du commerçant est terminé. */
-function Unavailable({ name }: { name: string }) {
+function Unavailable({ name, phone, address }: { name: string; phone?: string; address?: string }) {
   return (
     <main className="grid min-h-dvh place-items-center bg-[#0b0b0d] px-6 text-center text-[#f5f4f0]">
       <div>
         <p className="font-display text-3xl font-bold tracking-tight">{name}</p>
-        <p className="mt-3 text-white/60">Ce site est momentanément indisponible.</p>
+        <p className="mt-3 text-white/60">Ce site est momentanément indisponible.{phone || address ? " Vous pouvez toujours nous joindre :" : ""}</p>
+        {phone && <a href={`tel:${phone.replace(/[^\d+]/g, "")}`} className="mt-6 inline-block rounded-full bg-[#f5f4f0] px-7 py-3.5 text-lg font-semibold text-[#0b0b0d]">{formatPhone(phone)}</a>}
+        {address && <p className="mt-5"><a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${name} ${address}`)}`} className="text-white/80 underline underline-offset-4">{address}</a></p>}
       </div>
     </main>
   );

@@ -3,7 +3,7 @@ import { z } from "zod";
 import { editSiteContent, explainError } from "@/lib/site/generate";
 import { keepExtras, parseStoredContent } from "@/lib/site/schema";
 import { requireSubscription } from "@/lib/billing/guard";
-import { consumeAi } from "@/lib/site/limits";
+import { consumeAi, giveBackEdit } from "@/lib/site/limits";
 import { createClient } from "@/lib/supabase/server";
 
 export const maxDuration = 300;
@@ -43,10 +43,21 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
       .update({ content, name: content.brand.name || "Mon site", updated_at: new Date().toISOString() })
       .eq("id", id);
     if (error) throw error;
-    return NextResponse.json({ reply, content });
+    // Demande floue : l'IA pose une question sans rien changer, la modification est rendue (3 fois par jour au plus).
+    const same = JSON.stringify(content) === JSON.stringify(current);
+    const back = same && (await giveBackEdit(user, "rien", 3).catch(() => false));
+    return NextResponse.json({ reply: back ? `${reply} (Rien n'a changé : cette demande ne compte pas.)` : reply, content, changed: !same });
   } catch (err) {
     console.error("Modification IA échouée", err);
     const message = explainError(err, "La modification a échoué. Réessayez dans un instant.");
     return NextResponse.json({ error: message }, { status: 500 });
   }
+}
+
+/** « Annuler ce changement » juste après une modification par l'IA : elle est rendue, une fois par jour. */
+export async function DELETE() {
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return NextResponse.json({ error: "Veuillez vous reconnecter." }, { status: 401 });
+  return NextResponse.json({ back: await giveBackEdit(user, "annule", 1).catch(() => false) });
 }

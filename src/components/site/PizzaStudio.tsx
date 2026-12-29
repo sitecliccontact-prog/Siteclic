@@ -153,7 +153,7 @@ export function PizzaStudio({ slug, brand, settings, online, lang }: { slug?: st
       const res = await fetch("/api/commande", {
         method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          slug, name: String(f.get("name") ?? ""), phone: String(f.get("phone") ?? ""), pickup: String(f.get("pickup") ?? ""),
+          slug, name: String(f.get("name") ?? ""), phone: String(f.get("phone") ?? ""), pickup: String(f.get("pickup") ?? ""), email: String(f.get("email") ?? "").trim(),
           note: String(f.get("note") ?? ""), items: [], pizzas: basket,
         }),
       });
@@ -161,7 +161,7 @@ export function PizzaStudio({ slug, brand, settings, online, lang }: { slug?: st
       if (!res.ok) throw new Error(d.error || "La commande n'est pas passée. Merci d'appeler directement.");
       if (typeof d.payUrl === "string" && d.payUrl.startsWith("https://")) { window.location.href = d.payUrl; return; }
       setPhase("done");
-      setDoneText(en ? "Thank you! Your order has been sent. You pay when you pick it up." : `Merci ! Votre commande est envoyée. Vous payez sur place en la retirant chez ${brand}.`);
+      setDoneText(en ? `Thank you! Your order has been sent. ${d.when ? `Pickup: ${d.when}. ` : ""}You pay when you pick it up.` : `Merci ! Votre commande est envoyée. ${d.when ? `À retirer ${d.when}. ` : ""}Vous payez sur place en la retirant chez ${brand}.`);
       setBasket([]);
     } catch (err) {
       setError(friendlyError(err, "La commande n'est pas passée."));
@@ -276,6 +276,7 @@ export function PizzaStudio({ slug, brand, settings, online, lang }: { slug?: st
                       <label className="s-field"><span>{tr(lang, "Téléphone")}</span><input name="phone" type="tel" autoComplete="tel" required minLength={6} maxLength={30} /></label>
                     </div>
                     <label className="s-field"><span>{en ? "Pickup time" : "Heure de retrait"}</span><input name="pickup" type="time" required step={900} defaultValue="19:30" /></label>
+                    <label className="s-field"><span>E-mail <em>{tr(lang, "(facultatif)")}</em></span><input name="email" type="email" autoComplete="email" maxLength={120} placeholder={en ? "To receive a summary" : "Pour recevoir le récapitulatif"} /></label>
                     <label className="s-field"><span>{tr(lang, "Message")} <em>{tr(lang, "(facultatif)")}</em></span><textarea name="note" rows={2} maxLength={300} placeholder={en ? "Well done, allergies…" : "Bien cuite, allergies…"} /></label>
                     {error && <p className="s-modal-error" role="alert">{error}</p>}
                     <button className="s-btn s-btn-full" disabled={busy}>{busy ? tr(lang, "Envoi…") : `${online ? (en ? "Pay" : "Payer") : (en ? "Order" : "Commander")} · ${euro(total)}`}</button>

@@ -1,5 +1,6 @@
 import { after, NextResponse } from "next/server";
 import { z } from "zod";
+import { realPhone } from "@/lib/site/phone-check";
 import { notifyOwner, whenLabel } from "@/lib/push";
 import { getPublishedSite } from "@/lib/site/published";
 import { createClient } from "@/lib/supabase/server";
@@ -25,7 +26,7 @@ const Body = z.object({
   slug: Slug,
   event: z.string().regex(/^[a-z0-9]{1,20}$/),
   name: z.string().trim().min(1).max(80),
-  phone: z.string().trim().min(6).max(30),
+  phone: z.string().trim().max(30).refine(realPhone),
   people: z.coerce.number().int().min(1).max(20),
   message: z.string().trim().max(300).default(""),
 });
