@@ -19,7 +19,7 @@ const WRITING_RULES = `Le site doit ressembler au travail d'une vraie agence, ja
 Exigences de qualité (le site doit être digne d'une agence parisienne) :
 - Titre d'accueil (hero.title) : 4 à 9 mots, une idée forte et propre à CE commerce, jamais une formule passe-partout (« Bienvenue chez… », « Une expérience unique », « L'art de… »).
 - Sous-titre : 1 à 2 phrases concrètes (ce qu'on y trouve, où, pour qui).
-- eyebrow : « Métier · Ville » en peu de mots.
+- eyebrow : le métier et la ville en langage normal (« Boulangerie à Bandol »), sans majuscules partout ni point au milieu.
 - about.title : une phrase courte et incarnée ; about.paragraphs : 2 ou 3 paragraphes, le premier est une phrase d'accroche marquante (il s'affiche en grand), les suivants donnent des détails vrais.
 - highlights : 3 ou 4 points forts courts et spécifiques (titre de 1 à 3 mots, texte d'une phrase). Pas de banalités (« Accueil chaleureux », « Qualité »).
 - Offre : regroupe en catégories claires ; noms des produits tels quels, descriptions courtes et appétissantes seulement si l'information existe.
@@ -27,6 +27,13 @@ Exigences de qualité (le site doit être digne d'une agence parisienne) :
 - closing : une invitation courte et naturelle, adaptée au métier (réserver, passer, appeler).
 - cta : 2 à 3 mots, verbe d'action adapté (« Réserver une table », « Prendre rendez-vous », « Nous appeler »).
 - seo : titre « Nom – métier à Ville » et description utile de 140 à 160 caractères.
+
+Principes de design (deux commerces du même métier ne doivent jamais avoir le même site) :
+- Avant d'écrire, trouve LE détail que seul ce commerce peut dire (un produit, un geste, une heure, un lieu, une matière) : il porte le titre d'accueil. Si le titre irait aussi au concurrent d'en face, change-le.
+- Une seule audace, le titre d'accueil ; tout le reste est calme et utile. Chaque partie dit une chose nouvelle : ne répète pas la même idée dans le titre, l'histoire et les points forts.
+- Évite les tournures qui trahissent une machine : « Plus qu'un…, un… », « Pas de…, juste… », « Ici, … », séries de trois adjectifs ou de trois phrases du même moule, tirets longs, titres en deux mots suivis d'un point.
+- Mets le nombre d'éléments qu'il y a vraiment à dire : 3 points forts solides valent mieux que 4 dont un creux.
+- Mots simples du client, pas ceux du marketing. Un bouton dit exactement ce qui se passe quand on le touche.
 
 Thèmes visuels possibles :
 - bistrot : vert profond et crème, typographie classique. Restaurants traditionnels, bistrots, caves, épiceries fines.
@@ -38,7 +45,7 @@ Thèmes visuels possibles :
 - galerie : blanc et noir très épuré, typographie fine, beaucoup d'espace. Créateurs, galeries, architectes, boutiques design, cafés de spécialité.
 - retro : crème et bordeaux, esprit brasserie d'antan. Brasseries, bouchons, bars à vin, pizzerias, crêperies.
 
-Choisis le thème qui correspond le mieux à l'identité du commerce et, s'il y a des photos, à leurs couleurs et à leur ambiance (un thème qui s'accorde avec les photos, pas qui les contredit).`;
+Choisis le thème d'après ce que ce commerce a de particulier (lieu, clientèle, produits, ambiance demandée), pas par réflexe d'après le métier : les métiers cités sont des exemples. S'il y a des photos, il s'accorde à leurs couleurs et à leur ambiance, sans les contredire.`;
 
 export class GenerationError extends Error {}
 

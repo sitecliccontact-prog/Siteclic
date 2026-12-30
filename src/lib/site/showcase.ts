@@ -16,7 +16,7 @@ const bistrot: SiteContent = {
   theme: "bistrot",
   brand: { name: "Bistrot Lumen", tagline: "Cuisine du marché, vins vivants" },
   hero: {
-    eyebrow: "Bistrot · Sanary-sur-Mer",
+    eyebrow: "Bistrot à Sanary-sur-Mer",
     title: "Le marché du matin, dans l'assiette du soir",
     subtitle: "Douze tables, une ardoise qui change chaque jour et des vins de vignerons que l'on connaît par leur prénom.",
     cta: "Réserver une table",
@@ -59,7 +59,7 @@ const bistrot: SiteContent = {
   ],
   contact: { address: "Quai du Port, 83110 Sanary-sur-Mer", phone: "04 94 00 00 00", email: "" },
   closing: { title: "On vous garde une table ?", text: "La salle est petite : pensez à réserver, surtout le vendredi et le samedi soir." },
-  photos: [px(32710323), px(38550036), px(34173962), px(11213250), px(20169774), px(32505235)],
+  photos: [px(20169774), px(38550036), px(34173962), px(11213250)],
   seo: { title: "Bistrot Lumen, bistrot à Sanary-sur-Mer (exemple)", description: "Exemple de site créé avec SiteClic : un bistrot de marché à Sanary-sur-Mer, ardoise du jour et vins de vignerons." },
   booking: { enabled: true },
   floor: { enabled: true, tables: SAMPLE_FLOOR },
@@ -74,7 +74,7 @@ const boulangerie: SiteContent = {
   look: { bg: "#17110c", ink: "#f4e9da", accent: "#d9893b" },
   brand: { name: "Maison Avelline", tagline: "Boulangerie au levain" },
   hero: {
-    eyebrow: "Boulangerie · Bandol",
+    eyebrow: "Boulangerie à Bandol",
     title: "Du levain, du temps, et un four qui s'allume à 4 heures",
     subtitle: "Nos pains lèvent dix-huit heures. Les croissants sortent du four à 7 heures, tous les jours sauf le mercredi.",
     cta: "Commander pour demain",
@@ -126,7 +126,7 @@ const coiffure: SiteContent = {
   look: { bg: "#f6f4f1", ink: "#141414", accent: "#9c6b4e" },
   brand: { name: "Atelier Ondine", tagline: "Coupe, couleur, soin" },
   hero: {
-    eyebrow: "Salon de coiffure · La Ciotat",
+    eyebrow: "Salon de coiffure à La Ciotat",
     title: "Des coupes pensées pour vous, pas pour la tendance",
     subtitle: "On prend le temps de vous écouter avant de prendre les ciseaux. Quatre fauteuils, des couleurs végétales, aucune attente.",
     cta: "Prendre rendez-vous",
@@ -168,7 +168,7 @@ const coiffure: SiteContent = {
   ],
   contact: { address: "Boulevard Anatole France, 13600 La Ciotat", phone: "04 42 00 00 02", email: "" },
   closing: { title: "Votre prochaine coupe commence ici", text: "Choisissez votre prestation et votre heure en ligne, en moins d'une minute." },
-  photos: [px(7750124), px(9146943), px(35844833), px(7195805), px(14564860), px(7750108)],
+  photos: [px(7195805), px(9146943), px(7750124), px(14564860), px(7750108)],
   seo: { title: "Atelier Ondine, salon de coiffure à La Ciotat (exemple)", description: "Exemple de site créé avec SiteClic : un salon de coiffure à La Ciotat, prestations, tarifs et rendez-vous en ligne." },
   appointments: {
     enabled: true,
@@ -186,9 +186,9 @@ const coiffure: SiteContent = {
 };
 
 export const SHOWCASES: Showcase[] = [
-  { slug: "bistrot-lumen", trade: "Restaurant", city: "Sanary-sur-Mer", cover: px(32710323, 900), content: bistrot },
-  { slug: "maison-avelline", trade: "Boulangerie", city: "Bandol", cover: px(28826563, 900), content: boulangerie },
-  { slug: "atelier-ondine", trade: "Coiffeur", city: "La Ciotat", cover: px(7750124, 900), content: coiffure },
+  { slug: "bistrot-lumen", trade: "Restaurant", city: "Sanary-sur-Mer", cover: "/captures/bistrot-lumen.webp", content: bistrot },
+  { slug: "maison-avelline", trade: "Boulangerie", city: "Bandol", cover: "/captures/maison-avelline.webp", content: boulangerie },
+  { slug: "atelier-ondine", trade: "Coiffeur", city: "La Ciotat", cover: "/captures/atelier-ondine.webp", content: coiffure },
 ];
 
 export const showcaseBySlug = (slug: string) => SHOWCASES.find((s) => s.slug === slug) ?? null;

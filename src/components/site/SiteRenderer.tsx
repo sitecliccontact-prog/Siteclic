@@ -1162,7 +1162,7 @@ const SITE_CSS = `
 /* Accueil avec photo : pleine largeur */
 .site .s-hero-photo{position:relative;min-height:max(600px,min(62cqi,900px));display:flex;align-items:flex-end;color:#fff;overflow:hidden}
 .site .s-hero-photo img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scale(1.02);animation:s-zoom 1.6s cubic-bezier(.2,.7,.2,1) both}
-.site .s-hero-shade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.45) 0%,rgba(0,0,0,0) 26%,rgba(0,0,0,.05) 45%,rgba(0,0,0,.72) 100%)}
+.site .s-hero-shade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.5) 0%,rgba(0,0,0,.22) 24%,rgba(0,0,0,.4) 50%,rgba(0,0,0,.76) 100%)}
 .site .s-hero-photo-inner{position:relative;width:100%;padding-top:140px;padding-bottom:clamp(40px,6cqi,80px)}
 .site .s-hero-photo .s-h1{max-width:14ch;color:#fff}
 .site .s-hero-photo .s-lead{color:rgba(255,255,255,.82)}
