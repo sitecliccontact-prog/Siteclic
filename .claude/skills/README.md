@@ -14,6 +14,8 @@ sur ce dépôt les a automatiquement. Pour en retirer une : supprimer son dossie
 | pricing | prix et page de tarifs | coreyhaines31/marketingskills @52e78c7 | MIT |
 | find-skills | trouver d'autres skills | vercel-labs/skills @cf40f6e | MIT |
 | caveman | réponses très courtes (seulement si on le demande) | JuliusBrussee/caveman @95227c7 | Apache 2.0 |
+| ui-ux-pro-max | idées de styles, couleurs et polices (ajoutée le 30/12/2026) | nextlevelbuilder/ui-ux-pro-max-skill @c5bf3c9 | MIT |
+| minimalist-ui | style blanc et épuré, seulement si on l'appelle par son nom (ajoutée le 30/12/2026) | Leonxlnx/taste-skill-classics @5e08c93 | MIT |
 
 Pas ajoutées : grill-me (déjà dans le compte), agent-browser (testé et fonctionne, mais c'est un outil à réinstaller sur chaque machine ; Playwright, déjà présent, fait le même travail),
 video-lens (YouTube n'est pas accessible depuis l'environnement), video-use (demande une clé ElevenLabs payante).
