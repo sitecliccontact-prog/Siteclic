@@ -5,47 +5,26 @@ import { useEffect, useRef, useState } from "react";
 const SRC = "/videos/comment-ca-marche.mp4";
 const POSTER = "/videos/comment-ca-marche.jpg";
 
-/** Bloc « Comment ça marche » en bas de l'accueil : un bouton ouvre la vidéo (1 min, musique, sans voix). */
+/** La vidéo « Comment ça marche » (1 min, musique, sans voix) : l'image ouvre la vidéo en grand. */
 export function HowItWorksVideo() {
   const [open, setOpen] = useState(false);
 
   return (
-    <section id="video" className="scroll-mt-20 px-5 pb-16">
-      <div className="mx-auto grid max-w-6xl items-center gap-10 overflow-hidden rounded-[2.5rem] border border-line bg-card bg-[radial-gradient(ellipse_at_top_left,rgba(255,91,31,.18),transparent_60%)] p-8 sm:p-12 md:grid-cols-[1.2fr_1fr]">
-        <div>
-          <p className="text-sm font-medium uppercase tracking-[0.18em] text-clic">En vidéo · 1 minute · sans le son</p>
-          <h2 className="mt-3 font-display text-4xl font-semibold tracking-tight sm:text-5xl">Comment ça marche&nbsp;?</h2>
-          <p className="mt-4 max-w-md text-lg leading-relaxed text-muted">
-            De la description de votre commerce à la mise en ligne : regardez SiteClic en action. Tout est écrit à l&apos;écran, pas besoin du son.
-          </p>
-          <button
-            type="button"
-            onClick={() => setOpen(true)}
-            className="mt-8 inline-flex items-center gap-3 rounded-full bg-clic py-3 pl-3 pr-7 font-medium text-onclic shadow-[0_10px_30px_-10px_rgba(255,91,31,.7)] transition hover:bg-clic-dark"
-          >
-            <span className="grid h-10 w-10 place-items-center rounded-full bg-white/20">
-              <PlayIcon />
-            </span>
-            Comment ça marche
-          </button>
-        </div>
-        <button
-          type="button"
-          onClick={() => setOpen(true)}
-          aria-label="Lancer la vidéo Comment ça marche"
-          className="group relative mx-auto block w-full max-w-[230px] overflow-hidden rounded-[2rem] border border-white/10 shadow-2xl"
-        >
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={POSTER} alt="" width={720} height={1280} loading="lazy" className="aspect-[9/16] w-full object-cover transition duration-500 group-hover:scale-105" />
-          <span className="absolute inset-0 grid place-items-center bg-black/25 transition group-hover:bg-black/10">
-            <span className="grid h-16 w-16 place-items-center rounded-full bg-clic text-onclic shadow-[0_10px_30px_-5px_rgba(255,91,31,.8)]">
-              <PlayIcon size={26} />
-            </span>
-          </span>
-        </button>
-      </div>
+    <div id="video" className="scroll-mt-24">
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        className="press group relative mx-auto block w-full max-w-[300px] overflow-hidden rounded-[2rem] border border-line text-left"
+      >
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={POSTER} alt="" width={540} height={960} loading="lazy" className="block h-auto w-full" />
+        <span className="absolute inset-x-3 bottom-3 flex items-center gap-3 rounded-[1.4rem] bg-ink p-3 font-medium text-cream">
+          <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-clic text-onclic"><PlayIcon /></span>
+          Voir la vidéo (1 minute)
+        </span>
+      </button>
       {open && <VideoModal onClose={() => setOpen(false)} />}
-    </section>
+    </div>
   );
 }
 
