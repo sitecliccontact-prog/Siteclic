@@ -178,6 +178,11 @@ export function PublishButton({ id, initial, beforePublish, onPublished, compact
                   <button onClick={share} className="rounded-full border border-white/15 py-3 font-medium hover:border-white/40">
                     Partager
                   </button>
+                  {/* Jury 29/12 n°20 : le message est déjà écrit, il ne reste qu'à choisir à qui l'envoyer. */}
+                  <a href={`https://wa.me/?text=${encodeURIComponent(`Bonjour ! Voici le site${initial.brand ? ` de ${initial.brand}` : " de notre commerce"} : ${url}`)}`} target="_blank" rel="noopener"
+                    className="col-span-2 rounded-full border border-emerald-400/40 bg-emerald-400/10 py-3 text-center font-medium text-emerald-300 hover:border-emerald-400/70">
+                    Envoyer sur WhatsApp
+                  </a>
                 </div>
 
                 {error && <p className="mt-4 text-sm text-red-400">{error}</p>}

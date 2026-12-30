@@ -7,6 +7,8 @@ import { createClient } from "@/lib/supabase/client";
 import { supabaseReady } from "@/lib/supabase/config";
 import { isDisposable } from "@/lib/disposable";
 import { emailTypo } from "@/lib/email-typo";
+import { webmail } from "@/lib/webmail";
+import { EyeButton } from "./EyeButton";
 
 type Mode = "connexion" | "inscription";
 
@@ -27,6 +29,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
   const [resent, setResent] = useState(false);
   const [trade, setTrade] = useState("");
   const typo = emailTypo(email);
+  const box = webmail(email);
   const isSignup = mode === "inscription";
 
   // Lien de parrainage (…/inscription?parrain=CODE) : gardé jusqu'à l'ouverture du tableau de bord.
@@ -133,11 +136,8 @@ export function AuthForm({ mode }: { mode: Mode }) {
         <div className="relative">
           <input id="password" type={show ? "text" : "password"} required minLength={8} value={password}
             onChange={(e) => setPassword(e.target.value)}
-            autoComplete={isSignup ? "new-password" : "current-password"} className={`${inputCls} pr-24`} />
-          <button type="button" onClick={() => setShow((v) => !v)} aria-pressed={show}
-            className="absolute inset-y-0 right-2 my-auto h-9 rounded-full px-3 text-sm text-clic">
-            {show ? "Masquer" : "Afficher"}
-          </button>
+            autoComplete={isSignup ? "new-password" : "current-password"} className={`${inputCls} pr-14`} />
+          <EyeButton shown={show} onToggle={() => setShow((v) => !v)} />
         </div>
       </Field>
 
@@ -153,6 +153,10 @@ export function AuthForm({ mode }: { mode: Mode }) {
         </div>
       )}
       {info && <p role="status" className="rounded-xl bg-sand px-4 py-3 text-sm text-ink">{info}</p>}
+      {canResend && box && (
+        <a href={box.url} target="_blank" rel="noopener"
+          className="block w-full rounded-full bg-clic py-3.5 text-center font-medium text-onclic">Ouvrir {box.name}</a>
+      )}
       {canResend && (
         <p className="text-center text-sm text-muted">
           {resent && wait > 0 ? "C'est renvoyé ✉️ Regardez aussi dans les spams. " : ""}

@@ -1,5 +1,6 @@
 "use client";
 
+import { EyeButton } from "./EyeButton";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -104,10 +105,12 @@ export function ResetForm() {
 
   return (
     <form onSubmit={onSubmit} className="space-y-4" noValidate>
-      <Field label="Nouveau mot de passe" htmlFor="password"
-        hint={<button type="button" onClick={() => setShow((v) => !v)} className="text-clic">{show ? "Masquer" : "Afficher"}</button>}>
-        <input id="password" type={show ? "text" : "password"} required minLength={8} value={password}
-          onChange={(e) => setPassword(e.target.value)} autoComplete="new-password" className={inputCls} />
+      <Field label="Nouveau mot de passe" htmlFor="password">
+        <div className="relative">
+          <input id="password" type={show ? "text" : "password"} required minLength={8} value={password}
+            onChange={(e) => setPassword(e.target.value)} autoComplete="new-password" className={`${inputCls} pr-14`} />
+          <EyeButton shown={show} onToggle={() => setShow((v) => !v)} />
+        </div>
       </Field>
       <p className="text-xs text-muted">8 caractères minimum. Votre téléphone peut le retenir pour vous.</p>
       {error && <p role="alert" className={errCls}>{error}</p>}
