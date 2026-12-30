@@ -66,13 +66,15 @@ export function OrdersBoard({ orders, gifts, multiSite }: { orders: Order[]; gif
 
   const active = list.filter((o) => o.status === "nouvelle" || o.status === "prete").sort((a, b) => pickupAt(a).localeCompare(pickupAt(b)));
   const done = list.filter((o) => o.status === "retiree" || o.status === "annulee");
-  const todayTotal = list.filter((o) => o.status !== "annulee" && new Date(o.created_at).toDateString() === new Date().toDateString()).reduce((s, o) => s + o.total, 0);
+  // Jury 29/12 n°32 : le nombre de commandes du jour, à côté du total (jour de Paris).
+  const todayOrders = list.filter((o) => o.status !== "annulee" && parisDay(new Date(o.created_at)) === parisDay(new Date()));
+  const todayTotal = todayOrders.reduce((s, o) => s + o.total, 0);
 
   return (
     <div className="mt-8 space-y-10">
       <div className="grid grid-cols-3 gap-3">
         <Stat n={String(active.filter((o) => o.status === "nouvelle").length)} label="à préparer" hot />
-        <Stat n={euros(todayTotal)} label="aujourd'hui" />
+        <Stat n={euros(todayTotal)} label={todayOrders.length ? `${todayOrders.length} commande${todayOrders.length > 1 ? "s" : ""} aujourd'hui` : "aujourd'hui"} />
         <Stat n={String(cards.filter((g) => !g.used).length)} label="cartes cadeaux" />
       </div>
       {err && <p className="text-sm text-red-400">{err}</p>}

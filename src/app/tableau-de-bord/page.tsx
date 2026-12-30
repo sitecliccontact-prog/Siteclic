@@ -58,7 +58,12 @@ export default async function Dashboard() {
     .select(`id, name, trade, status, created_at, slug, updated_at, published_at, photos:content->photos, theme:content->theme, sessions:content->sessions->enabled, events:content->events, ${FLAGS_SELECT}`)
     .order("created_at", { ascending: false });
   if (error) console.error("Lecture des sites impossible", error);
-  const sites = (data ?? []) as unknown as SiteRow[];
+  // Jury 29/12 n°10 : les sites en ligne d'abord, puis ceux en préparation (l'ordre de date est gardé dans chaque groupe).
+  const rows = (data ?? []) as unknown as SiteRow[];
+  const live = rows.filter((s) => s.status === "en_ligne");
+  const drafts = rows.filter((s) => s.status !== "en_ligne");
+  const sites = [...live, ...drafts];
+  const mixed = live.length > 0 && drafts.length > 0;
   const has = (flags: readonly OptionFlag[]) => sites.some((s) => flags.some((f) => s[f] === true));
   // Accès employé : sites d'autres commerçants où cette personne peut changer le menu du jour (texte SQL 23).
   const { data: staff } = await supabase.rpc("staff_sites");
@@ -156,9 +161,14 @@ export default async function Dashboard() {
         {sites.length > 0 && (
           <div className="mt-10">
             <h2 className="font-display text-2xl font-semibold">{sites.length > 1 ? "Vos sites" : "Votre site"}</h2>
-            <ul className="mt-4 grid gap-3 sm:grid-cols-2">
-              {sites.map((s) => <SiteCard key={s.id} site={s} />)}
-            </ul>
+            {(mixed ? [{ title: "En ligne", list: live }, { title: "En préparation", list: drafts }] : [{ title: "", list: sites }]).map((g) => (
+              <div key={g.title} className="mt-4 [&+&]:mt-7">
+                {g.title && <h3 className="mb-3 text-sm font-medium text-muted">{g.title}</h3>}
+                <ul className="grid gap-3 sm:grid-cols-2">
+                  {g.list.map((s) => <SiteCard key={s.id} site={s} />)}
+                </ul>
+              </div>
+            ))}
           </div>
         )}
 
@@ -279,6 +289,16 @@ function ToolLink({ href, label, n }: { href: string; label: string; n: number }
   return <Link href={href} className="inline-flex items-center gap-2 rounded-full border border-line bg-card/80 px-4 py-2 hover:border-ink/50">{label}<NewCount n={n} /></Link>;
 }
 
+/** Jury 29/12 n°8 : « Modifié il y a 2 jours » (jours du calendrier, heure de Paris). */
+function editedAgo(iso: string) {
+  const day = (d: Date) => Date.parse(new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Paris" }).format(d));
+  const n = Math.round((day(new Date()) - day(new Date(iso))) / 86_400_000);
+  if (n <= 0) return "Modifié aujourd'hui";
+  if (n === 1) return "Modifié hier";
+  if (n < 30) return `Modifié il y a ${n} jours`;
+  return `Modifié le ${new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "long", year: "numeric", timeZone: "Europe/Paris" }).format(new Date(iso))}`;
+}
+
 function SiteCard({ site: s }: { site: SiteRow }) {
   const photo = Array.isArray(s.photos) && typeof s.photos[0] === "string" ? s.photos[0] : null;
   const [bg, accent, ink] = SWATCH[typeof s.theme === "string" ? s.theme : ""] ?? SWATCH.minuit;
@@ -310,6 +330,7 @@ function SiteCard({ site: s }: { site: SiteRow }) {
             {pending && <span className="whitespace-nowrap rounded-full bg-clic/15 px-2 py-0.5 text-xs text-clic">Modifications pas encore publiées</span>}
             {s.trade && <span>{s.trade}</span>}
           </span>
+          {s.updated_at && <span className="mt-1 block text-xs text-muted">{editedAgo(s.updated_at)}</span>}
         </span>
         <span className="text-clic transition group-hover:translate-x-0.5" aria-hidden>→</span>
       </Link>

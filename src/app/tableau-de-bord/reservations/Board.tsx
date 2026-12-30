@@ -72,8 +72,30 @@ export function Board({ initial, multiSite, sites = [] }: { initial: Resa[]; mul
   const reminders = confirmed.filter((r) => r.day === tomorrow);
   const waiting = list.filter((r) => r.status === "attente" && r.day >= today);
 
+  // Jury 29/12 n°30 : les tables de ce midi et de ce soir, d'un coup d'œil.
+  const hour = Number(new Intl.DateTimeFormat("en-GB", { hour: "2-digit", hourCycle: "h23", timeZone: "Europe/Paris" }).format(new Date()));
+  const tables = list.filter((r) => r.day === today && (r.kind ?? "table") === "table");
+  const services = [
+    { label: "Ce midi", rows: hour < 16 ? tables.filter((r) => r.time < "16:00") : [] },
+    { label: "Ce soir", rows: tables.filter((r) => r.time >= "16:00") },
+  ].map(({ label, rows }) => {
+    const ok = rows.filter((r) => r.status === "confirmee");
+    return { label, tables: ok.length, people: ok.reduce((s, r) => s + r.people, 0), todo: rows.filter((r) => r.status === "nouvelle").length };
+  }).filter((s) => s.tables > 0 || s.todo > 0);
+
   return (
     <div className="mt-8 space-y-10">
+      {services.length > 0 && (
+        <div className="space-y-1.5 rounded-2xl border border-line bg-card p-4">
+          {services.map((s) => (
+            <p key={s.label} className="text-lg">
+              <span className="font-display font-semibold">{s.label} :</span>{" "}
+              {s.tables > 0 ? `${s.tables} table${s.tables > 1 ? "s" : ""}, ${s.people} personne${s.people > 1 ? "s" : ""}` : "aucune table confirmée"}
+              {s.todo > 0 && <span className="whitespace-nowrap text-sm text-clic"> · {s.todo} à confirmer</span>}
+            </p>
+          ))}
+        </div>
+      )}
       <div className="grid grid-cols-3 gap-3">
         <Stat n={todo.length} label="à traiter" hot />
         <Stat n={confirmed.length} label="confirmées" />
