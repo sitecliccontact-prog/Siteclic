@@ -29,12 +29,18 @@ import { parseDays } from "@/lib/site/open-now";
 import { BackToTop } from "./BackToTop";
 import { formatPhone } from "@/lib/site/phone-format";
 import { responsive } from "@/lib/site/photo-sizes";
+import { Front, Gallery as DGallery, House, Offer, Sign, Visit, type Ctx } from "./devanture/Devanture";
+import { DEVANTURE_CSS } from "./devanture/css";
+import { kindOf, servicesInOffer } from "./devanture/kind";
+import { LOOKS } from "./devanture/look";
 
 /** Affiche le site d'un client à partir de son contenu. */
-export function SiteRenderer({ content, credit = false, slug, siteId, lang = "fr", legalHref }: { content: SiteContent; credit?: boolean; slug?: string; siteId?: string; lang?: Lang; /** Adresse complète de la page mentions légales (site hébergé ailleurs). */ legalHref?: string }) {
+export function SiteRenderer({ content, credit = false, slug, siteId, lang = "fr", legalHref, design }: { /** « devanture » : enseigne, vitrine et objet du métier. Sans rien : la mise en page d'origine. */ design?: "devanture"; content: SiteContent; credit?: boolean; slug?: string; siteId?: string; lang?: Lang; /** Adresse complète de la page mentions légales (site hébergé ailleurs). */ legalHref?: string }) {
   const T = (fr: string) => tr(lang, fr);
-  const t = THEMES[content.theme] ?? THEMES.bistrot;
-  const c = applyLook(t.colors, content.look);
+  const kind = design === "devanture" ? kindOf(content) : null;
+  const look = kind ? LOOKS[kind] : null;
+  const t = look ? { ...THEMES.galerie, ...look, displayWeight: 400, displayTracking: kind === "boulange" ? "-0.015em" : "0em" } : THEMES[content.theme] ?? THEMES.bistrot;
+  const c = look ? look.colors : applyLook(t.colors, content.look);
   const accent2 = isHex(content.look?.accent2) ? content.look.accent2 : "";
   const relief = content.look?.relief ?? "aucun";
   const style = {
@@ -197,13 +203,20 @@ export function SiteRenderer({ content, credit = false, slug, siteId, lang = "fr
     "site", t.fontClasses,
     t.btnCaps ? "is-caps" : "", t.ornament ? "is-orn" : "",
     t.heroAlign === "center" ? "is-center" : "is-left",
-    heroPhoto ? "has-photo" : "no-photo",
+    heroPhoto && !kind ? "has-photo" : "no-photo",
     relief !== "aucun" ? `rl rl-${relief}` : "",
     isDark(c.bg) ? "is-dark" : "is-light",
     accent2 ? "has-grad" : "",
     festiveAll ? "has-fx" : "",
     cinema?.look === "magazine" ? "is-cine-mag" : "",
+    ...(kind ? [`dv dv-${kind === "commerce" ? "boulange dv-commerce" : kind}`] : []),
   ].join(" ");
+  const d: Ctx | null = kind ? {
+    content, kind, photos, lang, special: specialHours, today: todayDow, soldOut, T, img: responsive,
+    cta: ctaLabel ? { href: ctaHref, label: ctaLabel } : null,
+    phone: phoneHref ? { href: phoneHref, shown: phoneShown } : undefined, maps: mapsHref,
+  } : null;
+  const plainHero = !flavorShow && !videoFilm && !cinema;
 
   const ornament = t.ornament ? (
     <span className="s-orn" aria-hidden><i /><b /><i /></span>
@@ -212,13 +225,15 @@ export function SiteRenderer({ content, credit = false, slug, siteId, lang = "fr
   return (
     <div className={cls} style={style}>
       <style>{SITE_CSS}</style>
+      {d && <style>{DEVANTURE_CSS}</style>}
       {relief !== "aucun" && <style>{reliefCss(relief, content.look?.custom)}</style>}
       {cinema && <style>{CINEMA_CSS}</style>}
       {festiveAll && <FestiveBackdrop mode={content.festive} />}
       {festiveAll && <FestiveRain mode={content.festive} />}
 
       {/* Navigation */}
-      <header className="s-nav">
+      {d && <Sign c={d} glyph={look!.glyph} />}
+      {!d && <header className="s-nav">
         <a href="#top" className="s-brand">{brand.name}</a>
         <nav className="s-links">
           <a href="#maison">{T("La maison")}</a>
@@ -234,7 +249,7 @@ export function SiteRenderer({ content, credit = false, slug, siteId, lang = "fr
           </span>
         )}
         {ctaLabel && <a href={ctaHref} className="s-btn s-btn-line s-btn-sm">{ctaLabel}</a>}
-      </header>
+      </header>}
 
       {notice && (
         <div className="s-notice" role="status"><span className="s-live" aria-hidden />{notice.text}</div>
@@ -265,7 +280,7 @@ export function SiteRenderer({ content, credit = false, slug, siteId, lang = "fr
           labels={{ scroll: T("Faites défiler"), skip: T("Passer l'intro"), more: T("Voir la suite") }}>
           {content.festive && content.festive !== "off" && <FestiveScene mode={content.festive} lang={lang} photo />}
         </CinemaHero>
-      ) : heroPhoto ? (
+      ) : d ? <Front c={d} /> : heroPhoto ? (
         <section id="top" className="s-hero-photo">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={heroPhoto} {...responsive(heroPhoto, "100vw")} alt={brand.name} referrerPolicy="no-referrer" fetchPriority="high" />
@@ -299,7 +314,7 @@ export function SiteRenderer({ content, credit = false, slug, siteId, lang = "fr
       )}
 
       {/* Bandeau d'informations essentielles */}
-      {(contact.address || hours.length > 0 || contact.phone) && (
+      {!(d && plainHero) && (contact.address || hours.length > 0 || contact.phone) && (
         <div className="s-strip">
           <div className="s-wrap s-strip-grid">
             {contact.address && (
@@ -364,7 +379,20 @@ export function SiteRenderer({ content, credit = false, slug, siteId, lang = "fr
       {/* Vitrine : réalisations ou biens immobiliers */}
       {showcase && <Showcase data={showcase} brand={brand.name} phone={contact.phone} email={contact.email} whatsapp={content.links?.whatsapp} lang={lang} />}
 
+      {d && hasOffer && (
+        <Offer c={d}>
+            {(ordering || pizza || compose) && (
+              <div className="s-order-cta" data-r>
+                {ordering && <a href="#commander" className="s-btn">{T("Commander à emporter")}</a>}
+                {pizza && <a href="#composer" className={ordering ? "s-btn s-btn-line" : "s-btn"}>{lang !== "fr" ? "Build my pizza" : "Composer ma pizza"}</a>}
+                {compose && <a href="#compose" className={ordering || pizza ? "s-btn s-btn-line" : "s-btn"}>{lang !== "fr" ? variantOf(compose).en : variantOf(compose).title.replace(/^Compose (ton|ta|tes)/, (_m, d: string) => `Composer ${({ ton: "mon", ta: "ma", tes: "mes" } as Record<string, string>)[d]}`)}</a>}
+              </div>
+            )}
+        </Offer>
+      )}
+
       {/* La maison */}
+      {d ? <House c={d} /> : (
       <section id="maison" className="s-section">
         <div className={`s-wrap s-about ${aboutPhoto ? "with-photo" : ""}`}>
           <div className="s-about-head" data-r>
@@ -390,6 +418,7 @@ export function SiteRenderer({ content, credit = false, slug, siteId, lang = "fr
           </div>
         </div>
       </section>
+      )}
 
       {/* Vidéo de présentation */}
       {content.video?.enabled && (
@@ -410,7 +439,7 @@ export function SiteRenderer({ content, credit = false, slug, siteId, lang = "fr
       )}
 
       {/* Ce qui nous distingue */}
-      {highlights.length > 0 && (
+      {!d && highlights.length > 0 && (
         <section className="s-values">
           <div className="s-marquee" aria-hidden>
             <div className="s-marquee-track">
@@ -438,7 +467,8 @@ export function SiteRenderer({ content, credit = false, slug, siteId, lang = "fr
       )}
 
       {/* Galerie */}
-      {gallery.length > 0 && (
+      {d && <DGallery c={d} photos={kind === "salon" ? photos.slice(3) : gallery} />}
+      {!d && gallery.length > 0 && (
         <section className={`s-gallery ${zones.has("galerie") ? "fx-gallery" : ""}`} aria-label="Photos">
           {zones.has("galerie") && <FestiveScene mode={content.festive} lang={lang} small rain={!festiveAll} />}
           <PhotoGallery name={brand.name} photos={gallery.slice(0, 6)} className={`s-gallery-grid n${Math.min(gallery.length, 6)}`} lang={lang} />
@@ -470,7 +500,7 @@ export function SiteRenderer({ content, credit = false, slug, siteId, lang = "fr
       )}
 
       {/* Offre */}
-      {hasOffer && (
+      {!d && hasOffer && (
         <section id="offre" className="s-section s-surface">
           <div className="s-wrap">
             <div className="s-head" data-r>
@@ -575,7 +605,7 @@ export function SiteRenderer({ content, credit = false, slug, siteId, lang = "fr
       )}
 
       {/* Prise de rendez-vous */}
-      {appts && (
+      {appts && !(d && servicesInOffer(content)) && (
         <section id="prestations" className="s-section s-rdv">
           <div className="s-wrap">
             <div className="s-head" data-r>
@@ -921,7 +951,8 @@ export function SiteRenderer({ content, credit = false, slug, siteId, lang = "fr
       )}
 
       {/* Infos pratiques */}
-      {hasInfos && (
+      {d && hasInfos && <Visit c={d}>{mapEmbed && <div className="s-map"><span>{contact.address}</span><iframe src={mapEmbed} title={`Plan d'accès : ${brand.name}`} loading="lazy" referrerPolicy="no-referrer-when-downgrade" /></div>}</Visit>}
+      {!d && hasInfos && (
         <section id="infos" className="s-section">
           <div className="s-wrap">
             <div className="s-head s-head-left" data-r>
@@ -1011,7 +1042,7 @@ export function SiteRenderer({ content, credit = false, slug, siteId, lang = "fr
 
       <footer className="s-footer">
         <div className="s-wrap">
-          <p className="s-wordmark s-display">{brand.name}</p>
+          {!d && <p className="s-wordmark s-display">{brand.name}</p>}
           <div className="s-footer-row">
             <span>{brand.tagline}</span>
             <span>{contact.address}{contact.address && phoneShown ? " · " : ""}{phoneShown && <span className="s-nowrap">{phoneShown}</span>}</span>
