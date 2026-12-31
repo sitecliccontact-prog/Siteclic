@@ -1,6 +1,6 @@
 import { Fragment } from "react";
 import type { Metadata } from "next";
-import { DM_Serif_Display } from "next/font/google";
+import localFont from "next/font/local";
 import Link from "next/link";
 import { SimplePricing } from "@/components/PriceCards";
 import { billingEnabled } from "@/lib/billing/stripe";
@@ -12,7 +12,7 @@ import { ldJson } from "@/lib/site/structured";
 import { OFFERS, PLANS } from "@/lib/pricing";
 
 /* Police du site de démonstration (celle du thème de la boulangerie). */
-const demoFont = DM_Serif_Display({ subsets: ["latin"], weight: "400", variable: "--font-demo" });
+const demoFont = localFont({ src: "./fonts/DMSerifDisplay.woff2", weight: "400", variable: "--font-demo", display: "swap", adjustFontFallback: "Times New Roman" });
 
 const TITLE = "Créer le site internet de votre commerce avec l'IA | SiteClic";
 const DESCRIPTION = `Restaurant, boulangerie, salon de coiffure : décrivez votre commerce, l'IA crée votre site en quelques minutes. Aperçu gratuit, ${OFFERS[0].price} pour le mettre en ligne.`;

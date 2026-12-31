@@ -1,0 +1,2 @@
+Cormorant Garamond, Archivo, DM Serif Display, Playfair Display, Fraunces, Inter, DM Sans and Outfit are distributed by Google Fonts (https://fonts.google.com),
+Copyright their respective Project Authors, under the SIL Open Font License, Version 1.1: https://openfontlicense.org (full text in BricolageGrotesque-OFL.txt).
