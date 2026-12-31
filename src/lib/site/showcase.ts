@@ -15,6 +15,7 @@ export type Showcase = { slug: string; trade: string; city: string; cover: strin
 
 const bistrot: SiteContent = {
   theme: "riviera",
+  look: { bg: "#fff3e0", ink: "#3a170b", accent: "#a63a14" },
   brand: { name: "Bistrot Lumen", tagline: "Cuisine du marché, vins vivants" },
   hero: {
     eyebrow: "Bistrot à Sanary-sur-Mer",
@@ -60,7 +61,7 @@ const bistrot: SiteContent = {
   ],
   contact: { address: "Quai du Port, 83110 Sanary-sur-Mer", phone: "04 94 00 00 00", email: "" },
   closing: { title: "On vous garde une table ?", text: "La salle est petite : pensez à réserver, surtout le vendredi et le samedi soir." },
-  photos: [px(37847604), px(37088737), px(33728165), px(27596327)],
+  photos: [px(34206671), px(39558540), px(34973513), px(31321857)],
   seo: { title: "Bistrot Lumen, bistrot à Sanary-sur-Mer (exemple)", description: "Exemple de site créé avec SiteClic : un bistrot de marché à Sanary-sur-Mer, ardoise du jour et vins de vignerons." },
   booking: { enabled: true },
   floor: { enabled: true, tables: SAMPLE_FLOOR },
@@ -116,14 +117,14 @@ const boulangerie: SiteContent = {
   ],
   contact: { address: "Rue des Écoles, 83150 Bandol", phone: "04 94 00 00 01", email: "" },
   closing: { title: "Votre pain vous attend", text: "Réservez votre commande la veille, elle sera prête à l'heure que vous choisissez." },
-  photos: [px(30359495), px(15738016), px(30512728), px(30403209)],
+  photos: [px(30359495), px(38722397), px(30512728), px(30403209)],
   seo: { title: "Maison Avelline, boulangerie au levain à Bandol (exemple)", description: "Exemple de site créé avec SiteClic : une boulangerie au levain naturel à Bandol, pains, viennoiseries et commandes." },
   order: { enabled: true, online: false },
 };
 
 const coiffure: SiteContent = {
   theme: "galerie",
-  look: { bg: "#f6f4f1", ink: "#141414", accent: "#9c6b4e" },
+  look: { bg: "#fdeedb", ink: "#3a170b", accent: "#a8481f" },
   brand: { name: "Atelier Ondine", tagline: "Coupe, couleur, soin" },
   hero: {
     eyebrow: "Salon de coiffure à La Ciotat",
@@ -168,7 +169,7 @@ const coiffure: SiteContent = {
   ],
   contact: { address: "Boulevard Anatole France, 13600 La Ciotat", phone: "04 42 00 00 02", email: "" },
   closing: { title: "Votre prochaine coupe commence ici", text: "Choisissez votre prestation et votre heure en ligne, en moins d'une minute." },
-  photos: [px(7755207), px(7755175), px(7755170), px(29498301)],
+  photos: [px(14615061), px(28863315), px(38714663), px(6101922)],
   seo: { title: "Atelier Ondine, salon de coiffure à La Ciotat (exemple)", description: "Exemple de site créé avec SiteClic : un salon de coiffure à La Ciotat, prestations, tarifs et rendez-vous en ligne." },
   appointments: {
     enabled: true,
