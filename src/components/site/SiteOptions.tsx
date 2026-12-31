@@ -201,7 +201,7 @@ export function NewsletterForm({ slug, brand, perk, lang }: { slug?: string; bra
       const res = await fetch("/api/newsletter", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ slug, contact: String(f.get("contact") ?? ""), consent: f.get("consent") === "on" }) });
       const d = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error((lang ?? "fr") !== "fr" ? "Sign-up failed. Please check your e-mail or phone number." : d.error || "Inscription impossible.");
-      setDone(d.kind === "sms" ? L(`C'est noté ! Vous recevrez les nouvelles de ${brand} par SMS.`, `You're in! ${brand} will text you its news.`) : L(`C'est noté ! Vous recevrez les nouvelles de ${brand} par e-mail.`, `You're in! ${brand} will e-mail you its news.`));
+      setDone(d.confirm ? L("Dernière étape : ouvrez l'e-mail que nous venons de vous envoyer et touchez le bouton pour confirmer. Pensez à regarder dans les courriers indésirables.", "One last step: open the e-mail we just sent you and tap the button to confirm. Please check your spam folder too.") : d.kind === "sms" ? L(`C'est noté ! Vous recevrez les nouvelles de ${brand} par SMS.`, `You're in! ${brand} will text you its news.`) : L(`C'est noté ! Vous recevrez les nouvelles de ${brand} par e-mail.`, `You're in! ${brand} will e-mail you its news.`));
     } catch (err) {
       setError(friendlyError(err, L("Inscription impossible.", "Sign-up failed.")));
     } finally {

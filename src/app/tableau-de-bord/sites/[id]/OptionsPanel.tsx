@@ -360,7 +360,7 @@ function NewsletterCard({ id, content, busy, save, team }: P) {
 
   return (
     <Card option="newsletter" team={team} hot={on} title="Newsletter et SMS aux clients"
-      text="Un encadré « Restez informé » sur votre site : vos clients laissent leur e-mail ou leur téléphone. Ensuite, dites à l'IA ce que vous voulez annoncer, elle écrit le message.">
+      text="Un encadré « Restez informé » sur votre site : vos clients laissent leur e-mail ou leur téléphone. Les e-mails s'ajoutent à votre liste une fois confirmés par le client. Ensuite, dites à l'IA ce que vous voulez annoncer, elle écrit le message.">
       <div className="mt-3 flex items-center justify-between gap-3">
         <span className="text-sm">{on ? "Encadré affiché sur le site" : "Afficher l'encadré sur le site"}</span>
         <Toggle on={on} label="Newsletter" disabled={busy} onClick={() => save({ newsletter: { enabled: !on, perk: perk.trim() } }, on ? "Encadré retiré." : "Encadré « Restez informé » en ligne ✓")} />
