@@ -268,3 +268,17 @@ export const SAMPLE_SITES: Record<string, SiteContent> = {
     payAccount: "acct_exemple",
   },
 };
+
+/* Sites tels qu'ils sortent du questionnaire, sans aucune photo (tests de la création, développement seulement). */
+const born = (base: SiteContent, intro: string, extra: Partial<SiteContent> = {}) => ({
+  ...base, compose: undefined, order: undefined, special: undefined, assistant: undefined, floor: undefined, booking: { enabled: false }, photos: [],
+  cinema: { enabled: true, look: "elegance", transition: "auto", speed: "normale", giant: "auto", giantText: "", intro }, ...extra,
+}) as SiteContent;
+Object.assign(SAMPLE_SITES, {
+  "neuf-burger": born(SAMPLE_SITES.burger, "burger"),
+  "neuf-burger-moderne": born(SAMPLE_SITES.burger, "burger", { theme: "atelier" }),
+  "neuf-burger-clair": born(SAMPLE_SITES.burger, "burger", { theme: "terracotta" }),
+  "neuf-coiffeur": born(coiffeur, "aucune"),
+  "neuf-boulangerie": born(boulangerie, "boulangerie"),
+  "neuf-restaurant": born(restaurant, "restaurant"),
+});

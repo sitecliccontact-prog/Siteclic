@@ -25,17 +25,25 @@ type Props = {
   /** « play » : la vidéo se joue comme une vraie vidéo (fluide), le visiteur n'a rien à faire.
       « scroll » : elle avance au défilement (et toute seule si on ne touche à rien). */
   mode?: "auto" | "play" | "scroll" | "both";
+  /** Version large (16:9) : sur ordinateur, elle remplit tout l'écran, le texte à gauche. */
+  wide?: { src: string; poster: string };
+  /** Titre et bouton visibles dès le début (vidéo du métier), au lieu d'attendre la fin du film. */
+  open?: boolean;
+  /** Petite mention en bas (« Vidéo d'illustration »). */
+  note?: string;
+  /** Ambiance « Moderne » : repères de cadrage aux coins de l'image. */
+  tech?: boolean;
 };
 
 const clamp = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 /** Sans geste du visiteur pendant ce temps, le film reprend tout seul. */
 const IDLE_MS = 1600;
 
-export function VideoFilm({ src, poster, brand, words, marks, title, text, cta, labels, mode: chosen = "auto" }: Props) {
+export function VideoFilm({ src: tall, poster, wide, open = false, note, tech = false, brand, words, marks, title, text, cta, labels, mode: chosen = "auto" }: Props) {
   const ref = useRef<HTMLElement>(null);
   const list = words.filter((w) => w.trim()).slice(0, 8);
   /** Longueur du film en « écrans » de défilement. */
-  const L = Math.max(1.6, 0.55 * list.length + 1);
+  const L = open ? 1.8 : Math.max(1.6, 0.55 * list.length + 1);
   /** Début de chaque élément dans le film (0 à 1) : moments relevés sur la vraie vidéo, ou parts égales. */
   const starts = marks && marks.length === list.length ? marks : list.map((_, k) => k / Math.max(1, list.length));
   const startsKey = starts.join(",");
@@ -47,6 +55,12 @@ export function VideoFilm({ src, poster, brand, words, marks, title, text, cta, 
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const stage = root.querySelector<HTMLElement>(".s-vf-stage")!;
     const video = root.querySelector<HTMLVideoElement>(".s-vf-main")!;
+    // Une seule vidéo est téléchargée : la large sur ordinateur, celle en hauteur sur téléphone.
+    const full = Boolean(wide) && stage.clientWidth > stage.clientHeight * 0.85;
+    root.classList.toggle("is-full", full);
+    if (full) root.classList.add("is-wide");
+    const src = full ? wide!.src : tall;
+    if (wide && video.getAttribute("src") !== src) { video.src = src; }
     const backdrop = root.querySelector<HTMLVideoElement>(".s-vf-bg");
     const brandEl = root.querySelector<HTMLElement>(".s-vf-brand");
     const end = root.querySelector<HTMLElement>(".s-vf-end");
@@ -62,6 +76,7 @@ export function VideoFilm({ src, poster, brand, words, marks, title, text, cta, 
     const stopFx = () => { fx.disconnect(); document.documentElement.classList.remove("vf-on"); };
     // « auto » : présentation sur téléphone et tablette, défilement à la souris sur ordinateur.
     const mode = chosen !== "auto" ? chosen : window.matchMedia("(hover: hover) and (pointer: fine)").matches && window.innerWidth >= 900 ? "scroll" : "play";
+    if (reduce && open) { video.pause(); video.addEventListener("loadedmetadata", () => { video.currentTime = Math.max(0, video.duration - 0.1); }, { once: true }); return stopFx; }
     if (reduce) { root.classList.add("is-still"); return stopFx; } // Moins d'animations : la vidéo tourne simplement en boucle (version sans programme).
 
     const at0 = startsKey.split(",").map(Number);
@@ -92,7 +107,7 @@ export function VideoFilm({ src, poster, brand, words, marks, title, text, cta, 
       const dd = video.duration;
       if (dd && Number.isFinite(dd)) lead = Math.min(0.03, 0.12 / dd);
       // Avec des mots (ingrédients), le nom ne s'affiche pas au début : il se mélangerait au 1er mot.
-      if (brandEl) brandEl.style.opacity = wordEls.length ? "0" : String(clamp(1 - u * 3));
+      if (brandEl) brandEl.style.opacity = wordEls.length || open ? "0" : String(clamp(1 - u * 3));
       if (hint) hint.style.opacity = String(clamp(1 - u * 10));
       if (wordEls.length) {
         // Un seul mot à la fois, TOUJOURS lisible : le mot de l'élément qu'on voit (dernier élément déjà arrivé, un tout petit
@@ -124,7 +139,7 @@ export function VideoFilm({ src, poster, brand, words, marks, title, text, cta, 
         indexEls.forEach((el, k) => { el.classList.toggle("is-on", k === cur); el.classList.toggle("is-past", k < cur); });
       }
       if (giantEl) giantEl.style.transform = `translate(calc(-50% + ${(0.5 - u) * 14}vw), -50%)`;
-      if (end) {
+      if (end && !open) {
         const e = play ? (u >= 0.999 ? 1 : 0) : clamp((u - (wordEls.length ? END_AT : 0.55)) / 0.07);
         end.style.opacity = String(e);
         // Voile sombre derrière le texte de fin : le titre reste lisible au-dessus du produit.
@@ -144,11 +159,11 @@ export function VideoFilm({ src, poster, brand, words, marks, title, text, cta, 
       const hdr = root.closest(".site")?.querySelector<HTMLElement>("header");
       const pos = hdr ? getComputedStyle(hdr).position : "";
       root.style.setProperty("--vf-hdr", `${hdr && (pos === "fixed" || pos === "sticky" || pos === "absolute") ? hdr.offsetHeight : 0}px`);
-      const wide = stage.clientWidth > stage.clientHeight * 0.85;
-      root.classList.toggle("is-wide", wide);
+      const isWide = stage.clientWidth > stage.clientHeight * 0.85;
+      root.classList.toggle("is-wide", isWide);
       const frameEl = root.querySelector<HTMLElement>(".s-vf-frame");
       if (frameEl) root.style.setProperty("--vf-fw", `${frameEl.offsetWidth}px`);
-      if (wide && backdrop && !backdrop.getAttribute("src") && !backdrop.getAttribute("poster")) {
+      if (isWide && !full && backdrop && !backdrop.getAttribute("src") && !backdrop.getAttribute("poster")) {
         if (play) { backdrop.src = video.currentSrc || video.src; backdrop.loop = true; backdrop.play().catch(() => {}); }
         // Au défilement : fond flou FIXE (1re image), pas une 2e vidéo qui tourne — sur un ordinateur modeste, deux vidéos
         // + le flou rendaient le défilement lourd (saccades, surtout en remontant vite).
@@ -453,7 +468,7 @@ export function VideoFilm({ src, poster, brand, words, marks, title, text, cta, 
       root.classList.remove("is-live");
       stopFx();
     };
-  }, [src, poster, list.length, chosen, startsKey, calibrated]);
+  }, [tall, wide, open, poster, list.length, chosen, startsKey, calibrated]);
 
   /** « Passer l'intro » : descend directement à la suite du site. */
   const skip = () => {
@@ -466,13 +481,19 @@ export function VideoFilm({ src, poster, brand, words, marks, title, text, cta, 
   };
 
   return (
-    <section ref={ref} id="top" className="s-vf" style={{ "--vf-len": L } as CSSProperties} aria-label={brand}>
+    <section ref={ref} id="top" className={`s-vf ${open ? "is-open" : ""} ${tech ? "is-tech" : ""}`} style={{ "--vf-len": L } as CSSProperties} aria-label={brand}>
       <style>{VF_CSS}</style>
       <div className="s-vf-stage">
         <video className="s-vf-bg" muted playsInline preload="auto" disablePictureInPicture aria-hidden />
         <p className="s-display s-vf-giant" aria-hidden>{brand}</p>
         <div className="s-vf-frame">
-          <video className="s-vf-main" src={src} crossOrigin="anonymous" poster={poster || undefined} muted playsInline autoPlay loop preload="auto" disablePictureInPicture aria-hidden />
+          {wide && (
+            <picture className="s-vf-still">
+              <source media="(min-aspect-ratio: 1/1)" srcSet={wide.poster} />
+              <img src={poster} alt="" fetchPriority="high" />
+            </picture>
+          )}
+          <video className="s-vf-main" src={wide ? undefined : tall} crossOrigin="anonymous" poster={wide ? undefined : poster || undefined} muted playsInline autoPlay={!wide} loop preload="auto" disablePictureInPicture aria-hidden />
           <canvas className="s-vf-seq" aria-hidden />
           <span className="s-vf-shade" aria-hidden />
           <span className="s-vf-veil" aria-hidden />
@@ -498,6 +519,7 @@ export function VideoFilm({ src, poster, brand, words, marks, title, text, cta, 
           {text && <p>{text}</p>}
           {cta && <a href={cta.href} className="s-btn">{cta.label}</a>}
         </div>
+        {note && <small className="s-vf-note">{note}</small>}
         <span className="s-vf-hint" aria-hidden>{labels.scroll} <i>↓</i></span>
         <button type="button" className="s-vf-replay">↻ {labels.replay}</button>
         <button type="button" className="s-vf-skip" onClick={skip}>{labels.skip} <i aria-hidden>»</i></button>
@@ -594,5 +616,26 @@ html.vf-on .fx-rain{opacity:0}
 @media (scripting:none){.site .s-vf:not(.is-live):not(.is-play) .s-vf-end{opacity:1;pointer-events:auto}}
 .site .s-vf.is-still .s-vf-end{opacity:1;pointer-events:auto}
 .site .s-vf:not(.is-live):not(.is-play) .s-vf-brand{display:none}
+/* Vidéo du métier : le titre est là dès la première seconde. */
+.site .s-vf-still,.site .s-vf-still img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.site .s-vf-still~video{position:relative}
+.site .s-vf.is-open .s-vf-end{opacity:1;pointer-events:auto}
+.site .s-vf.is-open .s-vf-brand,.site .s-vf.is-open .s-vf-veil{display:none}
+.site .s-vf-note{position:absolute;z-index:3;right:var(--pad);top:16px;font-size:11px;color:rgba(255,255,255,.72)}
+/* Téléphone : le produit en haut, fondu dans le noir, et le texte dessous (jamais par-dessus). */
+.site .s-vf.is-open:not(.is-wide) .s-vf-frame{bottom:auto;height:64%;-webkit-mask-image:linear-gradient(#000 80%,transparent);mask-image:linear-gradient(#000 80%,transparent)}
+.site .s-vf.is-open:not(.is-wide) .s-vf-frame :is(video,img,canvas){object-position:50% 68%}
+.site .s-vf.s-vf.is-open.is-play .s-vf-skip{display:none}
+.site .s-vf.is-open:not(.is-wide) .s-vf-replay{top:10px}
+/* Ordinateur : la vidéo large remplit l'écran, texte à gauche. */
+.site .s-vf.is-wide.is-full .s-vf-frame{inset:0;left:0;top:0;translate:none;width:100%;height:100%;aspect-ratio:auto;border-radius:0;box-shadow:none}
+.site .s-vf.is-wide.is-full :is(.s-vf-giant,.s-vf-bg,.s-vf-index){display:none}
+.site .s-vf.is-wide.is-full .s-vf-shade{background:linear-gradient(180deg,rgba(0,0,0,.35) 0%,transparent 18%,transparent 80%,rgba(0,0,0,.45) 100%)}
+.site .s-vf.is-wide.is-full .s-vf-end{left:var(--pad);right:auto;width:44%;text-align:left}
+.site .s-vf.is-wide.is-full .s-vf-end h1{margin:0;font-size:clamp(38px,5.2vw,92px);text-wrap:balance}
+.site .s-vf.is-wide.is-full .s-vf-end p{margin:22px 0 0;font-size:clamp(15px,1.2vw,19px);line-height:1.55}
+.site .s-vf.is-wide.is-full .s-vf-end .s-btn{margin-top:30px}
+.site .s-vf.is-tech .s-vf-frame::after{content:"";position:absolute;inset:clamp(18px,3vw,44px);pointer-events:none;--k:rgba(255,255,255,.6);
+  background:linear-gradient(var(--k),var(--k)) 0 0/26px 1px,linear-gradient(var(--k),var(--k)) 0 0/1px 26px,linear-gradient(var(--k),var(--k)) 100% 0/26px 1px,linear-gradient(var(--k),var(--k)) 100% 0/1px 26px;background-repeat:no-repeat}
 @media (prefers-reduced-motion:reduce){.site .s-vf-brand,.site .s-vf-hint i{animation:none}}
 `;

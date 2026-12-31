@@ -4,6 +4,7 @@ import { generateSiteContent, explainError } from "@/lib/site/generate";
 import { createClient } from "@/lib/supabase/server";
 import { consumeAi } from "@/lib/site/limits";
 import { moodTheme } from "@/lib/site/moods";
+import { introForBrief } from "@/lib/site/cinema-intros";
 
 export const maxDuration = 300; // la création peut prendre jusqu'à une minute ou deux
 
@@ -27,11 +28,17 @@ export async function POST(request: Request) {
     const videoUrl = brief.video === "perso" && isOwnVideo(brief.videoUrl) ? brief.videoUrl : "";
     // Seulement les photos envoyées par ce compte.
     const own = new RegExp(`^https://[a-z0-9]+\\.supabase\\.co/storage/v1/object/public/photos/${user.id}/[\\w./-]+$`);
+    const theme = moodTheme(brief.mood) ?? generated.theme; // l'ambiance choisie décide du style
     const content = {
       ...generated,
       photos: brief.photos.filter((u) => own.test(u)),
-      theme: moodTheme(brief.mood) ?? generated.theme, // l'ambiance choisie décide du style
+      theme,
       booking: { enabled: false }, // toutes les options démarrent éteintes : c'est le commerçant qui les allume
+      // Sauf le Mode cinéma : dès la création, vidéo du métier ou photos du commerçant en plein écran (31/12).
+      cinema: {
+        enabled: true, look: theme === "atelier" ? "energie" as const : "elegance" as const, transition: "auto" as const, speed: "normale" as const,
+        giant: "auto" as const, giantText: "", intro: introForBrief(brief),
+      },
       ...(brief.instagram || brief.facebook ? { links } : {}),
       ...(brief.video !== "non" ? { video: { enabled: true, url: videoUrl, clips: brief.video === "auto" ? brief.videoClips.filter(isOwnVideo) : [] } } : {}),
     };

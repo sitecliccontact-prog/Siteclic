@@ -16,7 +16,7 @@ import type { CinemaPick, CinemaScene } from "./CinemaHero";
 import { CINEMA_CSS } from "./cinema-css";
 import type { Flavor } from "./FlavorShow";
 import { FLAVOR_COLORS } from "@/lib/site/flavors";
-import { isOwnVideo, pickIntro } from "@/lib/site/cinema-intros";
+import { isOwnVideo, pickIntro, tradeStill } from "@/lib/site/cinema-intros";
 import { BirthdayForm, HappyBanner, RequestDialog } from "./SiteNew";
 import { CinemaHero, ComposeStudio, ComposeTeaser, FestiveBackdrop, FestiveRain, FestiveScene, FlavorShow, PizzaStudio, PizzaTeaser, Showcase, VideoFilm, WheelGame } from "./lazy";
 import { IdeasBox, TourViewer } from "./SiteNew";
@@ -51,9 +51,6 @@ export function SiteRenderer({ content, credit = false, slug, siteId, lang = "fr
 
   const { brand, hero, about, highlights, offer, hours, contact, closing } = content;
   const photos = (content.photos ?? []).filter((u) => /^https?:\/\//.test(u));
-  const heroPhoto = photos[0];
-  const aboutPhoto = photos[1];
-  const gallery = photos.slice(aboutPhoto ? 2 : 1, 8);
   const phoneHref = contact.phone ? `tel:${contact.phone.replace(/[^\d+]/g, "")}` : undefined;
   const phoneShown = formatPhone(contact.phone);
   const booking = bookingEnabled(content);
@@ -176,6 +173,14 @@ export function SiteRenderer({ content, credit = false, slug, siteId, lang = "fr
   const flavorShow = flavors.length >= 2;
   const videoFilm = cinemaOn && !flavorShow && cinemaIntro && cinemaOn.film !== "photos" ? cinemaIntro : null;
   const cinema = cinemaOn && !flavorShow && !videoFilm && photos.length >= 2 ? cinemaOn : null;
+  // Aucune photo du commerçant : photo du métier en grand (signalée « Photo d'illustration »).
+  const still = cinemaOn && !videoFilm && !photos.length
+    ? tradeStill([hero.eyebrow, brand.name, brand.tagline, content.seo.title].join(" ")) : undefined;
+  const heroPhoto = photos[0] ?? still;
+  // La vidéo du métier prend la place de la 1re photo du commerçant : cette photo descend dans « La maison », elle n'est jamais perdue.
+  const below = videoFilm?.trade ? photos : photos.slice(1);
+  const aboutPhoto = below[0];
+  const gallery = below.slice(1, 7);
   const cinemaScenes: CinemaScene[] = [];
   let cinemaPicks: CinemaPick[] = [];
   let cinemaPicksPhoto = "";
@@ -256,7 +261,7 @@ export function SiteRenderer({ content, credit = false, slug, siteId, lang = "fr
         <FlavorShow items={flavors} brand={brand.name} cta={ctaLabel ? { label: ctaLabel, href: ctaHref } : null}
           labels={{ skip: T("Passer l'intro"), next: T("Suivant") }} mode={cinemaOn?.play ?? "auto"} />
       ) : videoFilm ? (
-        <VideoFilm src={videoFilm.src} poster={videoFilm.poster} brand={brand.name} words={videoFilm.labels ?? []} marks={videoFilm.marks}
+        <VideoFilm wide={videoFilm.wide} open={videoFilm.trade} note={videoFilm.trade ? T("Vidéo d'illustration") : undefined} tech={content.theme === "atelier"} src={videoFilm.src} poster={videoFilm.poster} brand={brand.name} words={videoFilm.labels ?? []} marks={videoFilm.marks}
           title={hero.title} text={hero.subtitle} cta={ctaLabel ? { label: ctaLabel, href: ctaHref } : null}
           labels={{ skip: T("Passer l'intro"), scroll: T("Faites défiler"), replay: T("Revoir") }} mode={cinemaOn?.play ?? "auto"} />
       ) : cinema ? (
@@ -270,9 +275,10 @@ export function SiteRenderer({ content, credit = false, slug, siteId, lang = "fr
       ) : heroPhoto ? (
         <section id="top" className="s-hero-photo">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={heroPhoto} {...responsive(heroPhoto, "100vw")} alt={brand.name} referrerPolicy="no-referrer" fetchPriority="high" />
+          <img src={heroPhoto} {...responsive(heroPhoto, "100vw")} alt={brand.name} referrerPolicy="no-referrer" fetchPriority="high" style={still ? { objectPosition: "50% 30%" } : undefined} />
           <div className="s-hero-shade" />
           {zones.has("haut") && <FestiveScene mode={content.festive} lang={lang} photo rain={!festiveAll} />}
+          {still && <small className="s-illus">{T("Photo d'illustration")}</small>}
           <div className="s-wrap s-hero-photo-inner">
             {hero.eyebrow && <p className="s-eyebrow s-on-photo">{hero.eyebrow}</p>}
             <h1 className="s-display s-h1">{hero.title}</h1>
@@ -394,7 +400,7 @@ export function SiteRenderer({ content, credit = false, slug, siteId, lang = "fr
       </section>
 
       {/* Vidéo de présentation */}
-      {content.video?.enabled && (
+      {content.video?.enabled && (Boolean(content.video.url) || !cinemaOn || photos.length > 0 || Boolean(content.video.clips?.length)) && (
         <section className="s-film" aria-label="Vidéo de présentation">
           <div className="s-wrap">
             <p className="s-eyebrow s-film-eyebrow" data-r>{T("En images")}</p>
@@ -1177,6 +1183,7 @@ const SITE_CSS = `
 /* Accueil avec photo : pleine largeur */
 .site .s-hero-photo{position:relative;min-height:max(600px,min(62cqi,900px));display:flex;align-items:flex-end;color:#fff;overflow:hidden}
 .site .s-hero-photo img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scale(1.02);animation:s-zoom 1.6s cubic-bezier(.2,.7,.2,1) both}
+.site .s-illus{position:absolute;z-index:2;right:var(--pad);bottom:12px;font-size:11px;color:rgba(255,255,255,.78)}
 .site .s-hero-shade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.5) 0%,rgba(0,0,0,.22) 24%,rgba(0,0,0,.4) 50%,rgba(0,0,0,.76) 100%)}
 .site .s-hero-photo-inner{position:relative;width:100%;padding-top:140px;padding-bottom:clamp(40px,6cqi,80px)}
 .site .s-hero-photo .s-h1{max-width:14ch;color:#fff}
