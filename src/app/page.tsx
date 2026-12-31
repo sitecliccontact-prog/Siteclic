@@ -122,11 +122,11 @@ const examples = [
 
 function Examples() {
   return (
-    <section id="exemples" className="home-ex scroll-mt-16 bg-white py-16 text-cream md:py-24">
+    <section id="exemples" className="home-ex clair scroll-mt-16 py-16 md:py-24">
       <div className="mx-auto max-w-6xl px-5 md:grid md:grid-cols-[1fr_1.35fr] md:items-center md:gap-16">
         <div className="home-rise">
           <Title>Un beau site pour chaque métier.</Title>
-          <p className="mt-4 hidden max-w-sm text-lg leading-relaxed text-cream/75 md:block">Ouvrez-les et essayez les boutons. Ce sont des commerces fictifs, créés pour l&apos;exemple.</p>
+          <p className="mt-4 hidden max-w-sm text-lg leading-relaxed text-ink/80 md:block">Ouvrez-les et essayez les boutons. Ce sont des commerces fictifs, créés pour l&apos;exemple.</p>
         </div>
         {/* Sur téléphone, on choisit le métier ; sur ordinateur, les deux sites sont côte à côte. Boutons radio : marche sans script. */}
         <fieldset className="mt-4 md:mt-0 md:grid md:grid-cols-2 md:gap-10">
@@ -153,7 +153,7 @@ function Examples() {
             </div>
           ))}
         </fieldset>
-        <p className="text-center text-[.9375rem] text-cream/75 md:hidden">Commerces fictifs, créés pour l&apos;exemple.</p>
+        <p className="text-center text-[.9375rem] text-ink/80 md:hidden">Commerces fictifs, créés pour l&apos;exemple.</p>
       </div>
     </section>
   );
@@ -172,7 +172,7 @@ function HowItWorks() {
       <ol className="mt-9 grid gap-8 md:mt-14 md:grid-cols-3 md:gap-12">
         {steps.map((s, i) => (
           <li key={s.t} className="home-rise grid grid-cols-[3.25rem_1fr] md:block">
-            <span aria-hidden="true" className="font-display text-5xl font-bold leading-[.8] text-clic md:text-7xl">{i + 1}</span>
+            <span aria-hidden="true" className="font-display text-5xl font-bold leading-[.8] text-[var(--clic)] md:text-7xl">{i + 1}</span>
             <div>
               <h3 className="font-display text-2xl font-semibold leading-tight md:mt-7">{s.t}</h3>
               <p className="mt-2 text-[1.0625rem] leading-relaxed text-ink/80">{s.d}</p>
@@ -187,7 +187,7 @@ function HowItWorks() {
 /* ---------- Prix : le détail complet est sur /tarifs ---------- */
 function Pricing() {
   return (
-    <section id="tarif" className="scroll-mt-16 bg-white py-16 text-cream md:py-24">
+    <section id="tarif" className="miel scroll-mt-16 py-16 md:py-24">
       <div className="home-rise mx-auto max-w-6xl px-5">
         <SimplePricing trialPass={billingEnabled()} />
         <Link href="/tarifs" className="mt-4 inline-block py-3 font-medium underline decoration-clic decoration-2 underline-offset-4">Voir tous les prix et options</Link>
@@ -218,13 +218,13 @@ function Faq() {
 /* ---------- Bouton final ---------- */
 function FinalCta() {
   return (
-    <section className="bg-clic text-onclic">
+    <section className="clair">
       <div className="home-rise mx-auto flex max-w-6xl flex-col items-start justify-between gap-8 px-5 py-16 md:flex-row md:items-end md:py-24">
         <div>
           <h2 className="max-w-2xl font-display text-5xl font-bold leading-[.96] tracking-[-.035em] md:text-7xl">Votre commerce mérite d&apos;être&nbsp;vu.</h2>
           <p className="mt-5 text-lg">Voyez votre futur site dans quelques minutes, sans payer.</p>
         </div>
-        <Link href="/inscription" className="press shrink-0 rounded-full bg-onclic px-10 py-4 text-lg font-semibold text-white hover:bg-black focus-visible:outline-onclic">
+        <Link href="/inscription" className="press shrink-0 rounded-full bg-clic px-10 py-4 text-lg font-semibold text-onclic hover:bg-clic-dark">
           Créer mon site
         </Link>
       </div>

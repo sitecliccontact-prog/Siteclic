@@ -15,14 +15,14 @@ export default async function PhoneGuide() {
   const sms = `Bonjour, voici le lien pour mettre votre site à votre nom (5 minutes, l'appli vous guide pas à pas) : ${link}`;
 
   return (
-    <main className="min-h-dvh bg-[#0b0b0d] px-4 pb-20 pt-8 text-[#f5f4f0] sm:px-6">
+    <main className="min-h-dvh bg-cream px-4 pb-20 pt-8 text-ink sm:px-6">
       <div className="mx-auto max-w-xl">
-        <p className="text-xs font-medium uppercase tracking-[.22em] text-[#ff5b1f]">Fiche vendeur</p>
+        <p className="text-xs font-medium uppercase tracking-[.22em] text-clic">Fiche vendeur</p>
         <h1 className="mt-2 font-display text-[2rem] font-extrabold leading-[1.05] tracking-[-0.03em]">Au téléphone : le client héberge son site</h1>
         <p className="mt-3 text-[15px] leading-relaxed text-white/60">À lire pendant l&apos;appel. Ensuite, le client se débrouille seul : l&apos;appli le guide et l&apos;aide IA répond à ses questions.</p>
 
         <Block n="1" title="Ce que vous dites (30 secondes)">
-          <blockquote className="rounded-2xl border-l-4 border-[#ff5b1f] bg-white/[.04] p-4 text-[16px] leading-relaxed text-white/90">
+          <blockquote className="rounded-2xl border-l-4 border-clic bg-white/[.04] p-4 text-[16px] leading-relaxed text-white/90">
             « Votre site, je vous propose de le mettre sur <strong>votre propre compte, à votre nom</strong>. C&apos;est gratuit chez Netlify, un hébergeur très connu.
             Comme ça, il est vraiment à vous et il reste en ligne quoi qu&apos;il arrive. Et chez nous, vous ne payez plus que <strong>{HOSTING.selfYear} par an</strong> au lieu de {HOSTING.year}.
             Ça prend 5 minutes : l&apos;appli vous guide, et si vous bloquez, l&apos;assistant vous répond, même à voix haute. Je vous envoie le lien par SMS. »
@@ -54,7 +54,7 @@ export default async function PhoneGuide() {
           </ul>
         </Block>
 
-        <p className="mt-8 rounded-2xl border border-white/10 p-4 text-xs leading-relaxed text-white/50">
+        <p className="mt-8 rounded-2xl border border-white/10 p-4 text-xs leading-relaxed text-white/65">
           Important : ne créez jamais le compte Netlify à la place du client. C&apos;est son compte, à son nom : c&apos;est lui l&apos;hébergeur de son site (CGV, article 10 bis).
         </p>
       </div>

@@ -286,7 +286,7 @@ function Card({ r, multiSite, onStatus, onRemove, onChange }: { r: Resa; multiSi
         ))}
         {r.status === "confirmee" && r.day >= today && (
           r.mailed ? <span className="px-1 py-2 text-emerald-300">✉️ Client prévenu par e-mail</span>
-            : <a href={smsLink(r.phone, sms)} className={r.email && r.mailed === undefined ? "rounded-full border border-line px-4 py-2" : "rounded-full bg-emerald-500/90 px-4 py-2 font-medium text-white"}>{r.email && r.mailed === undefined ? "Prévenir aussi par SMS" : "Prévenir par SMS"}</a>
+            : <a href={smsLink(r.phone, sms)} className={r.email && r.mailed === undefined ? "rounded-full border border-line px-4 py-2" : "rounded-full bg-emerald-500/90 px-4 py-2 font-medium text-onclic"}>{r.email && r.mailed === undefined ? "Prévenir aussi par SMS" : "Prévenir par SMS"}</a>
         )}
         {r.status === "confirmee" && r.day === parisDay(1) && (
           <a href={smsLink(r.phone, reminderText(r))} className="rounded-full border border-clic/60 px-4 py-2 text-clic">Rappel de demain</a>

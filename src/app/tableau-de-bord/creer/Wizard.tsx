@@ -373,7 +373,7 @@ export function Generating({ steps = LOADING, mood = "" }: { steps?: string[]; m
       </div>
       <ul className="mt-4 w-full max-w-xs space-y-2 text-left text-sm">
         {steps.map((st, k) => (
-          <li key={st} className={`gen-step flex items-center gap-2.5 ${k < i ? "text-ink" : k === i ? "text-ink" : "text-muted/50"}`}>
+          <li key={st} className={`gen-step flex items-center gap-2.5 ${k < i ? "text-ink" : k === i ? "text-ink" : "text-muted"}`}>
             <span className={`grid h-5 w-5 shrink-0 place-items-center rounded-full text-[11px] ${k < i ? "bg-clic text-onclic" : k === i ? "border-2 border-clic border-t-transparent animate-spin" : "border border-line"}`}>
               {k < i ? "✓" : ""}
             </span>
@@ -381,7 +381,7 @@ export function Generating({ steps = LOADING, mood = "" }: { steps?: string[]; m
           </li>
         ))}
       </ul>
-      <p className="mt-8 text-sm text-muted/70">1 à 2 minutes. Votre écran reste allumé tout seul. Si la page se ferme, retrouvez votre site dans « Mes sites ».</p>
+      <p className="mt-8 text-sm text-muted">1 à 2 minutes. Votre écran reste allumé tout seul. Si la page se ferme, retrouvez votre site dans « Mes sites ».</p>
     </div>
   );
 }
@@ -406,7 +406,7 @@ function Choice({ active, onClick, children }: { active: boolean; onClick: () =>
 }
 
 const fieldCls =
-  "w-full rounded-2xl border border-line bg-card px-4 py-3.5 text-base outline-none transition placeholder:text-muted/50 focus:border-ink/60 focus:ring-4 focus:ring-ink/5";
+  "w-full rounded-2xl border border-line bg-card px-4 py-3.5 text-base outline-none transition placeholder:text-muted focus:border-ink/60 focus:ring-4 focus:ring-ink/5";
 
 const MAX_START_PHOTOS = 6;
 

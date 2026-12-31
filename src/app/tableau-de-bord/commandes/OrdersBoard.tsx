@@ -95,7 +95,7 @@ export function OrdersBoard({ orders, gifts, multiSite }: { orders: Order[]; gif
           <p>Commande de <b>{cancelled.name}</b> annulée. Prévenez le client :</p>
           <div className="mt-3 flex flex-wrap gap-2">
             <a href={`sms:${tel(cancelled.phone)}?&body=${encodeURIComponent(`Bonjour ${cancelled.name.trim().split(" ")[0]}, nous sommes désolés : votre commande${cancelled.site ? ` chez ${cancelled.site}` : ""} ne peut pas être préparée. N'hésitez pas à nous appeler.`)}`}
-              onClick={() => setCancelled(null)} className="rounded-full bg-emerald-500/90 px-4 py-2 font-medium text-white">Prévenir par SMS</a>
+              onClick={() => setCancelled(null)} className="rounded-full bg-emerald-500/90 px-4 py-2 font-medium text-onclic">Prévenir par SMS</a>
             <button onClick={() => setCancelled(null)} className="rounded-full border border-line px-4 py-2">Plus tard</button>
           </div>
         </div>
@@ -117,7 +117,7 @@ export function OrdersBoard({ orders, gifts, multiSite }: { orders: Order[]; gif
               <div className="min-w-0 flex-1">
                 <p className="font-mono tracking-[0.15em]">{g.code}</p>
                 <p className="text-sm text-muted">Pour {g.recipient || "—"} · de {g.buyer || "—"}{multiSite && g.site ? ` · ${g.site}` : ""}</p>
-                <p className="text-xs text-muted/70">Achetée le {when(g.created_at)} · payée ✓</p>
+                <p className="text-xs text-muted">Achetée le {when(g.created_at)} · payée ✓</p>
               </div>
               <button onClick={() => setUsed(g, !g.used)} className={`shrink-0 rounded-full px-4 py-2 text-sm ${g.used ? "border border-line text-muted" : "bg-clic font-medium text-onclic"}`}>
                 {g.used ? "Utilisée ✓" : "Marquer utilisée"}
@@ -263,7 +263,7 @@ function OrderCard({ o, multiSite, onStatus }: { o: Order; multiSite: boolean; o
         )}
         {o.status === "prete" && (
           <>
-            <a href={`sms:${tel(o.phone)}?&body=${encodeURIComponent(ready)}`} className="rounded-full bg-emerald-500/90 px-4 py-2 font-medium text-white">Prévenir par SMS</a>
+            <a href={`sms:${tel(o.phone)}?&body=${encodeURIComponent(ready)}`} className="rounded-full bg-emerald-500/90 px-4 py-2 font-medium text-onclic">Prévenir par SMS</a>
             <button onClick={() => onStatus(o, "retiree")} className="rounded-full border border-line px-4 py-2">Remise au client</button>
           </>
         )}

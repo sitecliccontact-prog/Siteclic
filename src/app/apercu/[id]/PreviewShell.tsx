@@ -32,7 +32,7 @@ export function PreviewShell({ id, publish, clean, children }: { id: string; pub
       onCopy={(e) => { if (!clean) e.preventDefault(); }}
       onDragStart={(e) => { if (!clean) e.preventDefault(); }}
     >
-      <div className="sticky top-0 z-50 flex items-center gap-1.5 border-b border-white/10 bg-[#0b0b0d] px-2.5 py-2 text-[#f5f4f0] sm:gap-3 sm:px-4 sm:py-3">
+      <div className="sticky top-0 z-50 flex items-center gap-1.5 border-b border-white/10 bg-cream px-2.5 py-2 text-ink sm:gap-3 sm:px-4 sm:py-3">
         <Link href="/tableau-de-bord" aria-label="Mes sites" className="grid h-9 w-9 place-items-center rounded-full text-white/60 hover:text-white sm:h-auto sm:w-auto sm:text-sm">
           <svg className="sm:hidden" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M15 18l-6-6 6-6" /></svg>
           <span className="hidden sm:inline">← Mes sites</span>
@@ -48,7 +48,7 @@ export function PreviewShell({ id, publish, clean, children }: { id: string; pub
         <PublishButton id={id} initial={publish} compact />
       </div>
       {found && (
-        <div role="status" className="border-b border-white/10 bg-[#151517] px-4 py-4 text-sm text-[#f5f4f0]">
+        <div role="status" className="border-b border-white/10 bg-card px-4 py-4 text-sm text-ink">
           <div className="mx-auto max-w-2xl">
             <div className="flex items-start justify-between gap-3">
               <p className="font-semibold">Ce que nous avons repris de votre ancien site</p>
@@ -56,7 +56,7 @@ export function PreviewShell({ id, publish, clean, children }: { id: string; pub
             </div>
             <ul className="mt-2 flex flex-wrap gap-2">
               {found.map(([label, ok]) => (
-                <li key={label} className={`rounded-full border px-3 py-1 ${ok ? "border-white/15 text-white/85" : "border-[#ff5b1f]/60 text-[#ff8a5c]"}`}>{ok ? "✓ " : ""}{label}{ok ? "" : " : à compléter"}</li>
+                <li key={label} className={`rounded-full border px-3 py-1 ${ok ? "border-white/15 text-white/85" : "border-clic/60 text-[#ff8a5c]"}`}>{ok ? "✓ " : ""}{label}{ok ? "" : " : à compléter"}</li>
               ))}
             </ul>
             {found.some(([, ok]) => !ok) && <Link href={`/tableau-de-bord/sites/${id}?onglet=main`} className="mt-3 inline-block rounded-full bg-[#ff5b1f] px-4 py-2 font-medium text-onclic">Compléter</Link>}

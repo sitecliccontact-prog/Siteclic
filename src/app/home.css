@@ -1,8 +1,8 @@
 /* Accueil : deux effets seulement, en CSS pur. Sans prise en charge ou en « mouvement réduit », tout est visible et fixe. */
 
 /* Choix du métier (téléphone) */
-.home-tab { border-bottom: 3px solid transparent; color: rgb(11 11 13 / .68); }
-.home-tab:has(:checked) { border-color: var(--clic); color: #0b0b0d; }
+.home-tab { border-bottom: 3px solid transparent; color: var(--muted); }
+.home-tab:has(:checked) { border-color: var(--clic); color: var(--ink); }
 .home-tab:has(:focus-visible) { outline: 2px solid var(--clic); outline-offset: 3px; }
 @media (max-width: 767.98px) {
   .home-ex:has(#ex-coiffeur:checked) [data-ex="restaurant"],

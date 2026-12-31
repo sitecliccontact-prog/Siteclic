@@ -1,16 +1,56 @@
 @import "tailwindcss";
 
 :root {
+  /* LES CINQ COULEURS DE SITECLIC : changer une couleur ici la change partout (accueil, compte, éditeur). */
+  --brun: #2c1912;    /* fond, et texte posé sur le clair */
+  --creme: #fff5ea;   /* parties claires, et texte posé sur le sombre */
+  --clic: #ff5b1f;    /* orange du logo : boutons importants */
+  --miel: #ffd49a;    /* deuxième couleur : petits titres, repères, partie des prix */
+  --carte: #3c2820;   /* fond des cartes et des champs */
+
+  /* Rôles, calculés à partir des cinq couleurs */
+  --cream: var(--brun);
+  --ink: var(--creme);
+  --card: var(--carte);
+  --sand: var(--carte);
+  --accent: var(--miel);
+  --muted: color-mix(in srgb, var(--ink) 76%, var(--cream));
+  --line: color-mix(in srgb, var(--ink) 20%, var(--cream));
+  --clic-dark: color-mix(in srgb, var(--clic) 84%, var(--creme)); /* bouton orange survolé */
+  --on-clic: var(--brun); /* texte posé sur l'orange */
+}
+
+/* Une partie claire dans une page sombre : tout ce qu'elle contient s'accorde tout seul. */
+.clair, .miel {
+  --cream: var(--creme);
+  --ink: var(--brun);
+  --accent: var(--brun);
+  --card: color-mix(in srgb, var(--miel) 35%, var(--creme));
+  --sand: var(--card);
+  --muted: color-mix(in srgb, var(--ink) 78%, var(--cream));
+  --line: color-mix(in srgb, var(--ink) 24%, var(--cream));
+  /* Messages d'erreur, d'attente et de réussite : foncés sur le clair */
+  --color-red-300: #9b1c12;
+  --color-amber-200: #7a3f00;
+  --color-emerald-300: #0f5c3a;
+  background: var(--cream);
+  color: var(--ink);
+}
+.miel { --cream: var(--miel); }
+
+/* Pages publiques des commerçants (/s, /reservation) : elles gardent leurs couleurs neutres, sans la palette de SiteClic. */
+body:has(> .site-client) {
   --cream: #0b0b0d;
   --sand: #17171b;
   --ink: #f5f4f0;
   --muted: #9a9aa2;
   --line: #26262c;
-  --clic: #ff5b1f;
   --clic-dark: #e84a10;
-  --on-clic: #0b0b0d; /* texte posé sur l'orange : le noir se lit deux fois mieux que le blanc */
+  --on-clic: #0b0b0d;
   --card: #141417;
+  --accent: var(--clic);
 }
+.site-client { display: contents; }
 
 @theme inline {
   --color-cream: var(--cream);
@@ -22,6 +62,9 @@
   --color-clic-dark: var(--clic-dark);
   --color-onclic: var(--on-clic);
   --color-card: var(--card);
+  /* L'orange est réservé aux boutons : les petits textes et les contours « clic » prennent la couleur miel. */
+  --text-color-clic: var(--accent);
+  --border-color-clic: var(--accent);
   --font-sans: var(--font-inter);
   --font-display: var(--font-display-sans);
 }
@@ -94,7 +137,7 @@ h1.font-display em {
 }
 
 /* Animations de réussite */
-@keyframes cel-veil { 0% { background: rgba(11,11,13,0); } 15%, 75% { background: rgba(11,11,13,.72); } 100% { background: rgba(11,11,13,0); } }
+@keyframes cel-veil { 0% { background: rgba(44,25,18,0); } 15%, 75% { background: rgba(44,25,18,.8); } 100% { background: rgba(44,25,18,0); } }
 .cel-veil { animation: cel-veil 2.6s ease forwards; backdrop-filter: blur(2px); }
 @keyframes cel-wave { 0% { transform: scale(.4); opacity: .9; } 100% { transform: scale(3.2); opacity: 0; } }
 .cel-wave { animation: cel-wave 1.4s cubic-bezier(.2,.7,.2,1) both; }

@@ -26,8 +26,8 @@ export default function Error({ error, reset }: { error: Error & { digest?: stri
           <button onClick={reset} className="rounded-full bg-clic px-6 py-3.5 font-medium text-onclic">Réessayer</button>
           <Link href="/tableau-de-bord" className="rounded-full border border-line px-6 py-3.5 font-medium hover:border-ink/40">Mes sites</Link>
         </div>
-        {error.digest && <p className="mt-6 text-xs text-muted/70">Code : {error.digest}</p>}
-        <p className="mt-2 text-xs text-muted/70">Le problème continue ? <a href="mailto:siteclic.contact@gmail.com" className="underline">siteclic.contact@gmail.com</a></p>
+        {error.digest && <p className="mt-6 text-xs text-muted">Code : {error.digest}</p>}
+        <p className="mt-2 text-xs text-muted">Le problème continue ? <a href="mailto:siteclic.contact@gmail.com" className="underline">siteclic.contact@gmail.com</a></p>
       </div>
     </main>
   );

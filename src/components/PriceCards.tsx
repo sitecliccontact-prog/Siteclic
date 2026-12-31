@@ -144,15 +144,15 @@ export function SimplePricing({ trialPass }: { trialPass?: boolean }) {
       <h2 className="font-display text-[clamp(2.1rem,9.7vw,2.6rem)] font-bold leading-[1.02] tracking-[-.035em] md:text-6xl">
         <span className="whitespace-nowrap">{OFFERS[0].price}</span> pour créer votre site, puis <span className="whitespace-nowrap">{PLANS[0].month}</span> par mois.
       </h2>
-      <p className="mt-4 text-[1.0625rem] leading-relaxed text-cream/75 md:text-lg">
+      <p className="mt-4 text-[1.0625rem] leading-relaxed text-ink/80 md:text-lg">
         Vous ne payez que pour le mettre en ligne. Sans engagement{trialPass ? <>, ou un essai complet pour {TRIAL_PASS.price}</> : null}.
       </p>
       <dl className="mt-5 md:mt-10">
         {PLANS.map((p) => (
-          <div key={p.id} className="grid grid-cols-[1fr_auto] items-baseline gap-x-5 border-b border-cream/20 py-5 md:grid-cols-[14rem_1fr_auto] md:py-7">
+          <div key={p.id} className="grid grid-cols-[1fr_auto] items-baseline gap-x-5 border-b border-ink/25 py-5 md:grid-cols-[14rem_1fr_auto] md:py-7">
             <dt className="font-display text-2xl font-semibold md:text-3xl">{p.name}</dt>
-            <dd className="col-start-1 row-start-2 mt-1 text-cream/75 md:col-start-2 md:row-start-1 md:mt-0 md:text-lg">{p.tagline}</dd>
-            <dd className="col-start-2 row-start-1 whitespace-nowrap text-cream/75 md:col-start-3"><span className="font-display text-2xl font-semibold text-cream md:text-3xl">{p.month}</span> / mois</dd>
+            <dd className="col-start-1 row-start-2 mt-1 text-ink/80 md:col-start-2 md:row-start-1 md:mt-0 md:text-lg">{p.tagline}</dd>
+            <dd className="col-start-2 row-start-1 whitespace-nowrap text-ink/80 md:col-start-3"><span className="font-display text-2xl font-semibold text-ink md:text-3xl">{p.month}</span> / mois</dd>
           </div>
         ))}
       </dl>

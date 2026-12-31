@@ -53,7 +53,7 @@ export function ReportProblemSheet({ onClose, site = "" }: { onClose: () => void
   return createPortal(
     <div className="fixed inset-0 z-[200] flex items-end justify-center bg-black/60 p-0 backdrop-blur-sm sm:items-center sm:p-6" onClick={onClose}>
       <div role="dialog" aria-modal="true" aria-label="Signaler un problème" onClick={(e) => e.stopPropagation()}
-        className="rise w-full max-w-md rounded-t-[28px] border border-white/10 bg-[#141417] p-6 text-[#f5f4f0] shadow-2xl sm:rounded-[28px]">
+        className="rise w-full max-w-md rounded-t-[28px] border border-white/10 bg-card p-6 text-ink shadow-2xl sm:rounded-[28px]">
         {done !== null ? (
           <div className="py-2 text-center">
             <span className="mx-auto grid h-14 w-14 place-items-center rounded-full bg-[#ff5b1f] text-2xl text-onclic" aria-hidden>✓</span>
@@ -66,15 +66,15 @@ export function ReportProblemSheet({ onClose, site = "" }: { onClose: () => void
           <>
             <div className="flex items-start justify-between gap-4">
               <div>
-                <p className="text-xs uppercase tracking-[0.16em] text-[#ff5b1f]">Signaler un problème</p>
+                <p className="text-xs uppercase tracking-[0.16em] text-clic">Signaler un problème</p>
                 <h2 className="mt-2 text-2xl font-semibold tracking-tight">Qu&apos;est-ce qui ne marche pas&nbsp;?</h2>
               </div>
               <button onClick={onClose} aria-label="Fermer" className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-white/10 text-white/70">✕</button>
             </div>
             <textarea value={message} onChange={(e) => setMessage(e.target.value)} rows={4} autoFocus maxLength={3000}
               placeholder="Ex. : quand j'appuie sur « Mettre en ligne », rien ne se passe."
-              className="mt-5 w-full resize-none rounded-2xl border border-white/10 bg-white/[.04] px-4 py-3 text-base text-white placeholder:text-white/35 focus:border-[#ff5b1f]/70 focus:outline-none" />
-            <div className="mt-3 rounded-2xl bg-white/[.03] px-4 py-3 text-xs leading-relaxed text-white/55">
+              className="mt-5 w-full resize-none rounded-2xl border border-white/10 bg-white/[.04] px-4 py-3 text-base text-white placeholder:text-white/60 focus:border-clic/70 focus:outline-none" />
+            <div className="mt-3 rounded-2xl bg-white/[.03] px-4 py-3 text-xs leading-relaxed text-white/65">
               <p className="text-white/75">Envoyé automatiquement avec votre message :</p>
               <p className="mt-1">• la page où vous êtes{site ? ` et votre site (${site})` : ""}</p>
               <p>• votre appareil (téléphone ou ordinateur)</p>
@@ -85,7 +85,7 @@ export function ReportProblemSheet({ onClose, site = "" }: { onClose: () => void
               className="mt-5 w-full rounded-full bg-[#ff5b1f] px-6 py-3.5 font-medium text-onclic transition disabled:opacity-40">
               {busy ? "Envoi…" : "Envoyer"}
             </button>
-            <p className="mt-3 text-center text-xs text-white/45">Réponse sous 48 h ouvrées · ou écrivez à {CONTACT_EMAIL}</p>
+            <p className="mt-3 text-center text-xs text-white/65">Réponse sous 48 h ouvrées · ou écrivez à {CONTACT_EMAIL}</p>
           </>
         )}
       </div>

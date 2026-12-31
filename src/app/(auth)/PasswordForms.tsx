@@ -8,7 +8,7 @@ import { createClient } from "@/lib/supabase/client";
 import { Field, inputCls } from "./AuthForm";
 import { reportIncident } from "@/lib/report-incident";
 
-const btn = "w-full rounded-full bg-ink py-3.5 font-medium text-cream transition hover:bg-white disabled:opacity-60";
+const btn = "w-full rounded-full bg-clic py-3.5 font-semibold text-onclic transition hover:bg-clic-dark disabled:opacity-60";
 const errCls = "rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-300";
 
 /** Demande d'un lien pour choisir un nouveau mot de passe. */

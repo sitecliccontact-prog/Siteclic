@@ -38,7 +38,7 @@ export function SharePreviewButton({ id, compact, iconOnPhone, className }: { id
           </>
         ) : compact ? "Partager" : "Partager l'aperçu"}
       </button>
-      {msg && <span className="absolute right-0 top-full z-50 mt-2 w-max max-w-[260px] rounded-xl bg-[#141417] px-3 py-2 text-xs text-[#f5f4f0] shadow-xl">{msg}</span>}
+      {msg && <span className="absolute right-0 top-full z-50 mt-2 w-max max-w-[260px] rounded-xl bg-card px-3 py-2 text-xs text-ink shadow-xl">{msg}</span>}
     </span>
   );
 }

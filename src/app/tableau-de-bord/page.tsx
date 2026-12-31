@@ -137,7 +137,7 @@ export default async function Dashboard() {
           {hello.title}
         </h1>
         <p className="rise rise-3 mt-4 max-w-xl text-lg leading-relaxed text-ink/70">{hello.line}</p>
-        <p className="rise rise-3 mt-3 text-xs text-muted/70">Connecté avec {user.email}</p>
+        <p className="rise rise-3 mt-3 text-xs text-muted">Connecté avec {user.email}</p>
         {error && (
           <LoadFailed title="Vos sites ne se sont pas affichés" text="Ils sont bien enregistrés, et ceux qui sont en ligne le restent. Vérifiez votre connexion, puis réessayez." />
         )}

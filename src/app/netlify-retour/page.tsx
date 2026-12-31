@@ -22,7 +22,7 @@ export default function NetlifyReturn() {
     window.location.replace(`/tableau-de-bord/sites/${site}/heberger`);
   }, []);
   return (
-    <main className="grid min-h-dvh place-items-center bg-[#0b0b0d] px-6 text-center text-[#f5f4f0]">
+    <main className="grid min-h-dvh place-items-center bg-cream px-6 text-center text-ink">
       <p className="max-w-sm text-white/70">{msg}</p>
     </main>
   );

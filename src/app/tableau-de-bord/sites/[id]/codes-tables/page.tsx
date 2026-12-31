@@ -18,7 +18,7 @@ export default async function TableCodesPage({ params }: Props) {
   const codes = base ? await Promise.all(tables.map((t) => QRCode.toString(`${base}/payer${t ? `?table=${t}` : ""}`, { type: "svg", margin: 0, errorCorrectionLevel: "M" }))) : [];
   const style = { "--accent": colors.accent, "--display": theme.display, "--body": theme.body, "--dw": theme.displayWeight, "--dt": theme.displayTracking } as CSSProperties;
   return (
-    <main className="min-h-dvh bg-[#0b0b0d] px-4 py-6 text-[#f5f4f0] print:bg-white print:p-0">
+    <main className="min-h-dvh bg-cream px-4 py-6 text-ink print:bg-white print:p-0">
       <style>{CSS}</style>
       <div className="mx-auto max-w-[210mm]">
         <div className="mb-4 flex items-center justify-between print:hidden">
@@ -40,7 +40,7 @@ export default async function TableCodesPage({ params }: Props) {
             ))}
           </div>
         )}
-        <p className="mt-4 text-center text-xs text-white/50 print:hidden">Découpez les cartons et posez-en un sur chaque table (un porte-carte transparent à 1 € fait très bien l&apos;affaire).</p>
+        <p className="mt-4 text-center text-xs text-white/65 print:hidden">Découpez les cartons et posez-en un sur chaque table (un porte-carte transparent à 1 € fait très bien l&apos;affaire).</p>
       </div>
     </main>
   );
