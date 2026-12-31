@@ -18,6 +18,7 @@
     "next": "15.5.29",
     "node-html-parser": "^9.0.7",
     "nodemailer": "^6.10.1",
+    "posthog-js": "^1.468.1",
     "qrcode": "^1.5.4",
     "react": "19.1.0",
     "react-dom": "19.1.0",

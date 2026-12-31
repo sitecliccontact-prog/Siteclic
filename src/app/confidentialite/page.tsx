@@ -23,12 +23,16 @@ export default function Page() {
         <p><strong>Micro :</strong> le micro n&apos;est utilisé que lorsque vous appuyez sur le bouton pour parler à l&apos;IA. Rien n&apos;est enregistré en dehors de ce moment.</p>
         <p><strong>Notifications :</strong> si vous les acceptez, nous vous prévenons d&apos;une nouvelle réservation ou commande. Vous pouvez les couper à tout moment dans les réglages de votre téléphone.</p>
       </Section>
+      <Section title="Visiteurs des pages de SiteClic">
+        <p><strong>Mesure de fréquentation :</strong> sur nos pages publiques (accueil, exemples, inscription, connexion, tarifs), nous comptons les pages vues, les boutons utilisés, le type d&apos;appareil et le pays, pour savoir ce qu&apos;il faut améliorer. Nous utilisons PostHog, avec des serveurs dans l&apos;Union européenne. Aucun cookie n&apos;est déposé pour cela, votre adresse IP n&apos;est pas conservée et votre écran n&apos;est jamais filmé. Ces chiffres sont gardés 1 an.</p>
+        <p>Votre tableau de bord et les sites des commerçants ne sont pas concernés.</p>
+      </Section>
       <Section title="Visiteurs des sites des commerçants">
         <p><strong>Réservations, commandes, rendez-vous, candidatures, newsletter :</strong> le nom, le téléphone (et l&apos;e-mail si vous le donnez) sont transmis au commerçant concerné, qui en est responsable. Ils ne servent qu&apos;à traiter votre demande.</p>
         <p><strong>Statistiques :</strong> nous comptons les visites sans cookie publicitaire ni donnée personnelle.</p>
       </Section>
       <Section title="Où sont gardées les données">
-        <p>Comptes et sites : Supabase (serveurs dans l&apos;Union européenne). Hébergement des pages : Vercel. Paiements : Stripe. E-mails : Google (Gmail). Ces prestataires agissent pour notre compte et sont liés par des engagements de protection des données (clauses contractuelles types de la Commission européenne quand les données sortent de l&apos;Union européenne).</p>
+        <p>Comptes et sites : Supabase (serveurs dans l&apos;Union européenne). Hébergement des pages : Vercel. Paiements : Stripe. E-mails : Google (Gmail). Mesure de fréquentation de nos pages publiques : PostHog (serveurs dans l&apos;Union européenne). Ces prestataires agissent pour notre compte et sont liés par des engagements de protection des données (clauses contractuelles types de la Commission européenne quand les données sortent de l&apos;Union européenne).</p>
         <p>Les données circulent toujours de façon chiffrée (https). L&apos;appli Android et le site utilisent exactement les mêmes règles.</p>
       </Section>
       <Section title="Durée de conservation">

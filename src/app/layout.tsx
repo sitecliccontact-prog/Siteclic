@@ -5,6 +5,7 @@ import { Celebration } from "@/components/Celebration";
 import { HelpWidget } from "@/components/HelpWidget";
 import { ServiceWorker } from "@/components/ServiceWorker";
 import { AppMode } from "@/components/AppMode";
+import { Mesure } from "@/components/Mesure";
 
 const inter = localFont({ src: "./fonts/Inter.woff2", weight: "100 900", variable: "--font-inter", display: "swap" });
 /* Titres : Bricolage Grotesque (licence libre OFL), gardée dans le projet. Un dessin français, parent des lettres d'enseigne. */
@@ -43,6 +44,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         <AppMode />
         <Celebration />
         <HelpWidget />
+        <Mesure />
       </body>
     </html>
   );
