@@ -86,7 +86,7 @@ export function OrdersBoard({ orders, gifts, multiSite }: { orders: Order[]; gif
       </div>
       <button type="button" role="switch" aria-checked={sound.on} onClick={sound.toggle}
         className="!mt-3 inline-flex items-center gap-2 rounded-full border border-line px-4 py-2 text-sm text-muted hover:text-ink">
-        <span className={`h-2 w-2 rounded-full ${sound.on ? "bg-emerald-400" : "bg-white/25"}`} />
+        <span className={`h-2 w-2 rounded-full ${sound.on ? "bg-emerald-400" : "bg-ink/25"}`} />
         {sound.on ? "Son activé à chaque commande" : "Activer le son à chaque commande"}
       </button>
       {err && <p className="text-sm text-red-400">{err}</p>}
@@ -227,7 +227,7 @@ function OrderCard({ o, multiSite, onStatus }: { o: Order; multiSite: boolean; o
   return (
     <li className="rounded-2xl border border-line bg-card p-4">
       <div className="flex items-start gap-4">
-        <div className={`grid h-16 w-[4.5rem] shrink-0 place-items-center rounded-xl text-center ${late(o) ? "bg-red-500/15" : "bg-white/5"}`}>
+        <div className={`grid h-16 w-[4.5rem] shrink-0 place-items-center rounded-xl text-center ${late(o) ? "bg-red-500/15" : "bg-ink/5"}`}>
           <span className="text-[11px] text-muted">{pickupDay(o)}</span>
           <span className="font-display text-lg font-semibold leading-none">{o.pickup.replace(":", "h")}</span>
           <span className={`text-[11px] ${late(o) ? "text-red-300" : "text-muted"}`}>{late(o) ? "en retard" : "retrait"}</span>
@@ -242,7 +242,7 @@ function OrderCard({ o, multiSite, onStatus }: { o: Order; multiSite: boolean; o
           <p className="mt-2 text-sm">
             <span className="font-semibold">{euros(o.total)}</span>
             {o.paid ? <span className="ml-2 rounded-full bg-emerald-400/10 px-2 py-0.5 text-xs text-emerald-300">Payée en ligne ✓</span>
-              : <span className="ml-2 rounded-full bg-white/5 px-2 py-0.5 text-xs text-muted">{o.online ? "Paiement non terminé : à régler sur place" : "À régler sur place"}</span>}
+              : <span className="ml-2 rounded-full bg-ink/5 px-2 py-0.5 text-xs text-muted">{o.online ? "Paiement non terminé : à régler sur place" : "À régler sur place"}</span>}
             {multiSite && o.site && <span className="ml-2 text-xs text-muted">{o.site}</span>}
           </p>
         </div>

@@ -23,7 +23,7 @@ export default function NetlifyReturn() {
   }, []);
   return (
     <main className="grid min-h-dvh place-items-center bg-cream px-6 text-center text-ink">
-      <p className="max-w-sm text-white/70">{msg}</p>
+      <p className="max-w-sm text-muted">{msg}</p>
     </main>
   );
 }

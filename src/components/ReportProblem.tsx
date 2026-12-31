@@ -53,13 +53,13 @@ export function ReportProblemSheet({ onClose, site = "" }: { onClose: () => void
   return createPortal(
     <div className="fixed inset-0 z-[200] flex items-end justify-center bg-black/60 p-0 backdrop-blur-sm sm:items-center sm:p-6" onClick={onClose}>
       <div role="dialog" aria-modal="true" aria-label="Signaler un problème" onClick={(e) => e.stopPropagation()}
-        className="rise w-full max-w-md rounded-t-[28px] border border-white/10 bg-card p-6 text-ink shadow-2xl sm:rounded-[28px]">
+        className="rise w-full max-w-md rounded-t-[28px] border border-ink/10 bg-card p-6 text-ink shadow-2xl sm:rounded-[28px]">
         {done !== null ? (
           <div className="py-2 text-center">
             <span className="mx-auto grid h-14 w-14 place-items-center rounded-full bg-[#ff5b1f] text-2xl text-onclic" aria-hidden>✓</span>
             <h2 className="mt-5 text-2xl font-semibold tracking-tight">C&apos;est bien reçu.</h2>
-            {done && <p className="mt-2 text-sm text-white/60">Votre numéro : <strong className="text-white">{done}</strong></p>}
-            <p className="mt-4 text-white/75">Nous vous répondons <strong className="text-white">sous 48 heures ouvrées</strong> au plus tard, par e-mail. Un accusé de réception vient de vous être envoyé.</p>
+            {done && <p className="mt-2 text-sm text-muted">Votre numéro : <strong className="text-ink">{done}</strong></p>}
+            <p className="mt-4 text-muted">Nous vous répondons <strong className="text-ink">sous 48 heures ouvrées</strong> au plus tard, par e-mail. Un accusé de réception vient de vous être envoyé.</p>
             <button onClick={onClose} className="mt-7 w-full rounded-full bg-[#ff5b1f] px-6 py-3.5 font-medium text-onclic">Fermer</button>
           </div>
         ) : (
@@ -69,23 +69,23 @@ export function ReportProblemSheet({ onClose, site = "" }: { onClose: () => void
                 <p className="text-xs uppercase tracking-[0.16em] text-clic">Signaler un problème</p>
                 <h2 className="mt-2 text-2xl font-semibold tracking-tight">Qu&apos;est-ce qui ne marche pas&nbsp;?</h2>
               </div>
-              <button onClick={onClose} aria-label="Fermer" className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-white/10 text-white/70">✕</button>
+              <button onClick={onClose} aria-label="Fermer" className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-ink/10 text-muted">✕</button>
             </div>
             <textarea value={message} onChange={(e) => setMessage(e.target.value)} rows={4} autoFocus maxLength={3000}
               placeholder="Ex. : quand j'appuie sur « Mettre en ligne », rien ne se passe."
-              className="mt-5 w-full resize-none rounded-2xl border border-white/10 bg-white/[.04] px-4 py-3 text-base text-white placeholder:text-white/60 focus:border-clic/70 focus:outline-none" />
-            <div className="mt-3 rounded-2xl bg-white/[.03] px-4 py-3 text-xs leading-relaxed text-white/65">
-              <p className="text-white/75">Envoyé automatiquement avec votre message :</p>
+              className="mt-5 w-full resize-none rounded-2xl border border-ink/10 bg-ink/[.04] px-4 py-3 text-base text-ink placeholder:text-muted focus:border-clic/70 focus:outline-none" />
+            <div className="mt-3 rounded-2xl bg-ink/[.03] px-4 py-3 text-xs leading-relaxed text-muted">
+              <p className="text-muted">Envoyé automatiquement avec votre message :</p>
               <p className="mt-1">• la page où vous êtes{site ? ` et votre site (${site})` : ""}</p>
               <p>• votre appareil (téléphone ou ordinateur)</p>
-              <p>• {err ? <>la dernière erreur affichée : <span className="text-white/75">{err}</span></> : "la dernière erreur affichée (aucune pour l'instant)"}</p>
+              <p>• {err ? <>la dernière erreur affichée : <span className="text-muted">{err}</span></> : "la dernière erreur affichée (aucune pour l'instant)"}</p>
             </div>
             {error && <p className="mt-3 text-sm text-red-400">{error}</p>}
             <button onClick={send} disabled={busy || message.trim().length < 3}
               className="mt-5 w-full rounded-full bg-[#ff5b1f] px-6 py-3.5 font-medium text-onclic transition disabled:opacity-40">
               {busy ? "Envoi…" : "Envoyer"}
             </button>
-            <p className="mt-3 text-center text-xs text-white/65">Réponse sous 48 h ouvrées · ou écrivez à {CONTACT_EMAIL}</p>
+            <p className="mt-3 text-center text-xs text-muted">Réponse sous 48 h ouvrées · ou écrivez à {CONTACT_EMAIL}</p>
           </>
         )}
       </div>

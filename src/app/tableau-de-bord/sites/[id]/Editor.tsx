@@ -31,7 +31,7 @@ import { faqIdeasFor, suggestionsFor } from "./trade-ideas";
 // Les gros panneaux de « Modifier moi-même » ne sont téléchargés qu'au besoin : l'éditeur s'ouvre plus vite sur téléphone.
 const loadDaily = () => import("./DailyPanel");
 const loadColors = () => import("./ColorStudio");
-const PanelLoading = () => <div className="mx-auto my-10 h-6 w-6 animate-spin rounded-full border-2 border-white/15 border-t-clic" aria-label="Chargement…" />;
+const PanelLoading = () => <div className="mx-auto my-10 h-6 w-6 animate-spin rounded-full border-2 border-ink/15 border-t-clic" aria-label="Chargement…" />;
 const DailyPanel = dynamic(() => loadDaily().then((m) => m.DailyPanel), { loading: PanelLoading });
 const ColorStudio = dynamic(() => loadColors().then((m) => m.ColorStudio), { loading: PanelLoading });
 
@@ -176,7 +176,7 @@ export function Editor({ id, initial, publish, tab: firstTab }: { id: string; in
       <header className="flex items-center gap-1.5 border-b border-line px-2.5 py-2 sm:gap-3 sm:px-4 sm:py-3">
         <Link href="/tableau-de-bord" aria-label="Mes sites"
           onClick={(e) => { if (online && changed) { e.preventDefault(); setLeaveAsk(true); } }}
-          className="grid h-9 w-9 shrink-0 place-items-center rounded-full text-muted transition hover:bg-white/5 hover:text-ink sm:h-auto sm:w-auto sm:whitespace-nowrap sm:rounded-none sm:text-sm sm:hover:bg-transparent">
+          className="grid h-9 w-9 shrink-0 place-items-center rounded-full text-muted transition hover:bg-ink/5 hover:text-ink sm:h-auto sm:w-auto sm:whitespace-nowrap sm:rounded-none sm:text-sm sm:hover:bg-transparent">
           <svg className="sm:hidden" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M15 18l-6-6 6-6" /></svg>
           <span className="hidden sm:inline">← Mes sites</span>
         </Link>
@@ -573,11 +573,11 @@ function AiPanel({ id, photoCount, onResult, beforeSend, addPhotos, onPacks, onM
           </button>
         ) : (
           <div className="mb-3 flex items-center gap-3 rounded-2xl bg-clic px-4 py-3 text-onclic">
-            <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-full bg-white/20 ${talk === "listening" ? "animate-pulse" : ""}`}><Waves /></span>
+            <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-full bg-ink/20 ${talk === "listening" ? "animate-pulse" : ""}`}><Waves /></span>
             <span className="flex-1 text-[15px] font-medium">
               {talk === "listening" ? (text || "Je vous écoute…") : talk === "thinking" ? "Je modifie votre site…" : "Je vous réponds…"}
             </span>
-            <button type="button" onClick={stopTalk} className="rounded-full bg-white/20 px-3 py-1.5 text-sm font-medium">Arrêter</button>
+            <button type="button" onClick={stopTalk} className="rounded-full bg-ink/20 px-3 py-1.5 text-sm font-medium">Arrêter</button>
           </div>
         ))}
         <div className="mb-2 flex gap-2 overflow-x-auto pb-1">
@@ -735,11 +735,11 @@ function ManualPanel({ id, content: c, edit, addPhotos, daily, score }: ManualPr
             // eslint-disable-next-line @next/next/no-img-element
             <img src={c.photos[0]} alt="" referrerPolicy="no-referrer" className="h-36 w-full object-cover" />
           ) : (
-            <div className="h-36 w-full bg-gradient-to-br from-white/[.06] to-transparent" />
+            <div className="h-36 w-full bg-gradient-to-br from-ink/[.06] to-transparent" />
           )}
           <div className="absolute inset-0 flex flex-col justify-end bg-gradient-to-t from-black/80 via-black/30 to-transparent p-3">
-            <p className="text-sm font-medium text-white">Photo de fond</p>
-            <p className="text-xs text-white/70">{c.photos[0] ? "En grand, tout en haut de votre site." : "Ajoutez une belle photo de votre commerce : elle s'affiche en grand, tout en haut."}</p>
+            <p className="text-sm font-medium text-ink">Photo de fond</p>
+            <p className="text-xs text-muted">{c.photos[0] ? "En grand, tout en haut de votre site." : "Ajoutez une belle photo de votre commerce : elle s'affiche en grand, tout en haut."}</p>
             <label className={`mt-2 inline-flex w-fit cursor-pointer items-center gap-1.5 rounded-full bg-clic px-3.5 py-1.5 text-xs font-medium text-onclic ${upload ? "pointer-events-none opacity-60" : ""}`}>
               <input type="file" accept="image/*" className="hidden" onChange={(e) => { addFiles(e.target.files, true); e.target.value = ""; }} />
               {c.photos[0] ? "Changer la photo de fond" : "Choisir une photo de fond"}

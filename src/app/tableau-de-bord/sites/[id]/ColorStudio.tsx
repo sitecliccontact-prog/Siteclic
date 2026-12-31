@@ -81,7 +81,7 @@ export function ColorStudio({ siteId, base, look, onChange }: { /** Absent = ape
       </div>
 
       <button type="button" onClick={surprise}
-        className="w-full rounded-full bg-gradient-to-r from-clic to-[#ff9a5b] px-5 py-3 text-sm font-semibold text-white shadow-[0_12px_30px_-12px_var(--clic)] active:scale-[.98]">
+        className="w-full rounded-full bg-gradient-to-r from-clic to-[#ff9a5b] px-5 py-3 text-sm font-semibold text-ink shadow-[0_12px_30px_-12px_var(--clic)] active:scale-[.98]">
         ✨ Propose-moi des couleurs
       </button>
       {ideas.length > 1 && (
@@ -114,7 +114,7 @@ export function ColorStudio({ siteId, base, look, onChange }: { /** Absent = ape
           {TARGETS.map((t) => (
             <button key={t.id} type="button" onClick={() => setTarget(t.id)}
               className={`flex items-center justify-center gap-1.5 rounded-full py-2 text-xs ${target === t.id ? "bg-clic text-onclic" : "text-muted"}`}>
-              <i className="h-3 w-3 rounded-full border border-white/40" style={{ background: t.id === "accent2" ? a2 || "transparent" : p[t.id] }} />
+              <i className="h-3 w-3 rounded-full border border-ink/40" style={{ background: t.id === "accent2" ? a2 || "transparent" : p[t.id] }} />
               {t.label}
             </button>
           ))}

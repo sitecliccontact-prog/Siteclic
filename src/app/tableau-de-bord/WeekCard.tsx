@@ -24,7 +24,7 @@ export function WeekCard({ week }: { week: WeekRow[] }) {
           const before = t.k.reduce((n, k) => n + sum(k, "before"), 0);
           const diff = before ? Math.round(((now - before) / before) * 100) : null;
           return (
-            <div key={t.label} className="rounded-2xl bg-white/5 p-3">
+            <div key={t.label} className="rounded-2xl bg-ink/5 p-3">
               <p className="text-[11px] uppercase tracking-wider text-muted">{t.label}</p>
               <p className="mt-1 font-display text-3xl font-semibold">{t.euro ? `${Math.round(now / 100)} €` : now}</p>
               <p className={`text-xs ${diff === null ? "text-muted" : diff >= 0 ? "text-emerald-300" : "text-red-300"}`}>

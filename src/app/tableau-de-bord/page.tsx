@@ -270,7 +270,7 @@ function ReservationCard({ r, site }: { r: Reservation; site?: string }) {
           ? <span className="shrink-0 rounded-full bg-emerald-400/10 px-2.5 py-1 text-xs font-medium text-emerald-300">Confirmée</span>
           : isNew && <span className="shrink-0 rounded-full bg-clic/15 px-2.5 py-1 text-xs font-medium text-clic">Nouveau</span>}
       </div>
-      {r.message && <p className="mt-3 rounded-2xl bg-white/5 px-3 py-2 text-sm text-ink/80">{r.message}</p>}
+      {r.message && <p className="mt-3 rounded-2xl bg-ink/5 px-3 py-2 text-sm text-ink/80">{r.message}</p>}
       <ResaActions id={r.id} phone={r.phone} status={r.status ?? "nouvelle"} />
     </li>
   );
@@ -323,7 +323,7 @@ function SiteCard({ site: s }: { site: SiteRow }) {
         <span className="min-w-0 flex-1">
           <span className="line-clamp-2 block font-display text-lg font-semibold leading-tight">{s.name}</span>
           <span className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted">
-            <span className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2 py-0.5 text-xs ${online ? "bg-emerald-400/10 text-emerald-300" : "bg-white/5 text-muted"}`}>
+            <span className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2 py-0.5 text-xs ${online ? "bg-emerald-400/10 text-emerald-300" : "bg-ink/5 text-muted"}`}>
               <span className={`h-1.5 w-1.5 rounded-full ${online ? "bg-emerald-400" : "bg-muted/60"}`} />
               {online ? "En ligne" : "Aperçu"}
             </span>
@@ -366,7 +366,7 @@ function ActionCard({ title, text, badge, primary, href, icon }: { title: string
       )}
       <h2 className="font-display text-2xl font-semibold">{title}</h2>
       <p className={`mt-2 text-[15px] leading-relaxed ${primary ? "text-cream/70" : "text-muted"}`}>{text}</p>
-      {href && <p className={`mt-5 font-medium ${primary ? "text-[#b8360a]" : "text-clic"}`}>Commencer</p>}
+      {href && <p className={`mt-5 font-medium ${primary ? "text-[var(--miel)]" : "text-clic"}`}>Commencer</p>}
     </div>
   );
   return href ? <Link href={href} className="block">{body}</Link> : body;

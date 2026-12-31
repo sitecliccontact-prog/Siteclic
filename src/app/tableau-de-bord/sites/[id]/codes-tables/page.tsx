@@ -22,11 +22,11 @@ export default async function TableCodesPage({ params }: Props) {
       <style>{CSS}</style>
       <div className="mx-auto max-w-[210mm]">
         <div className="mb-4 flex items-center justify-between print:hidden">
-          <Link href={`/tableau-de-bord/sites/${id}`} className="text-sm text-white/60">← Retour</Link>
+          <Link href={`/tableau-de-bord/sites/${id}`} className="text-sm text-muted">← Retour</Link>
           {codes.length > 0 && <PrintButton label="Imprimer" />}
         </div>
         {!codes.length ? (
-          <p className="rounded-2xl border border-white/10 p-6 text-center text-white/70">Les codes apparaissent dès que votre site est en ligne.</p>
+          <p className="rounded-2xl border border-ink/10 p-6 text-center text-muted">Les codes apparaissent dès que votre site est en ligne.</p>
         ) : (
           <div className={`tc-sheet ${theme.fontClasses}`} style={style}>
             {tables.map((t, k) => (
@@ -40,7 +40,7 @@ export default async function TableCodesPage({ params }: Props) {
             ))}
           </div>
         )}
-        <p className="mt-4 text-center text-xs text-white/65 print:hidden">Découpez les cartons et posez-en un sur chaque table (un porte-carte transparent à 1 € fait très bien l&apos;affaire).</p>
+        <p className="mt-4 text-center text-xs text-muted print:hidden">Découpez les cartons et posez-en un sur chaque table (un porte-carte transparent à 1 € fait très bien l&apos;affaire).</p>
       </div>
     </main>
   );

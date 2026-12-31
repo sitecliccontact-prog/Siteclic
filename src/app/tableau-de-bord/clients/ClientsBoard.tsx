@@ -62,7 +62,7 @@ export function ClientsBoard({ applications, subscribers, multiSite }: { applica
                 </div>
                 {!a.seen && <span className="shrink-0 rounded-full bg-clic/15 px-2.5 py-1 text-xs font-medium text-clic">Nouveau</span>}
               </div>
-              {a.message && <p className="mt-3 whitespace-pre-line rounded-2xl bg-white/5 px-3 py-2 text-sm text-ink/80">{a.message}</p>}
+              {a.message && <p className="mt-3 whitespace-pre-line rounded-2xl bg-ink/5 px-3 py-2 text-sm text-ink/80">{a.message}</p>}
               <div className="mt-4 flex flex-wrap gap-2">
                 {a.phone && <a href={`tel:${a.phone.replace(/[^\d+]/g, "")}`} onClick={() => seen(a.id)} className="rounded-full bg-clic px-4 py-2 text-sm font-medium text-onclic">Appeler · {a.phone}</a>}
                 {a.phone && <a href={`sms:${a.phone.replace(/[^\d+]/g, "")}?body=${encodeURIComponent(`Bonjour ${first(a.name)}, merci pour votre candidature${a.site ? ` chez ${a.site}` : ""}. Seriez-vous disponible pour un entretien ?`)}`} onClick={() => seen(a.id)} className="rounded-full border border-line px-4 py-2 text-sm">SMS entretien</a>}

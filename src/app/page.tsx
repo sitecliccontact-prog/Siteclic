@@ -91,7 +91,7 @@ function Nav() {
 /* ---------- Ouverture : la promesse, un bouton, un site en grand ---------- */
 function Hero() {
   return (
-    <section id="contenu" className="md:relative md:flex md:min-h-[min(48rem,calc(100svh-4rem))] md:items-center">
+    <section id="contenu" className="miel md:relative md:flex md:min-h-[min(48rem,calc(100svh-4rem))] md:items-center">
       <div className="mx-auto w-full max-w-6xl px-5 pt-8 md:py-14">
         <div className="md:w-[46%] md:pr-6">
           <h1 className="font-display text-[clamp(2.5rem,12.3vw,3.5rem)] font-bold leading-[.98] tracking-[-.035em] md:text-[clamp(3rem,5vw,4.75rem)]">
@@ -167,12 +167,13 @@ function HowItWorks() {
     { t: "Mettez-le en ligne", d: "Votre site a son adresse, à partager tout de suite." },
   ];
   return (
-    <section id="comment" className="mx-auto max-w-6xl scroll-mt-16 px-5 py-16 md:py-24">
+    <section id="comment" className="terre scroll-mt-16 py-16 md:py-24">
+      <div className="mx-auto max-w-6xl px-5">
       <div className="home-rise"><Title>Trois étapes, aucune technique.</Title></div>
       <ol className="mt-9 grid gap-8 md:mt-14 md:grid-cols-3 md:gap-12">
         {steps.map((s, i) => (
           <li key={s.t} className="home-rise grid grid-cols-[3.25rem_1fr] md:block">
-            <span aria-hidden="true" className="font-display text-5xl font-bold leading-[.8] text-[var(--clic)] md:text-7xl">{i + 1}</span>
+            <span aria-hidden="true" className="font-display text-5xl font-bold leading-[.8] text-[var(--accent)] md:text-7xl">{i + 1}</span>
             <div>
               <h3 className="font-display text-2xl font-semibold leading-tight md:mt-7">{s.t}</h3>
               <p className="mt-2 text-[1.0625rem] leading-relaxed text-ink/80">{s.d}</p>
@@ -180,6 +181,7 @@ function HowItWorks() {
           </li>
         ))}
       </ol>
+      </div>
     </section>
   );
 }
@@ -218,7 +220,7 @@ function Faq() {
 /* ---------- Bouton final ---------- */
 function FinalCta() {
   return (
-    <section className="clair">
+    <section className="terre">
       <div className="home-rise mx-auto flex max-w-6xl flex-col items-start justify-between gap-8 px-5 py-16 md:flex-row md:items-end md:py-24">
         <div>
           <h2 className="max-w-2xl font-display text-5xl font-bold leading-[.96] tracking-[-.035em] md:text-7xl">Votre commerce mérite d&apos;être&nbsp;vu.</h2>

@@ -59,7 +59,7 @@ function Card({ title, text, right, children, hot }: { title: string; text?: str
 function Toggle({ on, label, disabled, onClick }: { on: boolean; label: string; disabled?: boolean; onClick: () => void }) {
   return (
     <button type="button" role="switch" aria-checked={on} aria-label={label} disabled={disabled} onClick={onClick}
-      className={`relative h-7 w-12 shrink-0 rounded-full transition ${on ? "bg-clic" : "bg-white/15"}`}>
+      className={`relative h-7 w-12 shrink-0 rounded-full transition ${on ? "bg-clic" : "bg-ink/15"}`}>
       <span className={`absolute top-1 h-5 w-5 rounded-full bg-white transition-all ${on ? "left-6" : "left-1"}`} />
     </button>
   );
@@ -136,7 +136,7 @@ function HolidayHoursCard({ content, busy, save }: P) {
             {ideas.map((h) => (
               <button key={h.date} type="button" onClick={() => add({ date: h.date, time: h.usual, label: h.label })}
                 className="rounded-full border border-line px-3 py-1.5 text-xs text-muted hover:border-clic/60 hover:text-ink">
-                + {h.label} <span className="opacity-60">{h.date.slice(8, 10)}/{h.date.slice(5, 7)}</span>
+                + {h.label} <span className="opacity-85">{h.date.slice(8, 10)}/{h.date.slice(5, 7)}</span>
               </button>
             ))}
           </div>
@@ -145,14 +145,14 @@ function HolidayHoursCard({ content, busy, save }: P) {
       {rows.length > 0 && (
         <ul className="mt-3 space-y-2">
           {rows.map((r, i) => (
-            <li key={i} className="rounded-xl border border-line bg-white/[0.03] p-3">
+            <li key={i} className="rounded-xl border border-line bg-ink/[0.03] p-3">
               <div className="flex items-center justify-between gap-2">
                 <p className="min-w-0 truncate text-sm font-medium first-letter:uppercase">
                   {/^\d{4}-\d{2}-\d{2}$/.test(r.date) ? dateLong(r.date) : "Choisissez le jour"}
                   {r.label && <span className="ml-2 text-xs font-normal text-muted">{r.label}</span>}
                 </p>
                 <button type="button" aria-label="Retirer ce jour" onClick={() => setRows((x) => x.filter((_, k) => k !== i))}
-                  className="grid h-7 w-7 shrink-0 place-items-center rounded-full text-muted hover:bg-white/10 hover:text-ink">×</button>
+                  className="grid h-7 w-7 shrink-0 place-items-center rounded-full text-muted hover:bg-ink/10 hover:text-ink">×</button>
               </div>
               <div className="mt-2 flex flex-wrap items-center gap-2">
                 <input type="date" value={r.date} min={today} onChange={(e) => set(i, { date: e.target.value })}
@@ -231,7 +231,7 @@ function VideoProgress({ at, step, position, done }: { at: string; step: "queue"
   const R = 52, C = 2 * Math.PI * R;
 
   return (
-    <div className="relative mt-3 overflow-hidden rounded-2xl border border-clic/30 bg-cream p-4 text-white" role="status" aria-live="polite">
+    <div className="relative mt-3 overflow-hidden rounded-2xl border border-clic/30 bg-cream p-4 text-ink" role="status" aria-live="polite">
       <style>{`
         @keyframes vp-scan { 0% { transform: translateX(-120%) skewX(-12deg); } 100% { transform: translateX(420%) skewX(-12deg); } }
         @keyframes vp-glow { 0%,100% { opacity: .55; } 50% { opacity: 1; } }
@@ -252,13 +252,13 @@ function VideoProgress({ at, step, position, done }: { at: string; step: "queue"
               <stop offset="100%" stopColor="#ff5b1f" />
             </linearGradient>
           </defs>
-          <circle cx="60" cy="60" r={R} fill="none" stroke="rgba(255,255,255,.08)" strokeWidth="6" />
+          <circle cx="60" cy="60" r={R} fill="none" stroke="rgba(58,23,11,.14)" strokeWidth="6" />
           <circle cx="60" cy="60" r={R} fill="none" stroke="url(#vp-grad)" strokeWidth="6" strokeLinecap="round"
             strokeDasharray={C} strokeDashoffset={C * (1 - pct / 100)} style={{ transition: "stroke-dashoffset .6s ease", filter: "drop-shadow(0 0 6px rgba(255,91,31,.7))" }} />
         </svg>
         <div className="relative overflow-hidden text-center">
-          <p className="text-4xl font-semibold tabular-nums tracking-tight">{pct}<span className="text-lg text-white/60">%</span></p>
-          <p className="mt-0.5 text-[10px] uppercase tracking-[0.2em] text-white/65">{done ? "Terminé" : step === "queue" ? "En attente" : step === "store" ? "Rangement" : "Tournage"}</p>
+          <p className="text-4xl font-semibold tabular-nums tracking-tight">{pct}<span className="text-lg text-muted">%</span></p>
+          <p className="mt-0.5 text-[10px] uppercase tracking-[0.2em] text-muted">{done ? "Terminé" : step === "queue" ? "En attente" : step === "store" ? "Rangement" : "Tournage"}</p>
         </div>
       </div>
 
@@ -268,22 +268,22 @@ function VideoProgress({ at, step, position, done }: { at: string; step: "queue"
       </p>
 
       {/* Barre fine avec reflet qui passe */}
-      <div className="relative mt-3 h-1.5 overflow-hidden rounded-full bg-white/10">
+      <div className="relative mt-3 h-1.5 overflow-hidden rounded-full bg-ink/10">
         <div className="h-full rounded-full bg-gradient-to-r from-[#ffb36b] to-clic" style={{ width: `${pct}%`, transition: "width .6s ease" }} />
-        <div className="vp-anim absolute inset-y-0 left-0 w-1/4 bg-white/30 blur-sm" style={{ animation: "vp-scan 1.8s ease-in-out infinite" }} />
+        <div className="vp-anim absolute inset-y-0 left-0 w-1/4 bg-ink/30 blur-sm" style={{ animation: "vp-scan 1.8s ease-in-out infinite" }} />
       </div>
 
       <ul className="relative mt-4 space-y-2">
         {steps.map((s) => (
           <li key={s.label} className={`flex items-center gap-2.5 text-xs transition-opacity duration-500 ${s.on ? "opacity-100" : "opacity-35"}`}>
-            <span className={`grid h-5 w-5 shrink-0 place-items-center rounded-full border text-[10px] ${s.ok ? "border-clic bg-clic text-onclic" : s.on ? "border-clic text-clic" : "border-white/25 text-white/65"}`}>
+            <span className={`grid h-5 w-5 shrink-0 place-items-center rounded-full border text-[10px] ${s.ok ? "border-clic bg-clic text-onclic" : s.on ? "border-clic text-clic" : "border-ink/25 text-muted"}`}>
               {s.ok ? "✓" : s.on ? <span className="vp-anim h-1.5 w-1.5 rounded-full bg-clic" style={{ animation: "vp-glow 1s ease-in-out infinite" }} /> : ""}
             </span>
-            <span className={s.ok ? "text-white/60" : "text-white"}>{s.label}</span>
+            <span className={s.ok ? "text-muted" : "text-ink"}>{s.label}</span>
           </li>
         ))}
       </ul>
-      {!done && <p className="relative mt-4 text-center text-[11px] text-white/65">Vous pouvez continuer à modifier votre site pendant ce temps.</p>}
+      {!done && <p className="relative mt-4 text-center text-[11px] text-muted">Vous pouvez continuer à modifier votre site pendant ce temps.</p>}
     </div>
   );
 }
@@ -1056,7 +1056,7 @@ function FestiveCard({ content, busy, save }: P) {
                   onClick={() => save({ festiveZones: next }, on ? `Décor retiré : ${label.toLowerCase()} ✓` : `Décor ajouté : ${label.toLowerCase()} ✓`)}
                   className={`rounded-xl px-3 py-2 text-left transition ${on ? "bg-clic text-onclic" : "border border-line text-muted hover:border-clic/60 hover:text-ink"}`}>
                   <span className="block text-xs font-medium">{on ? "✓ " : "+ "}{label}</span>
-                  <span className={`block text-[11px] ${on ? "text-white/80" : "text-muted"}`}>{sub}</span>
+                  <span className={`block text-[11px] ${on ? "text-ink/85" : "text-muted"}`}>{sub}</span>
                 </button>
               );
             })}

@@ -31,7 +31,7 @@ export function ResaActions({ id, phone, status }: { id: string; phone: string; 
   return (
     <div className="mt-4">
       {undo.waiting ? (
-        <div className="flex items-center justify-between gap-3 rounded-2xl bg-white/5 px-4 py-2.5 text-sm" role="status">
+        <div className="flex items-center justify-between gap-3 rounded-2xl bg-ink/5 px-4 py-2.5 text-sm" role="status">
           <span>Refusée. Envoi dans 5 secondes…</span>
           <button type="button" onClick={undo.cancel} className="rounded-full bg-ink px-4 py-2 font-medium text-cream">Annuler</button>
         </div>

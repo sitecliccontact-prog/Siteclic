@@ -91,7 +91,7 @@ export function ShowcaseCard({ id, content, busy, save }: P) {
           </p>
         </div>
         <button type="button" role="switch" aria-checked={on} aria-label="Vitrine" disabled={busy} onClick={() => setOn(!on)}
-          className={`relative h-7 w-12 shrink-0 rounded-full transition ${on ? "bg-clic" : "bg-white/15"}`}>
+          className={`relative h-7 w-12 shrink-0 rounded-full transition ${on ? "bg-clic" : "bg-ink/15"}`}>
           <span className={`absolute top-1 h-5 w-5 rounded-full bg-white transition-all ${on ? "left-6" : "left-1"}`} />
         </button>
       </div>

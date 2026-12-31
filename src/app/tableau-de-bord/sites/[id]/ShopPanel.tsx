@@ -52,7 +52,7 @@ function Card({ title, text, children, right }: { title: string; text?: string; 
 function Toggle({ on, label, disabled, onClick }: { on: boolean; label: string; disabled: boolean; onClick: () => void }) {
   return (
     <button type="button" role="switch" aria-checked={on} aria-label={label} disabled={disabled} onClick={onClick}
-      className={`relative h-7 w-12 shrink-0 rounded-full transition ${on ? "bg-clic" : "bg-white/15"}`}>
+      className={`relative h-7 w-12 shrink-0 rounded-full transition ${on ? "bg-clic" : "bg-ink/15"}`}>
       <span className={`absolute top-1 h-5 w-5 rounded-full bg-white transition-all ${on ? "left-6" : "left-1"}`} />
     </button>
   );
@@ -133,7 +133,7 @@ function ReviewsCard({ content, busy, save }: { content: SiteContent; busy: bool
           {items.map((it, k) => (
             <li key={k} className="flex items-start gap-2 rounded-xl bg-cream px-3 py-2 text-sm">
               <div className="flex-1">
-                <p className="text-clic">{"★".repeat(it.stars)}<span className="text-white/20">{"★".repeat(5 - it.stars)}</span></p>
+                <p className="text-clic">{"★".repeat(it.stars)}<span className="text-ink/25">{"★".repeat(5 - it.stars)}</span></p>
                 <p className="mt-0.5 leading-snug">« {it.text} »</p>
                 <p className="mt-0.5 text-xs text-muted">{it.name}</p>
               </div>
@@ -148,7 +148,7 @@ function ReviewsCard({ content, busy, save }: { content: SiteContent; busy: bool
           <div className="flex gap-1" role="radiogroup" aria-label="Étoiles">
             {[1, 2, 3, 4, 5].map((n) => (
               <button key={n} type="button" role="radio" aria-checked={draft.stars === n} aria-label={`${n} étoiles`}
-                onClick={() => setDraft({ ...draft, stars: n })} className={`text-2xl leading-none ${n <= draft.stars ? "text-clic" : "text-white/20"}`}>★</button>
+                onClick={() => setDraft({ ...draft, stars: n })} className={`text-2xl leading-none ${n <= draft.stars ? "text-clic" : "text-ink/25"}`}>★</button>
             ))}
           </div>
           <textarea value={draft.text} onChange={(e) => setDraft({ ...draft, text: e.target.value })} rows={2} maxLength={400} placeholder="Texte de l'avis"

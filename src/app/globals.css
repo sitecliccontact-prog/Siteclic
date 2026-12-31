@@ -2,41 +2,35 @@
 
 :root {
   /* LES CINQ COULEURS DE SITECLIC : changer une couleur ici la change partout (accueil, compte, éditeur). */
-  --brun: #2c1912;    /* fond, et texte posé sur le clair */
-  --creme: #fff5ea;   /* parties claires, et texte posé sur le sombre */
+  --creme: #fff3e0;   /* fond */
+  --brun: #3a170b;    /* texte */
   --clic: #ff5b1f;    /* orange du logo : boutons importants */
-  --miel: #ffd49a;    /* deuxième couleur : petits titres, repères, partie des prix */
-  --carte: #3c2820;   /* fond des cartes et des champs */
+  --miel: #ffc774;    /* deuxième couleur : ouverture, prix, cartes (en plus clair) */
+  --terre: #9a3412;   /* miel très foncé : parties fortes, petits titres et liens */
 
   /* Rôles, calculés à partir des cinq couleurs */
-  --cream: var(--brun);
-  --ink: var(--creme);
-  --card: var(--carte);
-  --sand: var(--carte);
-  --accent: var(--miel);
-  --muted: color-mix(in srgb, var(--ink) 76%, var(--cream));
-  --line: color-mix(in srgb, var(--ink) 20%, var(--cream));
-  --clic-dark: color-mix(in srgb, var(--clic) 84%, var(--creme)); /* bouton orange survolé */
+  --cream: var(--creme);
+  --ink: var(--brun);
+  --card: color-mix(in srgb, var(--miel) 32%, var(--creme));
+  --sand: var(--card);
+  --accent: var(--terre);
+  --muted: color-mix(in srgb, var(--ink) 80%, var(--cream));
+  --line: color-mix(in srgb, var(--ink) 22%, var(--cream));
+  --clic-dark: color-mix(in srgb, var(--clic) 82%, var(--creme)); /* bouton orange survolé */
   --on-clic: var(--brun); /* texte posé sur l'orange */
 }
 
-/* Une partie claire dans une page sombre : tout ce qu'elle contient s'accorde tout seul. */
-.clair, .miel {
-  --cream: var(--creme);
-  --ink: var(--brun);
-  --accent: var(--brun);
-  --card: color-mix(in srgb, var(--miel) 35%, var(--creme));
+/* Parties de couleur : tout ce qu'elles contiennent s'accorde tout seul. */
+.clair, .miel, .terre {
   --sand: var(--card);
-  --muted: color-mix(in srgb, var(--ink) 78%, var(--cream));
+  --muted: color-mix(in srgb, var(--ink) 82%, var(--cream));
   --line: color-mix(in srgb, var(--ink) 24%, var(--cream));
-  /* Messages d'erreur, d'attente et de réussite : foncés sur le clair */
-  --color-red-300: #9b1c12;
-  --color-amber-200: #7a3f00;
-  --color-emerald-300: #0f5c3a;
   background: var(--cream);
   color: var(--ink);
 }
-.miel { --cream: var(--miel); }
+.clair { --cream: var(--creme); }
+.miel { --cream: var(--miel); --card: color-mix(in srgb, var(--creme) 55%, var(--miel)); }
+.terre { --cream: var(--terre); --ink: var(--creme); --accent: var(--miel); --card: color-mix(in srgb, var(--creme) 12%, var(--terre)); }
 
 /* Pages publiques des commerçants (/s, /reservation) : elles gardent leurs couleurs neutres, sans la palette de SiteClic. */
 body:has(> .site-client) {
@@ -49,8 +43,17 @@ body:has(> .site-client) {
   --on-clic: #0b0b0d;
   --card: #141417;
   --accent: var(--clic);
+  color-scheme: dark;
 }
+.site { color-scheme: dark; } /* les sites montrés dans l'appli s'affichent comme en ligne */
 .site-client { display: contents; }
+
+/* Messages d'erreur, d'attente et de réussite : foncés sur le clair, sauf sur les pages des commerçants. */
+body:not(:has(> .site-client)) {
+  --color-red-200: #9b1c12; --color-red-300: #9b1c12; --color-red-400: #9b1c12;
+  --color-amber-100: #7a3f00; --color-amber-200: #7a3f00; --color-amber-300: #7a3f00;
+  --color-emerald-300: #0f5c3a;
+}
 
 @theme inline {
   --color-cream: var(--cream);
@@ -62,7 +65,7 @@ body:has(> .site-client) {
   --color-clic-dark: var(--clic-dark);
   --color-onclic: var(--on-clic);
   --color-card: var(--card);
-  /* L'orange est réservé aux boutons : les petits textes et les contours « clic » prennent la couleur miel. */
+  /* L'orange est réservé aux boutons : les petits textes et les contours « clic » prennent la couleur terre cuite. */
   --text-color-clic: var(--accent);
   --border-color-clic: var(--accent);
   --font-sans: var(--font-inter);
@@ -83,7 +86,7 @@ h1.font-display, h2.font-display { text-wrap: balance; }
 body {
   background: var(--cream);
   color: var(--ink);
-  color-scheme: dark;
+  color-scheme: light;
   font-family: var(--font-inter), system-ui, sans-serif;
   -webkit-tap-highlight-color: transparent;
 }
@@ -101,8 +104,8 @@ h1.font-display em {
 }
 
 .grain {
-  background-image: radial-gradient(circle at 20% 10%, color-mix(in srgb, var(--clic) 12%, transparent), transparent 45%),
-    radial-gradient(circle at 90% 30%, color-mix(in srgb, var(--ink) 6%, transparent), transparent 40%);
+  background-image: radial-gradient(circle at 20% 10%, color-mix(in srgb, var(--miel) 40%, transparent), transparent 45%),
+    radial-gradient(circle at 90% 30%, color-mix(in srgb, var(--miel) 45%, transparent), transparent 45%);
 }
 
 @keyframes rise {
@@ -137,7 +140,7 @@ h1.font-display em {
 }
 
 /* Animations de réussite */
-@keyframes cel-veil { 0% { background: rgba(44,25,18,0); } 15%, 75% { background: rgba(44,25,18,.8); } 100% { background: rgba(44,25,18,0); } }
+@keyframes cel-veil { 0% { background: rgba(58,23,11,0); } 15%, 75% { background: rgba(58,23,11,.86); } 100% { background: rgba(58,23,11,0); } }
 .cel-veil { animation: cel-veil 2.6s ease forwards; backdrop-filter: blur(2px); }
 @keyframes cel-wave { 0% { transform: scale(.4); opacity: .9; } 100% { transform: scale(3.2); opacity: 0; } }
 .cel-wave { animation: cel-wave 1.4s cubic-bezier(.2,.7,.2,1) both; }
@@ -178,7 +181,7 @@ h1.font-display em {
 @keyframes wiz-pop { 0% { transform: scale(.96); } 100% { transform: scale(1); } }
 
 /* Écran d'attente pendant que l'IA crée le site */
-.gen-phone { position: relative; width: 210px; height: 370px; border-radius: 30px; padding: 10px; background: #000; box-shadow: 0 40px 80px -30px rgba(0,0,0,.8), 0 0 0 1px rgba(255,255,255,.08), 0 0 80px -10px color-mix(in srgb, var(--clic) 35%, transparent); }
+.gen-phone { position: relative; width: 210px; height: 370px; border-radius: 30px; padding: 10px; background: #000; box-shadow: 0 40px 80px -30px rgba(58,23,11,.5), 0 0 0 1px rgba(255,255,255,.08), 0 0 80px -10px color-mix(in srgb, var(--clic) 35%, transparent); }
 .gen-screen { position: relative; height: 100%; border-radius: 22px; overflow: hidden; transition: background 1.2s ease; }
 .gen-b { display: block; border-radius: 4px; opacity: 0; transform: translateY(10px); animation: gen-in .7s cubic-bezier(.2,.7,.2,1) forwards; }
 @keyframes gen-in { to { opacity: 1; transform: none; } }

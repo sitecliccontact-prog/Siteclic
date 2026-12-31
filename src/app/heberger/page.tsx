@@ -20,21 +20,21 @@ export default async function HostingShortcut() {
         <h1 className="font-display text-3xl font-extrabold tracking-[-0.03em]">Héberger mon site moi-même</h1>
         {!user ? (
           <>
-            <p className="mt-3 text-white/65">Connectez-vous d&apos;abord à votre compte SiteClic, puis rouvrez ce lien.</p>
+            <p className="mt-3 text-muted">Connectez-vous d&apos;abord à votre compte SiteClic, puis rouvrez ce lien.</p>
             <Link href="/connexion" className="mt-6 inline-block w-full rounded-full bg-[#ff5b1f] px-6 py-4 font-semibold text-onclic">Me connecter</Link>
           </>
         ) : !sites.length ? (
           <>
-            <p className="mt-3 text-white/65">Vous n&apos;avez pas encore de site. Créez-le d&apos;abord, puis revenez ici.</p>
+            <p className="mt-3 text-muted">Vous n&apos;avez pas encore de site. Créez-le d&apos;abord, puis revenez ici.</p>
             <Link href="/tableau-de-bord" className="mt-6 inline-block w-full rounded-full bg-[#ff5b1f] px-6 py-4 font-semibold text-onclic">Mes sites</Link>
           </>
         ) : (
           <>
-            <p className="mt-3 text-white/65">Quel site voulez-vous héberger ?</p>
+            <p className="mt-3 text-muted">Quel site voulez-vous héberger ?</p>
             <ul className="mt-6 space-y-2 text-left">
               {sites.map((s) => (
                 <li key={s.id}>
-                  <Link href={`/tableau-de-bord/sites/${s.id}/heberger`} className="block rounded-2xl border border-white/15 px-5 py-4 font-medium hover:border-clic">
+                  <Link href={`/tableau-de-bord/sites/${s.id}/heberger`} className="block rounded-2xl border border-ink/15 px-5 py-4 font-medium hover:border-clic">
                     {parseStoredContent(s.content)?.brand.name || s.name} →
                   </Link>
                 </li>

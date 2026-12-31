@@ -70,7 +70,7 @@ export function FloorEditor({ enabled, tables: initial, busy, onSave }: Props) {
             if (!enabled && (!tables.length || isSample)) { setTables(SAMPLE); setDraft(true); setDirty(true); return; }
             void onSave({ enabled: !enabled, tables }).then(() => setDirty(false));
           }}
-          className={`relative h-7 w-12 shrink-0 rounded-full transition ${enabled || draft ? "bg-clic" : "bg-white/15"}`}>
+          className={`relative h-7 w-12 shrink-0 rounded-full transition ${enabled || draft ? "bg-clic" : "bg-ink/15"}`}>
           <span className={`absolute top-1 h-5 w-5 rounded-full bg-white transition-all ${enabled || draft ? "left-6" : "left-1"}`} />
         </button>
       </div>
@@ -81,12 +81,12 @@ export function FloorEditor({ enabled, tables: initial, busy, onSave }: Props) {
           <p className="mb-2 text-xs text-muted">Faites glisser les tables du doigt. Touchez une table pour la modifier.</p>
           <div ref={box} onPointerMove={move} onPointerUp={() => { drag.current = null; }} onPointerLeave={() => { drag.current = null; }}
             className="relative aspect-[4/3] touch-none select-none overflow-hidden rounded-xl border border-line"
-            style={{ background: "radial-gradient(circle at 1px 1px, rgba(255,255,255,.12) 1px, transparent 0) 0 0/18px 18px, #141416" }}>
+            style={{ background: "radial-gradient(circle at 1px 1px, rgba(58,23,11,.18) 1px, transparent 0) 0 0/18px 18px, #ffe5bd" }}>
             {tables.map((t) => (
               <button key={t.id} type="button"
                 onPointerDown={(e) => { (e.target as HTMLElement).setPointerCapture?.(e.pointerId); drag.current = { id: t.id, moved: false }; setSel(t.id); }}
                 className={`absolute grid -translate-x-1/2 -translate-y-1/2 place-content-center border-2 text-center transition-colors ${SIZE[t.shape]} ${
-                  sel === t.id ? "border-clic bg-clic text-onclic shadow-[0_8px_24px_-6px_var(--clic)]" : "border-white/30 bg-[#232326] text-white"}`}
+                  sel === t.id ? "border-clic bg-clic text-onclic shadow-[0_8px_24px_-6px_var(--clic)]" : "border-ink/40 bg-cream text-ink"}`}
                 style={{ left: `${t.x}%`, top: `${t.y}%` }}>
                 <span className="text-xs font-semibold leading-none">{t.label}</span>
                 <span className="text-[9px] leading-tight opacity-70">{t.seats} pl.</span>

@@ -161,7 +161,7 @@ function ReviewReplyCard({ id, team }: P) {
       <textarea value={review} onChange={(e) => setReview(e.target.value)} rows={3} maxLength={3000} placeholder="Collez le texte de l'avis" className={`${input} mt-3`} />
       <div className="mt-2 flex gap-1">
         {[1, 2, 3, 4, 5].map((n) => (
-          <button key={n} type="button" onClick={() => setStars(n)} aria-label={`${n} étoiles`} className={`text-2xl ${n <= stars ? "text-clic" : "text-white/20"}`}>★</button>
+          <button key={n} type="button" onClick={() => setStars(n)} aria-label={`${n} étoiles`} className={`text-2xl ${n <= stars ? "text-clic" : "text-ink/25"}`}>★</button>
         ))}
       </div>
       <button type="button" disabled={working || review.trim().length < 3} onClick={go} className={`${primary} mt-2`}>{working ? "L'IA écrit…" : "Écrire la réponse"}</button>
@@ -342,7 +342,7 @@ function GoogleCard({ id, content, busy, team, onSaved }: P) {
     <Card option="google" team={team} hot={Boolean(s?.at)} title="Bien sortir sur Google"
       text="L'IA règle ce que Google lit sur votre site (titre, description, recherches des gens du coin comme « boulangerie Sanary ») et vous donne 3 conseils simples.">
       {s?.at && (
-        <div className="mt-3 rounded-xl bg-white/5 p-3 text-xs">
+        <div className="mt-3 rounded-xl bg-ink/5 p-3 text-xs">
           <p className="font-medium text-ink">{content.seo.title}</p>
           <p className="mt-1 text-muted">{content.seo.description}</p>
           <p className="mt-2 text-clic">{s.keywords.join(" · ")}</p>
@@ -370,7 +370,7 @@ function CopyLink({ url }: { url: string }) {
   const [copied, setCopied] = useState(false);
   return (
     <div className="mt-3 flex items-center gap-2">
-      <a href={url} target="_blank" rel="noreferrer" className="min-w-0 flex-1 truncate rounded-xl bg-white/5 px-3 py-2 text-sm text-clic underline">{url.replace(/^https?:\/\//, "")}</a>
+      <a href={url} target="_blank" rel="noreferrer" className="min-w-0 flex-1 truncate rounded-xl bg-ink/5 px-3 py-2 text-sm text-clic underline">{url.replace(/^https?:\/\//, "")}</a>
       <button type="button" onClick={() => { navigator.clipboard.writeText(url); setCopied(true); }} className={ghost}>{copied ? "Copié ✓" : "Copier"}</button>
     </div>
   );
@@ -629,7 +629,7 @@ function PhoneCard({ id, content, busy, save, team, onSaved }: P) {
       {ph.number ? (
         <p className="mt-3 rounded-xl bg-emerald-400/10 px-3 py-2 text-sm text-emerald-300">Votre numéro SiteClic : <b>{ph.number}</b>. Renvoyez votre ligne dessus (réglage « renvoi d&apos;appel » de votre box ou de votre téléphone).</p>
       ) : (
-        <p className="mt-3 rounded-xl bg-white/5 px-3 py-2 text-sm">Demandez l&apos;option : on vous attribue votre numéro sous 48 h.</p>
+        <p className="mt-3 rounded-xl bg-ink/5 px-3 py-2 text-sm">Demandez l&apos;option : on vous attribue votre numéro sous 48 h.</p>
       )}
       <input value={greeting} onChange={(e) => setGreeting(e.target.value)} maxLength={200} className={`${input} mt-3`} aria-label="Phrase d'accueil" />
       <Row><span className="text-sm">{ph.enabled ? "Le standard répond" : "Activer le standard"}</span>

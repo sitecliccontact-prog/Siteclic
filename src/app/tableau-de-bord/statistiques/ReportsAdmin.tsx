@@ -27,7 +27,7 @@ export function ReportsAdmin({ reports, incidents, ready }: { reports: ReportRow
         {ready && !rows.length && <p className="mt-3 text-sm text-muted">Aucun signalement pour l&apos;instant 👍</p>}
         <ul className="mt-3 space-y-2">
           {rows.map((r) => (
-            <li key={r.id} className={`rounded-2xl bg-white/5 p-3 ${r.status === "regle" ? "opacity-50" : ""}`}>
+            <li key={r.id} className={`rounded-2xl bg-ink/5 p-3 ${r.status === "regle" ? "opacity-50" : ""}`}>
               <div className="flex items-start justify-between gap-2">
                 <p className="text-xs text-muted">{ticket(r.id)} · {when(r.created_at)} · {r.site_name || r.email}</p>
                 {r.status === "regle"
@@ -47,10 +47,10 @@ export function ReportsAdmin({ reports, incidents, ready }: { reports: ReportRow
         {ready && !incidents.length && <p className="mt-3 text-sm text-muted">Aucune erreur 👍</p>}
         <ul className="mt-3 space-y-2">
           {incidents.map((i) => (
-            <li key={i.fingerprint} className="rounded-2xl bg-white/5 p-3">
+            <li key={i.fingerprint} className="rounded-2xl bg-ink/5 p-3">
               <div className="flex items-start justify-between gap-2">
                 <p className="min-w-0 break-words text-sm">{i.message}</p>
-                <span className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] ${i.times >= 3 ? "bg-red-500/15 text-red-300" : "bg-white/10 text-muted"}`}>{i.times}×</span>
+                <span className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] ${i.times >= 3 ? "bg-red-500/15 text-red-300" : "bg-ink/10 text-muted"}`}>{i.times}×</span>
               </div>
               <p className="mt-1 text-[11px] text-muted">{SOURCES[i.source] ?? i.source} · {i.path || "—"} · dernière fois {when(i.last_at)}</p>
             </li>
