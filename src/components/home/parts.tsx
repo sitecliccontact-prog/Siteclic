@@ -35,7 +35,7 @@ export function Footer() {
         <Logo />
         <nav aria-label="Informations" className="flex flex-wrap gap-x-5 [&_a]:py-2">
           <a href="mailto:siteclic.contact@gmail.com" className="hover:text-ink">siteclic.contact@gmail.com</a>
-          <Link href="/tarifs" className="hover:text-ink">Tarifs et questions</Link>
+          <Link href="/tarifs" className="hover:text-ink">Tarifs</Link>
           <Link href="/mentions-legales" className="hover:text-ink">Mentions légales</Link>
           <Link href="/confidentialite" className="hover:text-ink">Confidentialité</Link>
           <Link href="/cgv" className="hover:text-ink">Conditions de vente</Link>

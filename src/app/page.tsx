@@ -222,7 +222,7 @@ function FinalCta() {
       <div className="home-rise mx-auto flex max-w-6xl flex-col items-start justify-between gap-8 px-5 py-16 md:flex-row md:items-end md:py-24">
         <div>
           <h2 className="max-w-2xl font-display text-5xl font-bold leading-[.96] tracking-[-.035em] md:text-7xl">Votre commerce mérite d&apos;être&nbsp;vu.</h2>
-          <p className="mt-5 max-w-md text-lg">Voyez votre futur site dans quelques minutes, sans payer.</p>
+          <p className="mt-5 text-lg">Voyez votre futur site dans quelques minutes, sans payer.</p>
         </div>
         <Link href="/inscription" className="press shrink-0 rounded-full bg-onclic px-10 py-4 text-lg font-semibold text-white hover:bg-black focus-visible:outline-onclic">
           Créer mon site

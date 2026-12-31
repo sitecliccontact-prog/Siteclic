@@ -144,7 +144,7 @@ export function SimplePricing({ trialPass }: { trialPass?: boolean }) {
       <h2 className="font-display text-[clamp(2.1rem,9.7vw,2.6rem)] font-bold leading-[1.02] tracking-[-.035em] md:text-6xl">
         <span className="whitespace-nowrap">{OFFERS[0].price}</span> pour créer votre site, puis <span className="whitespace-nowrap">{PLANS[0].month}</span> par mois.
       </h2>
-      <p className="mt-4 max-w-lg text-[1.0625rem] leading-relaxed text-cream/75 md:text-lg">
+      <p className="mt-4 text-[1.0625rem] leading-relaxed text-cream/75 md:text-lg">
         Vous ne payez que pour le mettre en ligne. Sans engagement{trialPass ? <>, ou un essai complet pour {TRIAL_PASS.price}</> : null}.
       </p>
       <dl className="mt-5 md:mt-10">
