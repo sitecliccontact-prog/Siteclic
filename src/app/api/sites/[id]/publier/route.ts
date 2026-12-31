@@ -1,11 +1,12 @@
 import { revalidatePath } from "next/cache";
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
 import { parseStoredContent } from "@/lib/site/schema";
 import { publicPath, slugify } from "@/lib/site/slug";
 import { requireSubscription } from "@/lib/billing/guard";
 import { verifiedCustomerOf } from "@/lib/billing/stripe";
 import { createClient } from "@/lib/supabase/server";
 import { freePublishAllowed } from "@/lib/app-settings";
+import { pingIndexNow } from "@/lib/indexnow";
 import { deployToNetlify, HostingError, type Hosting } from "@/lib/hosting/netlify";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
@@ -61,6 +62,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
       .eq("id", id);
     if (!error) {
       revalidatePath(publicPath(slug));
+      after(() => pingIndexNow(slug)); // après la réponse : ne ralentit pas la mise en ligne
       // Site hébergé chez le client (Netlify) : on y envoie aussi les modifications.
       const mirror = request.headers.get("x-siteclic-sans-miroir") ? null : await updateSelfHosted(request, supabase, id, slug);
       return NextResponse.json({ slug, path: publicPath(slug), publishedAt: now, ...(mirror ? { selfHosted: mirror } : {}) });
