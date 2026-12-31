@@ -93,7 +93,7 @@ export function AccountPanel({ email, emailNotify, emailReady, shopName }: { ema
             <span className={`absolute top-1 h-6 w-6 rounded-full bg-white shadow transition-all ${on ? "left-7" : "left-1"}`} />
           </button>
         </div>
-        {!emailReady && <p className="mt-3 text-xs text-muted/80">Les premiers e-mails partiront dès que SiteClic aura branché son adresse d&apos;envoi.</p>}
+        {!emailReady && <p className="mt-3 text-xs text-muted">Les premiers e-mails partiront dès que SiteClic aura branché son adresse d&apos;envoi.</p>}
         {note && <p className="mt-3 text-sm text-ink/80">{note}</p>}
       </div>
 

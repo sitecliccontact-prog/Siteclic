@@ -168,7 +168,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
       )}
 
       <button type="submit" disabled={loading}
-        className="w-full rounded-full bg-ink py-3.5 font-medium text-cream transition hover:bg-white disabled:opacity-60">
+        className="w-full rounded-full bg-clic py-3.5 font-semibold text-onclic transition hover:bg-clic-dark disabled:opacity-60">
         {loading ? "Un instant…" : isSignup ? "Créer mon compte" : "Me connecter"}
       </button>
       {!isSignup && (
@@ -195,7 +195,7 @@ export function AuthForm({ mode }: { mode: Mode }) {
 }
 
 export const inputCls =
-  "w-full rounded-2xl border border-line bg-card px-4 py-3.5 text-base outline-none transition placeholder:text-muted/60 focus:border-ink focus:ring-4 focus:ring-ink/5";
+  "w-full rounded-2xl border border-line bg-card px-4 py-3.5 text-base outline-none transition placeholder:text-muted focus:border-ink focus:ring-4 focus:ring-ink/5";
 
 export function Field({ label, htmlFor, hint, children }: { label: string; htmlFor: string; hint?: React.ReactNode; children: React.ReactNode }) {
   return (

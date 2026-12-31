@@ -62,7 +62,7 @@ export function ImportForm() {
           value={url}
           onChange={(e) => setUrl(e.target.value)}
           placeholder="www.mon-commerce.fr"
-          className="w-full rounded-2xl border border-line bg-card px-4 py-4 text-lg outline-none transition placeholder:text-muted/50 focus:border-ink/60 focus:ring-4 focus:ring-ink/5"
+          className="w-full rounded-2xl border border-line bg-card px-4 py-4 text-lg outline-none transition placeholder:text-muted focus:border-ink/60 focus:ring-4 focus:ring-ink/5"
         />
       </label>
       {error && <p role="alert" className="mt-5 rounded-2xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-300">{error}</p>}

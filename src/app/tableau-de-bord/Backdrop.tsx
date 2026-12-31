@@ -10,13 +10,13 @@ export function Backdrop() {
       <div className="absolute -right-[20%] -top-[30%] h-[900px] w-[900px] rounded-full opacity-70 sm:right-[-6%]"
         style={{ background: "radial-gradient(closest-side, rgba(255,91,31,.28), rgba(255,91,31,.08) 45%, transparent 72%)" }} />
       <div className="absolute -left-[30%] top-[10%] h-[600px] w-[600px] rounded-full"
-        style={{ background: "radial-gradient(closest-side, rgba(245,244,240,.05), transparent 70%)" }} />
+        style={{ background: "radial-gradient(closest-side, rgba(255,212,154,.07), transparent 70%)" }} />
 
       {/* Ondes autour du point de clic */}
       <div className="absolute right-[-300px] top-[-180px] h-[620px] w-[620px] sm:right-[4%] sm:top-[-160px]">
         <svg viewBox="0 0 620 620" className="absolute inset-0 h-full w-full">
           {[70, 120, 175, 235, 300].map((r, i) => (
-            <circle key={r} cx="310" cy="310" r={r} fill="none" stroke="#f5f4f0" strokeOpacity={0.11 - i * 0.018} strokeWidth="1" />
+            <circle key={r} cx="310" cy="310" r={r} fill="none" stroke="#fff5ea" strokeOpacity={0.11 - i * 0.018} strokeWidth="1" />
           ))}
         </svg>
         <span className="ripple absolute left-1/2 top-1/2 h-[140px] w-[140px] -translate-x-1/2 -translate-y-1/2 rounded-full border border-clic/60" />

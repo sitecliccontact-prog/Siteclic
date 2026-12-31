@@ -19,7 +19,7 @@ export function Questions({ items }: { items: [string, string][] }) {
         <details key={q} className="group">
           <summary className="flex cursor-pointer list-none items-start justify-between gap-4 py-5 font-display text-xl font-medium leading-snug [&::-webkit-details-marker]:hidden">
             {q.replace(/ \?$/, "\u00a0?")}
-            <span aria-hidden="true" className="text-2xl leading-none text-clic group-open:rotate-45">+</span>
+            <span aria-hidden="true" className="text-2xl leading-none text-[var(--accent)] group-open:rotate-45">+</span>
           </summary>
           <p className="pb-5 text-[1.0625rem] leading-relaxed text-ink/80">{a}</p>
         </details>

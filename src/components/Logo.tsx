@@ -15,7 +15,7 @@ export function Logo() {
     <Link href="/" className="flex items-center gap-2.5" aria-label="SiteClic, accueil">
       <LogoMark />
       <span className="font-display text-[1.35rem] font-semibold tracking-tight">
-        Site<span className="text-clic">Clic</span>
+        Site<span className="text-[var(--clic)]">Clic</span>
       </span>
     </Link>
   );

@@ -69,7 +69,7 @@ export default async function PrintMenuPage({ params, searchParams }: Props) {
   } as CSSProperties;
 
   return (
-    <main className="min-h-dvh bg-[#0b0b0d] px-4 py-6 text-[#f5f4f0] print:bg-white print:p-0">
+    <main className="min-h-dvh bg-cream px-4 py-6 text-ink print:bg-white print:p-0">
       <style>{CSS}</style>
       <div className="mx-auto max-w-[210mm]">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3 print:hidden">
@@ -142,7 +142,7 @@ export default async function PrintMenuPage({ params, searchParams }: Props) {
           </article>
         )}
 
-        <p className="mt-4 text-center text-xs leading-relaxed text-white/50 print:hidden">
+        <p className="mt-4 text-center text-xs leading-relaxed text-white/65 print:hidden">
           Sur téléphone : « Imprimer », puis choisissez votre imprimante ou « Enregistrer au format PDF » pour l&apos;envoyer chez l&apos;imprimeur.
           La carte reprend toujours celle de votre site : changez un prix dans l&apos;éditeur, elle est à jour.
         </p>

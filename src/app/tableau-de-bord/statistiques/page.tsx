@@ -150,7 +150,7 @@ function Tile({ n, label, sub, hot }: { n: string; label: string; sub?: string; 
     <div className={`rounded-2xl border p-4 ${hot ? "border-clic/50 bg-clic/10" : "border-line bg-card"}`}>
       <p className={`font-display text-2xl font-semibold sm:text-3xl ${hot ? "text-clic" : ""}`}>{n}</p>
       <p className="text-xs text-muted">{label}</p>
-      {sub && <p className="mt-0.5 text-[11px] text-muted/70">{sub}</p>}
+      {sub && <p className="mt-0.5 text-[11px] text-muted">{sub}</p>}
     </div>
   );
 }

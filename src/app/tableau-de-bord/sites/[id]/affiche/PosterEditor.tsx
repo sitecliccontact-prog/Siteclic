@@ -48,7 +48,7 @@ export function PosterEditor({ id, brand, tagline, address, photo, qr, ideas, pa
     </article>
   );
   return (
-    <main className="min-h-dvh bg-[#0b0b0d] px-4 py-6 text-[#f5f4f0] print:bg-white print:p-0">
+    <main className="min-h-dvh bg-cream px-4 py-6 text-ink print:bg-white print:p-0">
       <style>{CSS(format)}</style>
       <div className="mx-auto max-w-[210mm]">
         <div className="mb-4 space-y-3 print:hidden">
@@ -69,7 +69,7 @@ export function PosterEditor({ id, brand, tagline, address, photo, qr, ideas, pa
           </div>
         </div>
         <div className={`sheet is-${format}`}>{format === "a5" ? <>{one}{one}</> : one}</div>
-        <p className="mt-4 text-center text-xs text-white/50 print:hidden">Sur téléphone : « Imprimer », puis votre imprimante ou « Enregistrer au format PDF » pour l&apos;imprimeur.</p>
+        <p className="mt-4 text-center text-xs text-white/65 print:hidden">Sur téléphone : « Imprimer », puis votre imprimante ou « Enregistrer au format PDF » pour l&apos;imprimeur.</p>
       </div>
     </main>
   );

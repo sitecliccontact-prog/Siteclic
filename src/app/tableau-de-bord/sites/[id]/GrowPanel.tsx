@@ -231,7 +231,7 @@ function VideoProgress({ at, step, position, done }: { at: string; step: "queue"
   const R = 52, C = 2 * Math.PI * R;
 
   return (
-    <div className="relative mt-3 overflow-hidden rounded-2xl border border-clic/30 bg-[#0b0b0d] p-4 text-white" role="status" aria-live="polite">
+    <div className="relative mt-3 overflow-hidden rounded-2xl border border-clic/30 bg-cream p-4 text-white" role="status" aria-live="polite">
       <style>{`
         @keyframes vp-scan { 0% { transform: translateX(-120%) skewX(-12deg); } 100% { transform: translateX(420%) skewX(-12deg); } }
         @keyframes vp-glow { 0%,100% { opacity: .55; } 50% { opacity: 1; } }
@@ -258,7 +258,7 @@ function VideoProgress({ at, step, position, done }: { at: string; step: "queue"
         </svg>
         <div className="relative overflow-hidden text-center">
           <p className="text-4xl font-semibold tabular-nums tracking-tight">{pct}<span className="text-lg text-white/60">%</span></p>
-          <p className="mt-0.5 text-[10px] uppercase tracking-[0.2em] text-white/50">{done ? "Terminé" : step === "queue" ? "En attente" : step === "store" ? "Rangement" : "Tournage"}</p>
+          <p className="mt-0.5 text-[10px] uppercase tracking-[0.2em] text-white/65">{done ? "Terminé" : step === "queue" ? "En attente" : step === "store" ? "Rangement" : "Tournage"}</p>
         </div>
       </div>
 
@@ -276,14 +276,14 @@ function VideoProgress({ at, step, position, done }: { at: string; step: "queue"
       <ul className="relative mt-4 space-y-2">
         {steps.map((s) => (
           <li key={s.label} className={`flex items-center gap-2.5 text-xs transition-opacity duration-500 ${s.on ? "opacity-100" : "opacity-35"}`}>
-            <span className={`grid h-5 w-5 shrink-0 place-items-center rounded-full border text-[10px] ${s.ok ? "border-clic bg-clic text-onclic" : s.on ? "border-clic text-clic" : "border-white/25 text-white/40"}`}>
+            <span className={`grid h-5 w-5 shrink-0 place-items-center rounded-full border text-[10px] ${s.ok ? "border-clic bg-clic text-onclic" : s.on ? "border-clic text-clic" : "border-white/25 text-white/65"}`}>
               {s.ok ? "✓" : s.on ? <span className="vp-anim h-1.5 w-1.5 rounded-full bg-clic" style={{ animation: "vp-glow 1s ease-in-out infinite" }} /> : ""}
             </span>
             <span className={s.ok ? "text-white/60" : "text-white"}>{s.label}</span>
           </li>
         ))}
       </ul>
-      {!done && <p className="relative mt-4 text-center text-[11px] text-white/45">Vous pouvez continuer à modifier votre site pendant ce temps.</p>}
+      {!done && <p className="relative mt-4 text-center text-[11px] text-white/65">Vous pouvez continuer à modifier votre site pendant ce temps.</p>}
     </div>
   );
 }

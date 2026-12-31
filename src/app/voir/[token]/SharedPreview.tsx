@@ -75,7 +75,7 @@ export function SharedPreview({ token, initial }: { token: string; initial: Site
       )}
       {want && (
         <div role="dialog" aria-modal="true" aria-label="Je veux ce site"
-          className="fixed inset-x-0 bottom-0 z-[70] rounded-t-3xl border-t border-white/10 bg-[#0b0b0d] p-6 text-[#f5f4f0] shadow-[0_-20px_60px_-20px_rgba(0,0,0,.7)] sm:inset-x-auto sm:right-4 sm:bottom-4 sm:w-[400px] sm:rounded-3xl sm:border">
+          className="fixed inset-x-0 bottom-0 z-[70] rounded-t-3xl border-t border-white/10 bg-cream p-6 text-ink shadow-[0_-20px_60px_-20px_rgba(0,0,0,.7)] sm:inset-x-auto sm:right-4 sm:bottom-4 sm:w-[400px] sm:rounded-3xl sm:border">
           <button type="button" onClick={() => setWant("")} aria-label="Fermer" className="absolute right-4 top-4 h-9 w-9 rounded-full border border-white/15 text-lg">×</button>
           {want === "sent" ? (
             <>
@@ -87,9 +87,9 @@ export function SharedPreview({ token, initial }: { token: string; initial: Site
               <p className="text-2xl font-semibold tracking-tight">Ce site vous plaît ?</p>
               <p className="mt-2 text-sm text-[#c9c8c3]">Laissez votre numéro : on vous rappelle pour le mettre en ligne à votre nom. {OFFERS[0].price} pour le site, puis {HOSTING.month} par mois.</p>
               <input value={wName} onChange={(e) => setWName(e.target.value)} maxLength={60} placeholder="Votre prénom" autoComplete="given-name"
-                className="mt-4 w-full rounded-2xl border border-white/15 bg-white/5 px-4 py-3 text-[#f5f4f0] placeholder:text-[#77767a]" />
+                className="mt-4 w-full rounded-2xl border border-white/15 bg-white/5 px-4 py-3 text-ink placeholder:text-muted" />
               <input value={wPhone} onChange={(e) => setWPhone(e.target.value)} inputMode="tel" placeholder="Votre téléphone" autoComplete="tel"
-                className="mt-2 w-full rounded-2xl border border-white/15 bg-white/5 px-4 py-3 text-[#f5f4f0] placeholder:text-[#77767a]" />
+                className="mt-2 w-full rounded-2xl border border-white/15 bg-white/5 px-4 py-3 text-ink placeholder:text-muted" />
               {wErr && <p className="mt-2 text-sm text-red-400">{wErr}</p>}
               <button type="button" disabled={wBusy || wPhone.replace(/\D/g, "").length < 9} onClick={sendWant}
                 className="mt-4 w-full rounded-full bg-[#ff5b1f] px-5 py-3.5 font-semibold text-onclic disabled:opacity-50">{wBusy ? "Envoi…" : "Rappelez-moi"}</button>
@@ -100,14 +100,14 @@ export function SharedPreview({ token, initial }: { token: string; initial: Site
 
       {!open && (
         <button type="button" onClick={() => setOpen(true)}
-          className="fixed bottom-24 right-4 z-[60] flex items-center gap-2 rounded-full bg-[#0b0b0d] px-5 py-3 text-sm font-semibold text-[#f5f4f0] shadow-[0_12px_40px_-10px_rgba(0,0,0,.6)] ring-1 ring-white/15">
+          className="fixed bottom-24 right-4 z-[60] flex items-center gap-2 rounded-full bg-cream px-5 py-3 text-sm font-semibold text-ink shadow-[0_12px_40px_-10px_rgba(0,0,0,.6)] ring-1 ring-white/15">
           <span className="inline-block h-2.5 w-2.5 rounded-full bg-[#ff5b1f]" /> Personnaliser
         </button>
       )}
 
       {open && (
         <div role="dialog" aria-label="Personnaliser le site"
-          className="fixed inset-x-0 bottom-0 z-[60] flex max-h-[72dvh] flex-col rounded-t-3xl border-t border-white/10 bg-[#0b0b0d] text-ink shadow-[0_-20px_60px_-20px_rgba(0,0,0,.7)] sm:inset-x-auto sm:right-4 sm:bottom-4 sm:w-[400px] sm:rounded-3xl sm:border">
+          className="fixed inset-x-0 bottom-0 z-[60] flex max-h-[72dvh] flex-col rounded-t-3xl border-t border-white/10 bg-cream text-ink shadow-[0_-20px_60px_-20px_rgba(0,0,0,.7)] sm:inset-x-auto sm:right-4 sm:bottom-4 sm:w-[400px] sm:rounded-3xl sm:border">
           <div className="flex items-start justify-between gap-3 px-5 pt-4">
             <div>
               <p className="text-base font-semibold">Personnaliser</p>

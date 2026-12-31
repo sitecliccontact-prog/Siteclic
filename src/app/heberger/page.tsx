@@ -15,7 +15,7 @@ export default async function HostingShortcut() {
   if (user && sites.length === 1) redirect(`/tableau-de-bord/sites/${sites[0].id}/heberger`);
 
   return (
-    <main className="grid min-h-dvh place-items-center bg-[#0b0b0d] px-5 py-10 text-[#f5f4f0]">
+    <main className="grid min-h-dvh place-items-center bg-cream px-5 py-10 text-ink">
       <div className="w-full max-w-md text-center">
         <h1 className="font-display text-3xl font-extrabold tracking-[-0.03em]">Héberger mon site moi-même</h1>
         {!user ? (
@@ -34,7 +34,7 @@ export default async function HostingShortcut() {
             <ul className="mt-6 space-y-2 text-left">
               {sites.map((s) => (
                 <li key={s.id}>
-                  <Link href={`/tableau-de-bord/sites/${s.id}/heberger`} className="block rounded-2xl border border-white/15 px-5 py-4 font-medium hover:border-[#ff5b1f]">
+                  <Link href={`/tableau-de-bord/sites/${s.id}/heberger`} className="block rounded-2xl border border-white/15 px-5 py-4 font-medium hover:border-clic">
                     {parseStoredContent(s.content)?.brand.name || s.name} →
                   </Link>
                 </li>

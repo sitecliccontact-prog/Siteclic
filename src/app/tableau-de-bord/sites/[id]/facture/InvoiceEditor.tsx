@@ -24,7 +24,7 @@ export function InvoiceEditor({ id, seller, buyer: b0, line }: { id: string; sel
   const set = (k: number, patch: Partial<Line>) => setLines((l) => l.map((x, i) => (i === k ? { ...x, ...patch } : x)));
   const missing = !seller.siret;
   return (
-    <main className="min-h-dvh bg-[#0b0b0d] px-4 py-6 print:bg-white print:p-0">
+    <main className="min-h-dvh bg-cream px-4 py-6 print:bg-white print:p-0">
       <style>{"@page{size:A4;margin:14mm}@media print{body>*:not(main){display:none!important}html,body{background:#fff!important}}"}</style>
       <div className="mx-auto max-w-[210mm]">
         <div className="mb-4 flex items-center justify-between print:hidden">
@@ -50,14 +50,14 @@ export function InvoiceEditor({ id, seller, buyer: b0, line }: { id: string; sel
             </div>
           </div>
           <div className="mt-8 rounded-lg bg-black/[.03] p-4 text-sm print:bg-transparent print:p-0">
-            <p className="mb-1 text-xs font-semibold uppercase tracking-widest text-black/50">Client</p>
+            <p className="mb-1 text-xs font-semibold uppercase tracking-widest text-black/65">Client</p>
             <input value={buyer.company} onChange={(e) => setBuyer({ ...buyer, company: e.target.value })} placeholder="Entreprise" className={`${field} font-semibold`} />
             <input value={buyer.contact} onChange={(e) => setBuyer({ ...buyer, contact: e.target.value })} placeholder="À l'attention de" className={field} />
             <input value={buyer.address} onChange={(e) => setBuyer({ ...buyer, address: e.target.value })} placeholder="Adresse" className={field} />
             <input value={buyer.siret} onChange={(e) => setBuyer({ ...buyer, siret: e.target.value })} placeholder="SIRET du client (facultatif)" className={field} />
           </div>
           <table className="mt-8 w-full text-sm">
-            <thead><tr className="border-b border-black/20 text-left text-xs uppercase tracking-widest text-black/50"><th className="py-2">Désignation</th><th className="w-16 py-2 text-right">Qté</th><th className="w-28 py-2 text-right">Prix TTC</th><th className="w-28 py-2 text-right">Total</th></tr></thead>
+            <thead><tr className="border-b border-black/20 text-left text-xs uppercase tracking-widest text-black/65"><th className="py-2">Désignation</th><th className="w-16 py-2 text-right">Qté</th><th className="w-28 py-2 text-right">Prix TTC</th><th className="w-28 py-2 text-right">Total</th></tr></thead>
             <tbody>
               {lines.map((l, k) => (
                 <tr key={k} className="border-b border-black/10">
@@ -69,7 +69,7 @@ export function InvoiceEditor({ id, seller, buyer: b0, line }: { id: string; sel
               ))}
             </tbody>
           </table>
-          <button type="button" onClick={() => setLines((l) => [...l, { label: "", qty: 1, price: "" }])} className="mt-2 text-sm text-black/50 underline print:hidden">+ Une ligne</button>
+          <button type="button" onClick={() => setLines((l) => [...l, { label: "", qty: 1, price: "" }])} className="mt-2 text-sm text-black/65 underline print:hidden">+ Une ligne</button>
           <div className="mt-6 ml-auto w-64 space-y-1 text-sm">
             <div className="flex justify-between print:hidden"><span>TVA</span>
               <select value={rate} onChange={(e) => setRate(Number(e.target.value))} className="rounded border border-black/10 px-1"><option value={0}>Non applicable</option><option value={5.5}>5,5 %</option><option value={10}>10 %</option><option value={20}>20 %</option></select>
