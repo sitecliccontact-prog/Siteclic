@@ -14,6 +14,8 @@ export async function GET(request: Request) {
     if (error && next === "/nouveau-mot-de-passe") {
       return NextResponse.redirect(`${origin}/mot-de-passe-oublie?lien=expire`);
     }
+    // Changement d'e-mail : le lien a déjà fait son travail, même ouvert sur un autre appareil.
+    if (error && next === "/tableau-de-bord/compte") return NextResponse.redirect(`${origin}${next}`);
     if (error) return NextResponse.redirect(`${origin}/connexion?raison=lien-expire`);
   }
   return NextResponse.redirect(`${origin}${next}`);

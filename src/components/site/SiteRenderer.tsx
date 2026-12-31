@@ -27,6 +27,7 @@ import { payRule } from "@/lib/site/pay-rule";
 import { LANG_NAMES, tr, type Lang } from "@/lib/site/i18n";
 import { parseDays } from "@/lib/site/open-now";
 import { BackToTop } from "./BackToTop";
+import { tradeOf } from "@/app/tableau-de-bord/sites/[id]/option-trades";
 import { formatPhone } from "@/lib/site/phone-format";
 import { responsive } from "@/lib/site/photo-sizes";
 
@@ -236,6 +237,7 @@ export function SiteRenderer({ content, credit = false, slug, siteId, lang = "fr
         {ctaLabel && <a href={ctaHref} className="s-btn s-btn-line s-btn-sm">{ctaLabel}</a>}
       </header>
 
+      <main>
       {notice && (
         <div className="s-notice" role="status"><span className="s-live" aria-hidden />{notice.text}</div>
       )}
@@ -1008,6 +1010,7 @@ export function SiteRenderer({ content, credit = false, slug, siteId, lang = "fr
           {slug && <ShareButton brand={brand.name} lang={lang} className="s-link s-gift-link s-share" />}
         </div>
       </section>
+      </main>
 
       <footer className="s-footer">
         <div className="s-wrap">
@@ -1046,7 +1049,9 @@ export function SiteRenderer({ content, credit = false, slug, siteId, lang = "fr
         <div className="s-dock">
           {dockMain && <a href={dockMain.href} className="s-dock-main">{T(dockMain.label)}</a>}
           {phoneHref && <a href={phoneHref} className={dockMain ? "" : "s-dock-main"}>{T("Appeler")}</a>}
-          {mapsHref && <a href={mapsHref} target="_blank" rel="noreferrer">{T("Itinéraire")}</a>}
+          {/* Jury n°60 : réservation ET commande à emporter : les deux dans la barre (l'itinéraire reste dans « Infos pratiques »). */}
+          {ordering && dockMain?.href !== "#commander" ? <a href="#commander">{T("Commander")}</a>
+            : mapsHref && <a href={mapsHref} target="_blank" rel="noreferrer">{T("Itinéraire")}</a>}
         </div>
       )}
 
@@ -1064,15 +1069,25 @@ export function SiteRenderer({ content, credit = false, slug, siteId, lang = "fr
       {asking && <RequestDialog slug={slug} brand={brand.name} content={content} lang={lang} />}
       {gift && <GiftDialog slug={slug} brand={brand.name} amounts={gift.amounts} lang={lang} />}
       {(content.assistant?.enabled || booking) && (
-        <AssistantWidget demo={!slug && !siteId} slug={slug} siteId={siteId} brand={brand.name} booking={booking} special={Boolean(special)}
+        <AssistantWidget appts={Boolean(appts)} demo={!slug && !siteId} slug={slug} siteId={siteId} brand={brand.name} booking={booking} special={Boolean(special)}
           launcher={content.assistant?.enabled ?? false} voiceKind={content.assistant?.voice ?? "femme"} lang={lang} />
       )}
-      {booking && <BookingDialog demo={!slug && !siteId} slug={slug} brand={brand.name} phone={phoneShown} phoneHref={phoneHref}
+      {booking && <BookingDialog hint={BOOKING_HINT[tradeOf(content) ?? "resto"]} demo={!slug && !siteId} slug={slug} brand={brand.name} phone={phoneShown} phoneHref={phoneHref}
         floor={siteFloor(content)} guarantee={payRule(content, !slug)} fullDay={content.waitlist?.fullDay || ""} lang={lang} reminders={Boolean(content.reminders?.enabled)}
         hours={{ hours: content.hours, specialHours: content.specialHours, notice: content.notice, booking: content.booking }} />}
     </div>
   );
 }
+
+/** Jury n°62 : l'exemple du champ « Message » suit le métier. */
+const BOOKING_HINT: Record<string, { fr: string; en: string } | undefined> = {
+  loisirs: { fr: "Anniversaire, nombre d'enfants, première fois…", en: "Birthday, number of children, first time…" },
+  hebergement: { fr: "Heure d'arrivée, lit bébé, animal…", en: "Arrival time, baby cot, pet…" },
+  beaute: { fr: "Première visite, demande particulière…", en: "First visit, special request…" },
+  artisan: { fr: "Votre projet en quelques mots…", en: "Your project in a few words…" },
+  boutique: { fr: "Une question, une demande particulière…", en: "A question, a special request…" },
+  fleuriste: { fr: "Une question, une demande particulière…", en: "A question, a special request…" },
+};
 
 /** Lien WhatsApp à partir d'un numéro français (06…, +33 6…) ou international. */
 function whatsappUrl(raw: string | undefined, brand: string, lang: Lang) {

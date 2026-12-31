@@ -25,7 +25,7 @@ function nextDays(open: number[], n = 14) {
   }
   return out;
 }
-const dayChip = (iso: string, en = false) => {
+export const dayChip = (iso: string, en = false) => {
   const d = new Date(`${iso}T12:00:00Z`);
   const loc = en ? "en-GB" : "fr-FR";
   return {

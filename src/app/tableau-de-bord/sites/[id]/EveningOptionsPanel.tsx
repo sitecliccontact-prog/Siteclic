@@ -155,12 +155,16 @@ function PayTableCard({ id, content, busy, save, team }: P) {
 
 function TipsCard({ id, content, busy, save, team }: P) {
   const on = content.tips?.enabled ?? false;
-  const [text, setText] = useState(content.tips?.text || "Merci ! Le pourboire est partagé entre toute l'équipe.");
+  const [text, setText] = useState(content.tips?.text || "Merci pour l'équipe !");
   const slug = useSlug(id);
   return (
     <Card option="pourboires" team={team} hot={on} title="Pourboires en ligne pour l'équipe"
       text="Plus personne n'a de monnaie : vos clients laissent un pourboire par carte en scannant un code (sur la table, au comptoir, sur le ticket). Avec « Payer l'addition », le pourboire est proposé au moment de payer.">
-      <input value={text} onChange={(e) => setText(e.target.value)} maxLength={160} className={`${input} mt-3`} aria-label="Petit mot" />
+      <input value={text} onChange={(e) => setText(e.target.value)} maxLength={160} className={`${input} mt-3`} aria-label="Petit mot affiché aux clients" />
+      <Muted>Ce petit mot s&apos;affiche au moment du pourboire. Écrivez ce qui est vrai chez vous.</Muted>
+      {on && text.trim() !== (content.tips?.text ?? "") && (
+        <button type="button" disabled={busy} onClick={() => save({ tips: { enabled: true, text: text.trim() } }, "Petit mot enregistré ✓")} className={`${ghost} mt-2 w-full`}>Enregistrer ce petit mot</button>
+      )}
       <Row><span className="text-sm">{on ? "Activé" : "Activer"}</span>
         <Toggle on={on} label="Pourboires" disabled={busy} onClick={() => save({ tips: { enabled: !on, text: text.trim() } }, on ? "Pourboires coupés." : "Pourboires en ligne activés ✓")} /></Row>
       {on && slug && !content.payTable?.enabled && <a href={`/tableau-de-bord/sites/${id}/codes-tables`} className={`${ghost} mt-3 block text-center`}>🖨 Imprimer le code « pourboire »</a>}

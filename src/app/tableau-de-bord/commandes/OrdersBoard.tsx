@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { celebrate } from "@/components/Celebration";
 
@@ -46,9 +46,16 @@ export function OrdersBoard({ orders, gifts, multiSite }: { orders: Order[]; gif
   useEffect(() => setList(orders), [orders]);
   useEffect(() => setCards(gifts), [gifts]);
   useEffect(() => {
-    const t = setInterval(() => { if (document.visibilityState === "visible") router.refresh(); }, 30_000);
+    let seen = Date.now();
+    let turn = 0;
+    const t = setInterval(() => {
+      if (document.visibilityState === "visible") { seen = Date.now(); router.refresh(); return; }
+      // Page en arrière-plan : une fois par minute, pendant 4 heures (pour sonner quand même).
+      if (++turn % 2 === 0 && Date.now() - seen < 4 * 3600_000) router.refresh();
+    }, 30_000);
     return () => clearInterval(t);
   }, [router]);
+  const sound = useOrderBell(orders);
 
   async function setStatus(o: Order, status: Order["status"]) {
     setErr("");
@@ -77,6 +84,11 @@ export function OrdersBoard({ orders, gifts, multiSite }: { orders: Order[]; gif
         <Stat n={euros(todayTotal)} label={todayOrders.length ? `${todayOrders.length} commande${todayOrders.length > 1 ? "s" : ""} aujourd'hui` : "aujourd'hui"} />
         <Stat n={String(cards.filter((g) => !g.used).length)} label="cartes cadeaux" />
       </div>
+      <button type="button" role="switch" aria-checked={sound.on} onClick={sound.toggle}
+        className="!mt-3 inline-flex items-center gap-2 rounded-full border border-line px-4 py-2 text-sm text-muted hover:text-ink">
+        <span className={`h-2 w-2 rounded-full ${sound.on ? "bg-emerald-400" : "bg-white/25"}`} />
+        {sound.on ? "Son activé à chaque commande" : "Activer le son à chaque commande"}
+      </button>
       {err && <p className="text-sm text-red-400">{err}</p>}
       {cancelled && (
         <div role="status" className="rounded-2xl border border-line bg-card p-4 text-sm">
@@ -123,6 +135,79 @@ export function OrdersBoard({ orders, gifts, multiSite }: { orders: Order[]; gif
       )}
     </div>
   );
+}
+
+/** Jury n°28 : petit son + titre de l'onglet qui clignote à l'arrivée d'une commande (tablette ouverte en cuisine). */
+function useOrderBell(orders: Order[]) {
+  const [on, setOn] = useState(false);
+  const known = useRef<Set<string> | null>(null);
+  const audio = useRef<AudioContext | null>(null);
+  const blink = useRef<{ stop: () => void; n: number } | null>(null);
+
+  function ring() {
+    try {
+      const ctx = (audio.current ??= new AudioContext());
+      void ctx.resume();
+      [[880, 0], [1174, 0.18], [880, 0.5], [1174, 0.68]].forEach(([hz, at]) => {
+        const o = ctx.createOscillator();
+        const g = ctx.createGain();
+        const t = ctx.currentTime + 0.05 + at;
+        o.frequency.value = hz;
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.exponentialRampToValueAtTime(0.35, t + 0.02);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + 0.4);
+        o.connect(g).connect(ctx.destination);
+        o.start(t);
+        o.stop(t + 0.45);
+      });
+    } catch { /* pas de son sur cet appareil */ }
+  }
+
+  useEffect(() => {
+    try { setOn(localStorage.getItem("sc_son_commandes") === "1"); } catch {}
+    // Le navigateur n'autorise le son qu'après un premier toucher sur la page.
+    const unlock = () => { try { audio.current ??= new AudioContext(); void audio.current.resume(); } catch {} };
+    window.addEventListener("pointerdown", unlock, { once: true });
+    return () => {
+      window.removeEventListener("pointerdown", unlock);
+      blink.current?.stop();
+      void audio.current?.close().catch(() => null);
+      audio.current = null;
+    };
+  }, []);
+
+  useEffect(() => {
+    const before = known.current;
+    known.current = new Set([...(before ?? []), ...orders.map((o) => o.id)]);
+    const fresh = before ? orders.filter((o) => o.status === "nouvelle" && !before.has(o.id)).length : 0;
+    if (!fresh) return;
+    if (on) ring();
+    const n = fresh + (blink.current?.n ?? 0);
+    blink.current?.stop();
+    const title = document.title;
+    let flip = false;
+    const show = () => { flip = !flip; document.title = flip ? `(${n}) Nouvelle${n > 1 ? "s" : ""} commande${n > 1 ? "s" : ""}` : title; };
+    show();
+    const t = setInterval(show, 1200);
+    const stop = () => {
+      clearInterval(t);
+      document.title = title;
+      window.removeEventListener("pointerdown", stop);
+      window.removeEventListener("focus", stop);
+      blink.current = null;
+    };
+    window.addEventListener("pointerdown", stop);
+    window.addEventListener("focus", stop);
+    blink.current = { stop, n };
+  }, [orders]); // eslint-disable-line react-hooks/exhaustive-deps -- seulement quand la liste change
+
+  function toggle() {
+    const next = !on;
+    setOn(next);
+    try { localStorage.setItem("sc_son_commandes", next ? "1" : "0"); } catch {}
+    if (next) ring();
+  }
+  return { on, toggle };
 }
 
 function Stat({ n, label, hot }: { n: string; label: string; hot?: boolean }) {

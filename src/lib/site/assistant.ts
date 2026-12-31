@@ -112,6 +112,7 @@ export function assistantPrompt(c: SiteContent, load: Load[], voice: boolean, mo
   const booking = bookingEnabled(c) && !prepaid;
   const phone = c.contact.phone && knows(c, "telephone") ? ` au ${c.contact.phone}` : "";
   const hasHours = c.hours.length > 0 && knows(c, "horaires");
+  const appts = Boolean(c.appointments?.enabled && c.appointments.services.length);
   const floor = Boolean(c.floor?.enabled && c.floor.tables.length);
   const system = `Tu es la personne qui répond pour « ${c.brand.name} » sur son site internet, comme si tu étais à l'accueil de la maison. Tu fais partie de l'équipe : tu dis « nous », « chez nous », « notre carte ».
 
@@ -142,8 +143,10 @@ ${floor ? "- Il y a un plan de salle : propose une table libre qui convient au n
     : "Quand le visiteur dit oui, remplis « reservation » et dis que c'est noté et qu'on le rappelle pour confirmer."}`
   : prepaid ? `
 - Ici, la réservation se paie sur le site : tu ne la prends JAMAIS toi-même et tu ne dis jamais que c'est réservé. Explique gentiment qu'il suffit de toucher le bouton « Réserver » du site : on choisit le jour et l'heure, on paie, et c'est envoyé à la maison.`
+  : appts ? ""
   : `
 - Il n'y a pas de réservation en ligne : pour réserver ou commander, propose d'appeler${phone}.`}
+${appts ? "- Rendez-vous : tu ne les prends pas toi-même et tu ne dis jamais que c'est noté. Explique qu'il suffit de toucher le bouton du rendez-vous sur le site : on choisit la prestation, le jour et une heure libre, et c'est réservé." : ""}
 
 ${mode === "live" ? `${quickCard(c)}
 

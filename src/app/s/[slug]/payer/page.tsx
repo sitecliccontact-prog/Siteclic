@@ -36,7 +36,7 @@ export default async function PayPage({ params, searchParams }: Props) {
         ) : (
           <>
             <h1 style={{ fontFamily: `${display}, serif`, fontSize: 36, margin: "12px 0 8px" }}>{bill ? "Payer l'addition" : "Un pourboire pour l'équipe"}</h1>
-            <p style={{ color: col.muted, marginTop: 0 }}>{bill ? "Entrez le montant de votre addition. Vous payez par carte, Apple Pay ou Google Pay, sans attendre." : c.tips?.text || "Merci ! Tout va à l'équipe."}</p>
+            <p style={{ color: col.muted, marginTop: 0 }}>{bill ? "Entrez le montant de votre addition. Vous payez par carte, Apple Pay ou Google Pay, sans attendre." : c.tips?.text || "Merci pour l'équipe !"}</p>
             <PayForm slug={slug} table={t} bill={bill} tips={Boolean(c.tips?.enabled)} tipText={c.tips?.text ?? ""}
               colors={{ accent: col.accent, onAccent: col.onAccent, line: col.line, surface: col.surface, muted: col.muted }} />
           </>

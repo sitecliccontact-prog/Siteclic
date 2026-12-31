@@ -482,6 +482,8 @@ export const BriefSchema = z.object({
   video: z.enum(["non", "auto", "perso"]).default("non"),
   videoUrl: z.string().max(400).default(""),
   videoClips: z.array(z.string().max(400)).max(5).default([]),
+  // Photos envoyées pendant le questionnaire (la première s'affiche en grand)
+  photos: z.array(z.string().max(400)).max(6).default([]),
 });
 
 export type Brief = z.infer<typeof BriefSchema>;

@@ -1,6 +1,7 @@
 "use client";
 
 import { PhoneWhy } from "./PhoneWhy";
+import { dayChip } from "./SiteBook";
 import { refundText, type PayRule } from "@/lib/site/pay-rule";
 import { friendlyError } from "@/lib/errors";
 import { AddToCalendar, type CalEvent } from "./AddToCalendar";
@@ -107,7 +108,7 @@ function canTalk() {
 }
 
 /** Fenêtre « Réserver une table ». S'ouvre avec tout lien vers #reserver. */
-export function BookingDialog({ slug, brand, phone, phoneHref, floor = [], guarantee: pay = null, fullDay = "", lang, reminders = false, demo = false, hours }: BookingProps & { demo?: boolean; fullDay?: string; lang?: string; reminders?: boolean; hours?: Pick<SiteContent, "hours" | "specialHours" | "notice" | "booking"> }) {
+export function BookingDialog({ slug, brand, phone, phoneHref, floor = [], guarantee: pay = null, fullDay = "", lang, reminders = false, demo = false, hours, hint }: BookingProps & { hint?: { fr: string; en: string }; demo?: boolean; fullDay?: string; lang?: string; reminders?: boolean; hours?: Pick<SiteContent, "hours" | "specialHours" | "notice" | "booking"> }) {
   const en = Boolean(lang && lang !== "fr");
   const groupMax = groupMaxOf(hours ?? {});
   const [bigGroup, setBigGroup] = useState(false);
@@ -124,7 +125,16 @@ export function BookingDialog({ slug, brand, phone, phoneHref, floor = [], guara
   const ref = useRef<HTMLDivElement>(null);
   const leaving = useRef(false);
   const today = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
-  const [day, setDay] = useState(today);
+  // Jury n°26 : les 14 prochains jours en pastilles, jours fermés grisés. On démarre sur le premier jour où il reste une heure.
+  const [soon] = useState(() => {
+    const hm = new Date(Date.now() + 30 * 60000).toTimeString().slice(0, 5);
+    return Array.from({ length: 14 }, (_, k) => {
+      const iso = new Date(Date.parse(`${today}T12:00:00Z`) + k * 86400000).toISOString().slice(0, 10);
+      const s = hours ? bookingSlots(hours, iso) : null;
+      return { iso, closed: s !== null && !(k === 0 ? s.filter((x) => x >= hm) : s).length };
+    });
+  });
+  const [day, setDay] = useState(() => soon.find((d) => !d.closed)?.iso ?? today);
   const [time, setTime] = useState("20:00");
   const [table, setTable] = useState("");
   // Jury n°6 : seulement les heures d'ouverture de ce jour-là (null = horaires illisibles → heure libre ; [] = fermé).
@@ -256,8 +266,19 @@ export function BookingDialog({ slug, brand, phone, phoneHref, floor = [], guara
                 {noVoice && <p className="s-modal-error" role="alert">{L("Votre navigateur ne permet pas de parler à l'assistant. Ouvrez ce site dans Google Chrome, ou remplissez le formulaire ci-dessous.", "Your browser can't talk to the assistant. Open this site in Google Chrome, or fill in the form below.")}</p>}
                 <p className="s-modal-or"><span>{L("ou remplissez le formulaire", "or fill in the form")}</span></p>
                 </>)}
+                <div className="s-days" role="group" aria-label={L("Le jour", "Day")}>
+                  {soon.map((d) => {
+                    const c = dayChip(d.iso, en);
+                    return (
+                      <button key={d.iso} type="button" className={day === d.iso ? "on" : ""} aria-pressed={day === d.iso} disabled={d.closed && d.iso !== fullDay}
+                        title={d.closed ? L("Fermé", "Closed") : undefined} onClick={() => { setDay(d.iso); setTable(""); }}>
+                        <small>{c.wd}</small><b>{c.n}</b><small>{d.closed ? L("fermé", "closed") : c.m}</small>
+                      </button>
+                    );
+                  })}
+                </div>
                 <div className="s-field-row">
-                  <label className="s-field"><span>{L("Date", "Date")}</span><input name="day" type="date" min={today} value={day} onChange={(e) => { setDay(e.target.value); setTable(""); }} required /></label>
+                  <label className="s-field"><span>{L("Ou une autre date", "Or another date")}</span><input name="day" type="date" min={today} value={day} onChange={(e) => { setDay(e.target.value); setTable(""); }} required /></label>
                   <label className="s-field"><span>{L("Heure", "Time")}</span>{slots && slots.length ? (
                     <select name="time" value={slots.includes(time) ? time : ""} onChange={(e) => { setTime(e.target.value); setTable(""); }} required>
                       {!slots.includes(time) && <option value="" disabled>{L("Choisir", "Choose")}</option>}
@@ -297,7 +318,7 @@ export function BookingDialog({ slug, brand, phone, phoneHref, floor = [], guara
                   <label className="s-field"><span>{L("E-mail", "E-mail")} {!guarantee && <em>{L("(facultatif)", "(optional)")}</em>}</span><input name="email" type="email" autoComplete="email" maxLength={120} required={Boolean(guarantee)}
                     placeholder={guarantee ? L("Pour le reçu et la confirmation", "For your receipt and confirmation") : reminders ? L("Confirmation + petit rappel la veille", "Confirmation + a reminder the day before") : L("Pour recevoir la confirmation", "To receive the confirmation")} /></label>
                 )}
-                <label className="s-field"><span>{L("Message", "Message")} <em>{L("(facultatif)", "(optional)")}</em></span><textarea name="message" rows={2} maxLength={500} placeholder={L("Terrasse, anniversaire, allergie…", "Terrace, birthday, allergy…")} /></label>
+                <label className="s-field"><span>{L("Message", "Message")} <em>{L("(facultatif)", "(optional)")}</em></span><textarea name="message" rows={2} maxLength={500} placeholder={hint ? L(hint.fr, hint.en) : L("Terrasse, anniversaire, allergie…", "Terrace, birthday, allergy…")} /></label>
                 {waiting && (
                   <p className="s-guarantee"><i aria-hidden>⏳</i><span>{en ? <><b>Fully booked that day.</b> Leave your name and number: we&apos;ll text you as soon as a table is free.</> : <><b>Complet ce jour-là.</b> Laissez votre nom et votre numéro : vous êtes prévenu par SMS dès qu&apos;une table se libère.</>}</span></p>
                 )}
@@ -327,9 +348,9 @@ export function BookingDialog({ slug, brand, phone, phoneHref, floor = [], guara
 /* ---------- Assistant IA pour les visiteurs ---------- */
 
 type Msg = { role: "user" | "assistant"; text: string };
-type AssistantProps = { demo?: boolean; slug?: string; siteId?: string; brand: string; booking: boolean; special: boolean; launcher?: boolean; voiceKind?: "homme" | "femme"; lang?: Lang };
+type AssistantProps = { appts?: boolean; demo?: boolean; slug?: string; siteId?: string; brand: string; booking: boolean; special: boolean; launcher?: boolean; voiceKind?: "homme" | "femme"; lang?: Lang };
 
-export function AssistantWidget({ slug, siteId, brand, booking, special, launcher = true, voiceKind = "femme", lang = "fr", demo = false }: AssistantProps) {
+export function AssistantWidget({ appts = false, slug, siteId, brand, booking, special, launcher = true, voiceKind = "femme", lang = "fr", demo = false }: AssistantProps) {
   const [open, setOpen] = useState(false);
   const [msgs, setMsgs] = useState<Msg[]>([]);
   const [text, setText] = useState("");
@@ -643,7 +664,7 @@ export function AssistantWidget({ slug, siteId, brand, booking, special, launche
 
   const chips = [
     "Quels sont vos horaires ?",
-    ...(booking ? ["Je voudrais réserver une table"] : []),
+    ...(appts ? ["Je voudrais un rendez-vous"] : booking ? ["Je voudrais réserver une table"] : []),
     ...(special ? ["C'est quoi le menu du jour ?"] : []),
     "Où êtes-vous ?",
   ];

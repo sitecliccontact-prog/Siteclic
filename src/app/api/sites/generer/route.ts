@@ -25,8 +25,11 @@ export async function POST(request: Request) {
     const generated = await generateSiteContent(brief);
     const links = { instagram: brief.instagram, facebook: brief.facebook };
     const videoUrl = brief.video === "perso" && isOwnVideo(brief.videoUrl) ? brief.videoUrl : "";
+    // Seulement les photos envoyées par ce compte.
+    const own = new RegExp(`^https://[a-z0-9]+\\.supabase\\.co/storage/v1/object/public/photos/${user.id}/[\\w./-]+$`);
     const content = {
       ...generated,
+      photos: brief.photos.filter((u) => own.test(u)),
       theme: moodTheme(brief.mood) ?? generated.theme, // l'ambiance choisie décide du style
       booking: { enabled: false }, // toutes les options démarrent éteintes : c'est le commerçant qui les allume
       ...(brief.instagram || brief.facebook ? { links } : {}),

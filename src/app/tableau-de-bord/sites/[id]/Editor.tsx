@@ -19,6 +19,8 @@ import { celebrate } from "@/components/Celebration";
 import { friendlyError } from "@/lib/errors";
 import { SiteRenderer } from "@/components/site/SiteRenderer";
 import { THEME_LABELS } from "@/lib/site/theme-labels";
+import { MicMissing } from "@/components/MicMissing";
+import { parseDays, parseTimes } from "@/lib/site/open-now";
 import { useDictation } from "@/lib/hooks/useDictation";
 import { speak, stopSpeaking } from "@/lib/hooks/speak";
 import { MAX_PHOTOS, uploadPhoto } from "@/lib/site/photos";
@@ -263,7 +265,7 @@ export function Editor({ id, initial, publish, tab: firstTab }: { id: string; in
             </div>
           )}
           <div className={`${tab === "main" || tab === "packs" ? "hidden" : "flex"} min-h-0 flex-1 flex-col`}>
-            <AiPanel id={id} suggestions={suggestionsFor(tradeOf(content))} onPacks={() => setTab("packs")} photoCount={content.photos.length} beforeSend={flush} addPhotos={addPhotos}
+            <AiPanel id={id} suggestions={suggestionsFor(tradeOf(content))} onPacks={() => setTab("packs")} onManual={() => setTab("main")} photoCount={content.photos.length} beforeSend={flush} addPhotos={addPhotos}
               canUndo={Boolean(aiEdit && aiEdit.after === content)} onUndo={undoAi} onShow={() => { setTab("apercu"); }}
               onResult={(c) => { remember(true); setAiEdit({ before: content, after: c }); setFlash(changedSection(content, c)); setContent(c); setChanged(true); }} />
           </div>
@@ -291,6 +293,7 @@ type AiProps = {
   beforeSend: () => Promise<void>;
   addPhotos: (urls: string[], asCover?: boolean) => Promise<void>;
   onPacks: () => void;
+  onManual: () => void;
   suggestions: string[];
   /** La dernière modification par l'IA peut encore être annulée (rien d'autre n'a changé depuis). */
   canUndo: boolean;
@@ -298,7 +301,7 @@ type AiProps = {
   onShow: () => void;
 };
 
-function AiPanel({ id, photoCount, onResult, beforeSend, addPhotos, onPacks, suggestions, canUndo, onUndo, onShow }: AiProps) {
+function AiPanel({ id, photoCount, onResult, beforeSend, addPhotos, onPacks, onManual, suggestions, canUndo, onUndo, onShow }: AiProps) {
   // Jury-500 n°63 : combien de modifications par l'IA il reste (rien pour l'équipe SiteClic, sans limite).
   const [left, setLeft] = useState<number | null>(null);
   const refreshLeft = () => {
@@ -328,6 +331,7 @@ function AiPanel({ id, photoCount, onResult, beforeSend, addPhotos, onPacks, sug
     setMsgs([WELCOME]);
     setWipe(false);
   }
+  const [paused, setPaused] = useState(false);
   const [undoing, setUndoing] = useState(false);
   async function undoLast() {
     setUndoing(true);
@@ -477,7 +481,16 @@ function AiPanel({ id, photoCount, onResult, beforeSend, addPhotos, onPacks, sug
         setMsgs((m) => [...m, { from: "ia", subscribe: true, pass: Boolean(data.pass), text: data.error }]);
         return;
       }
+      // Jury n°74 : crédit vide ou panne de l'IA (« code IA-… ») : un bandeau clair, et la demande reste dans la case.
+      if (!res.ok && /code IA-(crédit|401|429|5\d\d)/.test(String(data.error ?? ""))) {
+        setPaused(true);
+        setText(instruction);
+        answer("L'IA est en pause pour le moment. Réessayez un peu plus tard.");
+        setMsgs((m) => [...m, { from: "ia", text: "L'IA est en pause pour le moment. Rien n'a changé sur votre site. Votre demande est gardée dans la case : renvoyez-la un peu plus tard." }]);
+        return;
+      }
       if (!res.ok) throw new Error(data.error || "La modification a échoué.");
+      setPaused(false);
       if (data.changed !== false) onResult(data.content);
       refreshLeft();
       const edited = data.changed !== false;
@@ -546,6 +559,12 @@ function AiPanel({ id, photoCount, onResult, beforeSend, addPhotos, onPacks, sug
         <div ref={end} />
       </div>
       <div className="border-t border-line p-3">
+        {paused && (
+          <div role="status" className="mb-3 flex items-center gap-3 rounded-2xl border border-amber-400/30 bg-amber-400/10 px-4 py-3 text-sm">
+            <span className="flex-1">L&apos;IA est en pause pour le moment. Vos modifications à la main marchent toujours.</span>
+            <button type="button" onClick={onManual} className="shrink-0 rounded-full border border-line px-3.5 py-2 text-xs font-medium">Modifier moi-même</button>
+          </div>
+        )}
         {voice.supported && (talk === "off" ? (
           <button type="button" onClick={startTalk} disabled={busy}
             className="mb-3 flex w-full items-center justify-center gap-2.5 rounded-2xl border border-clic/40 bg-clic/10 py-3 text-[15px] font-medium text-ink transition hover:bg-clic/15 disabled:opacity-40">
@@ -611,6 +630,7 @@ function AiPanel({ id, photoCount, onResult, beforeSend, addPhotos, onPacks, sug
             </svg>
             <span className="text-[11px] leading-none">Capture</span>
           </button>
+          {voice.missing && <MicMissing className="h-[52px] w-[52px]" side="left" />}
           {voice.supported && (
             <button type="button" disabled={busy} onClick={() => (voice.listening ? voice.stop() : voice.start(text, "long"))}
               aria-label={voice.listening ? "Arrêter la dictée" : "Parler"} title={voice.listening ? "Arrêter la dictée" : "Parler"}
@@ -660,6 +680,17 @@ function ManualPanel({ id, content: c, edit, addPhotos, daily, score }: ManualPr
   const [upload, setUpload] = useState<{ done: number; total: number } | null>(null);
   const [photoError, setPhotoError] = useState("");
   const panel = useRef<HTMLDivElement>(null);
+  // Jury n°43 : « Ligne supprimée · Annuler » pendant 6 secondes. On remet seulement la ligne, pas les autres changements.
+  const [gone, setGone] = useState<{ label: string; back: (d: SiteContent) => void } | null>(null);
+  useEffect(() => {
+    if (!gone) return;
+    const t = setTimeout(() => setGone(null), 6000);
+    return () => clearTimeout(t);
+  }, [gone]);
+  function drop(label: string, remove: (d: SiteContent) => void, back: (d: SiteContent) => void) {
+    edit(remove);
+    setGone({ label, back });
+  }
 
   async function addFiles(files: FileList | null, asCover = false) {
     if (!files?.length || upload) return;
@@ -726,7 +757,7 @@ function ManualPanel({ id, content: c, edit, addPhotos, daily, score }: ManualPr
                   <button title="Mettre en photo de fond" aria-label="Mettre en photo de fond" onClick={() => edit((d) => { d.photos.splice(i, 1); d.photos.unshift(src); })}
                     className="rounded-full bg-black/60 px-2 py-0.5 text-[11px] text-white">★</button>
                 )}
-                <button title="Retirer" aria-label="Retirer cette photo" onClick={() => edit((d) => { d.photos.splice(i, 1); })}
+                <button title="Retirer" aria-label="Retirer cette photo" onClick={() => drop("Photo retirée", (d) => { d.photos.splice(i, 1); }, (d) => { d.photos.splice(i, 0, src); })}
                   className="rounded-full bg-black/60 px-2 py-0.5 text-[11px] text-white">✕</button>
               </div>
             </div>
@@ -761,7 +792,7 @@ function ManualPanel({ id, content: c, edit, addPhotos, daily, score }: ManualPr
               <div className="flex-1">
                 <Field label="Catégorie" value={cat.name} onChange={(v) => edit((d) => { d.offer.categories[ci].name = v; })} />
               </div>
-              <Remove onClick={() => edit((d) => { d.offer.categories.splice(ci, 1); })} />
+              <Remove onClick={() => drop("Catégorie supprimée", (d) => { d.offer.categories.splice(ci, 1); }, (d) => { d.offer.categories.splice(ci, 0, cat); })} />
             </div>
             {cat.items.map((it, ii) => (
               <div key={ii} className="rounded-lg bg-sand/60 p-2.5">
@@ -771,7 +802,7 @@ function ManualPanel({ id, content: c, edit, addPhotos, daily, score }: ManualPr
                 </div>
                 <div className="mt-2 flex items-end gap-2">
                   <div className="flex-1"><Field label="Description" value={it.description} onChange={(v) => edit((d) => { d.offer.categories[ci].items[ii].description = v; })} /></div>
-                  <Remove onClick={() => edit((d) => { d.offer.categories[ci].items.splice(ii, 1); })} />
+                  <Remove onClick={() => drop("Ligne supprimée", (d) => { d.offer.categories[ci].items.splice(ii, 1); }, (d) => { d.offer.categories[ci]?.items.splice(ii, 0, it); })} />
                 </div>
               </div>
             ))}
@@ -783,10 +814,21 @@ function ManualPanel({ id, content: c, edit, addPhotos, daily, score }: ManualPr
 
       <Block title="Horaires">
         {c.hours.map((h, i) => (
-          <div key={i} className="flex items-end gap-2">
+          <div key={i} className="space-y-1.5">
+          <div className="flex items-end gap-2">
             <div className="flex-1"><Field label="Jours" value={h.days} onChange={(v) => edit((d) => { d.hours[i].days = v; })} /></div>
             <div className="flex-1"><Field label="Heures" value={h.time} onChange={(v) => edit((d) => { d.hours[i].time = v; })} /></div>
-            <Remove onClick={() => edit((d) => { d.hours.splice(i, 1); })} />
+            <Remove onClick={() => drop("Ligne supprimée", (d) => { d.hours.splice(i, 1); }, (d) => { d.hours.splice(i, 0, h); })} />
+          </div>
+          {/* Jury n°36 : des horaires illisibles coupent « Ouvert maintenant » et les heures proposées à la réservation. */}
+          {h.days.trim() && h.time.trim() && (!parseDays(h.days).length || parseTimes(h.time) === null) && (
+            <p className="text-xs leading-relaxed text-amber-300">
+              {!parseDays(h.days).length
+                ? <>Je n&apos;ai pas compris « {h.days} ». Écrivez par exemple « Mardi – Samedi »</>
+                : <>Je n&apos;ai pas compris « {h.time} ». Écrivez par exemple « 12h – 14h et 19h – 22h » ou « Fermé »</>}
+              , pour que « Ouvert maintenant » et la réservation marchent.
+            </p>
+          )}
           </div>
         ))}
         <Add onClick={() => edit((d) => { d.hours.push({ days: "", time: "" }); })}>Ajouter une ligne</Add>
@@ -844,7 +886,7 @@ function ManualPanel({ id, content: c, edit, addPhotos, daily, score }: ManualPr
           <div key={i} className="space-y-2 rounded-xl border border-line p-3">
             <div className="flex items-end gap-2">
               <div className="flex-1"><Field label={`Question ${i + 1}`} value={f.q} onChange={(v) => edit((d) => { d.faq![i].q = v.slice(0, 140); })} /></div>
-              <Remove onClick={() => edit((d) => { d.faq!.splice(i, 1); })} />
+              <Remove onClick={() => drop("Question supprimée", (d) => { d.faq!.splice(i, 1); }, (d) => { d.faq = [...(d.faq ?? [])]; d.faq.splice(i, 0, f); })} />
             </div>
             <Field label="Réponse" area value={f.a} onChange={(v) => edit((d) => { d.faq![i].a = v.slice(0, 700); })} />
             {!f.a.trim() && <p className="text-xs text-amber-300">Écrivez la réponse : sans elle, la question ne s&apos;affiche pas.</p>}
@@ -878,6 +920,13 @@ function ManualPanel({ id, content: c, edit, addPhotos, daily, score }: ManualPr
       <DownloadSite id={id} />
 
       <DeleteSite id={id} name={c.brand.name} />
+
+      {gone && (
+        <div role="status" className="fixed inset-x-3 bottom-4 z-40 mx-auto flex max-w-sm items-center justify-between gap-3 rounded-full border border-line bg-[#1c1c1f] py-2 pl-5 pr-2 text-sm shadow-2xl lg:left-5 lg:right-auto lg:w-[400px]">
+          <span>{gone.label}</span>
+          <button type="button" onClick={() => { edit(gone.back); setGone(null); }} className="rounded-full bg-clic px-4 py-2 font-medium text-onclic">Annuler</button>
+        </div>
+      )}
     </div>
   );
 }
