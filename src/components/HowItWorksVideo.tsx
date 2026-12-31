@@ -6,12 +6,17 @@ const SRC = "/videos/comment-ca-marche.mp4";
 const POSTER = "/videos/comment-ca-marche.jpg";
 
 /** La vidéo « Comment ça marche » (1 min, musique, sans voix) : l'image ouvre la vidéo en grand. */
-export function HowItWorksVideo() {
+export function HowItWorksVideo({ compact = false }: { compact?: boolean }) {
   const [open, setOpen] = useState(false);
 
   return (
     <div id="video" className="scroll-mt-24">
-      <button
+      {compact ? (
+        <button type="button" onClick={() => setOpen(true)} className="press mt-7 flex items-center gap-3 rounded-full border border-ink/25 py-2 pl-2 pr-6 font-medium hover:border-ink">
+          <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-clic text-onclic"><PlayIcon /></span>
+          Voir la vidéo (1 minute)
+        </button>
+      ) : <button
         type="button"
         onClick={() => setOpen(true)}
         className="press group relative mx-auto block w-full max-w-[300px] overflow-hidden rounded-[2rem] border border-line text-left"
@@ -22,7 +27,7 @@ export function HowItWorksVideo() {
           <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-clic text-onclic"><PlayIcon /></span>
           Voir la vidéo (1 minute)
         </span>
-      </button>
+      </button>}
       {open && <VideoModal onClose={() => setOpen(false)} />}
     </div>
   );
