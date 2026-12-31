@@ -7,6 +7,14 @@ import { billingEnabled } from "@/lib/billing/stripe";
 import { Logo } from "@/components/Logo";
 import { HeroDemo } from "@/components/HeroDemo";
 import { HowItWorksVideo } from "@/components/HowItWorksVideo";
+import { ClickFinale } from "@/components/home/ClickFinale";
+import { ClickWaves } from "@/components/home/ClickWaves";
+import { Cursor } from "@/components/home/Cursor";
+import { ExampleSites } from "@/components/home/ExampleSites";
+import { HeroStage } from "@/components/home/HeroStage";
+import { OldNew } from "@/components/home/OldNew";
+import { StepsScene } from "@/components/home/StepsScene";
+import "@/components/home/home.css";
 import { SHOWCASES } from "@/lib/site/showcase";
 import { ldJson } from "@/lib/site/structured";
 import { OFFERS, PLANS } from "@/lib/pricing";
@@ -66,6 +74,7 @@ export default function Home() {
       <About />
       <FinalCta />
       <Footer />
+      <ClickWaves />
     </main>
   );
 }
@@ -99,10 +108,10 @@ function Nav() {
 /* ---------- Hero : la promesse, et la preuve à toucher ---------- */
 function Hero() {
   return (
-    <section id="contenu" className="mx-auto grid max-w-6xl items-center gap-x-16 gap-y-14 px-5 pb-16 pt-10 md:grid-cols-[1.15fr_1fr] md:pb-24 md:pt-14">
+    <HeroStage className="mx-auto grid max-w-6xl items-center gap-x-16 gap-y-14 px-5 pb-16 pt-10 md:grid-cols-[1.15fr_1fr] md:pb-24 md:pt-14">
       <div>
         <h1 className="font-display text-[clamp(2.75rem,12.4vw,3.5rem)] font-semibold leading-[.98] md:text-[clamp(3.25rem,6.1vw,5.25rem)]">
-          <span className="block">L’élégance d’une agence.</span> <span className="mt-[.18em] block">La simplicité d’un clic.</span>
+          <span className="block">L’élégance d’une agence.</span> <span className="mt-[.18em] block">La simplicité d’un <span data-clic="" className="inline-block">clic.</span></span>
         </h1>
         <p className="mt-7 max-w-md text-lg leading-relaxed text-muted">
           Décrivez votre commerce : l&apos;IA crée votre site en quelques minutes. Ensuite, pour le modifier, vous écrivez ou vous
@@ -119,7 +128,7 @@ function Hero() {
         <p className="mt-5 max-w-md text-sm leading-relaxed text-muted">Vous voyez votre site avant de payer, et vous arrêtez quand vous voulez.</p>
       </div>
       <HeroDemo />
-    </section>
+    </HeroStage>
   );
 }
 
@@ -131,22 +140,7 @@ function Examples() {
         <SectionTitle title="À quoi ressemble un site SiteClic ?" />
         <p className="mt-4 max-w-xl text-lg leading-relaxed text-muted">Voici trois sites entiers. Ouvrez-les, faites défiler, essayez les boutons.</p>
       </div>
-      {/* Sur téléphone, les trois sites se font glisser du doigt */}
-      <ul className="mx-auto mt-12 flex max-w-6xl snap-x snap-mandatory scroll-px-5 gap-4 overflow-x-auto px-5 pb-2 [scrollbar-width:none] md:grid md:grid-cols-3 md:gap-8 md:overflow-visible">
-        {SHOWCASES.map((s) => (
-          <li key={s.slug} className="w-[74vw] max-w-[20rem] shrink-0 snap-start md:w-auto md:max-w-none">
-            <Link href={`/exemples/${s.slug}`} className="group block">
-              <span className="block overflow-hidden rounded-[1.75rem] ring-1 ring-white/15 transition group-hover:ring-2 group-hover:ring-clic">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={s.cover} alt={`Le site de ${s.content.brand.name} sur un téléphone`} width={780} height={1440} loading="lazy" className="block h-auto w-full" />
-              </span>
-              <span className="mt-5 block font-display text-2xl font-semibold">{s.content.brand.name}</span>
-              <span className="mt-1 block text-muted">{s.trade} à {s.city}</span>
-              <span className="mt-3 inline-block py-1 font-medium underline decoration-clic decoration-2 underline-offset-4">Ouvrir ce site</span>
-            </Link>
-          </li>
-        ))}
-      </ul>
+      <ExampleSites items={SHOWCASES.map((s) => ({ slug: s.slug, name: s.content.brand.name, place: `${s.trade} à ${s.city}`, long: `/captures/${s.slug}-long.webp` }))} />
       <div className="mx-auto max-w-6xl px-5">
         <p className="mt-6 text-sm text-muted">Commerces fictifs, créés pour l&apos;exemple. Photos libres de droits (Pexels).</p>
         <p className="mt-10 max-w-3xl text-lg leading-loose">
@@ -171,22 +165,9 @@ function HowItWorks() {
     { t: "Mettez-le en ligne", d: "Un clic et votre site a son adresse, à partager tout de suite. Google met ensuite quelques jours à le montrer." },
   ];
   return (
-    <section id="comment" className="mx-auto max-w-6xl scroll-mt-16 px-5 py-20 md:py-28">
+    <section id="comment" className="mx-auto max-w-6xl scroll-mt-16 px-5 py-20 md:pb-10 md:pt-28">
       <SectionTitle title="Trois étapes, aucune technique." />
-      <div className="mt-12 grid items-center gap-14 md:grid-cols-[1.4fr_1fr]">
-        <ol className="border-t border-line">
-          {steps.map((s, i) => (
-            <li key={s.t} className="grid grid-cols-[3.5rem_1fr] border-b border-line py-8 sm:grid-cols-[6rem_1fr]">
-              <span aria-hidden="true" className="font-display text-5xl font-bold leading-none text-clic sm:text-6xl">{i + 1}</span>
-              <div>
-                <h3 className="font-display text-2xl font-semibold">{s.t}</h3>
-                <p className="mt-2 max-w-md leading-relaxed text-muted">{s.d}</p>
-              </div>
-            </li>
-          ))}
-        </ol>
-        <HowItWorksVideo />
-      </div>
+      <StepsScene steps={steps}><HowItWorksVideo compact /></StepsScene>
     </section>
   );
 }
@@ -198,45 +179,28 @@ function TwoWays() {
       <div className="mx-auto max-w-6xl px-5 pb-20 md:pb-28">
         <SectionTitle title="Partez de zéro, ou de votre site actuel." />
         <div className="mt-14 grid gap-5 md:grid-cols-2">
-          <div className="rounded-3xl bg-ink p-9 text-cream">
+          <div className="flex flex-col rounded-3xl bg-ink p-7 text-cream sm:p-9">
             <h3 className="font-display text-3xl font-semibold">Pas encore de site&nbsp;? Créez-le.</h3>
             <p className="mt-3 leading-relaxed text-cream/70">
               Répondez à quelques questions et découvrez votre site en quelques minutes. L&apos;aperçu est gratuit : vous ne payez que
               si vous le mettez en ligne.
             </p>
-            <dl className="mt-7 divide-y divide-cream/10 rounded-2xl border border-cream/10 px-4 text-sm">
+            <dl className="mt-7 flex flex-1 flex-col divide-y divide-cream/15 border-y border-cream/15">
               {[["Votre métier ?", "Boulangerie"], ["Votre ville ?", "Bandol"], ["Que proposez-vous ?", "Pain au levain, croissants"]].map(([q, a]) => (
-                <div key={q} className="flex items-baseline justify-between gap-4 py-3">
-                  <dt className="shrink-0 text-cream/65">{q}</dt>
-                  <dd className="text-right font-medium">{a}</dd>
+                <div key={q} className="flex flex-1 flex-col justify-center gap-1 py-4">
+                  <dt className="text-cream/70">{q}</dt>
+                  <dd className="font-display text-2xl font-semibold">{a}</dd>
                 </div>
               ))}
             </dl>
           </div>
-          <div className="rounded-3xl border border-line bg-card p-9">
+          <div className="rounded-3xl border border-line bg-card p-7 sm:p-9">
             <h3 className="font-display text-3xl font-semibold">Votre site a vieilli&nbsp;? Reprenez-le.</h3>
             <p className="mt-3 leading-relaxed text-muted">
               Collez simplement son adresse. L&apos;IA récupère vos textes et vos photos, puis les présente dans un design moderne et
               soigné.
             </p>
-            <div className="mt-7 grid grid-cols-2 gap-3 text-xs">
-              <div className="rounded-2xl border border-dashed border-line p-4 text-muted">
-                <p className="font-medium">Avant</p>
-                <div className="mt-3 space-y-1.5">
-                  <div className="h-2 w-3/4 rounded bg-[#c9c9c9]" />
-                  <div className="h-10 rounded bg-[#dcdcdc]" />
-                  <div className="h-2 w-1/2 rounded bg-[#c9c9c9]" />
-                </div>
-              </div>
-              <div className="rounded-2xl border border-ink/10 bg-cream p-4">
-                <p className="font-medium text-clic">Après</p>
-                <div className="mt-3 space-y-1.5">
-                  <div className="h-2 w-2/3 rounded bg-ink" />
-                  <div className="h-10 rounded bg-clic" />
-                  <div className="h-2 w-1/3 rounded-full bg-clic" />
-                </div>
-              </div>
-            </div>
+            <div className="mt-7"><OldNew /></div>
           </div>
         </div>
       </div>
@@ -335,17 +299,18 @@ function About() {
 /* ---------- Appel final ---------- */
 function FinalCta() {
   return (
-    <section className="bg-clic text-onclic">
-      <div className="mx-auto flex max-w-6xl flex-col items-start justify-between gap-8 px-5 py-16 md:flex-row md:items-end md:py-20">
-        <div>
-          <h2 className="max-w-2xl font-display text-5xl font-semibold leading-none sm:text-6xl">Votre commerce mérite d&apos;être vu.</h2>
-          <p className="mt-5 max-w-md text-lg">Voyez votre futur site dans quelques minutes, sans payer.</p>
+    <ClickFinale>
+      <div className="mx-auto flex max-w-6xl flex-col items-start justify-between gap-10 px-5 py-24 md:min-h-[80svh] md:flex-row md:items-end md:py-28">
+        <div className="self-center">
+          <h2 className="max-w-3xl font-display text-[clamp(3rem,8vw,6.5rem)] font-semibold leading-[.95]">Votre commerce mérite d&apos;être vu.</h2>
+          <p className="mt-6 max-w-md text-lg">Voyez votre futur site dans quelques minutes, sans payer.</p>
         </div>
-        <Link href="/inscription" className="press shrink-0 rounded-full bg-onclic px-8 py-4 font-medium text-white hover:bg-black focus-visible:outline-onclic">
-          Créer mon site gratuitement
-        </Link>
+        <span className="relative shrink-0">
+          <Link href="/inscription" className="finale-btn press block rounded-full px-8 py-5 text-lg font-medium focus-visible:outline-onclic">Créer mon site gratuitement</Link>
+          <Cursor className="pointer-events-none absolute -bottom-9 right-5 h-16 w-16" />
+        </span>
       </div>
-    </section>
+    </ClickFinale>
   );
 }
 

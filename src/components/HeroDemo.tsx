@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 
 /* Accueil : le site d'une boulangerie fictive, à modifier en touchant une phrase.
    Tout est écrit ici (aucun appel à l'IA, donc aucun coût) : c'est un exemple de ce que fait l'éditeur, pas l'éditeur lui-même.
@@ -17,39 +17,20 @@ type AskId = (typeof ASKS)[number]["id"];
 export function HeroDemo() {
   const [on, setOn] = useState<AskId[]>([]);
   const [said, setSaid] = useState("");
-  const box = useRef<HTMLDivElement>(null);
-  const touched = useRef(false);
   const has = (id: AskId) => on.includes(id);
 
-  /* Une seule fois, quand le site est bien visible : la première phrase s'applique toute seule, pour montrer le principe. */
-  useEffect(() => {
-    if (!box.current || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    const seen = new IntersectionObserver(([e]) => {
-      clearTimeout(timer);
-      if (!e.isIntersecting || touched.current) return;
-      timer = setTimeout(() => {
-        if (touched.current) return;
-        touched.current = true;
-        setOn(["prix"]);
-        setSaid(ASKS[0].done);
-      }, 1400);
-    }, { threshold: 0.6 });
-    seen.observe(box.current);
-    return () => { seen.disconnect(); clearTimeout(timer); };
-  }, []);
-
   const toggle = (id: AskId) => {
-    touched.current = true;
     const undo = has(id);
     setOn(undo ? on.filter((x) => x !== id) : [...on, id]);
     setSaid(undo ? "C'est annulé, la page est comme avant." : ASKS.find((a) => a.id === id)!.done);
   };
 
   return (
-    <div ref={box} className="mx-auto w-full max-w-[27rem]">
-      {/* Le site */}
-      <div className="flex h-[27.5rem] flex-col overflow-hidden rounded-[1.75rem] bg-[#17110c] text-[#f4e9da] ring-1 ring-white/15 sm:h-[30rem]">
+    <div className="mx-auto w-full max-w-[27rem]">
+      {/* Le site, posé sur son plan : HeroStage le fait apparaître au passage de l'onde */}
+      <div className="relative">
+      <div className="demo-plan" aria-hidden="true"><i className="h-5 w-2/5" /><i className="mt-auto h-9 w-4/5" /><i className="h-9 w-1/2" />{[1, 2, 3].map((n) => <i key={n} className="h-6 w-full" />)}</div>
+      <div data-site="" className="demo-site relative flex h-[27.5rem] flex-col overflow-hidden rounded-[1.75rem] bg-[#17110c] text-[#f4e9da] ring-1 ring-white/15 sm:h-[30rem]">
         <Fold open={has("conges")}>
           <p className="bg-[#d9893b] px-5 py-2.5 text-center text-[15px] font-semibold text-[#17110c]">Fermé exceptionnellement ce jeudi</p>
         </Fold>
@@ -71,6 +52,7 @@ export function HeroDemo() {
           <Fold open={has("tarte")}><Row label="Tarte aux figues"><span className={has("tarte") ? "demo-mark !mr-0" : ""}>4,80 €</span></Row></Fold>
         </dl>
       </div>
+      </div>
 
       {/* Ce que le commerçant écrit */}
       <p role="status" className="mt-5 min-h-6 font-medium">{said || "Touchez une phrase, le site change."}</p>
@@ -79,6 +61,7 @@ export function HeroDemo() {
           <li key={a.id}>
             <button
               type="button"
+              data-ask={a.id === "prix" ? "" : undefined}
               aria-pressed={has(a.id)}
               onClick={() => toggle(a.id)}
               className={`press min-h-11 rounded-2xl rounded-br-sm px-4 py-2.5 text-left text-[15px] font-medium ${
