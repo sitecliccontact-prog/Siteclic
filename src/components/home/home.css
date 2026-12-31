@@ -5,83 +5,56 @@
   background: radial-gradient(circle at var(--x, 50%) var(--y, 50%), transparent calc(var(--r) - 200px), rgb(255 91 31 / .38) calc(var(--r) - 5px), #ff5b1f calc(var(--r) - 4px), #ff5b1f var(--r), transparent calc(var(--r) + 1px)); }
 .clic-cursor { position: absolute; left: 0; top: 0; z-index: 4; opacity: 0; pointer-events: none; transition: opacity .25s; will-change: transform; filter: drop-shadow(0 10px 18px rgb(0 0 0 / .55)); }
 .clic-cursor > svg { margin: -6px 0 0 -6px; transform-origin: 12% 14%; }
-/* Le site attend le clic. Filet de sécurité : si le script ne part pas, il s'affiche tout seul. */
-.demo-site { clip-path: circle(0 at 0 0); animation: demo-safe 0s 5s forwards; }
-@keyframes demo-safe { to { clip-path: none; } }
-.demo-plan { position: absolute; inset: 0; border-radius: 1.75rem; border: 2px dashed #3a3a42; padding: 1.5rem; display: flex; flex-direction: column; gap: 14px; }
-.demo-plan i { display: block; border-radius: 6px; background: #1f1f24; }
 
-/* Chaque clic : une petite onde */
-.clic-tap { position: fixed; z-index: 90; width: 90px; height: 90px; margin: -45px 0 0 -45px; border-radius: 50%; border: 3px solid var(--clic); pointer-events: none; animation: clic-tap .55s cubic-bezier(.1,.7,.2,1) forwards; }
-@keyframes clic-tap { from { transform: scale(.08); opacity: 1; } to { transform: scale(1); opacity: 0; border-width: 1px; } }
+/* Texte courant : plus clair que le gris de l'appli, pour se lire dehors sur un téléphone. */
+.text-soft { color: #c4c4ca; }
 
-/* ---------- Les sites d'exemple défilent ---------- */
-.ex-card > span:first-child { container-type: size; }
-.ex-site { transform: translateY(calc((-100% + 100cqh) * var(--p, 0) * var(--k, .5))); transition: transform .3s linear; }
-@media (hover: hover) and (prefers-reduced-motion: no-preference) {
-  .ex-card:hover .ex-site { --p: 1 !important; --k: 1 !important; transition: transform 5s cubic-bezier(.35,0,.3,1); }
+/* Le site, bord à bord sous le bouton (téléphone) ou sorti par la droite (ordinateur) */
+.hero-shot { position: relative; display: block; overflow: hidden; background: #17110c; }
+.hero-shot img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 0 0; }
+.hero-next { position: absolute; inset: 0; clip-path: circle(0 at 0 0); }
+.hero-note { display: block; color: #c4c4ca; font-size: 1rem; }
+.hero-note u { color: var(--ink); text-decoration-color: var(--clic); text-decoration-thickness: 2px; text-underline-offset: 4px; }
+@media (max-width: 767px) {
+  .hero-site { margin-top: 1.75rem; }
+  .hero-shot { height: min(31rem, 100svh - 14rem); border-radius: 1.75rem 1.75rem 0 0; }
+  .hero-note { padding: 1rem 1.25rem 1.25rem; }
+}
+@media (min-width: 768px) {
+  .hero-site { position: absolute; left: 50%; right: 0; top: 50%; transform: translateY(-50%); }
+  .hero-shot { height: min(40rem, calc(100svh - 13rem)); border-radius: 1.75rem 0 0 1.75rem; }
+  .hero-shot img { width: auto; max-width: none; }
+  .hero-note { position: absolute; left: 0; top: calc(100% + 1rem); }
 }
 
-/* ---------- Le petit site (étapes, avant / après) ---------- */
+/* ---------- « Créer mon site » reste sous le pouce (téléphone) ---------- */
+.cta-bar { position: sticky; bottom: 0; z-index: 20; padding: .625rem 1.25rem calc(.625rem + env(safe-area-inset-bottom)); background: var(--cream); border-top: 1px solid var(--line); }
+.cta-bar a { padding-block: .875rem; }
+
+/* ---------- Les sites d'exemple défilent dans leur cadre ---------- */
+@supports (animation-timeline: --ex) {
+  @media (prefers-reduced-motion: no-preference) {
+    .ex-section { view-timeline: --ex block; }
+    .ex-frame { container-type: size; }
+    .ex-site { animation: ex-scroll linear both; animation-timeline: --ex; animation-range: entry 90% exit 40%; }
+  }
+}
+@keyframes ex-scroll { to { transform: translateY(calc(-100% + 100cqh)); } }
+
+/* ---------- Le petit site (avant / après) ---------- */
 .mini { --m: 15px; font-size: var(--m); height: 100%; display: flex; flex-direction: column; background: #17110c; color: #f4e9da; }
 .mini-photo { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: space-between; padding: 1.2em 1.3em .7em; font-family: var(--font-demo), Georgia, serif; }
 .mini-photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 60%; }
 .mini-photo::after { content: ""; position: absolute; inset: 0; background: linear-gradient(to top, #17110c, rgb(23 17 12 / .35) 60%, rgb(23 17 12 / .5)); }
-.mini-plan .mini-photo::after { content: none; }
 .mini-photo > span, .mini-photo > strong { position: relative; z-index: 1; }
 .mini-photo > span { font-size: 1.15em; }
 .mini-photo > strong { font-weight: 400; font-size: 2em; line-height: 1.04; }
 .mini-rows { padding: 0 1.3em; }
 .mini-rows p { display: flex; justify-content: space-between; align-items: center; gap: 1em; padding: .62em 0; min-height: 2.7em; border-bottom: 1px solid rgb(244 233 218 / .16); }
 .mini-btn { margin: 1em 1.3em 1.3em; display: block; min-height: 3em; padding: .75em; border-radius: 99px; background: #d9893b; color: #17110c; font-weight: 600; text-align: center; }
-.mini-plan { background: #101013; }
-.mini-plan i { display: block; height: 12px; border-radius: 6px; background: #2a2a31; }
-.mini-plan .mini-photo { background: #18181c; }
-.mini-plan .mini-photo b { display: grid; gap: 8px; }
-.mini-plan .mini-rows p { border-color: #26262c; }
-.mini-plan .mini-btn { background: #2a2a31; }
-
-/* ---------- Trois étapes ---------- */
-.steps-stage { position: sticky; top: 64px; z-index: 2; display: grid; place-items: center; padding: 18px 0 26px; background: linear-gradient(var(--cream) 88%, transparent); }
-.steps-phone { position: relative; width: 218px; border-radius: 30px; padding: 8px; background: #000; box-shadow: 0 0 0 1.5px #3a3a42, 0 30px 60px -20px #000; }
-.steps-screen { position: relative; height: min(340px, 44svh); border-radius: 23px; overflow: hidden; background: #101013; }
-.steps-screen > div { position: absolute; inset: 0; }
-.steps-bar { position: absolute; z-index: 5; left: 50%; top: -4px; display: flex; align-items: center; gap: 8px; white-space: nowrap; padding: 8px 15px; border-radius: 99px; background: var(--ink); color: var(--cream); font-size: 14px; font-weight: 600; box-shadow: 0 10px 24px -8px #000;
-  opacity: clamp(0, var(--c) * 5, 1); transform: translate(-50%, calc((1 - min(1, var(--c) * 3)) * 40px)) scale(calc(.7 + .3 * min(1, var(--c) * 3))); }
-.steps-bar i, .steps-note i { width: 9px; height: 9px; border-radius: 50%; background: #2fb36b; }
-.steps-bar span { color: #176c40; }
-.steps-chat { display: flex; flex-direction: column; justify-content: center; gap: 14px; padding: 0 14px; font-size: 14px; line-height: 1.3; }
-.steps-chat > div { display: grid; gap: 6px; }
-.steps-chat p { justify-self: start; color: #c9c9cf; }
-.steps-chat b { justify-self: end; max-width: 92%; padding: 9px 13px; border-radius: 16px 16px 4px 16px; background: var(--clic); color: var(--on-clic); font-weight: 600; min-height: 36px; }
-.steps-chat u { text-decoration: none; }
-.steps-chat u.is-on { display: inline-block; width: 2px; height: 1em; margin-left: 2px; vertical-align: -.15em; background: currentColor; animation: steps-caret .8s steps(2) infinite; }
-@keyframes steps-caret { 50% { opacity: 0; } }
-.steps-site { clip-path: inset(0 0 calc((1 - var(--b)) * 100%) 0); }
-.steps-screen .mini { --m: 11.5px; }
-.steps-screen > .steps-scan { inset: calc(var(--b) * 100% - 70px) 0 auto; height: 70px; border-bottom: 3px solid var(--clic); background: linear-gradient(transparent, rgb(255 91 31 / .45)); transition: opacity .25s; }
-.steps-note { position: absolute; z-index: 5; right: -58px; bottom: 56px; display: flex; align-items: center; gap: 9px; white-space: nowrap; padding: 11px 15px; border-radius: 14px; background: var(--ink); color: var(--cream); font-size: 14px; font-weight: 600; box-shadow: 0 16px 34px -10px #000; opacity: 0; transform: translateY(26px) scale(.85); transition: opacity .3s, transform .55s cubic-bezier(.3,1.6,.5,1); }
-.steps-note.is-in { opacity: 1; transform: none; }
-.steps-ring { position: absolute; inset: 0; z-index: -1; border-radius: 30px; border: 3px solid var(--clic); animation: steps-ring 1.1s cubic-bezier(.1,.6,.2,1) forwards; }
-@keyframes steps-ring { to { transform: scale(1.7, 1.45); opacity: 0; } }
-.steps-step { min-height: 58svh; padding-top: 22px; }
-.steps-step:last-child { min-height: 0; padding-bottom: 24px; }
-@media (min-width: 768px) {
-  .steps-stage { align-self: start; top: calc(50svh - 292px); padding: 0; background: none; height: 620px; }
-  .steps-phone { width: 300px; border-radius: 42px; padding: 10px; }
-  .steps-screen { height: 560px; border-radius: 33px; }
-  .steps-screen .mini { --m: 15.5px; }
-  .steps-chat { gap: 24px; padding: 0 20px; font-size: 17px; }
-  .steps-chat b { min-height: 44px; }
-  .steps-bar { font-size: 16px; padding: 10px 18px; top: -12px; }
-  .steps-note { font-size: 16px; right: -84px; bottom: 120px; padding: 14px 18px; }
-  .steps-ring { border-radius: 42px; }
-  .steps-step, .steps-step:last-child { min-height: 78svh; padding: 0; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; opacity: .28; transition: opacity .4s; }
-  .steps-step.is-now { opacity: 1; }
-}
 
 /* ---------- Avant / après ---------- */
-.oldnew { position: relative; height: 330px; border-radius: 1.25rem; overflow: hidden; isolation: isolate; --x: 50%; }
+.oldnew { position: relative; height: 340px; border-radius: 1.25rem; overflow: hidden; isolation: isolate; --x: 50%; }
 .oldnew > div { position: absolute; inset: 0; isolation: isolate; }
 .oldnew > .oldnew-old { z-index: 1; }
 .oldnew .mini { --m: 14px; }
@@ -105,13 +78,8 @@
 .finale-clic { position: relative; background: var(--clic); color: var(--on-clic); clip-path: circle(calc(var(--p, 1) * 150%) at var(--at)); }
 .finale-btn { background: var(--on-clic); color: #fff; }
 .finale-dark .finale-btn { background: var(--clic); color: var(--on-clic); }
-@media (min-width: 768px) { .finale { --at: 84% 74%; } }
+@media (min-width: 768px) { .oldnew { height: 460px; } .oldnew .mini { --m: 17px; } .finale { --at: 84% 74%; } }
 
 @media (prefers-reduced-motion: reduce) {
-  .demo-site { clip-path: none; animation: none; }
-  .clic-wave, .clic-cursor, .clic-tap, .steps-ring { display: none; }
-  .steps-stage { position: static; }
-  .steps-step, .steps-step:last-child { min-height: 0; padding-block: 28px; opacity: 1; }
-  .ex-site, .steps-note { transition: none; }
-  .steps-chat u.is-on { animation: none; }
+  .clic-wave, .clic-cursor { display: none; }
 }

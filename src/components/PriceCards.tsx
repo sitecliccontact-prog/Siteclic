@@ -137,53 +137,31 @@ export function PriceCards({ compact, trialPass }: { compact?: boolean; trialPas
   );
 }
 
-/** Accueil (jury n°8, 17/12) : UN prix en gros, 3 formules courtes, un exemple concret pour un restaurant,
-    et tout le détail (packs, options) derrière « Voir tous les prix ». */
+/** Accueil : UN prix en gros, 3 formules sur une ligne chacune, et tout le détail derrière « Voir tous les prix ». */
 export function SimplePricing({ trialPass }: { trialPass?: boolean }) {
   const site = OFFERS[0];
-  const [hosting, pro] = PLANS;
   return (
     <div>
-      <div className="border-t-2 border-clic pt-8">
-        <p className="font-display text-4xl font-bold leading-tight tracking-tight sm:text-6xl">
-          <span className="whitespace-nowrap">{site.price}</span> pour créer votre site,<br className="hidden sm:block" /> puis <span className="whitespace-nowrap">{hosting.month}</span> par mois.
-        </p>
-        <p className="mt-4 max-w-lg text-lg text-muted">
-          Gratuit pour essayer : vous créez et regardez votre site sans payer. Sans engagement.
-          {trialPass ? <> Ou un essai complet pour {TRIAL_PASS.price}.</> : null}
-        </p>
-      </div>
+      <h2 className="font-display text-[clamp(2.25rem,9.6vw,2.75rem)] font-bold leading-[1.02] md:text-7xl md:leading-none">
+        <span className="whitespace-nowrap">{site.price}</span> pour créer votre site, puis <span className="whitespace-nowrap">{PLANS[0].month}</span> par mois.
+      </h2>
+      <p className="mt-5 max-w-lg text-lg leading-relaxed text-soft">
+        Vous ne payez que pour le mettre en ligne. Sans engagement.
+        {trialPass ? <> Ou un essai complet pour {TRIAL_PASS.price}.</> : null}
+      </p>
 
-      <div className="mt-10 grid divide-y divide-line overflow-hidden rounded-3xl border border-line bg-card md:grid-cols-3 md:divide-x md:divide-y-0">
+      <dl className="mt-10 border-t border-ink/20 md:mt-14">
         {PLANS.map((p) => (
-          <div key={p.id} className={`flex flex-col p-6 sm:p-8 ${p.highlight ? "bg-clic/10" : ""}`}>
-            <div className="flex items-center justify-between gap-2">
-              <h3 className="font-display text-xl font-semibold">{p.name}</h3>
-              {p.highlight && <span className="rounded-full bg-clic px-3 py-1 text-xs font-medium text-onclic">Conseillé</span>}
-            </div>
-            <p className="mt-3 flex items-baseline gap-x-2">
-              <span className="font-display text-4xl font-semibold tracking-tight">{p.month}</span>
-              <span className="text-muted">/ mois</span>
-            </p>
-            <p className="mt-2 text-sm text-muted">{p.tagline}</p>
-            <ul className="mt-4 space-y-2 text-sm">
-              {p.features.slice(p.id === "essentiel" ? 0 : 1, p.id === "essentiel" ? 3 : 4).map((f) => (
-                <li key={f} className="flex gap-2"><span className="text-clic">✓</span>{f}</li>
-              ))}
-            </ul>
+          <div key={p.id} className="grid grid-cols-[1fr_auto] items-baseline gap-x-5 border-b border-ink/20 py-5 md:grid-cols-[14rem_1fr_auto] md:py-7">
+            <dt className="font-display text-2xl font-semibold md:text-3xl">{p.name}</dt>
+            <dd className="col-start-1 row-start-2 mt-1 text-soft md:col-start-2 md:row-start-1 md:mt-0 md:text-lg">{p.tagline}</dd>
+            <dd className="col-start-2 row-start-1 whitespace-nowrap text-soft md:col-start-3"><span className="font-display text-2xl font-semibold text-ink md:text-3xl">{p.month}</span> / mois</dd>
           </div>
         ))}
-      </div>
+      </dl>
 
-      <div className="mt-8 max-w-3xl">
-        <p className="leading-relaxed text-muted">
-          <strong className="font-semibold text-ink">Par exemple, pour un restaurant :</strong> site {site.price} une fois + formule {pro.name} {pro.month} par mois : réservations en ligne, plan de salle, menu du jour, avis et horaires.
-          L&apos;assistant IA qui prend les réservations à toute heure est en plus, seulement si vous le voulez : packs dès {AI_PLANS[0].price}, sans abonnement.
-        </p>
-      </div>
-
-      <details className="group mt-6">
-        <summary className="block w-fit cursor-pointer list-none rounded-full border border-line px-6 py-3 text-sm font-medium hover:border-ink/40">
+      <details className="group mt-7">
+        <summary className="press flex min-h-12 w-fit cursor-pointer list-none items-center rounded-full border border-ink/30 px-6 font-medium hover:border-ink">
           <span className="group-open:hidden">Voir tous les prix et options</span>
           <span className="hidden group-open:inline">Masquer le détail</span>
         </summary>
