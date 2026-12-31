@@ -1,14 +1,16 @@
-import { Archivo, Cormorant_Garamond, DM_Sans, DM_Serif_Display, Fraunces, Inter, Outfit, Playfair_Display } from "next/font/google";
+import localFont from "next/font/local";
 import type { ThemeName } from "@/lib/site/schema";
 
-const cormorant = Cormorant_Garamond({ subsets: ["latin"], weight: ["500", "600", "700"], style: ["normal", "italic"], variable: "--s-display-cormorant" , preload: false });
-const archivo = Archivo({ subsets: ["latin"], weight: ["500", "700", "800", "900"], variable: "--s-display-archivo" , preload: false });
-const dmSerif = DM_Serif_Display({ subsets: ["latin"], weight: ["400"], style: ["normal", "italic"], variable: "--s-display-dmserif" , preload: false });
-const playfair = Playfair_Display({ subsets: ["latin"], weight: ["500", "600", "700"], style: ["normal", "italic"], variable: "--s-display-playfair" , preload: false });
-const fraunces = Fraunces({ subsets: ["latin"], weight: ["400", "500", "600"], style: ["normal", "italic"], variable: "--s-display-fraunces" , preload: false });
-const inter = Inter({ subsets: ["latin"], variable: "--s-body-inter" , preload: false });
-const dmSans = DM_Sans({ subsets: ["latin"], variable: "--s-body-dmsans" , preload: false });
-const outfit = Outfit({ subsets: ["latin"], variable: "--s-body-outfit" , preload: false });
+/* Polices gardées dans le projet (Google Fonts, licence libre OFL) : la mise en ligne ne dépend plus de Google.
+   Le 31/12/2026, Google a changé l'adresse de certains fichiers et la construction du site échouait. */
+const cormorant = localFont({ src: [{ path: "../../app/fonts/CormorantGaramond.woff2", style: "normal", weight: "500 700" }, { path: "../../app/fonts/CormorantGaramond-Italic.woff2", style: "italic", weight: "500 700" }], variable: "--s-display-cormorant", display: "swap", preload: false, adjustFontFallback: "Times New Roman" });
+const archivo = localFont({ src: "../../app/fonts/Archivo.woff2", weight: "500 900", variable: "--s-display-archivo", display: "swap", preload: false });
+const dmSerif = localFont({ src: [{ path: "../../app/fonts/DMSerifDisplay.woff2", style: "normal", weight: "400" }, { path: "../../app/fonts/DMSerifDisplay-Italic.woff2", style: "italic", weight: "400" }], variable: "--s-display-dmserif", display: "swap", preload: false, adjustFontFallback: "Times New Roman" });
+const playfair = localFont({ src: [{ path: "../../app/fonts/PlayfairDisplay.woff2", style: "normal", weight: "500 700" }, { path: "../../app/fonts/PlayfairDisplay-Italic.woff2", style: "italic", weight: "500 700" }], variable: "--s-display-playfair", display: "swap", preload: false, adjustFontFallback: "Times New Roman" });
+const fraunces = localFont({ src: [{ path: "../../app/fonts/Fraunces.woff2", style: "normal", weight: "400 600" }, { path: "../../app/fonts/Fraunces-Italic.woff2", style: "italic", weight: "400 600" }], variable: "--s-display-fraunces", display: "swap", preload: false, adjustFontFallback: "Times New Roman" });
+const inter = localFont({ src: "../../app/fonts/Inter.woff2", weight: "100 900", variable: "--s-body-inter", display: "swap", preload: false });
+const dmSans = localFont({ src: "../../app/fonts/DMSans.woff2", weight: "100 1000", variable: "--s-body-dmsans", display: "swap", preload: false });
+const outfit = localFont({ src: "../../app/fonts/Outfit.woff2", weight: "100 900", variable: "--s-body-outfit", display: "swap", preload: false });
 
 export type Theme = {
   fontClasses: string;

@@ -1,5 +1,4 @@
 import type { Metadata, Viewport } from "next";
-import { Inter } from "next/font/google";
 import localFont from "next/font/local";
 import "./globals.css";
 import { Celebration } from "@/components/Celebration";
@@ -7,7 +6,7 @@ import { HelpWidget } from "@/components/HelpWidget";
 import { ServiceWorker } from "@/components/ServiceWorker";
 import { AppMode } from "@/components/AppMode";
 
-const inter = Inter({ variable: "--font-inter", subsets: ["latin"] });
+const inter = localFont({ src: "./fonts/Inter.woff2", weight: "100 900", variable: "--font-inter", display: "swap" });
 /* Titres : Bricolage Grotesque (licence libre OFL), gardée dans le projet. Un dessin français, parent des lettres d'enseigne. */
 const bricolage = localFont({ src: "./fonts/BricolageGrotesque.woff2", weight: "200 800", variable: "--font-display-sans", display: "swap" });
 
