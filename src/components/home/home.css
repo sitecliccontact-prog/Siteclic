@@ -17,7 +17,7 @@
 .hero-note u { color: var(--ink); text-decoration-color: var(--clic); text-decoration-thickness: 2px; text-underline-offset: 4px; }
 @media (max-width: 767px) {
   .hero-site { margin-top: 1.75rem; }
-  .hero-shot { height: min(31rem, 100svh - 14rem); border-radius: 1.75rem 1.75rem 0 0; }
+  .hero-shot { height: min(31rem, 100svh - 17rem); border-radius: 1.75rem 1.75rem 0 0; }
   .hero-note { padding: 1rem 1.25rem 1.25rem; }
 }
 @media (min-width: 768px) {
