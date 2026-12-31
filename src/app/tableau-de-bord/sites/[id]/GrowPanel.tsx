@@ -7,7 +7,7 @@ import { THEMES } from "@/components/site/themes";
 import { applyLook } from "@/lib/site/colors";
 import type { SiteContent } from "@/lib/site/schema";
 import { dateLong } from "@/lib/site/dates";
-import { CINEMA_INTROS, canUpgradeVideo } from "@/lib/site/cinema-intros";
+import { CINEMA_INTROS, canUpgradeVideo, pickIntro } from "@/lib/site/cinema-intros";
 import { FLAVOR_COLORS } from "@/lib/site/flavors";
 import { uploadVideo } from "@/lib/site/videos";
 import { useDictation } from "@/lib/hooks/useDictation";
@@ -749,6 +749,7 @@ function CinemaCard(p: P) {
   const scenes = Math.min(photos, 4) + (photos >= 2 && content.offer.categories.some((cat) => cat.items.length) ? 1 : 0);
   const chip = (on: boolean) => `rounded-full px-3 py-1.5 text-xs transition ${on ? "bg-clic text-onclic" : "border border-line text-muted hover:border-clic/60 hover:text-ink"}`;
   const look = CINEMA_LOOKS.find((l) => l.id === c.look) ?? CINEMA_LOOKS[0];
+  const tradeVideo = Boolean(pickIntro(c.intro, [content.brand.name, content.brand.tagline, content.hero.eyebrow, content.hero.title, content.offer.title].join(" "), c.aiIntro)?.trade);
   const put = (patch: Partial<typeof c>, ok: string) => save({ cinema: { ...c, ...patch } }, ok);
   const label = "mt-3 text-[11px] font-medium uppercase tracking-wider text-muted";
   return (
@@ -845,8 +846,10 @@ function CinemaCard(p: P) {
                 className="shrink-0 rounded-full bg-clic px-4 text-sm font-medium text-onclic disabled:opacity-40">OK</button>
             </div>
           )}
-          <p className={`mt-3 text-xs ${photos < 2 ? "text-clic" : "text-muted"}`}>
-            {photos < 2
+          <p className={`mt-3 text-xs ${photos < 2 && !tradeVideo ? "text-clic" : "text-muted"}`}>
+            {tradeVideo
+              ? "La vidéo de votre métier est en haut de votre site (vidéo d'illustration, la même pour plusieurs commerces). Pour montrer vos vrais produits, faites votre propre vidéo juste au-dessus."
+              : photos < 2
               ? "Ajoutez au moins 2 photos (4 ou 5, c'est encore mieux) : le film se met en route tout seul."
               : `Votre film : ${scenes} scènes avec vos ${photos} photos.${photos < 4 ? " Ajoutez des photos pour un film plus long." : ""} Les plus belles photos en premier !`}
           </p>
