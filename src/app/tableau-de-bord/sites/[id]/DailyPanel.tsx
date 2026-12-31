@@ -3,6 +3,7 @@
 import { friendlyError } from "@/lib/errors";
 import { Fragment, useEffect, useRef, useState } from "react";
 import { celebrate } from "@/components/Celebration";
+import { MicMissing } from "@/components/MicMissing";
 import { useDictation } from "@/lib/hooks/useDictation";
 import { bookingEnabled, specialIsFresh, type SiteContent } from "@/lib/site/schema";
 import { uploadVideo } from "@/lib/site/videos";
@@ -132,6 +133,7 @@ export function DailyPanel({ id, content, onSaved, beforeSave }: Props) {
           <textarea value={text} onChange={(e) => setText(e.target.value)} rows={4} maxLength={1200}
             placeholder={voice.listening ? "Je vous écoute…" : "Ex.\nEntrée : velouté de potimarron\nPlat : daube provençale\nDessert : tarte au citron\nFormule 18 €"}
             className="w-full resize-y rounded-xl border border-line bg-cream px-3 py-2.5 pr-14 text-[15px] leading-relaxed outline-none focus:border-ink/60" />
+          {voice.missing && <MicMissing className="absolute right-2 top-2 h-10 w-10" />}
           {voice.supported && (
             <button type="button" onClick={() => (voice.listening ? voice.stop() : voice.start(text, "long"))}
               aria-label={voice.listening ? "Arrêter la dictée" : "Dicter le menu"}
@@ -143,6 +145,11 @@ export function DailyPanel({ id, content, onSaved, beforeSave }: Props) {
           )}
         </div>
         {voice.error && <p className="mt-1 text-xs text-red-400">{voice.error}</p>}
+        {/* Jury n°38 : beaucoup de menus se ressemblent d'un jour à l'autre. */}
+        {!fresh && !text.trim() && content.special?.text?.trim() && (
+          <button type="button" onClick={() => { setTitle(content.special?.title || "Menu du jour"); setText(content.special?.text ?? ""); }}
+            className="mt-2 rounded-full border border-line px-3.5 py-2 text-sm text-muted hover:border-ink/40 hover:text-ink">↺ Reprendre le dernier menu</button>
+        )}
         <SlatePhoto id={id} onRead={(t, x) => { setTitle(t); setText(x); }} />
         <div className="mt-3 flex items-center gap-3">
           <button type="button" disabled={busy !== null || !text.trim()}
@@ -225,6 +232,7 @@ export function DailyPanel({ id, content, onSaved, beforeSave }: Props) {
             <textarea value={notes} onChange={(e) => setNotes(e.target.value)} rows={4} maxLength={3000}
               placeholder={"Ex.\nOuvert du mardi au dimanche, 12h-14h30 et 19h-22h30.\nParking gratuit à 50 m.\nPlats sans gluten sur demande.\nGroupes jusqu'à 20 personnes."}
               className="w-full resize-y rounded-xl border border-line bg-cream px-3 py-2.5 pr-14 text-[15px] leading-relaxed outline-none focus:border-ink/60" />
+            {notesVoice.missing && <MicMissing className="absolute right-2 top-2 h-10 w-10" />}
             {notesVoice.supported && (
               <button type="button" onClick={() => (notesVoice.listening ? notesVoice.stop() : notesVoice.start(notes, "long"))}
                 aria-label={notesVoice.listening ? "Arrêter la dictée" : "Dicter"}

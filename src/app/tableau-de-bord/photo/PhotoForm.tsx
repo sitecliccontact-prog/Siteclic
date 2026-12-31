@@ -4,7 +4,8 @@ import { useRouter } from "next/navigation";
 import { friendlyError, NeedsOffer } from "@/lib/errors";
 import { useRef, useState } from "react";
 import { uploadPhoto } from "@/lib/site/photos";
-import { Generating } from "../creer/Wizard";
+import { MOODS } from "@/lib/site/moods";
+import { Generating, MoodCard } from "../creer/Wizard";
 
 const STEPS = [
   "Nous regardons vos photos…",
@@ -22,6 +23,7 @@ export function PhotoForm() {
   const input = useRef<HTMLInputElement>(null);
   const [files, setFiles] = useState<{ file: File; url: string }[]>([]);
   const [note, setNote] = useState("");
+  const [mood, setMood] = useState("");
   const [step, setStep] = useState<"choose" | "upload" | "ai">("choose");
   const [error, setError] = useState("");
   const [needsOffer, setNeedsOffer] = useState(false);
@@ -41,7 +43,7 @@ export function PhotoForm() {
       const urls: string[] = [];
       for (const f of files) urls.push(await uploadPhoto(f.file, folder));
       setStep("ai");
-      const res = await fetch("/api/sites/photo", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ photos: urls, note }) });
+      const res = await fetch("/api/sites/photo", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ photos: urls, note, mood }) });
       const data = await res.json().catch(() => ({}));
       if (!res.ok && data.needsSubscription) throw new NeedsOffer(data.error);
       if (!res.ok) throw new Error(data.error || "La création a échoué. Réessayez.");
@@ -53,7 +55,7 @@ export function PhotoForm() {
     }
   }
 
-  if (step === "ai") return <Generating steps={STEPS} />;
+  if (step === "ai") return <Generating steps={STEPS} mood={mood} />;
 
   return (
     <div className="rise mx-auto max-w-xl">
@@ -92,6 +94,14 @@ export function PhotoForm() {
           placeholder="Ex. Boulangerie à Sanary, ouverte depuis 1998, téléphone 04 94 …"
           className="w-full rounded-2xl border border-line bg-card px-4 py-3 outline-none focus:border-ink/60" />
       </label>
+
+      <div className="mt-8">
+        <p className="text-sm font-medium">Quelle ambiance ? <span className="text-muted">(facultatif)</span></p>
+        <p className="mt-1 text-sm text-muted">{mood ? "Touchez-la encore pour laisser l'IA choisir." : "Sans choix, l'IA prend celle qui va avec vos photos."}</p>
+        <div className="mt-3 grid grid-cols-2 gap-3">
+          {MOODS.map((m, k) => <MoodCard key={m.id} mood={m} index={k} active={mood === m.id} onClick={() => setMood(mood === m.id ? "" : m.id)} />)}
+        </div>
+      </div>
 
       {error && <p role="alert" className="mt-5 rounded-2xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-300">{error}</p>}
       {error && needsOffer && (

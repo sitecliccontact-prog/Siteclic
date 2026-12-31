@@ -9,6 +9,7 @@ import { PhoneHint } from "@/components/PhoneHint";
 import { MOODS } from "@/lib/site/moods";
 import { formatPhone } from "@/lib/site/phone-format";
 import { uploadVideo } from "@/lib/site/videos";
+import { uploadPhoto } from "@/lib/site/photos";
 
 const TRADES = [
   "Restaurant", "Boulangerie", "Pâtisserie", "Café", "Coiffeur", "Barbier",
@@ -27,19 +28,19 @@ type Brief = {
   offer: string; hours: string; story: string; mood: string;
   specialties: string; services: string; payments: string; audience: string; since: string;
   languages: string; instagram: string; facebook: string;
-  video: "non" | "auto" | "perso"; videoUrl: string; videoClips: string[];
+  video: "non" | "auto" | "perso"; videoUrl: string; videoClips: string[]; photos: string[];
 };
-type TextKey = Exclude<keyof Brief, "video" | "videoClips">;
+type TextKey = Exclude<keyof Brief, "video" | "videoClips" | "photos">;
 
 const EMPTY: Brief = {
   trade: "", name: "", city: "", address: "", phone: "", email: "", offer: "", hours: "", story: "", mood: "",
   specialties: "", services: "", payments: "", audience: "", since: "", languages: "", instagram: "", facebook: "",
-  video: "auto", videoUrl: "", videoClips: [],
+  video: "auto", videoUrl: "", videoClips: [], photos: [],
 };
 
 const DRAFT_KEY = "sc_brief_draft";
 
-const STEPS = ["Votre métier", "Votre commerce", "Ce que vous proposez", "Plus de détails", "Horaires et contact", "Vidéo", "L'ambiance"];
+const STEPS = ["Votre métier", "Votre commerce", "Ce que vous proposez", "Plus de détails", "Horaires et contact", "Vos photos", "Vidéo", "L'ambiance"];
 
 const LOADING = [
   "Nous lisons vos réponses…",
@@ -84,6 +85,8 @@ export function Wizard({ defaultName, defaultEmail = "" }: { defaultName: string
     if (!restored.current) return;
     try { localStorage.setItem(DRAFT_KEY, JSON.stringify({ b, step })); } catch {}
   }, [b, step]);
+  const [other, setOther] = useState(false);
+  const otherTrade = other || b.trade === "Autre" || (b.trade !== "" && !TRADES.includes(b.trade));
   const set = (k: TextKey) => (v: string) => setB((p) => ({ ...p, [k]: v }));
   // Une suggestion touchée s'ajoute à la case (sur une nouvelle ligne) ; on peut aussi tout écrire ou coller soi-même.
   const addTo = (k: "services" | "payments", v: string) =>
@@ -94,9 +97,10 @@ export function Wizard({ defaultName, defaultEmail = "" }: { defaultName: string
     });
 
   const canNext = [
-    b.trade.trim().length > 0,
+    b.trade.trim().length > 0 && b.trade !== "Autre",
     b.name.trim().length > 0,
     b.offer.trim().length > 10,
+    true,
     true,
     true,
     true,
@@ -166,9 +170,13 @@ export function Wizard({ defaultName, defaultEmail = "" }: { defaultName: string
           <Section title="Quel est votre métier ?">
             <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
               {TRADES.map((t) => (
-                <Choice key={t} active={b.trade === t} onClick={() => set("trade")(t)}>{t}</Choice>
+                <Choice key={t} active={t === "Autre" ? otherTrade : !otherTrade && b.trade === t} onClick={() => { setOther(t === "Autre"); set("trade")(t); }}>{t}</Choice>
               ))}
             </div>
+            {/* Jury n°16 : « Autre » laisse écrire son métier. */}
+            {otherTrade && (
+              <Input label="Lequel ?" value={b.trade === "Autre" ? "" : b.trade} onChange={(v) => { setOther(true); set("trade")(v || "Autre"); }} placeholder="Ex. Karting, photographe, toiletteur…" max={60} />
+            )}
           </Section>
         )}
 
@@ -234,12 +242,18 @@ export function Wizard({ defaultName, defaultEmail = "" }: { defaultName: string
         )}
 
         {step === 5 && (
+          <Section title="Ajoutez vos photos" subtitle="Facultatif. 3 belles photos suffisent : le lieu, un produit, l'équipe. La première s'affiche en grand en haut de votre site.">
+            <PhotoPick photos={b.photos} onChange={(fn) => setB((p) => ({ ...p, photos: fn(p.photos) }))} />
+          </Section>
+        )}
+
+        {step === 6 && (
           <Section title="Une vidéo de présentation ?" subtitle="Elle se lance toute seule en haut de votre site, sans le son. Les sites avec une vidéo donnent bien plus envie de venir.">
             <VideoChoice b={b} setB={setB} />
           </Section>
         )}
 
-        {step === 6 && (
+        {step === 7 && (
           <Section title="Quelle ambiance pour votre site ?" subtitle="Touchez celle qui vous ressemble. Vous pourrez en changer plus tard.">
             <div className="grid grid-cols-2 gap-3">
               {MOODS.map((m, k) => (
@@ -259,7 +273,7 @@ export function Wizard({ defaultName, defaultEmail = "" }: { defaultName: string
       {/* Jury-500 n°80 : on dit pourquoi « Continuer » est grisé. */}
       {!canNext && (
         <p className="mt-8 text-right text-sm text-muted">
-          {step === 0 ? "Choisissez ou écrivez votre métier pour continuer." : step === 1 ? "Écrivez le nom de votre commerce pour continuer." : step === 2 ? "Écrivez au moins une ligne pour continuer." : step === STEPS.length - 1 ? "Choisissez une ambiance pour continuer." : ""}
+          {step === 0 ? (otherTrade ? "Écrivez votre métier pour continuer." : "Choisissez votre métier pour continuer.") : step === 1 ? "Écrivez le nom de votre commerce pour continuer." : step === 2 ? "Écrivez au moins une ligne pour continuer." : step === STEPS.length - 1 ? "Choisissez une ambiance pour continuer." : ""}
         </p>
       )}
       <div className={`${canNext ? "mt-10" : "mt-3"} flex items-center justify-between gap-3`}>
@@ -272,7 +286,7 @@ export function Wizard({ defaultName, defaultEmail = "" }: { defaultName: string
         {step < STEPS.length - 1 ? (
           <button disabled={!canNext} onClick={() => setStep(step + 1)}
             className="rounded-full bg-ink px-7 py-3.5 font-medium text-cream transition disabled:opacity-30">
-            {step === 3 && !b.specialties && !b.services.trim() && !b.payments.trim() && !b.since && !b.languages && !b.audience ? "Passer" : "Continuer"}
+            {step === 3 && !b.specialties && !b.services.trim() && !b.payments.trim() && !b.since && !b.languages && !b.audience || step === 5 && !b.photos.length ? "Passer" : "Continuer"}
           </button>
         ) : (
           <button disabled={!canNext} onClick={submit}
@@ -394,6 +408,55 @@ function Choice({ active, onClick, children }: { active: boolean; onClick: () =>
 const fieldCls =
   "w-full rounded-2xl border border-line bg-card px-4 py-3.5 text-base outline-none transition placeholder:text-muted/50 focus:border-ink/60 focus:ring-4 focus:ring-ink/5";
 
+const MAX_START_PHOTOS = 6;
+
+/** Jury n°13 : des photos dès la création, pour que le site n'arrive pas vide. */
+function PhotoPick({ photos, onChange }: { photos: string[]; onChange: (fn: (p: string[]) => string[]) => void }) {
+  const ref = useRef<HTMLInputElement>(null);
+  const [status, setStatus] = useState("");
+  const [sending, setSending] = useState(false);
+  async function add(files: FileList | null) {
+    const list = Array.from(files ?? []).slice(0, MAX_START_PHOTOS - photos.length);
+    if (!list.length) return;
+    setSending(true);
+    let sent = 0;
+    let failed = "";
+    for (const [k, f] of list.entries()) {
+      setStatus(`Envoi de la photo ${k + 1} sur ${list.length}…`);
+      try {
+        const url = await uploadPhoto(f, "creation");
+        onChange((p) => [...p, url].slice(0, MAX_START_PHOTOS));
+        sent++;
+      } catch (e) {
+        failed = friendlyError(e, "Une photo n'est pas passée.");
+      }
+    }
+    setStatus(failed || (sent > 1 ? "Photos reçues ✓" : "Photo reçue ✓"));
+    setSending(false);
+  }
+  return (
+    <div>
+      <div className="grid grid-cols-3 gap-2.5">
+        {photos.map((src, k) => (
+          <div key={src} className="relative aspect-square overflow-hidden rounded-2xl bg-black">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={src} alt={`Photo ${k + 1}`} className="h-full w-full object-cover" />
+            {k === 0 && <span className="absolute left-1.5 top-1.5 rounded-full bg-clic px-2 py-0.5 text-[10px] font-medium text-onclic">En grand</span>}
+            <button type="button" aria-label={`Retirer la photo ${k + 1}`} onClick={() => onChange((p) => p.filter((u) => u !== src))}
+              className="absolute right-1 top-1 grid h-8 w-8 place-items-center rounded-full bg-black/70 text-sm text-white">✕</button>
+          </div>
+        ))}
+        {photos.length < MAX_START_PHOTOS && (
+          <button type="button" disabled={sending} onClick={() => ref.current?.click()} aria-label="Ajouter des photos"
+            className="grid aspect-square place-items-center rounded-2xl border-2 border-dashed border-clic/50 text-3xl text-clic disabled:opacity-40">{sending ? <span className="h-6 w-6 animate-spin rounded-full border-2 border-line border-t-clic" /> : "+"}</button>
+        )}
+      </div>
+      {status && <p className="mt-3 text-sm text-muted" role="status">{status}</p>}
+      <input ref={ref} type="file" accept="image/*" multiple hidden onChange={(e) => { void add(e.target.files); e.target.value = ""; }} />
+    </div>
+  );
+}
+
 function VideoChoice({ b, setB }: { b: Brief; setB: React.Dispatch<React.SetStateAction<Brief>> }) {
   const ref = useRef<HTMLInputElement>(null);
   const clipRef = useRef<HTMLInputElement>(null);
@@ -461,7 +524,7 @@ function VideoChoice({ b, setB }: { b: Brief; setB: React.Dispatch<React.SetStat
   );
 }
 
-function MoodCard({ mood, index, active, onClick }: { mood: (typeof MOODS)[number]; index: number; active: boolean; onClick: () => void }) {
+export function MoodCard({ mood, index, active, onClick }: { mood: (typeof MOODS)[number]; index: number; active: boolean; onClick: () => void }) {
   const t = THEMES[mood.theme];
   const c = t.colors;
   return (

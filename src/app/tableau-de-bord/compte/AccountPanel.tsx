@@ -4,10 +4,11 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { friendlyError } from "@/lib/errors";
+import { createClient } from "@/lib/supabase/client";
 
 const card = "rounded-3xl border border-line bg-card/80 p-6 backdrop-blur";
 
-export function AccountPanel({ emailNotify, emailReady, shopName }: { emailNotify: boolean; emailReady: boolean; shopName: string }) {
+export function AccountPanel({ email, emailNotify, emailReady, shopName }: { email: string; emailNotify: boolean; emailReady: boolean; shopName: string }) {
   const router = useRouter();
   const [on, setOn] = useState(emailNotify);
   const [saving, setSaving] = useState(false);
@@ -96,11 +97,15 @@ export function AccountPanel({ emailNotify, emailReady, shopName }: { emailNotif
         {note && <p className="mt-3 text-sm text-ink/80">{note}</p>}
       </div>
 
+      <EmailCard email={email} />
+
       <div className={card}>
         <h2 className="font-display text-xl font-semibold">Mot de passe</h2>
         <p className="mt-1 text-sm text-muted">Choisissez-en un nouveau en quelques secondes.</p>
         <Link href="/nouveau-mot-de-passe" className="mt-4 inline-flex rounded-full border border-line px-4 py-2 text-sm font-medium hover:border-ink">Changer mon mot de passe</Link>
       </div>
+
+      <OtherDevices />
 
       <div className={card}>
         <h2 className="font-display text-xl font-semibold">Mes données</h2>
@@ -133,6 +138,67 @@ export function AccountPanel({ emailNotify, emailReady, shopName }: { emailNotif
           </div>
         )}
       </div>
+    </div>
+  );
+}
+
+/** Jury n°46 : changer d'adresse e-mail. Rien ne change tant que le lien reçu n'est pas touché. */
+function EmailCard({ email }: { email: string }) {
+  const [next, setNext] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState("");
+  async function change(e: React.FormEvent) {
+    e.preventDefault();
+    const to = next.trim().toLowerCase();
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(to)) return setNote("Cette adresse e-mail ne semble pas valide.");
+    if (to === email.toLowerCase()) return setNote("C'est déjà votre adresse actuelle.");
+    setBusy(true);
+    setNote("");
+    try {
+      const { error } = await createClient().auth.updateUser({ email: to }, { emailRedirectTo: `${window.location.origin}/auth/callback?next=/tableau-de-bord/compte` });
+      if (!error) {
+        setNote(`Regardez vos e-mails : un lien est parti vers ${to}. Si vous en recevez aussi un sur ${email}, touchez les deux. Votre adresse change ensuite.`);
+        setNext("");
+      } else if (/already|exists/i.test(error.message)) setNote("Cette adresse a déjà un compte SiteClic.");
+      else if (/rate|seconds/i.test(error.message)) setNote("Un e-mail vient déjà de partir. Attendez une minute, puis réessayez.");
+      else setNote("Le changement n'est pas passé. Réessayez dans quelques minutes.");
+    } catch (err) {
+      setNote(friendlyError(err, "Le changement n'est pas passé."));
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <form onSubmit={change} noValidate className={card}>
+      <label htmlFor="new-email" className="font-display text-xl font-semibold">Adresse e-mail</label>
+      <p className="mt-1 break-words text-sm text-muted">Celle de votre compte : {email}</p>
+      <div className="mt-4 flex gap-2">
+        <input id="new-email" type="email" value={next} maxLength={120} autoComplete="email" placeholder="Nouvelle adresse" onChange={(e) => setNext(e.target.value)}
+          className="min-w-0 flex-1 rounded-2xl border border-line bg-transparent px-4 py-2.5 text-base outline-none focus:border-ink/60" />
+        <button disabled={!next.trim() || busy} className="rounded-full bg-clic px-5 text-sm font-medium text-onclic disabled:opacity-40">{busy ? "Envoi…" : "Changer"}</button>
+      </div>
+      {note && <p role="status" className="mt-3 text-sm leading-relaxed text-ink/80">{note}</p>}
+    </form>
+  );
+}
+
+/** Jury n°50 : téléphone perdu, ancien employé… cet appareil reste connecté, tous les autres sont coupés. */
+function OtherDevices() {
+  const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState("");
+  async function cut() {
+    setBusy(true);
+    setNote("");
+    const { error } = await createClient().auth.signOut({ scope: "others" }).catch((e: Error) => ({ error: e }));
+    setNote(error ? "La déconnexion n'est pas passée. Vérifiez votre connexion, puis réessayez." : "C'est fait : seul cet appareil reste connecté. Si quelqu'un connaît votre mot de passe, changez-le aussi.");
+    setBusy(false);
+  }
+  return (
+    <div className={card}>
+      <h2 className="font-display text-xl font-semibold">Appareils connectés</h2>
+      <p className="mt-1 text-sm text-muted">Téléphone perdu ou ancien employé ? Déconnectez tous les autres appareils d&apos;un coup.</p>
+      <button onClick={cut} disabled={busy} className="mt-4 rounded-full border border-line px-4 py-2 text-sm font-medium hover:border-ink disabled:opacity-50">{busy ? "Déconnexion…" : "Déconnecter les autres appareils"}</button>
+      {note && <p role="status" className="mt-3 text-sm leading-relaxed text-ink/80">{note}</p>}
     </div>
   );
 }

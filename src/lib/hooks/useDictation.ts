@@ -53,6 +53,7 @@ function join(a: string, b: string) {
 /** `start(base, mode)` : `base` = texte déjà écrit ; le texte dicté s'ajoute à la suite. */
 export function useDictation(onText: (text: string) => void, onEnd?: (text: string) => void) {
   const [supported, setSupported] = useState(false);
+  const [missing, setMissing] = useState(false); // vérifié : ce navigateur ne sait pas dicter
   const [listening, setListening] = useState(false);
   const [error, setError] = useState("");
   const rec = useRef<Recognition | null>(null);
@@ -70,6 +71,7 @@ export function useDictation(onText: (text: string) => void, onEnd?: (text: stri
 
   useEffect(() => {
     setSupported(!!getRecognition());
+    setMissing(!getRecognition());
     return () => {
       active.current = false;
       rec.current?.abort();
@@ -198,5 +200,5 @@ export function useDictation(onText: (text: string) => void, onEnd?: (text: stri
     setListening(false);
   }
 
-  return { supported, listening, error, start, stop, cancel };
+  return { supported, missing, listening, error, start, stop, cancel };
 }

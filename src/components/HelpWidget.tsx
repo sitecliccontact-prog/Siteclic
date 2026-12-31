@@ -2,6 +2,7 @@
 
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { MicMissing } from "@/components/MicMissing";
 import { useDictation } from "@/lib/hooks/useDictation";
 import { speak, stopSpeaking } from "@/lib/hooks/speak";
 import { CONTACT_EMAIL, contactHref } from "@/components/ContactTeam";
@@ -178,6 +179,7 @@ export function HelpWidget() {
 
             {voice.error && <p className="px-4 pb-1 text-xs text-red-400">{voice.error}</p>}
             <form onSubmit={(e) => { e.preventDefault(); send(text); }} className="flex items-center gap-2 border-t border-white/10 p-3">
+              {voice.missing && <MicMissing className="h-12 w-12" side="left" />}
               {voice.supported && (
                 <button type="button" aria-label={voice.listening ? "Arrêter" : "Parler"}
                   onClick={() => { if (voice.listening) voice.stop(); else { usedMic.current = true; stopSpeaking(); voice.start("", "attendre"); } }}

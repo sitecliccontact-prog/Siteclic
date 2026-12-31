@@ -264,7 +264,7 @@ export const SAMPLE_SITES: Record<string, SiteContent> = {
     ideas: { enabled: true, question: "Qu'aimeriez-vous voir à la carte ?", choices: ["Un brunch le dimanche", "Plus de plats végétariens", "Des soirées à thème"] },
     tour: { enabled: true, rooms: [{ name: "La salle", photo: "https://photos.exemple.test/salle.jpg" }, { name: "La terrasse", photo: "https://photos.exemple.test/terrasse.jpg" }, { name: "Le salon privé", photo: "https://photos.exemple.test/salon.jpg" }] },
     payTable: { enabled: true, tables: 6 },
-    tips: { enabled: true, text: "Merci ! Le pourboire est partagé entre toute l'équipe." },
+    tips: { enabled: true, text: "Merci pour l'équipe !" },
     payAccount: "acct_exemple",
   },
 };

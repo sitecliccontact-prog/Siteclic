@@ -19,7 +19,14 @@ function dayOf(word: string) {
 /** « Mardi – Samedi, dimanche » → [2,3,4,5,6,0] */
 export function parseDays(text: string): number[] {
   const t = norm(text);
-  if (/tous les jours|7\s*j\s*\/\s*7|7\/7|every ?day|daily/.test(t)) return [0, 1, 2, 3, 4, 5, 6];
+  // « tlj sauf lundi », « tous les jours sauf le dimanche » : tous les jours, moins ceux d'après « sauf ».
+  const [kept, ...except] = t.split(/\bsauf\b|\bexcept\b/);
+  if (except.length) {
+    const off = parseDays(except.join(","));
+    const on = kept.replace(/[^a-z0-9]/g, "") ? parseDays(kept) : [0, 1, 2, 3, 4, 5, 6];
+    return off.length ? on.filter((d) => !off.includes(d)) : [];
+  }
+  if (/\btlj\b|tous les jours|7\s*j\s*\/\s*7|7\/7|every ?day|daily/.test(t)) return [0, 1, 2, 3, 4, 5, 6];
   const out = new Set<number>();
   for (const part of t.split(/,|;|\bet\b|&|\band\b|\+/)) {
     const tokens = [...part.matchAll(/[a-z]+/g)].map((m) => ({ d: dayOf(m[0]), i: m.index ?? 0 })).filter((x) => x.d !== null) as { d: number; i: number }[];

@@ -2,7 +2,7 @@
 
 import { PhoneWhy } from "./PhoneWhy";
 import { friendlyError } from "@/lib/errors";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { tr, type Lang } from "@/lib/site/i18n";
 
 /* Parties « boutique » des sites clients : compteur de visites, commande à emporter, carte cadeau. */
@@ -61,10 +61,34 @@ export function OrderDialog({ slug, brand, items, online, lang, shop }: {
   const count = Object.values(qty).reduce((a, b) => a + b, 0);
   const cats = [...new Set(items.map((i) => i.cat))];
 
+  // Jury n°75 : le panier reste 6 heures sur le téléphone. On vérifie le nom et le prix : si la carte a changé, l'article n'est pas repris.
+  const basket = slug && !slug.startsWith("exemple-") ? `sc-panier-${slug}${hash}` : "";
+  const first = useRef(true);
+  useEffect(() => {
+    if (!basket) return;
+    try {
+      const saved = JSON.parse(localStorage.getItem(basket) ?? "null") as { at: number; items: { key: string; name: string; price: number; qty: number }[] } | null;
+      if (!saved) return;
+      if (Date.now() - saved.at > 6 * 3600_000) return localStorage.removeItem(basket);
+      const back = saved.items.filter((s) => s.qty > 0 && s.qty <= 20 && items.some((i) => i.key === s.key && i.name === s.name && i.price === s.price));
+      if (back.length) setQty((q) => ({ ...Object.fromEntries(back.map((s) => [s.key, s.qty])), ...q }));
+    } catch { /* navigation privée ou panier illisible */ }
+  }, [basket]); // eslint-disable-line react-hooks/exhaustive-deps -- une seule fois, au chargement
+  useEffect(() => {
+    if (first.current) { first.current = false; return; }
+    if (!basket) return;
+    try {
+      const kept = items.filter((i) => qty[i.key]).map((i) => ({ key: i.key, name: i.name, price: i.price, qty: qty[i.key] }));
+      if (kept.length) localStorage.setItem(basket, JSON.stringify({ at: Date.now(), items: kept }));
+      else localStorage.removeItem(basket);
+    } catch { /* navigation privée */ }
+  }, [qty]); // eslint-disable-line react-hooks/exhaustive-deps -- seulement quand le panier change
+
   useEffect(() => {
     const back = new URLSearchParams(window.location.search).get("commande");
     if (!back || window.location.hash !== hash) return;
     setOpen(true);
+    if (back === "ok") setQty({});
     if (back === "ok") setDone(en ? "Thank you! Your order is paid and sent." : `Merci ! Votre commande est payée et envoyée à ${brand}.`);
     else setError(en ? "Payment was cancelled. Your order was not sent." : "Le paiement a été annulé : la commande n'est pas partie. Vous pouvez réessayer.");
     window.history.replaceState(null, "", window.location.pathname + hash);
