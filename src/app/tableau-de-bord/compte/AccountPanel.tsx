@@ -89,7 +89,7 @@ export function AccountPanel({ email, emailNotify, emailReady, shopName }: { ema
             </p>
           </div>
           <button role="switch" aria-checked={on} aria-label="E-mails automatiques" onClick={toggle} disabled={saving}
-            className={`relative mt-1 h-8 w-14 shrink-0 rounded-full transition ${on ? "bg-clic" : "bg-white/10"}`}>
+            className={`relative mt-1 h-8 w-14 shrink-0 rounded-full transition ${on ? "bg-clic" : "bg-ink/10"}`}>
             <span className={`absolute top-1 h-6 w-6 rounded-full bg-white shadow transition-all ${on ? "left-7" : "left-1"}`} />
           </button>
         </div>
@@ -126,7 +126,7 @@ export function AccountPanel({ email, emailNotify, emailReady, shopName }: { ema
           <div className="mt-5">
             <label className="block text-sm text-ink/80" htmlFor="confirm">Pour confirmer, écrivez <b className="text-ink">SUPPRIMER</b> :</label>
             <input id="confirm" value={typed} onChange={(e) => setTyped(e.target.value)} autoComplete="off" autoCapitalize="characters"
-              className="mt-2 w-full rounded-2xl border border-line bg-black/30 px-4 py-3 text-base outline-none focus:border-red-400" />
+              className="mt-2 w-full rounded-2xl border border-line bg-cream px-4 py-3 text-base outline-none focus:border-red-400" />
             <div className="mt-4 flex flex-wrap gap-3">
               <button onClick={remove} disabled={busy || typed.trim() !== "SUPPRIMER"}
                 className="rounded-full bg-red-500 px-5 py-2.5 text-sm font-semibold text-white disabled:opacity-40">

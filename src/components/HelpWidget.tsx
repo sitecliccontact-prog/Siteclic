@@ -115,7 +115,7 @@ export function HelpWidget() {
     <>
       {!open && (
         <button type="button" onClick={() => setOpen(true)} aria-label="Aide"
-          className={`help-in fixed z-[120] flex items-center gap-2 rounded-full border border-white/10 bg-card/95 text-sm font-medium text-ink shadow-[0_12px_40px_-10px_rgba(0,0,0,.7)] backdrop-blur transition hover:border-clic/60 ${editor ? "h-10 px-3 lg:h-auto lg:py-3 lg:pl-3 lg:pr-4" : "py-3 pl-3 pr-4"} ${launcherPos}`}>
+          className={`help-in fixed z-[120] flex items-center gap-2 rounded-full border border-ink/10 bg-card/95 text-sm font-medium text-ink shadow-[0_12px_40px_-10px_rgba(0,0,0,.7)] backdrop-blur transition hover:border-clic/60 ${editor ? "h-10 px-3 lg:h-auto lg:py-3 lg:pl-3 lg:pr-4" : "py-3 pl-3 pr-4"} ${launcherPos}`}>
           <span className="grid h-6 w-6 place-items-center rounded-full bg-[#ff5b1f] text-[13px] font-bold text-onclic">?</span>
           <span className={editor ? "hidden lg:inline" : ""}>Aide</span>
         </button>
@@ -124,53 +124,53 @@ export function HelpWidget() {
       {open && (
         <div className="fixed inset-0 z-[150] flex items-end justify-center bg-black/50 backdrop-blur-sm sm:items-end sm:justify-end sm:p-5" onClick={() => setOpen(false)}>
           <div onClick={(e) => e.stopPropagation()}
-            className="rise flex h-[86dvh] w-full flex-col overflow-hidden rounded-t-3xl border border-white/10 bg-card text-ink shadow-2xl sm:h-[620px] sm:max-h-[90dvh] sm:w-[400px] sm:rounded-3xl">
-            <header className="flex items-center gap-3 border-b border-white/10 px-5 py-4">
+            className="rise flex h-[86dvh] w-full flex-col overflow-hidden rounded-t-3xl border border-ink/10 bg-card text-ink shadow-2xl sm:h-[620px] sm:max-h-[90dvh] sm:w-[400px] sm:rounded-3xl">
+            <header className="flex items-center gap-3 border-b border-ink/10 px-5 py-4">
               <span className="relative grid h-9 w-9 place-items-center rounded-full bg-[#ff5b1f] font-bold text-onclic">
                 ?<span className="absolute -right-0.5 -bottom-0.5 h-3 w-3 rounded-full border-2 border-card bg-emerald-400" />
               </span>
               <div className="min-w-0 flex-1">
                 <p className="font-semibold">Aide SiteClic</p>
-                <p className="text-xs text-white/65">Répond à l&apos;écrit et à l&apos;oral</p>
+                <p className="text-xs text-muted">Répond à l&apos;écrit et à l&apos;oral</p>
               </div>
               <button type="button" onClick={() => { setAloud((v) => !v); stopSpeaking(); }} aria-pressed={aloud}
                 aria-label={aloud ? "Ne plus lire les réponses" : "Lire les réponses à voix haute"}
-                className={`grid h-9 w-9 place-items-center rounded-full border ${aloud ? "border-clic bg-[#ff5b1f] text-onclic" : "border-white/15 text-white/70"}`}>
+                className={`grid h-9 w-9 place-items-center rounded-full border ${aloud ? "border-clic bg-[#ff5b1f] text-onclic" : "border-ink/15 text-muted"}`}>
                 <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
                   <path d="M4 9v6h4l5 4V5L8 9z" />{aloud ? <path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12" /> : <path d="m17 9 4 6M21 9l-4 6" />}
                 </svg>
               </button>
               <button type="button" onClick={() => { setOpen(false); stopSpeaking(); }} aria-label="Fermer"
-                className="grid h-9 w-9 place-items-center rounded-full border border-white/15 text-xl text-white/70">×</button>
+                className="grid h-9 w-9 place-items-center rounded-full border border-ink/15 text-xl text-muted">×</button>
             </header>
 
             <div className="flex-1 space-y-3 overflow-y-auto px-4 py-5">
-              <p className="w-fit max-w-[88%] rounded-2xl rounded-bl-md bg-white/[.06] px-4 py-3 text-[15px] leading-relaxed">
+              <p className="w-fit max-w-[88%] rounded-2xl rounded-bl-md bg-ink/[.06] px-4 py-3 text-[15px] leading-relaxed">
                 Bonjour ! Je suis l&apos;aide SiteClic. Un souci, une question, un bouton qui ne marche pas ? Dites-moi ce qui se passe, par écrit ou au micro.
               </p>
               {msgs.map((m, i) => (
-                <p key={i} className={`w-fit max-w-[88%] whitespace-pre-line rounded-2xl px-4 py-3 text-[15px] leading-relaxed ${m.role === "user" ? "ml-auto rounded-br-md bg-[#ff5b1f] text-onclic" : "rounded-bl-md bg-white/[.06]"}`}>
+                <p key={i} className={`w-fit max-w-[88%] whitespace-pre-line rounded-2xl px-4 py-3 text-[15px] leading-relaxed ${m.role === "user" ? "ml-auto rounded-br-md bg-[#ff5b1f] text-onclic" : "rounded-bl-md bg-ink/[.06]"}`}>
                   {m.text}
                 </p>
               ))}
               {busy && (
-                <p className="flex w-fit gap-1.5 rounded-2xl rounded-bl-md bg-white/[.06] px-4 py-4">
-                  <span className="dot h-1.5 w-1.5 rounded-full bg-white/50" /><span className="dot h-1.5 w-1.5 rounded-full bg-white/50" /><span className="dot h-1.5 w-1.5 rounded-full bg-white/50" />
+                <p className="flex w-fit gap-1.5 rounded-2xl rounded-bl-md bg-ink/[.06] px-4 py-4">
+                  <span className="dot h-1.5 w-1.5 rounded-full bg-ink/50" /><span className="dot h-1.5 w-1.5 rounded-full bg-ink/50" /><span className="dot h-1.5 w-1.5 rounded-full bg-ink/50" />
                 </p>
               )}
               {!msgs.length && (
                 <div className="flex flex-wrap gap-2 pt-1">
                   {chips.map((c) => (
                     <button key={c} type="button" onClick={() => send(c)}
-                      className="rounded-full border border-white/15 px-3 py-1.5 text-sm text-white/70 hover:border-clic hover:text-white">{c}</button>
+                      className="rounded-full border border-ink/15 px-3 py-1.5 text-sm text-muted hover:border-clic hover:text-ink">{c}</button>
                   ))}
                 </div>
               )}
-              <button type="button" onClick={() => setReport(true)} className="mt-2 flex w-full items-center gap-3 rounded-2xl border border-clic/40 bg-[#ff5b1f]/10 px-4 py-3 text-left text-sm text-white hover:border-clic">
+              <button type="button" onClick={() => setReport(true)} className="mt-2 flex w-full items-center gap-3 rounded-2xl border border-clic/40 bg-[#ff5b1f]/10 px-4 py-3 text-left text-sm text-ink hover:border-clic">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#ff5b1f" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M12 9v4M12 17h.01" /><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z" /></svg>
                 <span className="min-w-0 flex-1"><strong className="font-semibold">Signaler un problème</strong> : une phrase suffit, on reçoit les détails tout seuls. Réponse sous 48 h ouvrées.</span>
               </button>
-              <a href={contactHref()} className="mt-2 flex items-center gap-3 rounded-2xl border border-white/10 bg-white/[.03] px-4 py-3 text-sm text-white/80 hover:border-clic/60">
+              <a href={contactHref()} className="mt-2 flex items-center gap-3 rounded-2xl border border-ink/10 bg-ink/[.03] px-4 py-3 text-sm text-ink/85 hover:border-clic/60">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#ff5b1f" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden><rect x="3" y="5" width="18" height="14" rx="2" /><path d="m4 7 8 6 8-6" /></svg>
                 <span className="min-w-0 flex-1">Un problème ? Envoyez-nous un message : <span className="break-all underline underline-offset-4">{CONTACT_EMAIL}</span>, nous répondrons le plus rapidement possible.</span>
               </a>
@@ -178,12 +178,12 @@ export function HelpWidget() {
             </div>
 
             {voice.error && <p className="px-4 pb-1 text-xs text-red-400">{voice.error}</p>}
-            <form onSubmit={(e) => { e.preventDefault(); send(text); }} className="flex items-center gap-2 border-t border-white/10 p-3">
+            <form onSubmit={(e) => { e.preventDefault(); send(text); }} className="flex items-center gap-2 border-t border-ink/10 p-3">
               {voice.missing && <MicMissing className="h-12 w-12" side="left" />}
               {voice.supported && (
                 <button type="button" aria-label={voice.listening ? "Arrêter" : "Parler"}
                   onClick={() => { if (voice.listening) voice.stop(); else { usedMic.current = true; stopSpeaking(); voice.start("", "attendre"); } }}
-                  className={`grid h-12 w-12 shrink-0 place-items-center rounded-full border transition ${voice.listening ? "animate-pulse border-clic bg-[#ff5b1f] text-onclic" : "border-white/15 text-white/70"}`}>
+                  className={`grid h-12 w-12 shrink-0 place-items-center rounded-full border transition ${voice.listening ? "animate-pulse border-clic bg-[#ff5b1f] text-onclic" : "border-ink/15 text-muted"}`}>
                   <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
                     {voice.listening ? <rect x="7" y="7" width="10" height="10" rx="2" fill="currentColor" /> : <><rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5 11a7 7 0 0 0 14 0M12 18v3" /></>}
                   </svg>
@@ -191,7 +191,7 @@ export function HelpWidget() {
               )}
               <input value={text} onChange={(e) => setText(e.target.value)} maxLength={1500}
                 placeholder={voice.listening ? "Je vous écoute…" : "Décrivez votre souci…"} aria-label="Votre question"
-                className="min-w-0 flex-1 rounded-full border border-white/15 bg-white/[.04] px-4 py-3 text-base outline-none focus:border-clic" />
+                className="min-w-0 flex-1 rounded-full border border-ink/15 bg-ink/[.04] px-4 py-3 text-base outline-none focus:border-clic" />
               <button disabled={busy || !text.trim()} aria-label="Envoyer"
                 className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-[#ff5b1f] text-lg text-onclic disabled:opacity-30">↑</button>
             </form>

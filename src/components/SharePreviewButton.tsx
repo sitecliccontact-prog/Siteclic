@@ -30,7 +30,7 @@ export function SharePreviewButton({ id, compact, iconOnPhone, className }: { id
   return (
     <span className="relative inline-flex shrink-0">
       <button onClick={share} disabled={busy} aria-label="Partager l'aperçu" title="Partager l'aperçu"
-        className={className ?? `rounded-full border border-white/20 font-medium hover:border-white/50 disabled:opacity-60 ${compact ? "px-3 py-1.5 text-xs" : "px-4 py-2 text-sm"}`}>
+        className={className ?? `rounded-full border border-ink/20 font-medium hover:border-ink/50 disabled:opacity-60 ${compact ? "px-3 py-1.5 text-xs" : "px-4 py-2 text-sm"}`}>
         {busy ? "…" : iconOnPhone ? (
           <>
             <svg className="sm:hidden" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M4 12v7a2 2 0 002 2h12a2 2 0 002-2v-7" /><path d="M16 6l-4-4-4 4" /><path d="M12 2v13" /></svg>

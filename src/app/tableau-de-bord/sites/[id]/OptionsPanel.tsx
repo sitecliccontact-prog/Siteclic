@@ -62,7 +62,7 @@ export function Card({ title, text, option, team, children, hot }: { title: stri
 export function Toggle({ on, label, disabled, onClick }: { on: boolean; label: string; disabled?: boolean; onClick: () => void }) {
   return (
     <button type="button" role="switch" aria-checked={on} aria-label={label} disabled={disabled} onClick={onClick}
-      className={`relative h-7 w-12 shrink-0 rounded-full transition ${on ? "bg-clic" : "bg-white/15"}`}>
+      className={`relative h-7 w-12 shrink-0 rounded-full transition ${on ? "bg-clic" : "bg-ink/15"}`}>
       <span className={`absolute top-1 h-5 w-5 rounded-full bg-white transition-all ${on ? "left-6" : "left-1"}`} />
     </button>
   );
@@ -210,7 +210,7 @@ function AgendaPlanning({ id, s, busy, save }: { id: string; s: Sessions; busy: 
               <li key={t}>
                 <button type="button" disabled={busy}
                   onClick={() => put({ blocked: blocked ? s.blocked.filter((b) => b !== `${day} ${t}`) : [...s.blocked, `${day} ${t}`] }, blocked ? `${hh(t)} rouvert ✓` : `${hh(t)} bloqué.`)}
-                  className={`flex w-full items-center gap-3 rounded-lg border px-3 py-2 text-left text-sm ${blocked ? "border-line bg-white/5 text-muted" : "border-line"}`}>
+                  className={`flex w-full items-center gap-3 rounded-lg border px-3 py-2 text-left text-sm ${blocked ? "border-line bg-ink/5 text-muted" : "border-line"}`}>
                   <b className="w-12 shrink-0 font-display">{hh(t)}</b>
                   <span className="min-w-0 flex-1 text-xs">
                     {blocked ? "Bloqué" : s.activities.filter((a) => slotTimes(s, a.minutes).includes(t)).map((a) => {
@@ -368,8 +368,8 @@ function NewsletterCard({ id, content, busy, save, team }: P) {
       <input value={perk} onChange={(e) => setPerk(e.target.value)} onBlur={() => on && perk.trim() !== (content.newsletter?.perk ?? "") && save({ newsletter: { enabled: on, perk: perk.trim() } }, "Cadeau d'inscription enregistré ✓")}
         maxLength={100} placeholder="Petit cadeau d'inscription ? Ex. Un café offert à votre prochaine visite" className={`${input} mt-2`} />
       <div className="mt-3 grid grid-cols-2 gap-2 text-center">
-        <div className="rounded-xl bg-white/5 p-2"><p className="font-display text-2xl font-semibold">{emails.length}</p><p className="text-[11px] text-muted">e-mails</p></div>
-        <div className="rounded-xl bg-white/5 p-2"><p className="font-display text-2xl font-semibold">{phones.length}</p><p className="text-[11px] text-muted">téléphones</p></div>
+        <div className="rounded-xl bg-ink/5 p-2"><p className="font-display text-2xl font-semibold">{emails.length}</p><p className="text-[11px] text-muted">e-mails</p></div>
+        <div className="rounded-xl bg-ink/5 p-2"><p className="font-display text-2xl font-semibold">{phones.length}</p><p className="text-[11px] text-muted">téléphones</p></div>
       </div>
       <textarea value={topic} onChange={(e) => setTopic(e.target.value)} maxLength={400} rows={2} placeholder="Que voulez-vous annoncer ? Ex. soirée truffe vendredi 12, menu à 45 €" className={`${input} mt-3`} />
       <button type="button" disabled={busy || working || topic.trim().length < 3} onClick={write} className={`${primary} mt-2`}>{working ? "L'IA écrit…" : msg ? "Réécrire le message" : "L'IA écrit le message"}</button>
@@ -461,7 +461,7 @@ function DomainCard({ id, content, team }: P) {
       {req?.status === "actif" ? (
         <p className="mt-3 rounded-xl bg-emerald-400/10 px-3 py-2 text-sm text-emerald-300">✓ Votre site est en ligne sur <a href={`https://${req.domain}`} target="_blank" rel="noreferrer" className="underline">{req.domain}</a></p>
       ) : req?.status === "demande" ? (
-        <p className="mt-3 rounded-xl bg-white/5 px-3 py-2 text-sm">⏳ Demande reçue pour <b>{req.domain}</b>. Elle sera active sous 48 h, on vous prévient.</p>
+        <p className="mt-3 rounded-xl bg-ink/5 px-3 py-2 text-sm">⏳ Demande reçue pour <b>{req.domain}</b>. Elle sera active sous 48 h, on vous prévient.</p>
       ) : req?.status === "refuse" ? (
         <p className="mt-3 rounded-xl bg-red-500/10 px-3 py-2 text-sm text-red-300">« {req.domain} » n&apos;est pas disponible. Essayez une autre adresse.</p>
       ) : null}

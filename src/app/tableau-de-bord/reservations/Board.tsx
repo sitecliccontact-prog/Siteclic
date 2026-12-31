@@ -209,7 +209,7 @@ function Card({ r, multiSite, onStatus, onRemove, onChange }: { r: Resa; multiSi
   return (
     <li className="rounded-2xl border border-line bg-card p-4">
       <div className="flex items-start gap-4">
-        <div className="grid h-14 w-16 shrink-0 place-items-center rounded-xl bg-white/5 text-center">
+        <div className="grid h-14 w-16 shrink-0 place-items-center rounded-xl bg-ink/5 text-center">
           <span className="font-display text-lg font-semibold leading-none">{r.time.replace(":", "h")}</span>
           <span className="text-[11px] text-muted">{r.kind === "rdv" ? "RDV" : r.kind && KIND_LABEL[r.kind] && r.kind !== "groupe" && r.kind !== "sejour" ? "Demande" : `${r.people} pers.`}</span>
         </div>
@@ -235,11 +235,11 @@ function Card({ r, multiSite, onStatus, onRemove, onChange }: { r: Resa; multiSi
           )}
         </div>
         {r.status === "confirmee" && <span className="shrink-0 rounded-full bg-emerald-400/10 px-2.5 py-1 text-xs text-emerald-300">Confirmée</span>}
-        {r.status === "refusee" && <span className="shrink-0 rounded-full bg-white/5 px-2.5 py-1 text-xs text-muted">Refusée</span>}
+        {r.status === "refusee" && <span className="shrink-0 rounded-full bg-ink/5 px-2.5 py-1 text-xs text-muted">Refusée</span>}
       </div>
       <div className="mt-3 flex flex-wrap gap-2 text-sm">
         {undo.waiting && (
-          <div className="flex w-full items-center justify-between gap-3 rounded-2xl bg-white/5 px-4 py-2.5" role="status">
+          <div className="flex w-full items-center justify-between gap-3 rounded-2xl bg-ink/5 px-4 py-2.5" role="status">
             <span>Refusée. Envoi dans 5 secondes…</span>
             <button type="button" onClick={undo.cancel} className="rounded-full bg-ink px-4 py-2 font-medium text-cream">Annuler</button>
           </div>

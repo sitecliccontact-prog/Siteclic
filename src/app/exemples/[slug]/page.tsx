@@ -27,14 +27,14 @@ export default async function ExamplePage({ params }: Props) {
   if (!s) notFound();
   return (
     <>
-      <div className="flex items-center justify-between gap-3 bg-cream px-4 py-2.5 text-[13px] text-white/80">
+      <div className="flex items-center justify-between gap-3 bg-cream px-4 py-2.5 text-[13px] text-ink/85">
         <p className="min-w-0 truncate">
           <span className="mr-2 rounded-full bg-[#ff5b1f] px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-onclic">Exemple fictif</span>
           <span className="hidden sm:inline">Site créé avec SiteClic</span>
         </p>
         <div className="flex shrink-0 items-center gap-3">
-          <Link href="/#exemples" className="hidden hover:text-white sm:inline">Autres exemples</Link>
-          <Link href="/inscription" className="rounded-full bg-white px-3 py-1 font-medium text-onclic">Créer le mien</Link>
+          <Link href="/#exemples" className="hidden hover:text-ink sm:inline">Autres exemples</Link>
+          <Link href="/inscription" className="rounded-full bg-ink px-3 py-1 font-medium text-cream">Créer le mien</Link>
         </div>
       </div>
       <SiteRenderer content={s.content} />

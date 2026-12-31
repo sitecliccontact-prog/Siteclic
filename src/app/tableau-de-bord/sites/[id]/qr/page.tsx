@@ -45,11 +45,11 @@ export default async function QrPage({ params }: { params: Promise<{ id: string 
     <main className="min-h-dvh bg-cream px-5 py-8 text-ink print:bg-white print:p-0">
       <div className="mx-auto max-w-md">
         <div className="mb-5 flex items-center justify-between print:hidden">
-          <Link href={`/tableau-de-bord/sites/${id}`} className="text-sm text-white/60">← Retour</Link>
+          <Link href={`/tableau-de-bord/sites/${id}`} className="text-sm text-muted">← Retour</Link>
           {svg && <PrintButton label="Imprimer l'affichette" />}
         </div>
         {!online || !svg ? (
-          <p className="rounded-2xl border border-white/10 p-6 text-center text-white/70">Mettez d&apos;abord votre site en ligne : le QR code mènera vers lui.</p>
+          <p className="rounded-2xl border border-ink/10 p-6 text-center text-muted">Mettez d&apos;abord votre site en ligne : le QR code mènera vers lui.</p>
         ) : (
           <div className="rounded-[28px] bg-white p-8 text-center text-[#0b0b0d] shadow-2xl print:rounded-none print:shadow-none">
             <p className="text-[11px] font-semibold uppercase tracking-[0.3em] text-black/65">La carte</p>
@@ -59,7 +59,7 @@ export default async function QrPage({ params }: { params: Promise<{ id: string 
             <p className="mt-4 text-[11px] text-black/65">Avec l&apos;appareil photo de votre téléphone</p>
           </div>
         )}
-        <p className="mt-5 text-center text-xs leading-relaxed text-white/65 print:hidden">
+        <p className="mt-5 text-center text-xs leading-relaxed text-muted print:hidden">
           Le QR code ne change jamais : quand vous modifiez votre carte ou votre menu du jour, vos clients voient la nouvelle version.
         </p>
       </div>

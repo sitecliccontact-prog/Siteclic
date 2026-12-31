@@ -32,8 +32,8 @@ export function PreviewShell({ id, publish, clean, children }: { id: string; pub
       onCopy={(e) => { if (!clean) e.preventDefault(); }}
       onDragStart={(e) => { if (!clean) e.preventDefault(); }}
     >
-      <div className="sticky top-0 z-50 flex items-center gap-1.5 border-b border-white/10 bg-cream px-2.5 py-2 text-ink sm:gap-3 sm:px-4 sm:py-3">
-        <Link href="/tableau-de-bord" aria-label="Mes sites" className="grid h-9 w-9 place-items-center rounded-full text-white/60 hover:text-white sm:h-auto sm:w-auto sm:text-sm">
+      <div className="sticky top-0 z-50 flex items-center gap-1.5 border-b border-ink/10 bg-cream px-2.5 py-2 text-ink sm:gap-3 sm:px-4 sm:py-3">
+        <Link href="/tableau-de-bord" aria-label="Mes sites" className="grid h-9 w-9 place-items-center rounded-full text-muted hover:text-ink sm:h-auto sm:w-auto sm:text-sm">
           <svg className="sm:hidden" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M15 18l-6-6 6-6" /></svg>
           <span className="hidden sm:inline">← Mes sites</span>
         </Link>
@@ -41,22 +41,22 @@ export function PreviewShell({ id, publish, clean, children }: { id: string; pub
           <span className="mr-2 inline-block h-2 w-2 rounded-full bg-[#ff5b1f]" />
           {clean ? "Aperçu de votre site" : "Aperçu gratuit de votre site"}
         </p>
-        <Link href={`/tableau-de-bord/sites/${id}`} className="ml-auto inline-flex h-9 items-center rounded-full border border-white/20 px-3.5 text-[13px] font-medium hover:border-white/50 sm:ml-0 sm:h-auto sm:px-3 sm:py-1.5 sm:text-xs">
+        <Link href={`/tableau-de-bord/sites/${id}`} className="ml-auto inline-flex h-9 items-center rounded-full border border-ink/20 px-3.5 text-[13px] font-medium hover:border-ink/50 sm:ml-0 sm:h-auto sm:px-3 sm:py-1.5 sm:text-xs">
           Modifier
         </Link>
-        {!publish.online && <SharePreviewButton id={id} compact iconOnPhone className="grid h-9 w-9 place-items-center rounded-full border border-white/20 text-xs font-medium hover:border-white/50 disabled:opacity-60 sm:h-auto sm:w-auto sm:px-3 sm:py-1.5" />}
+        {!publish.online && <SharePreviewButton id={id} compact iconOnPhone className="grid h-9 w-9 place-items-center rounded-full border border-ink/20 text-xs font-medium hover:border-ink/50 disabled:opacity-60 sm:h-auto sm:w-auto sm:px-3 sm:py-1.5" />}
         <PublishButton id={id} initial={publish} compact />
       </div>
       {found && (
-        <div role="status" className="border-b border-white/10 bg-card px-4 py-4 text-sm text-ink">
+        <div role="status" className="border-b border-ink/10 bg-card px-4 py-4 text-sm text-ink">
           <div className="mx-auto max-w-2xl">
             <div className="flex items-start justify-between gap-3">
               <p className="font-semibold">Ce que nous avons repris de votre ancien site</p>
-              <button type="button" onClick={closeFound} aria-label="Fermer" className="-mr-1 -mt-1 grid h-9 w-9 shrink-0 place-items-center rounded-full text-lg text-white/60 hover:text-white">×</button>
+              <button type="button" onClick={closeFound} aria-label="Fermer" className="-mr-1 -mt-1 grid h-9 w-9 shrink-0 place-items-center rounded-full text-lg text-muted hover:text-ink">×</button>
             </div>
             <ul className="mt-2 flex flex-wrap gap-2">
               {found.map(([label, ok]) => (
-                <li key={label} className={`rounded-full border px-3 py-1 ${ok ? "border-white/15 text-white/85" : "border-clic/60 text-[#ff8a5c]"}`}>{ok ? "✓ " : ""}{label}{ok ? "" : " : à compléter"}</li>
+                <li key={label} className={`rounded-full border px-3 py-1 ${ok ? "border-ink/15 text-ink/85" : "border-clic/60 text-[var(--accent)]"}`}>{ok ? "✓ " : ""}{label}{ok ? "" : " : à compléter"}</li>
               ))}
             </ul>
             {found.some(([, ok]) => !ok) && <Link href={`/tableau-de-bord/sites/${id}?onglet=main`} className="mt-3 inline-block rounded-full bg-[#ff5b1f] px-4 py-2 font-medium text-onclic">Compléter</Link>}

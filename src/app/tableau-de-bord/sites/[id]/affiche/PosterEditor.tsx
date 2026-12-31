@@ -8,7 +8,7 @@ export type PosterIdea = { label: string; kicker: string; title: string; text: s
 type Pal = { bg: string; ink: string; muted: string; accent: string; onAccent: string; line: string };
 type Fonts = { display: string; body: string; dw: string; dt: string };
 
-const field = "w-full rounded-xl border border-white/15 bg-white/5 px-3 py-2.5 text-[15px] text-white outline-none focus:border-white/40";
+const field = "w-full rounded-xl border border-ink/15 bg-ink/5 px-3 py-2.5 text-[15px] text-ink outline-none focus:border-ink/40";
 
 export function PosterEditor({ id, brand, tagline, address, photo, qr, ideas, pal, fonts, fontClasses }: {
   id: string; brand: string; tagline: string; address: string; photo: string; qr: string; ideas: PosterIdea[]; pal: Pal; fonts: Fonts; fontClasses: string;
@@ -53,23 +53,23 @@ export function PosterEditor({ id, brand, tagline, address, photo, qr, ideas, pa
       <div className="mx-auto max-w-[210mm]">
         <div className="mb-4 space-y-3 print:hidden">
           <div className="flex items-center justify-between">
-            <Link href={`/tableau-de-bord/sites/${id}`} className="text-sm text-white/60">← Retour</Link>
+            <Link href={`/tableau-de-bord/sites/${id}`} className="text-sm text-muted">← Retour</Link>
             <button type="button" onClick={() => window.print()} className="rounded-full bg-[#ff5b1f] px-5 py-2.5 text-sm font-medium text-onclic">Imprimer</button>
           </div>
           <div className="flex flex-wrap gap-2">
-            {ideas.map((x, i) => <button key={x.label + i} type="button" onClick={() => pick(i)} className={`rounded-full px-3 py-1.5 text-xs ${k === i ? "bg-white text-black" : "border border-white/15 text-white/70"}`}>{x.label}</button>)}
+            {ideas.map((x, i) => <button key={x.label + i} type="button" onClick={() => pick(i)} className={`rounded-full px-3 py-1.5 text-xs ${k === i ? "bg-ink text-cream" : "border border-ink/15 text-muted"}`}>{x.label}</button>)}
           </div>
           <input value={kicker} onChange={(e) => setKicker(e.target.value)} maxLength={60} placeholder="Petite ligne (date, heure…)" className={field} />
           <input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={70} placeholder="Grand titre" className={field} />
           <textarea value={text} onChange={(e) => setText(e.target.value)} maxLength={220} rows={2} placeholder="Texte (facultatif)" className={field} />
           <div className="flex flex-wrap gap-2 text-xs">
-            {([["a4", "Affiche A4"], ["a5", "2 flyers A5"]] as const).map(([v, l]) => <button key={v} type="button" onClick={() => setFormat(v)} className={`rounded-full px-3 py-1.5 ${format === v ? "bg-white text-black" : "border border-white/15 text-white/70"}`}>{l}</button>)}
-            <span className="mx-1 text-white/30">|</span>
-            {([["photo", "Avec photo"], ["site", "Couleurs du site"], ["clair", "Fond blanc"]] as const).filter(([v]) => v !== "photo" || photo).map(([v, l]) => <button key={v} type="button" onClick={() => setLook(v)} className={`rounded-full px-3 py-1.5 ${look === v ? "bg-white text-black" : "border border-white/15 text-white/70"}`}>{l}</button>)}
+            {([["a4", "Affiche A4"], ["a5", "2 flyers A5"]] as const).map(([v, l]) => <button key={v} type="button" onClick={() => setFormat(v)} className={`rounded-full px-3 py-1.5 ${format === v ? "bg-ink text-cream" : "border border-ink/15 text-muted"}`}>{l}</button>)}
+            <span className="mx-1 text-ink/25">|</span>
+            {([["photo", "Avec photo"], ["site", "Couleurs du site"], ["clair", "Fond blanc"]] as const).filter(([v]) => v !== "photo" || photo).map(([v, l]) => <button key={v} type="button" onClick={() => setLook(v)} className={`rounded-full px-3 py-1.5 ${look === v ? "bg-ink text-cream" : "border border-ink/15 text-muted"}`}>{l}</button>)}
           </div>
         </div>
         <div className={`sheet is-${format}`}>{format === "a5" ? <>{one}{one}</> : one}</div>
-        <p className="mt-4 text-center text-xs text-white/65 print:hidden">Sur téléphone : « Imprimer », puis votre imprimante ou « Enregistrer au format PDF » pour l&apos;imprimeur.</p>
+        <p className="mt-4 text-center text-xs text-muted print:hidden">Sur téléphone : « Imprimer », puis votre imprimante ou « Enregistrer au format PDF » pour l&apos;imprimeur.</p>
       </div>
     </main>
   );

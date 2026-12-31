@@ -31,22 +31,22 @@ export default async function Image() {
 
   return new ImageResponse(
     (
-      <div style={{ width: "100%", height: "100%", display: "flex", background: "#2c1912", color: "#fff5ea", fontFamily: fonts.length ? "Tight" : "sans-serif", position: "relative", overflow: "hidden" }}>
+      <div style={{ width: "100%", height: "100%", display: "flex", background: "#ffc774", color: "#3a170b", fontFamily: fonts.length ? "Tight" : "sans-serif", position: "relative", overflow: "hidden" }}>
         {/* halo orange */}
         <div style={{ position: "absolute", right: -120, top: -140, width: 720, height: 720, borderRadius: 999, display: "flex", backgroundImage: `radial-gradient(circle, ${ORANGE}55 0%, ${ORANGE}00 65%)` }} />
 
         {/* texte */}
         <div style={{ display: "flex", flexDirection: "column", justifyContent: "space-between", width: 700, padding: "64px 0 60px 72px" }}>
           <div style={{ display: "flex", alignItems: "center", gap: 14, fontSize: 34, fontWeight: 700, letterSpacing: -0.5 }}>
-            <div style={{ width: 44, height: 44, borderRadius: 12, background: ORANGE, display: "flex", alignItems: "center", justifyContent: "center", color: "#2c1912", fontSize: 26 }}><div style={{ width: 16, height: 16, background: "#2c1912", transform: "rotate(45deg)", display: "flex" }} /></div>
+            <div style={{ width: 44, height: 44, borderRadius: 12, background: ORANGE, display: "flex", alignItems: "center", justifyContent: "center", color: "#3a170b", fontSize: 26 }}><div style={{ width: 16, height: 16, background: "#3a170b", transform: "rotate(45deg)", display: "flex" }} /></div>
             SiteClic
           </div>
           <div style={{ display: "flex", flexDirection: "column" }}>
             <div style={{ display: "flex", fontSize: 76, fontWeight: 700, lineHeight: 1.02, letterSpacing: -2.5 }}>Votre site</div>
             <div style={{ display: "flex", fontSize: 76, fontWeight: 700, lineHeight: 1.02, letterSpacing: -2.5 }}>en 5 min, <span style={{ color: ORANGE, marginLeft: 18 }}>20 €</span></div>
-            <div style={{ display: "flex", marginTop: 26, fontSize: 28, fontWeight: 500, color: "#d8c4b4", lineHeight: 1.3 }}>L&apos;élégance d&apos;une agence. La simplicité d&apos;un clic.</div>
+            <div style={{ display: "flex", marginTop: 26, fontSize: 28, fontWeight: 500, color: "#5c2f18", lineHeight: 1.3 }}>L&apos;élégance d&apos;une agence. La simplicité d&apos;un clic.</div>
           </div>
-          <div style={{ display: "flex", fontSize: 22, fontWeight: 500, color: "#c9b3a2" }}>siteclic.vercel.app</div>
+          <div style={{ display: "flex", fontSize: 22, fontWeight: 500, color: "#5c2f18" }}>siteclic.vercel.app</div>
         </div>
 
         {/* téléphone avec un vrai site */}

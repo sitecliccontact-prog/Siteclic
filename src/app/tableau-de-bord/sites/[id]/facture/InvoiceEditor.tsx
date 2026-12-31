@@ -28,7 +28,7 @@ export function InvoiceEditor({ id, seller, buyer: b0, line }: { id: string; sel
       <style>{"@page{size:A4;margin:14mm}@media print{body>*:not(main){display:none!important}html,body{background:#fff!important}}"}</style>
       <div className="mx-auto max-w-[210mm]">
         <div className="mb-4 flex items-center justify-between print:hidden">
-          <Link href="/tableau-de-bord/reservations" className="text-sm text-white/60">← Réservations</Link>
+          <Link href="/tableau-de-bord/reservations" className="text-sm text-muted">← Réservations</Link>
           <button type="button" onClick={() => window.print()} className="rounded-full bg-[#ff5b1f] px-5 py-2.5 text-sm font-medium text-onclic">Imprimer / PDF</button>
         </div>
         {missing && <p className="mb-3 rounded-xl bg-amber-400/10 px-3 py-2 text-sm text-amber-200 print:hidden">Votre SIRET manque : remplissez la carte « Mentions légales » de votre site (<Link href={`/tableau-de-bord/sites/${id}`} className="underline">ici</Link>), il s&apos;ajoutera tout seul.</p>}

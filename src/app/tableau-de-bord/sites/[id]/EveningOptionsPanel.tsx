@@ -15,7 +15,7 @@ type P = { id: string; content: SiteContent; busy: boolean; save: Save; team: bo
 const Row = ({ children }: { children: React.ReactNode }) => <div className="mt-3 flex items-center justify-between gap-3">{children}</div>;
 const Muted = ({ children }: { children: React.ReactNode }) => <p className="mt-2 text-[11px] leading-relaxed text-muted">{children}</p>;
 const Ok = ({ children }: { children: React.ReactNode }) => <p className="mt-3 rounded-xl bg-emerald-400/10 px-3 py-2 text-sm text-emerald-300">{children}</p>;
-const Wait = ({ children }: { children: React.ReactNode }) => <p className="mt-3 rounded-xl bg-white/5 px-3 py-2 text-sm">{children}</p>;
+const Wait = ({ children }: { children: React.ReactNode }) => <p className="mt-3 rounded-xl bg-ink/5 px-3 py-2 text-sm">{children}</p>;
 const Err = ({ children }: { children: React.ReactNode }) => (children ? <p className="mt-2 text-xs text-red-400" role="alert">{children}</p> : null);
 const parisDay = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Paris" }).format(new Date());
 
@@ -450,7 +450,7 @@ function IdeasCard({ id, content, busy, save, team }: P) {
           {counts.map(({ o, n }) => (
             <div key={o} className="text-xs">
               <div className="flex justify-between"><span>{o}</span><b>{Math.round((n / total) * 100)} %</b></div>
-              <div className="mt-0.5 h-1.5 rounded-full bg-white/10"><div className="h-full rounded-full bg-clic" style={{ width: `${(n / total) * 100}%` }} /></div>
+              <div className="mt-0.5 h-1.5 rounded-full bg-ink/10"><div className="h-full rounded-full bg-clic" style={{ width: `${(n / total) * 100}%` }} /></div>
             </div>
           ))}
           <p className="text-[11px] text-muted">{total} vote{total > 1 ? "s" : ""}</p>
@@ -458,7 +458,7 @@ function IdeasCard({ id, content, busy, save, team }: P) {
       )}
       {texts.length > 0 && (
         <ul className="mt-3 max-h-52 space-y-1.5 overflow-y-auto text-sm">
-          {texts.map((x) => <li key={x.id} className="rounded-lg bg-white/5 px-3 py-2">💡 {x.text} <span className="text-[11px] text-muted">· {new Date(x.created_at).toLocaleDateString("fr-FR")}</span></li>)}
+          {texts.map((x) => <li key={x.id} className="rounded-lg bg-ink/5 px-3 py-2">💡 {x.text} <span className="text-[11px] text-muted">· {new Date(x.created_at).toLocaleDateString("fr-FR")}</span></li>)}
         </ul>
       )}
     </Card>

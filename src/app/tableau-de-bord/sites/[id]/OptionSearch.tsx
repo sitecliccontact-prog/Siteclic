@@ -118,7 +118,7 @@ export function OptionSearch({ root }: { root: React.RefObject<HTMLDivElement | 
             className="min-w-0 flex-1 bg-transparent text-[16px] text-ink outline-none placeholder:text-muted [&::-webkit-search-cancel-button]:hidden" />
           {q && (
             <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => setQ("")} aria-label="Effacer"
-              className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-white/10 text-xs text-muted">✕</button>
+              className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-ink/10 text-xs text-muted">✕</button>
           )}
         </label>
 
@@ -138,7 +138,7 @@ export function OptionSearch({ root }: { root: React.RefObject<HTMLDivElement | 
             ) : hits.length ? (
               hits.map((h, i) => (
                 <button key={i} type="button" onClick={() => go(h.el)}
-                  className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left hover:bg-white/5">
+                  className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left hover:bg-ink/5">
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-[15px] font-medium text-ink">{h.title}</span>
                     {h.text && <span className="block truncate text-xs text-muted">{h.text}</span>}

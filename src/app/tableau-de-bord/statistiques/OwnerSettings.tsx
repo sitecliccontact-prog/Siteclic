@@ -58,7 +58,7 @@ function Row({ title, text, on, onClick }: { title: string; text: string; on: bo
         <p className="text-xs leading-relaxed text-muted">{text}</p>
       </div>
       <button type="button" role="switch" aria-checked={on} aria-label={title} onClick={onClick}
-        className={`relative h-7 w-12 shrink-0 rounded-full transition ${on ? "bg-clic" : "bg-white/15"}`}>
+        className={`relative h-7 w-12 shrink-0 rounded-full transition ${on ? "bg-clic" : "bg-ink/15"}`}>
         <span className={`absolute top-1 h-5 w-5 rounded-full bg-white transition-all ${on ? "left-6" : "left-1"}`} />
       </button>
     </div>

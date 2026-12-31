@@ -267,7 +267,7 @@ export function DailyPanel({ id, content, onSaved, beforeSave }: Props) {
           </div>
           <button type="button" role="switch" aria-checked={video.enabled} aria-label="Vidéo de présentation" disabled={busy !== null}
             onClick={() => run("video", { video: { ...video, enabled: !video.enabled } }, video.enabled ? "Vidéo retirée du site." : "Vidéo ajoutée ✓ Regardez dans « Voir ».")}
-            className={`relative h-7 w-12 shrink-0 rounded-full transition ${video.enabled ? "bg-clic" : "bg-white/15"}`}>
+            className={`relative h-7 w-12 shrink-0 rounded-full transition ${video.enabled ? "bg-clic" : "bg-ink/15"}`}>
             <span className={`absolute top-1 h-5 w-5 rounded-full bg-white transition-all ${video.enabled ? "left-6" : "left-1"}`} />
           </button>
         </div>
@@ -367,7 +367,7 @@ function Switch({ title, text, on, disabled, onToggle }: { title: string; text: 
         <p className="mt-1 text-xs leading-relaxed text-muted">{text}</p>
       </div>
       <button type="button" role="switch" aria-checked={on} aria-label={title} disabled={disabled} onClick={onToggle}
-        className={`relative h-7 w-12 shrink-0 rounded-full transition ${on ? "bg-clic" : "bg-white/15"}`}>
+        className={`relative h-7 w-12 shrink-0 rounded-full transition ${on ? "bg-clic" : "bg-ink/15"}`}>
         <span className={`absolute top-1 h-5 w-5 rounded-full bg-white transition-all ${on ? "left-6" : "left-1"}`} />
       </button>
     </div>

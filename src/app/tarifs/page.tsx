@@ -35,7 +35,7 @@ export default function PricesPage() {
         <div className="mt-8"><PriceCards trialPass={billingEnabled()} /></div>
       </section>
 
-      <section id="questions" className="clair scroll-mt-16">
+      <section id="questions" className="miel scroll-mt-16">
         <div className="mx-auto max-w-3xl px-5 py-16 md:py-24">
           <h2 className="font-display text-4xl font-bold tracking-[-.035em] md:text-6xl">Toutes les questions.</h2>
           <div className="mt-6"><Questions items={FAQ} /></div>
@@ -64,13 +64,13 @@ function About() {
     ["Toujours joignables", "Un souci ? Écrivez-nous, on vous répond rapidement."],
   ];
   return (
-    <section id="qui-sommes-nous" className="miel scroll-mt-16">
+    <section id="qui-sommes-nous" className="terre scroll-mt-16">
       <div className="mx-auto grid max-w-6xl gap-12 px-5 py-20 md:grid-cols-2 md:gap-16 md:py-28">
         <div>
           <h2 className="font-display text-4xl font-semibold tracking-tight sm:text-5xl">
             Né dans le Var, pour les commerces de quartier.
           </h2>
-          <p className="mt-5 max-w-lg text-lg leading-relaxed text-ink/75">
+          <p className="mt-5 max-w-lg text-lg leading-relaxed text-ink/85">
             Une agence demande souvent plus de 1 000 € pour un beau site, puis des frais à chaque modification. Notre mission : offrir le
             même niveau d&apos;élégance à la boulangerie, au salon ou au bistrot d&apos;à côté, pour le prix d&apos;un repas, et le laisser
             maître de son site.
@@ -80,7 +80,7 @@ function About() {
           {promises.map(([t, d]) => (
             <div key={t} className="border-b border-ink/20 py-5">
               <dt className="font-display text-xl font-semibold">{t}</dt>
-              <dd className="mt-1 leading-relaxed text-ink/75">{d}</dd>
+              <dd className="mt-1 leading-relaxed text-ink/85">{d}</dd>
             </div>
           ))}
         </dl>

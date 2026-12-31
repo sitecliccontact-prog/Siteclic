@@ -109,9 +109,9 @@ export function ReferralCard() {
       <p className="font-medium">🎁 Parrainage : 1 mois offert</p>
       <p className="mt-1 text-xs leading-relaxed text-muted">Un commerçant s&apos;inscrit avec votre lien et met son site en ligne : vous gagnez 1 mois d&apos;hébergement. Sans limite.</p>
       <div className="mt-4 grid grid-cols-3 gap-2 text-center">
-        <div className="rounded-2xl bg-white/5 p-3"><p className="font-display text-2xl font-semibold tracking-widest">{ref.code}</p><p className="text-[11px] text-muted">votre code</p></div>
-        <div className="rounded-2xl bg-white/5 p-3"><p className="font-display text-2xl font-semibold">{ref.joined}</p><p className="text-[11px] text-muted">inscrits</p></div>
-        <div className="rounded-2xl bg-white/5 p-3"><p className="font-display text-2xl font-semibold text-clic">{ref.active}</p><p className="text-[11px] text-muted">mois gagnés</p></div>
+        <div className="rounded-2xl bg-ink/5 p-3"><p className="font-display text-2xl font-semibold tracking-widest">{ref.code}</p><p className="text-[11px] text-muted">votre code</p></div>
+        <div className="rounded-2xl bg-ink/5 p-3"><p className="font-display text-2xl font-semibold">{ref.joined}</p><p className="text-[11px] text-muted">inscrits</p></div>
+        <div className="rounded-2xl bg-ink/5 p-3"><p className="font-display text-2xl font-semibold text-clic">{ref.active}</p><p className="text-[11px] text-muted">mois gagnés</p></div>
       </div>
       <div className="mt-4 flex flex-wrap gap-2">
         <a href={`sms:?body=${encodeURIComponent(text)}`} className={btn}>Envoyer par SMS</a>

@@ -47,7 +47,7 @@ function Card({ title, text, right, children, hot, badge }: { title: string; tex
 function Toggle({ on, label, disabled, onClick }: { on: boolean; label: string; disabled?: boolean; onClick: () => void }) {
   return (
     <button type="button" role="switch" aria-checked={on} aria-label={label} disabled={disabled} onClick={onClick}
-      className={`relative h-7 w-12 shrink-0 rounded-full transition ${on ? "bg-clic" : "bg-white/15"}`}>
+      className={`relative h-7 w-12 shrink-0 rounded-full transition ${on ? "bg-clic" : "bg-ink/15"}`}>
       <span className={`absolute top-1 h-5 w-5 rounded-full bg-white transition-all ${on ? "left-6" : "left-1"}`} />
     </button>
   );
@@ -131,7 +131,7 @@ function VisitorReviewsCard({ id, content, busy, save, onSaved }: P) {
         <ul className="mt-3 space-y-2">
           {items.map((r) => (
             <li key={r.id} className="rounded-xl border border-line bg-cream/40 p-3">
-              <p className="text-sm"><span className="text-clic">{"★".repeat(r.stars)}</span><span className="text-white/20">{"★".repeat(5 - r.stars)}</span> <b className="ml-1">{r.name}</b></p>
+              <p className="text-sm"><span className="text-clic">{"★".repeat(r.stars)}</span><span className="text-ink/25">{"★".repeat(5 - r.stars)}</span> <b className="ml-1">{r.name}</b></p>
               <p className="mt-1 text-sm leading-relaxed text-muted">« {r.text} »</p>
               <div className="mt-2 flex gap-2">
                 <button type="button" disabled={work !== null} onClick={() => act(r.id, "publier")} className="rounded-full bg-clic px-4 py-1.5 text-xs font-medium text-onclic disabled:opacity-40">{work === r.id ? "…" : "Publier sur le site"}</button>

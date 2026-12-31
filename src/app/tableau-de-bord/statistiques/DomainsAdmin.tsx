@@ -20,7 +20,7 @@ export function DomainsAdmin({ initial }: { initial: DomainRow[] }) {
       {!rows.length && <p className="mt-3 text-sm text-muted">Aucune demande pour l&apos;instant.</p>}
       <ul className="mt-3 space-y-2">
         {rows.map((r) => (
-          <li key={r.id} className="rounded-2xl bg-white/5 p-3">
+          <li key={r.id} className="rounded-2xl bg-ink/5 p-3">
             <div className="flex items-start justify-between gap-2">
               <div className="min-w-0">
                 <p className="font-semibold">{r.domain}</p>

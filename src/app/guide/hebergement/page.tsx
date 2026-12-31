@@ -19,10 +19,10 @@ export default async function PhoneGuide() {
       <div className="mx-auto max-w-xl">
         <p className="text-xs font-medium uppercase tracking-[.22em] text-clic">Fiche vendeur</p>
         <h1 className="mt-2 font-display text-[2rem] font-extrabold leading-[1.05] tracking-[-0.03em]">Au téléphone : le client héberge son site</h1>
-        <p className="mt-3 text-[15px] leading-relaxed text-white/60">À lire pendant l&apos;appel. Ensuite, le client se débrouille seul : l&apos;appli le guide et l&apos;aide IA répond à ses questions.</p>
+        <p className="mt-3 text-[15px] leading-relaxed text-muted">À lire pendant l&apos;appel. Ensuite, le client se débrouille seul : l&apos;appli le guide et l&apos;aide IA répond à ses questions.</p>
 
         <Block n="1" title="Ce que vous dites (30 secondes)">
-          <blockquote className="rounded-2xl border-l-4 border-clic bg-white/[.04] p-4 text-[16px] leading-relaxed text-white/90">
+          <blockquote className="rounded-2xl border-l-4 border-clic bg-ink/[.04] p-4 text-[16px] leading-relaxed text-ink/85">
             « Votre site, je vous propose de le mettre sur <strong>votre propre compte, à votre nom</strong>. C&apos;est gratuit chez Netlify, un hébergeur très connu.
             Comme ça, il est vraiment à vous et il reste en ligne quoi qu&apos;il arrive. Et chez nous, vous ne payez plus que <strong>{HOSTING.selfYear} par an</strong> au lieu de {HOSTING.year}.
             Ça prend 5 minutes : l&apos;appli vous guide, et si vous bloquez, l&apos;assistant vous répond, même à voix haute. Je vous envoie le lien par SMS. »
@@ -34,27 +34,27 @@ export default async function PhoneGuide() {
         </Block>
 
         <Block n="3" title="Les 3 étapes (s'il veut les faire avec vous)">
-          <ol className="space-y-3 text-[15px] leading-relaxed text-white/80">
-            <li><strong className="text-white">Compte Netlify</strong> : « Touchez Ouvrir Netlify, puis Sign up with Google. S&apos;il pose des questions, touchez Skip. Revenez sur SiteClic. »</li>
-            <li><strong className="text-white">Le code</strong> : « Touchez Ouvrir la page des codes, puis New access token. Écrivez SiteClic, choisissez No expiration, puis Generate token et Copy. »</li>
-            <li><strong className="text-white">En ligne</strong> : « Revenez sur SiteClic, touchez Coller mon code, cochez la case, puis Mettre mon site en ligne chez moi. Attendez une minute. »</li>
+          <ol className="space-y-3 text-[15px] leading-relaxed text-ink/85">
+            <li><strong className="text-ink">Compte Netlify</strong> : « Touchez Ouvrir Netlify, puis Sign up with Google. S&apos;il pose des questions, touchez Skip. Revenez sur SiteClic. »</li>
+            <li><strong className="text-ink">Le code</strong> : « Touchez Ouvrir la page des codes, puis New access token. Écrivez SiteClic, choisissez No expiration, puis Generate token et Copy. »</li>
+            <li><strong className="text-ink">En ligne</strong> : « Revenez sur SiteClic, touchez Coller mon code, cochez la case, puis Mettre mon site en ligne chez moi. Attendez une minute. »</li>
           </ol>
         </Block>
 
         <Block n="4" title="S'il bloque plus tard">
-          <p className="text-[15px] leading-relaxed text-white/80">« Touchez le bouton <strong className="text-white">Je suis bloqué</strong> : l&apos;aide vous répond à l&apos;écrit ou à voix haute. » Vous n&apos;avez pas besoin de répondre vous-même.</p>
+          <p className="text-[15px] leading-relaxed text-ink/85">« Touchez le bouton <strong className="text-ink">Je suis bloqué</strong> : l&apos;aide vous répond à l&apos;écrit ou à voix haute. » Vous n&apos;avez pas besoin de répondre vous-même.</p>
         </Block>
 
         <Block n="5" title="Si on vous pose la question">
-          <ul className="space-y-2 text-[15px] leading-relaxed text-white/80">
-            <li>• <strong className="text-white">« Je pourrai toujours le modifier ? »</strong> Oui, exactement comme avant, dans SiteClic. Chaque fois qu&apos;il publie, son site se met à jour chez lui.</li>
-            <li>• <strong className="text-white">« Et la réservation, l&apos;assistant ? »</strong> Ils continuent de marcher : c&apos;est SiteClic qui s&apos;en occupe.</li>
-            <li>• <strong className="text-white">« Et si SiteClic s&apos;arrête ? »</strong> Son site reste en ligne sur son compte. Seules la réservation et l&apos;assistant s&apos;arrêtent.</li>
-            <li>• <strong className="text-white">« C&apos;est vraiment gratuit, Netlify ? »</strong> Oui, l&apos;offre de base suffit largement pour un site de commerce.</li>
+          <ul className="space-y-2 text-[15px] leading-relaxed text-ink/85">
+            <li>• <strong className="text-ink">« Je pourrai toujours le modifier ? »</strong> Oui, exactement comme avant, dans SiteClic. Chaque fois qu&apos;il publie, son site se met à jour chez lui.</li>
+            <li>• <strong className="text-ink">« Et la réservation, l&apos;assistant ? »</strong> Ils continuent de marcher : c&apos;est SiteClic qui s&apos;en occupe.</li>
+            <li>• <strong className="text-ink">« Et si SiteClic s&apos;arrête ? »</strong> Son site reste en ligne sur son compte. Seules la réservation et l&apos;assistant s&apos;arrêtent.</li>
+            <li>• <strong className="text-ink">« C&apos;est vraiment gratuit, Netlify ? »</strong> Oui, l&apos;offre de base suffit largement pour un site de commerce.</li>
           </ul>
         </Block>
 
-        <p className="mt-8 rounded-2xl border border-white/10 p-4 text-xs leading-relaxed text-white/65">
+        <p className="mt-8 rounded-2xl border border-ink/10 p-4 text-xs leading-relaxed text-muted">
           Important : ne créez jamais le compte Netlify à la place du client. C&apos;est son compte, à son nom : c&apos;est lui l&apos;hébergeur de son site (CGV, article 10 bis).
         </p>
       </div>

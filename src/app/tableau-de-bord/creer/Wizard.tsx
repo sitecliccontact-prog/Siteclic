@@ -491,15 +491,15 @@ function VideoChoice({ b, setB }: { b: Brief; setB: React.Dispatch<React.SetStat
       <div className="grid gap-2.5">
         <Choice active={b.video === "auto"} onClick={() => setB((p) => ({ ...p, video: "auto" }))}>
           <span className="flex items-center gap-2 font-semibold">Oui, faites-la pour moi <span className="rounded-full bg-clic px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-onclic">Conseillé</span></span>
-          <span className="mt-0.5 block text-sm opacity-60">Nous montons un film avec vos petits clips ou vos photos, vos textes et votre nom. Gratuit.</span>
+          <span className="mt-0.5 block text-sm opacity-85">Nous montons un film avec vos petits clips ou vos photos, vos textes et votre nom. Gratuit.</span>
         </Choice>
         <Choice active={b.video === "perso"} onClick={() => (b.videoUrl ? setB((p) => ({ ...p, video: "perso" })) : ref.current?.click())}>
           <span className="block font-semibold">{b.videoUrl ? "Ma vidéo ✓" : "J'ai déjà ma vidéo"}</span>
-          <span className="mt-0.5 block text-sm opacity-60">Choisissez-la dans votre galerie (30 secondes suffisent).</span>
+          <span className="mt-0.5 block text-sm opacity-85">Choisissez-la dans votre galerie (30 secondes suffisent).</span>
         </Choice>
         <Choice active={b.video === "non"} onClick={() => setB((p) => ({ ...p, video: "non" }))}>
           <span className="block font-semibold">Pas de vidéo</span>
-          <span className="mt-0.5 block text-sm opacity-60">Vous pourrez en ajouter une plus tard.</span>
+          <span className="mt-0.5 block text-sm opacity-85">Vous pourrez en ajouter une plus tard.</span>
         </Choice>
       </div>
       {b.video === "auto" && (
@@ -544,7 +544,7 @@ export function MoodCard({ mood, index, active, onClick }: { mood: (typeof MOODS
         <span className="block h-3" style={{ background: c.band }} />
       </span>
       <span className="block px-1.5 pb-1 pt-2.5 font-semibold">{active && "✓ "}{mood.label}</span>
-      <span className="block px-1.5 pb-1 text-sm opacity-60">{mood.hint}</span>
+      <span className="block px-1.5 pb-1 text-sm opacity-85">{mood.hint}</span>
     </button>
   );
 }

@@ -73,18 +73,18 @@ export default async function PrintMenuPage({ params, searchParams }: Props) {
       <style>{CSS}</style>
       <div className="mx-auto max-w-[210mm]">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3 print:hidden">
-          <Link href={`/tableau-de-bord/sites/${id}`} className="text-sm text-white/60">← Retour</Link>
+          <Link href={`/tableau-de-bord/sites/${id}`} className="text-sm text-muted">← Retour</Link>
           <div className="flex items-center gap-2">
-            <div className="flex rounded-full border border-white/15 p-1 text-xs">
-              <Link href="?fond=clair" className={`whitespace-nowrap rounded-full px-3 py-1.5 ${light ? "bg-white text-black" : "text-white/70"}`}>Fond blanc</Link>
-              <Link href="?fond=site" className={`whitespace-nowrap rounded-full px-3 py-1.5 ${!light ? "bg-white text-black" : "text-white/70"}`}>Couleurs du site</Link>
+            <div className="flex rounded-full border border-ink/15 p-1 text-xs">
+              <Link href="?fond=clair" className={`whitespace-nowrap rounded-full px-3 py-1.5 ${light ? "bg-ink text-cream" : "text-muted"}`}>Fond blanc</Link>
+              <Link href="?fond=site" className={`whitespace-nowrap rounded-full px-3 py-1.5 ${!light ? "bg-ink text-cream" : "text-muted"}`}>Couleurs du site</Link>
             </div>
             {cats.length > 0 && <PrintButton label="Imprimer" />}
           </div>
         </div>
 
         {cats.length === 0 ? (
-          <p className="rounded-2xl border border-white/10 p-6 text-center text-white/70">Votre site n&apos;a pas encore de carte ni de tarifs. Ajoutez-les dans l&apos;éditeur, puis revenez ici.</p>
+          <p className="rounded-2xl border border-ink/10 p-6 text-center text-muted">Votre site n&apos;a pas encore de carte ni de tarifs. Ajoutez-les dans l&apos;éditeur, puis revenez ici.</p>
         ) : (
           <article className={`carte ${theme.fontClasses} ${many ? "is-dense" : ""}`} style={style}>
             <header className="carte-head">
@@ -142,7 +142,7 @@ export default async function PrintMenuPage({ params, searchParams }: Props) {
           </article>
         )}
 
-        <p className="mt-4 text-center text-xs leading-relaxed text-white/65 print:hidden">
+        <p className="mt-4 text-center text-xs leading-relaxed text-muted print:hidden">
           Sur téléphone : « Imprimer », puis choisissez votre imprimante ou « Enregistrer au format PDF » pour l&apos;envoyer chez l&apos;imprimeur.
           La carte reprend toujours celle de votre site : changez un prix dans l&apos;éditeur, elle est à jour.
         </p>

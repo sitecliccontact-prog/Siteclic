@@ -24,7 +24,7 @@ export default async function SharedPreviewPage({ params }: { params: Promise<{ 
 
   return (
     <div className="min-h-dvh select-none">
-      <div className="sticky top-0 z-50 flex items-center justify-center gap-2 border-b border-white/10 bg-cream px-4 py-2.5 text-center text-xs text-ink">
+      <div className="sticky top-0 z-50 flex items-center justify-center gap-2 border-b border-ink/10 bg-cream px-4 py-2.5 text-center text-xs text-ink">
         <span className="inline-block h-2 w-2 rounded-full bg-[#ff5b1f]" />
         Aperçu privé · ce site n&apos;est pas encore en ligne
       </div>
