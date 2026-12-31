@@ -7,6 +7,8 @@ import { billingEnabled, stripe } from "@/lib/billing/stripe";
 import { isTeam } from "@/lib/team";
 import { createClient } from "@/lib/supabase/server";
 import { OwnerSettings } from "./OwnerSettings";
+import { TradeVideos } from "./TradeVideos";
+import type { TradeVideo } from "@/lib/site/trade-videos";
 import { DomainsAdmin, type DomainRow } from "./DomainsAdmin";
 import { ReportsAdmin, type IncidentRow, type ReportRow } from "./ReportsAdmin";
 
@@ -53,6 +55,7 @@ export default async function OwnerStatsPage() {
   if (!isTeam(user)) notFound();
 
   const [{ data, error }, settings, cash, domains, reports, incidents] = await Promise.all([supabase.rpc("owner_stats"), getAppSettings(), money(), supabase.rpc("domain_list"), supabase.rpc("team_reports"), supabase.rpc("team_incidents")]);
+  const trade = await supabase.from("trade_videos").select("id, trade, step, job, cost_cents, first_url, last_url, src, updated_at, created_at").order("created_at", { ascending: false });
   const s = data as Stats | null;
 
   const days = Array.from({ length: 30 }, (_, k) => new Date(Date.now() - (29 - k) * 86400000).toISOString().slice(0, 10));
@@ -75,6 +78,7 @@ export default async function OwnerStatsPage() {
           <h1 className="mt-2 font-display text-4xl font-semibold tracking-tight">Mes statistiques</h1>
           <p className="mt-3 text-muted">Tout SiteClic sur les 30 derniers jours. Visible seulement par toi. Tes propres comptes ne sont pas comptés dans les inscrits.</p>
         </div>
+        {!trade.error && <TradeVideos initial={(trade.data ?? []) as TradeVideo[]} />}
         {(error || !s) && (
           <p className="rounded-2xl border border-amber-400/30 bg-amber-400/10 px-4 py-3 text-sm text-amber-200">
             Ajoute le texte SQL n°14 dans Supabase pour voir les statistiques (code BDD-{error?.code ?? "?"}).

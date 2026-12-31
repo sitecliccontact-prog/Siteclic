@@ -222,6 +222,15 @@ export async function checkVideo(job: string): Promise<{ state: "pending"; phase
   if (s?.status === "IN_QUEUE") return { state: "pending", phase: "queue", position: typeof s.queue_position === "number" ? s.queue_position : undefined };
   if (s?.status !== "COMPLETED") return { state: "pending", phase: "shoot" };
   const out = await fetch(job, { headers: auth() });
-  const r = (await out.json().catch(() => null)) as { video?: { url?: string } } | null;
-  return r?.video?.url ? { state: "done", url: r.video.url } : { state: "error" };
+  const r = (await out.json().catch(() => null)) as { video?: { url?: string }; images?: { url?: string }[] } | null;
+  const url = r?.video?.url ?? r?.images?.[0]?.url;
+  return url ? { state: "done", url } : { state: "error" };
+}
+
+/** Met un travail (image ou vidéo) dans la file de fal.ai et renvoie l'adresse pour le suivre. */
+export async function queueJob(endpoint: string, input: Record<string, unknown>): Promise<string> {
+  const res = await fetch(`https://queue.fal.run/${endpoint}`, { method: "POST", headers: auth(), body: JSON.stringify(input), signal: AbortSignal.timeout(20_000) });
+  const data = (await res.json().catch(() => null)) as { request_id?: string; response_url?: string } | null;
+  if (!res.ok || !data?.request_id) throw new Error(`fal ${res.status}`);
+  return data.response_url ?? `https://queue.fal.run/${endpoint}/requests/${data.request_id}`;
 }
