@@ -1,0 +1,23 @@
+/* Accueil : deux effets seulement, en CSS pur. Sans prise en charge ou en « mouvement réduit », tout est visible et fixe. */
+
+/* Choix du métier (téléphone) */
+.home-tab { border-bottom: 3px solid transparent; color: rgb(11 11 13 / .68); }
+.home-tab:has(:checked) { border-color: var(--clic); color: #0b0b0d; }
+.home-tab:has(:focus-visible) { outline: 2px solid var(--clic); outline-offset: 3px; }
+@media (max-width: 767.98px) {
+  .home-ex:has(#ex-coiffeur:checked) [data-ex="restaurant"],
+  .home-ex:has(#ex-restaurant:checked) [data-ex="coiffeur"] { display: none; }
+}
+
+.home-ex { view-timeline: --home-ex block; }
+
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    /* 1. Les blocs apparaissent en douceur */
+    .home-rise { animation: home-rise linear both; animation-timeline: view(); animation-range: entry 0% entry 45%; }
+    /* 2. Le site d'exemple défile dans son téléphone, au rythme de la page */
+    .home-scroll { animation: home-scroll linear both; animation-timeline: --home-ex; animation-range: entry 88% exit 38%; }
+  }
+}
+@keyframes home-rise { from { opacity: 0; transform: translateY(24px); } }
+@keyframes home-scroll { to { transform: translateY(-63.4%); } }

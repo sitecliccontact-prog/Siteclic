@@ -8,12 +8,13 @@ import type { SiteContent } from "./schema";
  * Chaque page affiche « Exemple fictif » : ne jamais présenter ces sites comme de vrais clients.
  */
 
+/* Photos libres de droits (licence Pexels). Page d'origine de chacune : https://www.pexels.com/photo/<numéro>/ */
 const px = (id: number, w = 1800) => `https://images.pexels.com/photos/${id}/pexels-photo-${id}.jpeg?auto=compress&cs=tinysrgb&w=${w}`;
 
 export type Showcase = { slug: string; trade: string; city: string; cover: string; content: SiteContent };
 
 const bistrot: SiteContent = {
-  theme: "bistrot",
+  theme: "riviera",
   brand: { name: "Bistrot Lumen", tagline: "Cuisine du marché, vins vivants" },
   hero: {
     eyebrow: "Bistrot à Sanary-sur-Mer",
@@ -59,7 +60,7 @@ const bistrot: SiteContent = {
   ],
   contact: { address: "Quai du Port, 83110 Sanary-sur-Mer", phone: "04 94 00 00 00", email: "" },
   closing: { title: "On vous garde une table ?", text: "La salle est petite : pensez à réserver, surtout le vendredi et le samedi soir." },
-  photos: [px(20169774), px(38550036), px(34173962), px(11213250)],
+  photos: [px(37847604), px(37088737), px(33728165), px(27596327)],
   seo: { title: "Bistrot Lumen, bistrot à Sanary-sur-Mer (exemple)", description: "Exemple de site créé avec SiteClic : un bistrot de marché à Sanary-sur-Mer, ardoise du jour et vins de vignerons." },
   booking: { enabled: true },
   floor: { enabled: true, tables: SAMPLE_FLOOR },
@@ -71,7 +72,6 @@ const bistrot: SiteContent = {
 
 const boulangerie: SiteContent = {
   theme: "terracotta",
-  look: { bg: "#17110c", ink: "#f4e9da", accent: "#d9893b" },
   brand: { name: "Maison Avelline", tagline: "Boulangerie au levain" },
   hero: {
     eyebrow: "Boulangerie à Bandol",
@@ -116,7 +116,7 @@ const boulangerie: SiteContent = {
   ],
   contact: { address: "Rue des Écoles, 83150 Bandol", phone: "04 94 00 00 01", email: "" },
   closing: { title: "Votre pain vous attend", text: "Réservez votre commande la veille, elle sera prête à l'heure que vous choisissez." },
-  photos: [px(28826563), px(3341067), px(7966005), px(2097522), px(41466138), px(30510114)],
+  photos: [px(30359495), px(15738016), px(30512728), px(30403209)],
   seo: { title: "Maison Avelline, boulangerie au levain à Bandol (exemple)", description: "Exemple de site créé avec SiteClic : une boulangerie au levain naturel à Bandol, pains, viennoiseries et commandes." },
   order: { enabled: true, online: false },
 };
@@ -168,7 +168,7 @@ const coiffure: SiteContent = {
   ],
   contact: { address: "Boulevard Anatole France, 13600 La Ciotat", phone: "04 42 00 00 02", email: "" },
   closing: { title: "Votre prochaine coupe commence ici", text: "Choisissez votre prestation et votre heure en ligne, en moins d'une minute." },
-  photos: [px(7195805), px(9146943), px(7750124), px(14564860), px(7750108)],
+  photos: [px(7755207), px(7755175), px(7755170), px(29498301)],
   seo: { title: "Atelier Ondine, salon de coiffure à La Ciotat (exemple)", description: "Exemple de site créé avec SiteClic : un salon de coiffure à La Ciotat, prestations, tarifs et rendez-vous en ligne." },
   appointments: {
     enabled: true,
