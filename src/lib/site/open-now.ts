@@ -161,6 +161,27 @@ export function pickupDay(rows: Row[], special: { date: string; time: string }[]
   return null;
 }
 
+/** Jury 01/01 n°22 : l'heure de retrait proposée au départ. L'heure habituelle si elle est encore possible aujourd'hui,
+    sinon dans 20 minutes si c'est ouvert, sinon la prochaine ouverture. Horaires illisibles : l'heure habituelle ou dans 30 minutes. */
+export function nextPickup(rows: Row[], special: { date: string; time: string }[] | undefined, usual: string, now = new Date()): string {
+  const at = parisNow(now);
+  const u = minutesOf(usual);
+  const hm = (m: number) => `${String(Math.floor((m % 1440) / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
+  const soon = Math.ceil((at.min + 20) / 15) * 15;
+  const today = rangesOn(rows, special, at.day);
+  if (today === null) return u >= soon || soon >= 1320 ? usual : hm(soon);
+  if (u >= soon && isInside(today, u)) return usual;
+  const open = today.filter(([a, b]) => soon >= a && soon <= b).length;
+  if (open) return hm(soon);
+  const later = today.map(([a]) => a).filter((a) => a >= soon).sort((a, b) => a - b)[0];
+  if (later !== undefined) return hm(later);
+  for (let k = 1; k <= 7; k++) {
+    const r = rangesOn(rows, special, shiftDay(at.day, k));
+    if (r?.length) return isInside(r, u) ? usual : hm(Math.min(...r.map(([a]) => a)));
+  }
+  return usual;
+}
+
 /** Jury 29/12 n°4 : le créneau tombe-t-il pendant une pause (ex. midi) ou un jour exceptionnellement fermé ?
     Les heures du matin et du soir restent celles choisies dans l'option « rendez-vous ». */
 export function duringBreak(rows: Row[], special: { date: string; time: string }[] | undefined, day: string, start: number, minutes: number): boolean {

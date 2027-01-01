@@ -4,6 +4,7 @@ import { PhoneWhy } from "./PhoneWhy";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { friendlyError } from "@/lib/errors";
+import { reasonEn } from "@/lib/site/reason-en";
 import { isBlocked, parisNowMin, parisToday, sessionDays, slotTimes, toMin, type Sessions } from "@/lib/site/sessions";
 import { AddToCalendar, type CalEvent } from "./AddToCalendar";
 
@@ -108,7 +109,7 @@ export function SessionAgenda({ slug, brand, sessions, lang }: { slug?: string; 
       )}
       {pick && createPortal(
         <SessionDialog slug={slug} brand={brand} day={day} time={pick} activity={act} name={a.name} minutes={a.minutes} price={a.price}
-          left={slots.find((s) => s.t === pick)?.left ?? a.seats} en={en}
+          left={slots.find((s) => s.t === pick)?.left ?? a.seats} en={en} onStale={() => setRefresh((n) => n + 1)}
           onClose={(booked) => { setPick(null); if (booked) setRefresh((n) => n + 1); }} />,
         box.current?.closest(".site") ?? document.body,
       )}
@@ -119,10 +120,12 @@ export function SessionAgenda({ slug, brand, sessions, lang }: { slug?: string; 
 function SessionDialog(p: {
   slug?: string; brand: string; day: string; time: string; activity: number; name: string; minutes: number; price: string; left: number; en: boolean;
   onClose: (booked: boolean) => void;
+  onStale: () => void;
 }) {
   const L = (fr: string, english: string) => (p.en ? english : fr);
   const max = Math.min(p.left, 12);
-  const [people, setPeople] = useState(Math.min(2, max));
+  const [wanted, setPeople] = useState(Math.min(2, max));
+  const people = Math.max(1, Math.min(wanted, max));
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState("");
   const [cal, setCal] = useState<CalEvent | null>(null);
@@ -143,14 +146,15 @@ function SessionDialog(p: {
         body: JSON.stringify({ slug: p.slug, day: p.day, time: p.time, activity: p.activity, people, name, phone: String(f.get("phone") ?? ""), message: String(f.get("message") ?? "") }),
       });
       const d = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(p.en ? "Your booking didn't go through. Please call us." : d.error || "La réservation n'est pas passée.");
+      if (res.status === 409) p.onStale(); // Jury 01/01 n°27 : les places restantes sont relues
+      if (!res.ok) throw new Error(p.en ? reasonEn(d.error, "Your booking didn't go through. Please call us.") : d.error || "La réservation n'est pas passée.");
       setCal({ title: `${p.name} · ${p.brand}`, day: p.day, time: p.time, minutes: p.minutes });
       setDone(L(
         `C'est réservé, ${name.split(" ")[0]} ! ${people} place${people > 1 ? "s" : ""} · ${p.name}, ${c.wd} ${c.n} ${c.m} à ${hour}. À très vite chez ${p.brand}.`,
         `You're booked, ${name.split(" ")[0]}! ${people} spot${people > 1 ? "s" : ""} · ${p.name}, ${c.wd} ${c.n} ${c.m} at ${hour}. See you soon at ${p.brand}.`,
       ));
     } catch (err) {
-      setError(friendlyError(err, L("La réservation n'est pas passée.", "Your booking didn't go through.")));
+      setError(friendlyError(err, L("La réservation n'est pas passée.", "Your booking didn't go through."), p.en));
     } finally {
       setBusy(false);
     }
@@ -184,7 +188,7 @@ function SessionDialog(p: {
             </div>
             <label className="s-field"><span>Message <em>{L("(facultatif)", "(optional)")}</em></span><textarea name="message" rows={2} maxLength={300} /></label>
             {error && <p className="s-modal-error" role="alert">{error}</p>}
-            <button className="s-btn s-btn-full" disabled={busy}>
+            <button className="s-btn s-btn-full" disabled={busy || !p.left}>
               {busy ? L("Envoi…", "Sending…") : L(`Réserver ${people} place${people > 1 ? "s" : ""} à ${hour}`, `Book ${people} spot${people > 1 ? "s" : ""} at ${hour}`)}
             </button>
             <p className="s-modal-note">{p.price ? L("Règlement sur place.", "Pay on site.") : L("Gratuit, sans engagement.", "Free, no commitment.")} {L("Merci d'arriver 10 minutes avant. En cas d'empêchement, merci de prévenir.", "Please arrive 10 minutes early. If you can't make it, please let us know.")}</p>

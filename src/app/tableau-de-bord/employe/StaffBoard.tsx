@@ -23,6 +23,7 @@ function SiteBlock({ s }: { s: StaffSite }) {
   const [text, setText] = useState(fresh ? s.special?.text ?? "" : "");
   const [notice, setNotice] = useState(s.notice?.text ?? "");
   const [happy, setHappy] = useState({ enabled: false, text: "", days: [1, 2, 3, 4, 5], from: "17:00", to: "19:00", ...s.happy });
+  const [happyOn, setHappyOn] = useState(Boolean(s.happy?.enabled && s.happy.text));
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState("");
   async function send(key: string, value: unknown, ok: string) {
@@ -32,6 +33,7 @@ function SiteBlock({ s }: { s: StaffSite }) {
     const d = await res?.json().catch(() => ({}));
     setMsg(res?.ok ? ok : d?.error || "Enregistrement impossible.");
     setBusy(false);
+    return Boolean(res?.ok);
   }
   return (
     <section className="rounded-2xl border border-line bg-card p-5">
@@ -65,7 +67,11 @@ function SiteBlock({ s }: { s: StaffSite }) {
         <input type="time" value={happy.from} onChange={(e) => setHappy({ ...happy, from: e.target.value })} className={input} aria-label="De" />
         <input type="time" value={happy.to} onChange={(e) => setHappy({ ...happy, to: e.target.value })} className={input} aria-label="À" />
       </div>
-      <button type="button" disabled={busy || !happy.text.trim()} onClick={() => send("happy", { ...happy, enabled: true }, "Happy hour enregistrée ✓")} className={`${primary} mt-2`}>Enregistrer l&apos;happy hour</button>
+      <div className="mt-2 flex gap-2">
+        <button type="button" disabled={busy || !happy.text.trim()} onClick={async () => { if (await send("happy", { ...happy, enabled: true }, "Happy hour en ligne ✓")) setHappyOn(true); }} className={primary}>Enregistrer le happy hour</button>
+        {/* Jury 01/01 n°18 : l'employé peut aussi l'arrêter. */}
+        {happyOn && <button type="button" disabled={busy} onClick={async () => { if (await send("happy", { ...happy, enabled: false }, "Happy hour arrêté.")) setHappyOn(false); }} className="text-sm text-muted underline underline-offset-4">Arrêter</button>}
+      </div>
       {msg && <p className="mt-3 text-sm text-ink/80" role="status">{msg}</p>}
     </section>
   );

@@ -2,6 +2,9 @@
 
 import { PhoneWhy } from "./PhoneWhy";
 import { friendlyError } from "@/lib/errors";
+import { reasonEn } from "@/lib/site/reason-en";
+import { nextPickup } from "@/lib/site/open-now";
+import type { SiteContent } from "@/lib/site/schema";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { tr, type Lang } from "@/lib/site/i18n";
 
@@ -44,7 +47,8 @@ function useOpener(hash: string) {
 }
 
 /** Commande à emporter : le client choisit ses plats, l'heure de retrait, et paie sur place ou en ligne. */
-export function OrderDialog({ slug, brand, items, online, lang, shop }: {
+export function OrderDialog({ slug, brand, items, online, lang, shop, hours = [], special }: {
+  hours?: SiteContent["hours"]; special?: SiteContent["specialHours"];
   slug?: string; brand: string; items: MenuItem[]; online: boolean; lang?: Lang;
   /** Mini-boutique : même fenêtre, ouverte par #boutique, avec retrait ou livraison. */
   shop?: { delivery: boolean; deliveryNote: string };
@@ -116,19 +120,19 @@ export function OrderDialog({ slug, brand, items, online, lang, shop }: {
       delivery: Boolean(shop && delivery), address: String(f.get("address") ?? ""),
     };
     setError("");
-    if (!slug || slug.startsWith("exemple-")) return setDone(`Ceci est un aperçu : une fois le site en ligne, ${brand} recevra cette commande.`);
+    if (!slug || slug.startsWith("exemple-")) return setDone(en ? `This is a preview: once the site is live, ${brand} will receive this order.` : `Ceci est un aperçu : une fois le site en ligne, ${brand} recevra cette commande.`);
     setBusy(true);
     try {
       const res = await fetch("/api/commande", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
       const d = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(d.error || "La commande n'est pas passée. Merci d'appeler directement.");
+      if (!res.ok) throw new Error(en ? reasonEn(d.error, "Your order didn't go through. Please call us directly.") : d.error || "La commande n'est pas passée. Merci d'appeler directement.");
       if (typeof d.payUrl === "string" && d.payUrl.startsWith("https://")) { window.location.href = d.payUrl; return; }
       setDone(en ? `Thank you! Your order has been sent.${d.when ? ` Pickup: ${d.when}.` : ""}` : delivery
         ? `Merci ! Votre commande est envoyée. ${brand} vous appelle pour la livraison.`
         : `Merci ! Votre commande est envoyée. ${d.when ? `À retirer ${d.when}. ` : ""}Vous payez sur place en la retirant chez ${brand}.`);
       setQty({});
     } catch (err) {
-      setError(friendlyError(err, "La commande n'est pas passée."));
+      setError(friendlyError(err, en ? "Your order didn't go through." : "La commande n'est pas passée.", en));
     } finally {
       setBusy(false);
     }
@@ -170,7 +174,7 @@ export function OrderDialog({ slug, brand, items, online, lang, shop }: {
               <label className="s-field"><span>{tr(lang, "Téléphone")}</span><input name="phone" type="tel" autoComplete="tel" required minLength={6} maxLength={30} /><PhoneWhy lang={lang} /></label>
             </div>
             {shop?.delivery && (
-              <div className="s-seg" role="radiogroup" aria-label="Retrait ou livraison">
+              <div className="s-seg" role="radiogroup" aria-label={en ? "Pickup or delivery" : "Retrait ou livraison"}>
                 <button type="button" role="radio" aria-checked={!delivery} className={!delivery ? "on" : ""} onClick={() => setDelivery(false)}>{en ? "Pickup" : "Retrait en boutique"}</button>
                 <button type="button" role="radio" aria-checked={delivery} className={delivery ? "on" : ""} onClick={() => setDelivery(true)}>{en ? "Delivery" : "Livraison"}</button>
               </div>
@@ -179,12 +183,12 @@ export function OrderDialog({ slug, brand, items, online, lang, shop }: {
               <label className="s-field"><span>{en ? "Delivery address" : "Adresse de livraison"}</span><input name="address" required minLength={8} maxLength={200} autoComplete="street-address" />
                 {shop?.deliveryNote && <small className="s-modal-note">{shop.deliveryNote}</small>}</label>
             )}
-            <label className="s-field"><span>{delivery ? (en ? "Preferred time" : "Heure souhaitée") : en ? "Pickup time" : "Heure de retrait"}</span><input name="pickup" type="time" required step={900} defaultValue={shop ? "17:00" : "12:30"} /></label>
+            <label className="s-field"><span>{delivery ? (en ? "Preferred time" : "Heure souhaitée") : en ? "Pickup time" : "Heure de retrait"}</span><input name="pickup" type="time" required step={900} defaultValue={nextPickup(hours, special, shop ? "17:00" : "12:30")} /></label>
             <label className="s-field"><span>E-mail <em>{tr(lang, "(facultatif)")}</em></span><input name="email" type="email" autoComplete="email" maxLength={120} placeholder={en ? "To receive a summary" : "Pour recevoir le récapitulatif"} /></label>
             <label className="s-field"><span>{tr(lang, "Message")} <em>{tr(lang, "(facultatif)")}</em></span><textarea name="note" rows={2} maxLength={300} placeholder={en ? "Allergies, cutlery…" : "Allergies, couverts…"} /></label>
             {error && <p className="s-modal-error" role="alert">{error}</p>}
             <button className="s-btn s-btn-full" disabled={busy || !count}>
-              {busy ? tr(lang, "Envoi…") : count ? `${online ? (en ? "Pay" : "Payer") : (en ? "Order" : "Commander")} · ${euro(total)}` : (en ? "Choose your items" : "Choisissez vos plats")}
+              {busy ? tr(lang, "Envoi…") : count ? `${online ? (en ? "Pay" : "Payer") : (en ? "Order" : "Commander")} · ${euro(total)}` : (en ? "Choose your items" : shop ? "Choisissez vos produits" : "Choisissez vos plats")}
             </button>
             <p className="s-modal-note">{online ? (en ? "Secure payment by Stripe." : "Paiement sécurisé par Stripe.") : (en ? "Pay when you pick up your order." : delivery ? "Vous payez à la livraison." : "Vous payez sur place, en retirant votre commande.")}</p>
           </form>
@@ -206,7 +210,7 @@ export function GiftDialog({ slug, brand, amounts, lang }: { slug?: string; bran
     e.preventDefault();
     const f = new FormData(e.currentTarget);
     setError("");
-    if (!slug || slug.startsWith("exemple-")) return setError(`Ceci est un aperçu : une fois le site en ligne, le paiement s'ouvrira ici.`);
+    if (!slug || slug.startsWith("exemple-")) return setError(en ? "This is a preview: once the site is live, payment will open here." : "Ceci est un aperçu : une fois le site en ligne, le paiement s'ouvrira ici.");
     setBusy(true);
     try {
       const res = await fetch("/api/cadeau", {
@@ -214,10 +218,10 @@ export function GiftDialog({ slug, brand, amounts, lang }: { slug?: string; bran
         body: JSON.stringify({ slug, amount, buyer: String(f.get("buyer") ?? ""), recipient: String(f.get("recipient") ?? ""), message: String(f.get("message") ?? "") }),
       });
       const d = await res.json().catch(() => ({}));
-      if (!res.ok || typeof d.payUrl !== "string") throw new Error(d.error || "Le paiement n'est pas disponible pour le moment.");
+      if (!res.ok || typeof d.payUrl !== "string") throw new Error(en ? reasonEn(d.error, "Payment isn't available right now.") : d.error || "Le paiement n'est pas disponible pour le moment.");
       window.location.href = d.payUrl;
     } catch (err) {
-      setError(friendlyError(err, "Le paiement n'est pas disponible."));
+      setError(friendlyError(err, en ? "Payment isn't available." : "Le paiement n'est pas disponible.", en));
       setBusy(false);
     }
   }

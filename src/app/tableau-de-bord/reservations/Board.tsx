@@ -1,7 +1,9 @@
 "use client";
 
 import { euros } from "@/lib/site/pay-rule";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import { isRequest, noDay, noTime, resaNoun, resaWhat } from "@/lib/site/resa-words";
 import { celebrate } from "@/components/Celebration";
 import { useUndoable } from "@/lib/hooks/useUndoable";
 
@@ -12,6 +14,9 @@ export type Resa = {
   email?: string; day_end?: string | null; photos?: string[];
   /** Le client vient de recevoir l'e-mail de confirmation (connu seulement juste après avoir répondu). */
   mailed?: boolean;
+  /** La date, l'heure ou le nombre vient de changer / la réservation confirmée vient d'être annulée. */
+  moved?: boolean;
+  cancelled?: boolean;
 };
 
 /** Demandes des options du 04/12 : un petit badge pour les reconnaître. */
@@ -26,6 +31,22 @@ const smsLink = (phone: string, body: string) => `sms:${tel(phone)}?&body=${enco
 
 export function Board({ initial, multiSite, sites = [] }: { initial: Resa[]; multiSite: boolean; sites?: { id: string; name: string }[] }) {
   const [list, setList] = useState(initial);
+  const router = useRouter();
+  // Jury 01/01 n°8 : le tableau se met à jour tout seul chaque minute (comme les commandes). On garde ce qu'on vient d'apprendre.
+  useEffect(() => setList((old) => {
+    const known = new Map(old.map((r) => [r.id, r]));
+    return initial.map((r) => {
+      const o = known.get(r.id);
+      return o && o.status === r.status ? { ...r, mailed: o.mailed, moved: o.moved, cancelled: o.cancelled } : r;
+    });
+  }), [initial]);
+  useEffect(() => {
+    const t = setInterval(() => { if (document.visibilityState === "visible") router.refresh(); }, 60_000);
+    return () => clearInterval(t);
+  }, [router]);
+  // Jury 01/01 n°6 : refus ou annulation sans e-mail parti → un SMS tout prêt.
+  const [toTell, setToTell] = useState<Resa | null>(null);
+  const [sureWait, setSureWait] = useState("");
   const add = (r: Resa) => setList((l) => [...l, r].sort((a, b) => (a.day + a.time).localeCompare(b.day + b.time)));
   const [err, setErr] = useState("");
   const today = parisDay();
@@ -33,7 +54,8 @@ export function Board({ initial, multiSite, sites = [] }: { initial: Resa[]; mul
 
   async function setStatus(r: Resa, status: Resa["status"], note = "") {
     setErr("");
-    setList((l) => l.map((x) => (x.id === r.id ? { ...x, status } : x)));
+    const cancelled = status === "refusee" && r.status === "confirmee";
+    setList((l) => l.map((x) => (x.id === r.id ? { ...x, status, cancelled } : x)));
     const res = await fetch(`/api/reservations/${r.id}`, { method: "PATCH", keepalive: true, headers: { "Content-Type": "application/json" }, body: JSON.stringify({ status, ...(note ? { note } : {}) }) }).catch(() => null);
     if (!res?.ok) {
       setErr("La modification n'est pas passée. Réessayez.");
@@ -43,6 +65,7 @@ export function Board({ initial, multiSite, sites = [] }: { initial: Resa[]; mul
     if (status === "confirmee") celebrate("Réservation confirmée");
     const d = await res.json().catch(() => ({}));
     setList((l) => l.map((x) => (x.id === r.id ? { ...x, mailed: Boolean(d.mailed) } : x)));
+    if (status === "refusee" && !d.mailed && tel(r.phone)) setToTell({ ...r, status, cancelled });
     if (d.refunded) refunded(r, d.refunded);
     if (d.refundFailed) setErr("La réservation est annulée, mais le remboursement n'est pas passé. Touchez « Rembourser » (dans « Passées et refusées »).");
   }
@@ -52,7 +75,8 @@ export function Board({ initial, multiSite, sites = [] }: { initial: Resa[]; mul
     setErr("");
     const res = await fetch(`/api/reservations/${r.id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(next) }).catch(() => null);
     if (!res?.ok) { setErr("La modification n'est pas passée. Réessayez."); return false; }
-    setList((l) => l.map((x) => (x.id === r.id ? { ...x, ...next } : x)).sort((a, b) => (a.day + a.time).localeCompare(b.day + b.time)));
+    const d = await res.json().catch(() => ({}));
+    setList((l) => l.map((x) => (x.id === r.id ? { ...x, ...next, mailed: Boolean(d.mailed), moved: x.status === "confirmee" } : x)).sort((a, b) => (a.day + a.time).localeCompare(b.day + b.time)));
     return true;
   }
   async function remove(r: Resa) {
@@ -65,10 +89,12 @@ export function Board({ initial, multiSite, sites = [] }: { initial: Resa[]; mul
   const [search, setSearch] = useState("");
   const needle = search.trim().toLowerCase();
   const shown = needle ? list.filter((r) => r.name.toLowerCase().includes(needle) || r.phone.replace(/\D/g, "").includes(needle.replace(/\D/g, "") || "§")) : list;
-  const upcoming = shown.filter((r) => r.day >= today && r.status !== "refusee");
+  // Jury 01/01 n°1 : une demande (devis, gâteau…) sans réponse reste « À traiter », même quand sa date est passée.
+  const open = (r: Resa) => (r.status === "nouvelle" && isRequest(r.kind)) || noDay(r);
+  const upcoming = shown.filter((r) => (r.day >= today || open(r)) && r.status !== "refusee");
   const todo = upcoming.filter((r) => r.status === "nouvelle");
   const confirmed = upcoming.filter((r) => r.status === "confirmee");
-  const past = shown.filter((r) => r.day < today || r.status === "refusee").reverse();
+  const past = shown.filter((r) => (r.day < today && !open(r)) || r.status === "refusee").reverse();
   const reminders = confirmed.filter((r) => r.day === tomorrow);
   const waiting = list.filter((r) => r.status === "attente" && r.day >= today);
 
@@ -102,6 +128,15 @@ export function Board({ initial, multiSite, sites = [] }: { initial: Resa[]; mul
         <Stat n={confirmed.filter((r) => r.day === today).reduce((s, r) => s + r.people, 0)} label="couverts ce jour" />
       </div>
       {err && <p className="text-sm text-red-400">{err}</p>}
+      {toTell && (
+        <div role="status" className="sticky top-3 z-10 rounded-2xl border border-line bg-card p-4 text-sm shadow-lg">
+          <p>{first(toTell.name)} n&apos;a pas reçu d&apos;e-mail. Prévenez ce client :</p>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <a href={smsLink(toTell.phone, refusalText(toTell))} onClick={() => setToTell(null)} className="rounded-full bg-emerald-500/90 px-4 py-2 font-medium text-onclic">Prévenir par SMS</a>
+            <button type="button" onClick={() => setToTell(null)} className="rounded-full border border-line px-4 py-2">Plus tard</button>
+          </div>
+        </div>
+      )}
       {sites.length > 0 && <AddBooking sites={sites} onAdded={add} />}
       {list.length > 3 && (
         <input type="search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="🔍 Chercher un nom ou un numéro"
@@ -114,7 +149,7 @@ export function Board({ initial, multiSite, sites = [] }: { initial: Resa[]; mul
           <div className="mt-3 flex flex-wrap gap-2">
             {reminders.map((r) => (
               <a key={r.id} href={smsLink(r.phone, reminderText(r))} className="rounded-full bg-clic px-4 py-2 text-sm font-medium text-onclic">
-                {r.time.replace(":", "h")} · {first(r.name)}
+                {noTime(r) ? KIND_LABEL[r.kind!].split(" ")[0] : r.time.replace(":", "h")} · {first(r.name)}
               </a>
             ))}
           </div>
@@ -133,7 +168,13 @@ export function Board({ initial, multiSite, sites = [] }: { initial: Resa[]; mul
                   <a href={smsLink(r.phone, `Bonjour ${first(r.name)}, bonne nouvelle : une table pour ${r.people} vient de se libérer${r.site ? ` chez ${r.site}` : ""} ! Elle vous attend à ${r.time.replace(":", "h")}. Répondez OUI pour la garder.`)}
                     className="rounded-full bg-clic px-3 py-1.5 font-medium text-onclic">Table libre</a>
                   <button onClick={() => setStatus(r, "confirmee")} className="rounded-full border border-line px-3 py-1.5">Confirmer</button>
-                  <button onClick={() => remove(r)} className="grid h-8 w-8 place-items-center text-muted" aria-label={`Retirer ${first(r.name)} de la liste d'attente`}>✕</button>
+                  {/* Jury 01/01 n°9 : « Retirer ? » avant d'effacer. */}
+                  {sureWait === r.id ? (<>
+                    <button onClick={() => { setSureWait(""); void remove(r); }} className="rounded-full bg-red-500/90 px-3 py-1.5 font-medium text-white">Oui, retirer</button>
+                    <button onClick={() => setSureWait("")} className="px-2 py-1.5 text-muted">Non</button>
+                  </>) : (
+                    <button onClick={() => setSureWait(r.id)} className="grid h-8 w-8 place-items-center text-muted" aria-label={`Retirer ${first(r.name)} de la liste d'attente`}>✕</button>
+                  )}
                 </span>
               </li>
             ))}
@@ -164,16 +205,17 @@ function Stat({ n, label, hot }: { n: number; label: string; hot?: boolean }) {
 type GroupProps = { title: string; empty: string; items: Resa[]; multiSite: boolean; faded?: boolean; onStatus: (r: Resa, s: Resa["status"], note?: string) => void; onRemove: (r: Resa) => void; onChange: (r: Resa, next: { day: string; time: string; people: number }) => Promise<boolean> };
 
 function Group({ title, empty, items, multiSite, faded, onStatus, onRemove, onChange }: GroupProps) {
-  const days = [...new Set(items.map((r) => r.day))];
+  const key = (r: Resa) => (noDay(r) ? "" : r.day);
+  const days = [...new Set(items.map(key))].sort((a, b) => (a && b ? 0 : a ? 1 : -1));
   return (
     <div>
       {title && <h2 className="text-xs font-medium uppercase tracking-[0.18em] text-muted">{title}</h2>}
       {!items.length && empty && <p className="mt-3 rounded-2xl border border-dashed border-line p-5 text-sm text-muted">{empty}</p>}
       {days.map((d) => (
         <div key={d} className="mt-4">
-          <p className="mb-2 font-display text-lg font-semibold first-letter:uppercase">{fmtDay(d)}</p>
+          <p className="mb-2 font-display text-lg font-semibold first-letter:uppercase">{d ? fmtDay(d) : "Sans date précise"}</p>
           <ul className={`space-y-2 ${faded ? "opacity-60" : ""}`}>
-            {items.filter((r) => r.day === d).map((r) => <Card key={r.id} r={r} multiSite={multiSite} onStatus={onStatus} onRemove={onRemove} onChange={onChange} />)}
+            {items.filter((r) => key(r) === d).map((r) => <Card key={r.id} r={r} multiSite={multiSite} onStatus={onStatus} onRemove={onRemove} onChange={onChange} />)}
           </ul>
         </div>
       ))}
@@ -184,7 +226,15 @@ function Group({ title, empty, items, multiSite, faded, onStatus, onRemove, onCh
 function reminderText(r: Resa) {
   if (r.kind === "session" || r.kind === "evenement") return `Bonjour ${first(r.name)}, petit rappel : ${r.service ? `« ${r.service} » ` : ""}demain à ${r.time.replace(":", "h")} pour ${r.people} ${r.people > 1 ? "personnes" : "personne"}${r.site ? ` chez ${r.site}` : ""}. Merci d'arriver 10 minutes avant. En cas d'empêchement, merci de nous prévenir. À demain !`;
   if (r.kind === "rdv") return `Bonjour ${first(r.name)}, petit rappel : votre rendez-vous${r.service ? ` (${r.service})` : ""} est demain à ${r.time.replace(":", "h")}${r.site ? ` chez ${r.site}` : ""}. En cas d'empêchement, merci de nous prévenir. À demain !`;
+  if (isRequest(r.kind)) return `Bonjour ${first(r.name)}, petit rappel : ${resaWhat(r)}${r.site ? ` chez ${r.site}` : ""}, c'est demain. En cas d'empêchement, merci de nous prévenir. À demain !`;
   return `Bonjour ${first(r.name)}, petit rappel : nous vous attendons demain à ${r.time.replace(":", "h")} pour ${r.people} ${r.people > 1 ? "personnes" : "personne"}${r.site ? ` chez ${r.site}` : ""}. En cas d'empêchement, merci de nous prévenir. À demain !`;
+}
+
+function refusalText(r: Resa) {
+  const { fem } = resaNoun(r.kind);
+  return r.cancelled
+    ? `Bonjour ${first(r.name)}, nous sommes désolés : ${resaWhat(r)}${r.site ? ` chez ${r.site}` : ""} est annulé${fem ? "e" : ""}. N'hésitez pas à nous appeler pour trouver un autre moment.`
+    : `Bonjour ${first(r.name)}, nous sommes désolés : nous ne pouvons pas accepter ${resaWhat(r)}${r.site ? ` chez ${r.site}` : ""}. N'hésitez pas à nous appeler pour trouver une autre solution.`;
 }
 
 function reviewText(r: Resa) {
@@ -201,16 +251,12 @@ function Card({ r, multiSite, onStatus, onRemove, onChange }: { r: Resa; multiSi
   const [editing, setEditing] = useState(false);
   const [ed, setEd] = useState({ day: r.day, time: r.time.slice(0, 5), people: r.people });
   const [saving, setSaving] = useState(false);
-  const sms = r.kind === "rdv"
-    ? `Bonjour ${first(r.name)}, votre rendez-vous${r.service ? ` (${r.service})` : ""} du ${fmtDay(r.day)} à ${r.time.replace(":", "h")}${r.table_label ? ` avec ${r.table_label}` : ""}${r.site ? ` chez ${r.site}` : ""} est confirmé. À bientôt !`
-    : r.kind === "session" || r.kind === "evenement"
-    ? `Bonjour ${first(r.name)}, votre réservation${r.service ? ` « ${r.service} »` : ""} du ${fmtDay(r.day)} à ${r.time.replace(":", "h")} pour ${r.people} ${r.people > 1 ? "personnes" : "personne"}${r.site ? ` chez ${r.site}` : ""} est confirmée. À bientôt !`
-    : `Bonjour ${first(r.name)}, votre réservation du ${fmtDay(r.day)} à ${r.time.replace(":", "h")} pour ${r.people} ${r.people > 1 ? "personnes" : "personne"}${r.table_label ? ` (table ${r.table_label})` : ""}${r.site ? ` chez ${r.site}` : ""} est confirmée. À bientôt !`;
+  const sms = `Bonjour ${first(r.name)}, ${resaWhat(r)}${r.site ? ` chez ${r.site}` : ""} est ${r.moved ? `bien modifié${resaNoun(r.kind).fem ? "e" : ""}` : `confirmé${resaNoun(r.kind).fem ? "e" : ""}`}. À bientôt !`;
   return (
     <li className="rounded-2xl border border-line bg-card p-4">
       <div className="flex items-start gap-4">
         <div className="grid h-14 w-16 shrink-0 place-items-center rounded-xl bg-ink/5 text-center">
-          <span className="font-display text-lg font-semibold leading-none">{r.time.replace(":", "h")}</span>
+          <span className="font-display text-lg font-semibold leading-none">{noTime(r) ? KIND_LABEL[r.kind!].split(" ")[0] : r.time.replace(":", "h")}</span>
           <span className="text-[11px] text-muted">{r.kind === "rdv" ? "RDV" : r.kind && KIND_LABEL[r.kind] && r.kind !== "groupe" && r.kind !== "sejour" ? "Demande" : `${r.people} pers.`}</span>
         </div>
         <div className="min-w-0 flex-1">
@@ -235,12 +281,12 @@ function Card({ r, multiSite, onStatus, onRemove, onChange }: { r: Resa; multiSi
           )}
         </div>
         {r.status === "confirmee" && <span className="shrink-0 rounded-full bg-emerald-400/10 px-2.5 py-1 text-xs text-emerald-300">Confirmée</span>}
-        {r.status === "refusee" && <span className="shrink-0 rounded-full bg-ink/5 px-2.5 py-1 text-xs text-muted">Refusée</span>}
+        {r.status === "refusee" && <span className="shrink-0 rounded-full bg-ink/5 px-2.5 py-1 text-xs text-muted">{r.cancelled ? "Annulée" : "Refusée"}</span>}
       </div>
       <div className="mt-3 flex flex-wrap gap-2 text-sm">
         {undo.waiting && (
           <div className="flex w-full items-center justify-between gap-3 rounded-2xl bg-ink/5 px-4 py-2.5" role="status">
-            <span>Refusée. Envoi dans 5 secondes…</span>
+            <span>{r.status === "confirmee" ? "Annulée" : "Refusée"}. Envoi dans 5 secondes…</span>
             <button type="button" onClick={undo.cancel} className="rounded-full bg-ink px-4 py-2 font-medium text-cream">Annuler</button>
           </div>
         )}
@@ -250,7 +296,7 @@ function Card({ r, multiSite, onStatus, onRemove, onChange }: { r: Resa; multiSi
             <button onClick={() => setRefusing(true)} className="rounded-full border border-line px-4 py-2">Refuser</button>
           </>
         )}
-        {r.status === "nouvelle" && refusing && (
+        {(r.status === "nouvelle" || r.status === "confirmee") && refusing && (
           <div className="w-full space-y-2 rounded-2xl border border-line p-3">
             <textarea value={note} onChange={(e) => setNote(e.target.value)} maxLength={300} rows={2}
               aria-label="Petit mot pour le client"
@@ -258,7 +304,7 @@ function Card({ r, multiSite, onStatus, onRemove, onChange }: { r: Resa; multiSi
               className="w-full rounded-xl border border-line bg-cream px-3 py-2 text-[15px] outline-none focus:border-ink/50" />
             {r.pay_mode === "acompte" && <p className="text-xs text-muted">Le client est remboursé tout seul : {euros(r.pay_amount ?? 0)}.</p>}
             <div className="flex gap-2">
-              <button onClick={() => { setRefusing(false); undo.start(() => onStatus(r, "refusee", note.trim())); }} className="rounded-full bg-red-500/80 px-4 py-2 font-medium text-white">Refuser</button>
+              <button onClick={() => { setRefusing(false); undo.start(() => onStatus(r, "refusee", note.trim())); }} className="rounded-full bg-red-500/80 px-4 py-2 font-medium text-white">{r.status === "confirmee" ? "Oui, annuler" : "Refuser"}</button>
               <button onClick={() => setRefusing(false)} className="rounded-full border border-line px-4 py-2">Retour</button>
             </div>
           </div>
@@ -282,11 +328,17 @@ function Card({ r, multiSite, onStatus, onRemove, onChange }: { r: Resa; multiSi
             </div>
           </div>
         ) : (
-          <button onClick={() => setEditing(true)} className="rounded-full border border-line px-4 py-2">Modifier</button>
+          <>
+            <button onClick={() => setEditing(true)} className="rounded-full border border-line px-4 py-2">Modifier</button>
+            {/* Jury 01/01 n°5 : annuler une réservation confirmée, en prévenant le client (payée d'avance : bouton « Annuler et rembourser »). */}
+            {r.status === "confirmee" && (r.pay_mode !== "acompte" || Boolean(r.pay_refunded)) && (
+              <button onClick={() => setRefusing(true)} className="rounded-full border border-line px-4 py-2">Annuler</button>
+            )}
+          </>
         ))}
-        {r.status === "confirmee" && r.day >= today && (
-          r.mailed ? <span className="px-1 py-2 text-emerald-300">✉️ Client prévenu par e-mail</span>
-            : <a href={smsLink(r.phone, sms)} className={r.email && r.mailed === undefined ? "rounded-full border border-line px-4 py-2" : "rounded-full bg-emerald-500/90 px-4 py-2 font-medium text-onclic"}>{r.email && r.mailed === undefined ? "Prévenir aussi par SMS" : "Prévenir par SMS"}</a>
+        {r.status === "confirmee" && (r.day >= today || noDay(r)) && !refusing && !undo.waiting && (
+          r.mailed ? <span className="px-1 py-2 text-emerald-300">{r.moved ? "✉️ Changement envoyé par e-mail" : "✉️ Client prévenu par e-mail"}</span>
+            : <a href={smsLink(r.phone, sms)} className={r.email && r.mailed === undefined ? "rounded-full border border-line px-4 py-2" : "rounded-full bg-emerald-500/90 px-4 py-2 font-medium text-onclic"}>{r.email && r.mailed === undefined ? "Prévenir aussi par SMS" : r.moved ? "Prévenir du changement par SMS" : "Prévenir par SMS"}</a>
         )}
         {r.status === "confirmee" && r.day === parisDay(1) && (
           <a href={smsLink(r.phone, reminderText(r))} className="rounded-full border border-clic/60 px-4 py-2 text-clic">Rappel de demain</a>
