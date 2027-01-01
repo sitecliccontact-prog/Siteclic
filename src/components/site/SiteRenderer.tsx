@@ -1065,13 +1065,13 @@ export function SiteRenderer({ content, credit = false, slug, siteId, lang = "fr
       <BackCloses />
       <BackToTop label={T("Retour en haut")} />
       <VisitBeacon slug={slug} />
-      {ordering && <OrderDialog slug={slug} brand={brand.name} items={menuItems} online={orderOnline} lang={lang} />}
+      {ordering && <OrderDialog hours={content.hours} special={content.specialHours} slug={slug} brand={brand.name} items={menuItems} online={orderOnline} lang={lang} />}
       {pizza && <PizzaStudio slug={slug} brand={brand.name} settings={pizza} online={Boolean(ordering && orderOnline)} lang={lang} />}
       {compose && <ComposeStudio slug={slug} brand={brand.name} settings={compose} online={Boolean(content.order?.enabled && orderOnline)} lang={lang} />}
-      {shop && shopItems.length > 0 && <OrderDialog slug={slug} brand={brand.name} items={shopItems} online={Boolean(shop.account)} lang={lang} shop={{ delivery: shop.delivery, deliveryNote: shop.deliveryNote }} />}
+      {shop && shopItems.length > 0 && <OrderDialog hours={content.hours} special={content.specialHours} slug={slug} brand={brand.name} items={shopItems} online={Boolean(shop.account)} lang={lang} shop={{ delivery: shop.delivery, deliveryNote: shop.deliveryNote }} />}
       {events.length > 0 && <><EventSeats slug={slug} events={events} lang={lang} /><EventDialog slug={slug} brand={brand.name} events={events} lang={lang} /></>}
       {jobs && <JobDialog slug={slug} brand={brand.name} jobs={jobs} lang={lang} />}
-      {appts && <AppointmentDialog slug={slug} brand={brand.name} appts={appts} lang={lang} hours={content.hours} special={content.specialHours} />}
+      {appts && <AppointmentDialog slug={slug} brand={brand.name} appts={appts} lang={lang} hours={content.hours} special={content.specialHours} notice={content.notice} />}
       {asking && <RequestDialog slug={slug} brand={brand.name} content={content} lang={lang} />}
       {gift && <GiftDialog slug={slug} brand={brand.name} amounts={gift.amounts} lang={lang} />}
       {(content.assistant?.enabled || booking) && (

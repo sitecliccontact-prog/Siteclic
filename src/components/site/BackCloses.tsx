@@ -65,11 +65,20 @@ export function BackCloses() {
       if (!inside || (e.shiftKey && document.activeElement === first)) { e.preventDefault(); (e.shiftKey ? last : first).focus(); }
       else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
     };
+    // Jury 01/01 n°29 : toucher à côté de la fenêtre ne la ferme plus si le visiteur a déjà écrit quelque chose (la croix, oui).
+    const onOutside = (e: MouseEvent) => {
+      const box = e.target as HTMLElement;
+      if (!box.classList?.contains("s-modal")) return;
+      const typed = [...box.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>('input[type="tel"],input[type="email"],input[type="text"],input:not([type]),textarea')]
+        .some((f) => !f.disabled && !f.readOnly && f.value.trim());
+      if (typed) e.stopPropagation();
+    };
+    document.addEventListener("click", onOutside, true);
     const mo = new MutationObserver(check);
     mo.observe(document.body, { childList: true, subtree: true });
     window.addEventListener("popstate", onPop);
     window.addEventListener("keydown", onKey, true);
-    return () => { mo.disconnect(); window.removeEventListener("popstate", onPop); window.removeEventListener("keydown", onKey, true); };
+    return () => { mo.disconnect(); document.removeEventListener("click", onOutside, true); window.removeEventListener("popstate", onPop); window.removeEventListener("keydown", onKey, true); };
   }, []);
   return null;
 }

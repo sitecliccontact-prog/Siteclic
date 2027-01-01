@@ -2,6 +2,7 @@
 
 import { PhoneWhy } from "./PhoneWhy";
 import { friendlyError } from "@/lib/errors";
+import { reasonEn } from "@/lib/site/reason-en";
 import { AddToCalendar } from "./AddToCalendar";
 import { useEffect, useState } from "react";
 import type { SiteContent } from "@/lib/site/schema";
@@ -75,12 +76,12 @@ export function EventDialog({ slug, brand, events, lang }: { slug?: string; bran
         body: JSON.stringify({ slug, event: ev.id, name, phone: String(f.get("phone") ?? ""), people, message: String(f.get("message") ?? "") }),
       });
       const d = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(en ? "Your booking didn't go through. Please call us." : d.error || "La réservation n'est pas passée.");
+      if (!res.ok) throw new Error(en ? reasonEn(d.error, "Your booking didn't go through. Please call us.") : d.error || "La réservation n'est pas passée.");
       // Billet payant : on part tout de suite sur la page de paiement.
       if (d.payUrl) { window.location.href = d.payUrl; return; }
       setDone(L(`C'est réservé, ${name.split(" ")[0]} ! ${people} place${people > 1 ? "s" : ""} pour « ${ev.title} ». À très vite chez ${brand}.`, `You're booked, ${name.split(" ")[0]}! ${people} seat${people > 1 ? "s" : ""} for “${ev.title}”. See you soon at ${brand}.`));
     } catch (err) {
-      setError(friendlyError(err, L("La réservation n'est pas passée.", "Your booking didn't go through.")));
+      setError(friendlyError(err, L("La réservation n'est pas passée.", "Your booking didn't go through."), en));
     } finally {
       setBusy(false);
     }

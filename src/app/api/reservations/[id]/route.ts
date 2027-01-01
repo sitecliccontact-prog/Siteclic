@@ -48,7 +48,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
   const changedStatus = b.status && before?.status !== b.status && b.status !== "nouvelle";
   const moved = !b.status && (b.day || b.time || b.people) && before?.status === "confirmee";
   if (changedStatus || moved) {
-    mailed = await tellCustomer(supabase, id, changedStatus ? b.status === "confirmee" : true, b.note ?? "").catch(() => false);
+    mailed = await tellCustomer(supabase, id, changedStatus ? b.status === "confirmee" : true, b.note ?? "", b.status === "refusee" && before?.status === "confirmee").catch(() => false);
   }
   return NextResponse.json({ ok: true, mailed, refunded, refundFailed });
 }
@@ -66,9 +66,9 @@ export async function DELETE(_request: Request, { params }: { params: Promise<{ 
   return NextResponse.json({ ok: true });
 }
 
-async function tellCustomer(supabase: Awaited<ReturnType<typeof createClient>>, id: string, ok: boolean, note: string) {
+async function tellCustomer(supabase: Awaited<ReturnType<typeof createClient>>, id: string, ok: boolean, note: string, cancelled: boolean) {
   const { data: r } = await supabase.from("reservations").select("*, sites(name, slug, content)").eq("id", id).maybeSingle();
   if (!r) return false;
   const site = (r as { sites?: { name?: string; slug?: string; content?: { brand?: { name?: string }; contact?: { phone?: string; address?: string; email?: string } } } }).sites;
-  return mailCustomer({ ...r, email: String(r.email ?? ""), slug: site?.slug, siteName: site?.name, content: site?.content }, ok, note);
+  return mailCustomer({ ...r, email: String(r.email ?? ""), slug: site?.slug, siteName: site?.name, content: site?.content }, ok, note, cancelled);
 }

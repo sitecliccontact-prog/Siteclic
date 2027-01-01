@@ -20,10 +20,12 @@ export default async function ReservationsPage() {
 
   // Un client qui a payé puis fermé la page trop vite : sa réservation apparaît quand même.
   after(() => clearPending(null).catch(() => false));
+  // Jury 01/01 n°1 : une demande sans réponse (devis, gâteau…) reste visible 90 jours, même si sa date est passée.
+  const old = new Date(Date.now() - 90 * 24 * 3600 * 1000).toISOString().slice(0, 10);
   const since = new Date(Date.now() - 14 * 24 * 3600 * 1000).toISOString().slice(0, 10);
   const [{ data: sites }, { data, error }] = await Promise.all([
     supabase.from("sites").select("id, name, content"),
-    supabase.from("reservations").select("*").neq("status", "a_payer").gte("day", since).order("day").order("time").limit(300),
+    supabase.from("reservations").select("*").neq("status", "a_payer").or(`day.gte.${since},and(day.gte.${old},status.eq.nouvelle,kind.in.(devis,gateau,groupe,sejour,abonnement,entreprise))`).order("day").order("time").limit(300),
   ]);
   // Liens d'agenda (colonne ajoutée par le texte SQL 09 ; sans elle, la carte ne s'affiche pas).
   const { data: tokens } = await supabase.from("sites").select("id, name, agenda_token");

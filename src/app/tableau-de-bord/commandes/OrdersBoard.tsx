@@ -63,7 +63,7 @@ export function OrdersBoard({ orders, gifts, multiSite }: { orders: Order[]; gif
     const res = await fetch(`/api/commandes/${o.id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ status }) }).catch(() => null);
     if (!res?.ok) { setErr("La modification n'est pas passée. Réessayez."); setList((l) => l.map((x) => (x.id === o.id ? o : x))); }
     else if (status === "retiree") celebrate("Commande remise");
-    else if (status === "annulee") setCancelled(o);
+    else if (status === "annulee" && o.status === "nouvelle") setCancelled(o);
   }
   async function setUsed(g: Gift, used: boolean) {
     setCards((l) => l.map((x) => (x.id === g.id ? { ...x, used } : x)));
@@ -93,8 +93,10 @@ export function OrdersBoard({ orders, gifts, multiSite }: { orders: Order[]; gif
       {cancelled && (
         <div role="status" className="rounded-2xl border border-line bg-card p-4 text-sm">
           <p>Commande de <b>{cancelled.name}</b> annulée. Prévenez le client :</p>
+          {/* Jury 01/01 n°14 : une commande déjà payée n'est pas remboursée toute seule. */}
+          {cancelled.paid && <p className="mt-2 rounded-xl bg-red-500/10 px-3 py-2">Ce client a déjà payé {euros(cancelled.total)} en ligne. Le remboursement n&apos;est pas automatique : faites-le depuis votre <a href="https://dashboard.stripe.com/payments" target="_blank" rel="noreferrer" className="underline underline-offset-4">compte Stripe</a>.</p>}
           <div className="mt-3 flex flex-wrap gap-2">
-            <a href={`sms:${tel(cancelled.phone)}?&body=${encodeURIComponent(`Bonjour ${cancelled.name.trim().split(" ")[0]}, nous sommes désolés : votre commande${cancelled.site ? ` chez ${cancelled.site}` : ""} ne peut pas être préparée. N'hésitez pas à nous appeler.`)}`}
+            <a href={`sms:${tel(cancelled.phone)}?&body=${encodeURIComponent(`Bonjour ${cancelled.name.trim().split(" ")[0]}, nous sommes désolés : votre commande${cancelled.site ? ` chez ${cancelled.site}` : ""} ne peut pas être préparée.${cancelled.paid ? ` Nous vous remboursons ${euros(cancelled.total)}.` : ""} N'hésitez pas à nous appeler.`)}`}
               onClick={() => setCancelled(null)} className="rounded-full bg-emerald-500/90 px-4 py-2 font-medium text-onclic">Prévenir par SMS</a>
             <button onClick={() => setCancelled(null)} className="rounded-full border border-line px-4 py-2">Plus tard</button>
           </div>
@@ -265,6 +267,16 @@ function OrderCard({ o, multiSite, onStatus }: { o: Order; multiSite: boolean; o
           <>
             <a href={`sms:${tel(o.phone)}?&body=${encodeURIComponent(ready)}`} className="rounded-full bg-emerald-500/90 px-4 py-2 font-medium text-onclic">Prévenir par SMS</a>
             <button onClick={() => onStatus(o, "retiree")} className="rounded-full border border-line px-4 py-2">Remise au client</button>
+            {/* Jury 01/01 n°13 et 16 : « C'est prêt » touché par erreur, ou client jamais venu. */}
+            <button onClick={() => onStatus(o, "nouvelle")} className="rounded-full border border-line px-4 py-2">Remettre à préparer</button>
+            {sure ? (
+              <>
+                <button onClick={() => { setSure(false); onStatus(o, "annulee"); }} className="rounded-full bg-red-500/80 px-4 py-2 font-medium text-white">Oui, jamais retirée</button>
+                <button onClick={() => setSure(false)} className="rounded-full border border-line px-4 py-2">Non</button>
+              </>
+            ) : (
+              <button onClick={() => setSure(true)} className="rounded-full border border-line px-4 py-2">Jamais retirée</button>
+            )}
           </>
         )}
         {(o.status === "retiree" || o.status === "annulee") && <span className="px-1 py-2 text-muted">{o.status === "retiree" ? "Remise ✓" : "Annulée"}</span>}

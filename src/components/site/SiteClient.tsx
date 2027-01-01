@@ -4,6 +4,7 @@ import { PhoneWhy } from "./PhoneWhy";
 import { dayChip } from "./SiteBook";
 import { refundText, type PayRule } from "@/lib/site/pay-rule";
 import { friendlyError } from "@/lib/errors";
+import { reasonEn } from "@/lib/site/reason-en";
 import { AddToCalendar, type CalEvent } from "./AddToCalendar";
 import { useEffect, useRef, useState } from "react";
 import { useDictation } from "@/lib/hooks/useDictation";
@@ -216,7 +217,7 @@ export function BookingDialog({ slug, brand, phone, phoneHref, floor = [], guara
     try {
       const res = await fetch(waiting ? "/api/attente" : "/api/reservation", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(en ? "Your request didn't go through. Please call us directly." : data.error || "La demande n'est pas passée. Merci d'appeler directement.");
+      if (!res.ok) throw new Error(en ? reasonEn(data.error, "Your request didn't go through. Please call us directly.") : data.error || "La demande n'est pas passée. Merci d'appeler directement.");
       if (typeof data.payUrl === "string" && data.payUrl.startsWith("https://")) {
         leaving.current = true;
         window.location.href = data.payUrl; // page de paiement sécurisée Stripe
@@ -232,7 +233,7 @@ export function BookingDialog({ slug, brand, phone, phoneHref, floor = [], guara
           ? L(`Merci ${first} ! Votre demande${table ? ` pour la table ${table}` : ""} est bien envoyée. Vous recevrez un e-mail dès que ${brand} la confirme.`, `Thank you ${first}! Your request${table ? ` for table ${table}` : ""} has been sent. You'll get an e-mail as soon as ${brand} confirms it.`)
           : L(`Merci ${first} ! Votre demande${table ? ` pour la table ${table}` : ""} est bien envoyée. ${brand} vous rappelle pour confirmer.`, `Thank you ${first}! Your request${table ? ` for table ${table}` : ""} has been sent. ${brand} will call you back to confirm.`));
     } catch (err) {
-      setError(friendlyError(err, L("La demande n'est pas passée.", "Your request didn't go through.")));
+      setError(friendlyError(err, L("La demande n'est pas passée.", "Your request didn't go through."), en));
     } finally {
       if (!leaving.current) setBusy(false); // on garde « Un instant… » pendant l'ouverture de la page de paiement
     }

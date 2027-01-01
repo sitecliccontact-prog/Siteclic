@@ -2,10 +2,11 @@
 
 import { PhoneWhy } from "./PhoneWhy";
 import { friendlyError } from "@/lib/errors";
+import { reasonEn } from "@/lib/site/reason-en";
 import { AddToCalendar, type CalEvent } from "./AddToCalendar";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { duringBreak } from "@/lib/site/open-now";
-import type { SiteContent } from "@/lib/site/schema";
+import { closedOn, type SiteContent } from "@/lib/site/schema";
 
 /* Prise de rendez-vous (coiffeurs, instituts…) : prestation, personne, jour, créneau libre. S'ouvre avec tout lien vers #rendez-vous. */
 
@@ -14,6 +15,7 @@ type Busy = { at_time: string; minutes: number; staff: string };
 
 const toMin = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5));
 const toTime = (m: number) => `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
+const nowMin = () => toMin(new Intl.DateTimeFormat("fr-FR", { timeZone: "Europe/Paris", hour: "2-digit", minute: "2-digit" }).format(new Date()));
 const parisToday = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Paris" }).format(new Date());
 
 function nextDays(open: number[], n = 14) {
@@ -35,14 +37,33 @@ export const dayChip = (iso: string, en = false) => {
   };
 };
 
-export function AppointmentDialog({ slug, brand, appts, lang, hours, special }: { slug?: string; brand: string; appts: Appts; lang?: string; hours: SiteContent["hours"]; special?: SiteContent["specialHours"] }) {
+export function AppointmentDialog({ slug, brand, appts, lang, hours, special, notice }: { slug?: string; brand: string; appts: Appts; lang?: string; hours: SiteContent["hours"]; special?: SiteContent["specialHours"]; notice?: SiteContent["notice"] }) {
   const en = (lang ?? "fr") !== "fr";
   const L = (fr: string, english: string) => (en ? english : fr);
   const [open, setOpen] = useState(false);
   const [service, setService] = useState<number | null>(null);
   const [staff, setStaff] = useState("");
-  const days = useMemo(() => nextDays(appts.days), [appts.days]);
-  const [day, setDay] = useState(days[0] ?? parisToday());
+  const days = useMemo(() => {
+    // Jury 01/01 n°25 : jour fermé (congés, jour férié) ou journée déjà finie = pastille grisée.
+    const short = Math.min(...appts.services.map((s) => s.minutes), 240);
+    const today = parisToday();
+    const now = nowMin() + 30;
+    return nextDays(appts.days).map((iso) => {
+      let off = closedOn({ notice }, iso);
+      if (!off) {
+        off = true;
+        for (let m = toMin(appts.open); m + short <= toMin(appts.close) && off; m += 15) {
+          if ((iso !== today || m >= now) && !duringBreak(hours, special, iso, m, short)) off = false;
+        }
+      }
+      return { iso, off };
+    });
+  }, [appts.days, appts.services, appts.open, appts.close, hours, special, notice]);
+  const [day, setDay] = useState(days.find((d) => !d.off)?.iso ?? days[0]?.iso ?? parisToday());
+  const picked = useRef(false); // le client a choisi son jour lui-même
+  const [started, setStarted] = useState(false);
+  const [reload, setReload] = useState(0);
+  const [loadedDay, setLoadedDay] = useState("");
   const [time, setTime] = useState("");
   const [busy, setBusy] = useState<Busy[]>([]);
   const [sending, setSending] = useState(false);
@@ -64,15 +85,15 @@ export function AppointmentDialog({ slug, brand, appts, lang, hours, special }: 
   useEffect(() => {
     if (!open || !slug || slug.startsWith("exemple-")) return;
     let alive = true;
-    fetch(`/api/rdv?slug=${slug}&day=${day}`).then((r) => r.json()).then((d) => alive && setBusy(d.busy ?? [])).catch(() => {});
+    fetch(`/api/rdv?slug=${slug}&day=${day}`).then((r) => r.json()).then((d) => { if (alive) { setBusy(d.busy ?? []); setLoadedDay(day); } }).catch(() => {});
     return () => { alive = false; };
-  }, [open, slug, day, done]);
+  }, [open, slug, day, done, reload]);
 
   const svc = service === null ? null : appts.services[service];
   const team = Math.max(1, appts.staff.length);
   const slots = useMemo(() => {
     if (!svc) return [];
-    const now = day === parisToday() ? toMin(new Intl.DateTimeFormat("fr-FR", { timeZone: "Europe/Paris", hour: "2-digit", minute: "2-digit" }).format(new Date())) + 30 : 0;
+    const now = day === parisToday() ? nowMin() + 30 : 0;
     const out: { t: string; free: boolean }[] = [];
     for (let m = toMin(appts.open); m + svc.minutes <= toMin(appts.close); m += 15) {
       if (m < now) continue;
@@ -83,6 +104,13 @@ export function AppointmentDialog({ slug, brand, appts, lang, hours, special }: 
     }
     return out;
   }, [svc, busy, staff, team, appts.open, appts.close, day, hours, special]);
+
+  // Jury 01/01 n°25 : journée complète → on avance tout seul jusqu'au premier jour libre (tant que le client n'a pas choisi).
+  useEffect(() => {
+    if (!svc || picked.current || loadedDay !== day || slots.some((s) => s.free)) return;
+    const next = days.find((d) => !d.off && d.iso > day);
+    if (next) setDay(next.iso);
+  }, [svc, slots, loadedDay, day, days]);
 
   async function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -95,7 +123,11 @@ export function AppointmentDialog({ slug, brand, appts, lang, hours, special }: 
     try {
       const res = await fetch("/api/rdv", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
       const d = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(en ? "Your appointment didn't go through. Please call us." : d.error || "Le rendez-vous n'est pas passé. Merci d'appeler.");
+      if (res.status === 409) { // Jury 01/01 n°27 : l'heure vient d'être prise → la liste est relue, on garde ce que le client a écrit
+        setTime("");
+        setReload((n) => n + 1);
+      }
+      if (!res.ok) throw new Error(en ? reasonEn(d.error, "Your appointment didn't go through. Please call us.") : d.error || "Le rendez-vous n'est pas passé. Merci d'appeler.");
       const c = dayChip(day, en);
       setCal({ title: L(`${svc?.name ?? "Rendez-vous"} chez ${brand}${staff ? ` avec ${staff}` : ""}`, `${svc?.name ?? "Appointment"} at ${brand}${staff ? ` with ${staff}` : ""}`), day, time, minutes: svc?.minutes ?? 60 });
       setDone(en
@@ -103,7 +135,7 @@ export function AppointmentDialog({ slug, brand, appts, lang, hours, special }: 
         : `C'est noté, ${body.name.split(" ")[0]} ! ${svc?.name} le ${c.wd} ${c.n} ${c.m} à ${time.replace(":", "h")}${staff ? ` avec ${staff}` : ""}. À bientôt chez ${brand}.`);
       setTime("");
     } catch (err) {
-      setError(friendlyError(err, L("Le rendez-vous n'est pas passé.", "Your appointment didn't go through.")));
+      setError(friendlyError(err, L("Le rendez-vous n'est pas passé.", "Your appointment didn't go through."), en));
     } finally {
       setSending(false);
     }
@@ -144,10 +176,10 @@ export function AppointmentDialog({ slug, brand, appts, lang, hours, special }: 
             )}
             <p className="s-order-cat">{appts.staff.length > 1 ? "3" : "2"} · {L("Le jour", "Day")}</p>
             <div className="s-days">
-              {days.map((d) => {
+              {days.map(({ iso: d, off }) => {
                 const c = dayChip(d, en);
                 return (
-                  <button key={d} type="button" className={day === d ? "on" : ""} onClick={() => { setDay(d); setTime(""); }}>
+                  <button key={d} type="button" className={day === d ? "on" : ""} disabled={off} title={off ? L("Fermé", "Closed") : undefined} onClick={() => { picked.current = true; setDay(d); setTime(""); }}>
                     <small>{c.wd}</small><b>{c.n}</b><small>{c.m}</small>
                   </button>
                 );
@@ -159,13 +191,13 @@ export function AppointmentDialog({ slug, brand, appts, lang, hours, special }: 
                 {slots.some((s) => s.free) ? (
                   <div className="s-slots">
                     {slots.map((s) => (
-                      <button key={s.t} type="button" disabled={!s.free} className={time === s.t ? "on" : ""} onClick={() => setTime(s.t)}>{en ? s.t : s.t.replace(":", "h")}</button>
+                      <button key={s.t} type="button" disabled={!s.free} className={time === s.t ? "on" : ""} onClick={() => { picked.current = true; setStarted(true); setTime(s.t); }}>{en ? s.t : s.t.replace(":", "h")}</button>
                     ))}
                   </div>
                 ) : <p className="s-modal-note">{L("Plus de créneau libre ce jour-là. Choisissez un autre jour.", "No free slot left that day. Please choose another day.")}</p>}
               </>
             )}
-            {time && (
+            {(time || started) && (
               <>
                 <div className="s-field-row">
                   <label className="s-field"><span>{L("Nom", "Name")}</span><input name="name" autoComplete="name" required maxLength={80} /></label>
