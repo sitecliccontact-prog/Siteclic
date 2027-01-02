@@ -90,7 +90,14 @@ export function ClientsBoard({ applications, subscribers, multiSite }: { applica
                 <p className="truncate text-sm">{s.kind === "sms" ? "💬" : "✉️"} {s.contact}</p>
                 <p className="text-[11px] text-muted">{dayLabel(s.created_at)}{multiSite && s.site ? ` · ${s.site}` : ""}</p>
               </div>
-              <button type="button" onClick={() => unsub(s.id)} className="shrink-0 text-xs text-muted underline underline-offset-4">Désinscrire</button>
+              {sure === s.id ? (
+                <span className="flex shrink-0 items-center gap-1">
+                  <button type="button" onClick={() => { setSure(null); void unsub(s.id); }} className="rounded-full bg-red-500/90 px-3 py-2 text-xs font-medium text-white">Oui, désinscrire</button>
+                  <button type="button" onClick={() => setSure(null)} className="px-2 py-2 text-xs text-muted">Non</button>
+                </span>
+              ) : (
+                <button type="button" onClick={() => setSure(s.id)} className="shrink-0 py-2 text-xs text-muted underline underline-offset-4">Désinscrire</button>
+              )}
             </li>
           ))}
         </ul>

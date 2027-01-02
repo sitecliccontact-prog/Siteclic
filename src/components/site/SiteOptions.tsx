@@ -61,10 +61,25 @@ export function EventDialog({ slug, brand, events, lang }: { slug?: string; bran
   const [done, setDone] = useState("");
   const [error, setError] = useState("");
   const close = () => { setId(null); setDone(""); setError(""); };
+  // Jury 01/01 n°36 : on ne propose pas plus de places qu'il n'en reste.
+  const [left, setLeft] = useState<number | null>(null);
+  const seats = ev?.seats ?? 0;
+  useEffect(() => {
+    setLeft(null);
+    if (!id || !seats || preview(slug)) return;
+    let alive = true;
+    fetch(`/api/evenement?slug=${slug}`).then((r) => r.json()).then(({ taken }) => {
+      if (!alive || !taken) return;
+      const n = Math.max(0, seats - (taken[id] ?? 0));
+      setLeft(n);
+      setPeople((p) => Math.max(1, Math.min(p, n)));
+    }).catch(() => {});
+    return () => { alive = false; };
+  }, [id, seats, slug]);
 
   async function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    if (!ev) return;
+    if (!ev || left === 0) return;
     const f = new FormData(e.currentTarget);
     const name = String(f.get("name") ?? "");
     setError("");
@@ -105,15 +120,16 @@ export function EventDialog({ slug, brand, events, lang }: { slug?: string; bran
             {ev.price && <p className="s-modal-note">{ev.price} {L("par personne", "per person")}{ev.seats ? L(" · places limitées", " · limited seats") : ""}</p>}
             <p className="s-order-cat">{L("Nombre de places", "Number of seats")}</p>
             <div className="s-chips">
-              {[1, 2, 3, 4, 5, 6, 8].map((n) => <button key={n} type="button" className={people === n ? "on" : ""} onClick={() => setPeople(n)}>{n}</button>)}
+              {[1, 2, 3, 4, 5, 6, 8].filter((n) => left === null || n <= Math.max(1, left)).map((n) => <button key={n} type="button" className={people === n ? "on" : ""} onClick={() => setPeople(n)}>{n}</button>)}
             </div>
+            {left !== null && left <= 8 && <p className="s-modal-note" role="status">{left ? L(left > 1 ? `Plus que ${left} places.` : "Plus qu'une place.", left > 1 ? `Only ${left} seats left.` : "Only one seat left.") : L("C'est complet.", "Sold out.")}</p>}
             <div className="s-field-row">
               <label className="s-field"><span>{(lang ?? "fr") !== "fr" ? "Name" : "Nom"}</span><input name="name" autoComplete="name" required maxLength={80} /></label>
               <label className="s-field"><span>{(lang ?? "fr") !== "fr" ? "Phone" : "Téléphone"}</span><input name="phone" type="tel" autoComplete="tel" required minLength={6} maxLength={30} /><PhoneWhy lang={lang} /></label>
             </div>
             <label className="s-field"><span>Message <em>{(lang ?? "fr") !== "fr" ? "(optional)" : "(facultatif)"}</em></span><textarea name="message" rows={2} maxLength={300} /></label>
             {error && <p className="s-modal-error" role="alert">{error}</p>}
-            <button className="s-btn s-btn-full" disabled={busy}>{busy ? L("Envoi…", "Sending…") : L(`Réserver ${people} place${people > 1 ? "s" : ""}`, `Book ${people} seat${people > 1 ? "s" : ""}`)}</button>
+            <button className="s-btn s-btn-full" disabled={busy || left === 0}>{busy ? L("Envoi…", "Sending…") : left === 0 ? L("Complet", "Sold out") : L(`Réserver ${people} place${people > 1 ? "s" : ""}`, `Book ${people} seat${people > 1 ? "s" : ""}`)}</button>
             <p className="s-modal-note">{ev.price ? (ev.online ? L("Paiement sécurisé en ligne à l'étape suivante.", "Secure online payment on the next step.") : L("Règlement sur place le soir même.", "Pay on the night.")) : L("Gratuit, sans engagement.", "Free, no commitment.")} {L("En cas d'empêchement, merci de prévenir.", "If you can't make it, please let us know.")}</p>
           </form>
         )}

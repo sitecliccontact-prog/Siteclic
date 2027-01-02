@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 /* La carte reste sur le téléphone (son numéro est gardé ici) ; les tampons sont comptés par SiteClic, impossibles à inventer. */
 
@@ -26,12 +26,19 @@ export function LoyaltyCard({ slug, brand, goal, reward }: { slug: string; brand
   const [pop, setPop] = useState(-1);
   const preview = slug.startsWith("exemple-");
 
+  // Jury 01/01 n°33 : sans réseau, on le dit, au lieu de faire croire que les tampons sont perdus.
+  const [offline, setOffline] = useState(false);
+  const load = useCallback((id: string) => {
+    setOffline(false);
+    fetch(`/api/fidelite?slug=${slug}&card=${id}`).then((r) => r.json())
+      .then((d) => { if (d.ready === false) setOffline(true); else setStamps(d.stamps ?? 0); }).catch(() => setOffline(true));
+  }, [slug]);
   useEffect(() => {
     const id = cardId(slug);
     setCard(id);
     if (preview) { setStamps(3); return; }
-    fetch(`/api/fidelite?slug=${slug}&card=${id}`).then((r) => r.json()).then((d) => setStamps(d.stamps ?? 0)).catch(() => setStamps(0));
-  }, [slug, preview]);
+    load(id);
+  }, [slug, preview, load]);
 
   const full = stamps !== null && stamps >= goal;
 
@@ -45,8 +52,9 @@ export function LoyaltyCard({ slug, brand, goal, reward }: { slug: string; brand
     setCode("");
     if (!res?.ok) return setMsg({ ok: false, text: d?.error || "Pas de connexion. Réessayez." });
     setStamps(d.stamps);
+    setOffline(false);
     if (redeem) setMsg({ ok: true, text: `Profitez bien : ${reward} ! Votre carte repart à zéro.` });
-    else { setPop(d.stamps - 1); setMsg({ ok: true, text: d.stamps >= goal ? `Bravo ! Votre ${reward.toLowerCase()} vous attend.` : `Tampon ajouté ✓ Plus que ${goal - d.stamps} !` }); }
+    else { setPop(d.stamps - 1); setMsg({ ok: true, text: d.stamps >= goal ? `Bravo, votre carte est pleine ! Votre récompense : ${reward}.` : `Tampon ajouté ✓ Plus que ${goal - d.stamps} !` }); }
   }
 
   return (
@@ -69,6 +77,12 @@ export function LoyaltyCard({ slug, brand, goal, reward }: { slug: string; brand
           <p className="mt-6 text-sm text-white/70">{goal}e visite : <b className="text-white">{reward}</b></p>
         </div>
 
+        {offline && (
+          <div role="alert" className="mt-4 flex items-center justify-between gap-3 rounded-2xl border border-white/15 bg-white/[0.06] px-4 py-3 text-sm">
+            <span>Vos tampons sont bien gardés, mais la connexion ne passe pas.</span>
+            <button type="button" onClick={() => load(card)} className="shrink-0 rounded-full border border-white/30 px-4 py-2">Réessayer</button>
+          </div>
+        )}
         <div className="mt-6 rounded-3xl border border-white/10 bg-white/[0.03] p-5">
           <p className="text-sm text-white/70">{full ? "Montrez cette carte en caisse et entrez le code du jour pour profiter de votre récompense." : "En caisse, demandez le code du jour et entrez-le ici pour avoir votre tampon."}</p>
           <div className="mt-3 flex gap-2">

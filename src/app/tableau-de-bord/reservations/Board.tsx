@@ -101,6 +101,11 @@ export function Board({ initial, multiSite, sites = [] }: { initial: Resa[]; mul
   // Jury 29/12 n°30 : les tables de ce midi et de ce soir, d'un coup d'œil.
   const hour = Number(new Intl.DateTimeFormat("en-GB", { hour: "2-digit", hourCycle: "h23", timeZone: "Europe/Paris" }).format(new Date()));
   const tables = list.filter((r) => r.day === today && (r.kind ?? "table") === "table");
+  // Jury 01/01 n°10 : « couverts » seulement quand il y a des tables ; un coiffeur voit ses rendez-vous du jour.
+  const hasTables = list.some((r) => (r.kind ?? "table") === "table");
+  const onlyAppts = list.length > 0 && list.every((r) => r.kind === "rdv");
+  const confirmedToday = confirmed.filter((r) => r.day === today);
+  const covers = confirmedToday.reduce((s, r) => s + r.people, 0);
   const services = [
     { label: "Ce midi", rows: hour < 16 ? tables.filter((r) => r.time < "16:00") : [] },
     { label: "Ce soir", rows: tables.filter((r) => r.time >= "16:00") },
@@ -124,8 +129,8 @@ export function Board({ initial, multiSite, sites = [] }: { initial: Resa[]; mul
       )}
       <div className="grid grid-cols-3 gap-3">
         <Stat n={todo.length} label="à traiter" hot />
-        <Stat n={confirmed.length} label="confirmées" />
-        <Stat n={confirmed.filter((r) => r.day === today).reduce((s, r) => s + r.people, 0)} label="couverts ce jour" />
+        <Stat n={confirmed.length} label={`confirmé${onlyAppts ? "" : "e"}${confirmed.length > 1 ? "s" : ""}`} />
+        {hasTables ? <Stat n={covers} label={`couvert${covers > 1 ? "s" : ""} ce jour`} /> : <Stat n={confirmedToday.length} label="aujourd'hui" />}
       </div>
       {err && <p className="text-sm text-red-400">{err}</p>}
       {toTell && (
@@ -440,11 +445,20 @@ function QuoteTools({ r }: { r: Resa }) {
     if (res?.ok && d?.lines) setDraft(d); else setMsg(d?.error || "L'IA n'a pas pu préparer le devis.");
     setWorking(false);
   }
+  const [copied, setCopied] = useState(false);
+  async function copy() {
+    setMsg("");
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1800);
+    } catch { setMsg("La copie n'a pas marché. Appuyez longuement sur le texte du devis pour le copier."); }
+  }
   const text = draft ? `${draft.lines.map((l) => `- ${l.label} (${l.qty}) : ${l.price}`).join("\n")}\n\n${draft.message}` : "";
   return (
     <div className="mt-2 space-y-2">
       <div className="flex flex-wrap gap-2">
-        {(r.photos?.length ?? 0) > 0 && !urls.length && <button type="button" onClick={photos} className="rounded-full border border-line px-3 py-1.5 text-xs">📷 Voir les {r.photos!.length} photo(s)</button>}
+        {(r.photos?.length ?? 0) > 0 && !urls.length && <button type="button" onClick={photos} className="rounded-full border border-line px-3 py-1.5 text-xs">📷 {r.photos!.length > 1 ? `Voir les ${r.photos!.length} photos` : "Voir la photo"}</button>}
         <button type="button" disabled={working} onClick={ai} className="rounded-full border border-clic/60 px-3 py-1.5 text-xs text-clic disabled:opacity-40">{working ? "L'IA prépare…" : "✨ Préparer le devis avec l'IA"}</button>
       </div>
       {urls.length > 0 && (
@@ -458,7 +472,7 @@ function QuoteTools({ r }: { r: Resa }) {
         <div className="rounded-xl border border-line p-3 text-sm">
           <p className="whitespace-pre-line">{text}</p>
           <div className="mt-2 flex gap-2">
-            <button type="button" onClick={() => navigator.clipboard.writeText(text)} className="rounded-full border border-line px-3 py-1.5 text-xs">Copier</button>
+            <button type="button" onClick={copy} className="rounded-full border border-line px-3 py-1.5 text-xs">{copied ? "Copié ✓" : "Copier"}</button>
             {r.email && <a href={`mailto:${r.email}?subject=${encodeURIComponent("Votre devis")}&body=${encodeURIComponent(text)}`} className="rounded-full bg-clic px-3 py-1.5 text-xs text-onclic">Envoyer par e-mail</a>}
           </div>
         </div>
@@ -516,7 +530,7 @@ function AddBooking({ sites, onAdded }: { sites: { id: string; name: string }[];
         <input type="date" value={day} min={parisDay()} onChange={(e) => setDay(e.target.value)} required className={field} aria-label="Jour" />
         <div className="flex gap-2">
           <input type="time" value={time} step={900} onChange={(e) => setTime(e.target.value)} required className={field} aria-label="Heure" />
-          <input type="number" value={people} min={1} max={60} onChange={(e) => setPeople(Math.max(1, Number(e.target.value) || 1))} className={`${field} w-24`} aria-label="Personnes" />
+          <input type="number" value={people} min={1} max={60} onChange={(e) => setPeople(Math.max(1, Number(e.target.value) || 1))} className={`${field} !w-24 shrink-0`} aria-label="Personnes" />
         </div>
         <input value={message} onChange={(e) => setMessage(e.target.value)} maxLength={300} placeholder="Note (facultatif) : anniversaire, terrasse…" className={`${field} sm:col-span-2`} />
       </div>

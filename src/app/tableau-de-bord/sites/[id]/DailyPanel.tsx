@@ -6,6 +6,7 @@ import { celebrate } from "@/components/Celebration";
 import { MicMissing } from "@/components/MicMissing";
 import { useDictation } from "@/lib/hooks/useDictation";
 import { bookingEnabled, specialIsFresh, type SiteContent } from "@/lib/site/schema";
+import { AI_FREE, AI_PLANS } from "@/lib/pricing";
 import { uploadVideo } from "@/lib/site/videos";
 import { AiOfferCard } from "./AiOfferCard";
 import { GuaranteeCard } from "./GuaranteeCard";
@@ -181,7 +182,7 @@ export function DailyPanel({ id, content, onSaved, beforeSave }: Props) {
     ),
     assistant: (
       <Switch title="Assistant IA pour vos clients" on={assistant} disabled={busy !== null}
-        text="Un bouton « Une question ? » sur votre site : l'IA répond à l'écrit ou à l'oral (horaires, carte) et prend les réservations. 10 conversations offertes, puis des packs à partir de 10 € (ci-dessous)."
+        text={`Un bouton « Une question ? » sur votre site : l'IA répond à l'écrit ou à l'oral (horaires, carte) et prend les réservations. ${AI_FREE} conversations offertes, puis des packs à partir de ${AI_PLANS[0].price}.`}
         onToggle={() => run("assistant", { assistant: { enabled: !assistant } }, assistant ? "Assistant désactivé." : "Assistant activé ✓ Essayez-le dans « Voir ».")} />
     ),
     aiOffer: (assistant || booking) && <AiOfferCard id={id} />,

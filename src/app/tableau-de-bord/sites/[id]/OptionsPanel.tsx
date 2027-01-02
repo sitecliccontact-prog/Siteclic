@@ -239,6 +239,9 @@ function EventsCard({ content, busy, save, team }: P) {
   const [list, setList] = useState<Ev[]>((content.events ?? []).filter((e) => e.date >= parisDay()));
   const set = (k: number, patch: Partial<Ev>) => setList((l) => l.map((e, i) => (i === k ? { ...e, ...patch } : e)));
   const valid = list.filter((e) => e.title.trim());
+  // Un événement sans titre ou sans date n'est plus effacé en silence à l'enregistrement.
+  const noDate = list.find((e) => !e.date);
+  const noTitle = list.length > valid.length;
   return (
     <Card option="evenements" team={team} hot={valid.length > 0} title="Événements et soirées"
       text="Soirée jazz, dégustation, atelier, brunch du dimanche… Vos clients réservent leur place sur le site. Quand c'est plein, c'est affiché « Complet » tout seul.">
@@ -267,7 +270,8 @@ function EventsCard({ content, busy, save, team }: P) {
         ))}
       </div>
       {list.length < 12 && <button type="button" onClick={() => setList((l) => [...l, newEvent()])} className={`${ghost} mt-3`}>+ Ajouter un événement</button>}
-      <button type="button" disabled={busy} onClick={() => save({ events: valid.map((e) => ({ ...e, title: e.title.trim() })) }, valid.length ? "Événements en ligne ✓" : "Événements retirés.")} className={`${primary} mt-3`}>
+      {(noTitle || noDate) && <p className="mt-3 text-xs text-amber-200">{noTitle ? "Donnez un titre à chaque événement (ou retirez-le) pour enregistrer." : `Choisissez la date de « ${noDate!.title.trim()} ».`}</p>}
+      <button type="button" disabled={busy || noTitle || Boolean(noDate)} onClick={() => save({ events: valid.map((e) => ({ ...e, title: e.title.trim() })) }, valid.length ? "Événements en ligne ✓" : "Événements retirés.")} className={`${primary} mt-3`}>
         Enregistrer les événements
       </button>
       <p className="mt-2 text-[11px] text-muted">0 place = sans limite. Les réservations arrivent dans « Réservations ».</p>

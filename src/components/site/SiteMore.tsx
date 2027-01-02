@@ -35,14 +35,21 @@ export function BeforeAfter({ before, after, caption, lang }: { before: string; 
   );
 }
 
+/** Minuit à Paris à la fin du jour donné (été comme hiver). */
+function parisMidnightAfter(day: string) {
+  const utc = new Date(`${day}T00:00:00Z`).getTime() + 86400000;
+  const hour = Number(new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Paris", hour: "2-digit", hourCycle: "h23" }).format(utc));
+  return utc - hour * 3600000;
+}
+
 /** « Plus que 2 jours » : calculé sur le téléphone du visiteur (la page peut être gardée en cache). */
 export function PromoCountdown({ until, lang }: { until: string; lang?: Lang }) {
   const L = pick(lang);
   const [left, setLeft] = useState<string>("");
   useEffect(() => {
     const tick = () => {
-      // Fin de l'offre : minuit à Paris le soir du dernier jour (approximation à l'heure près, suffisante ici).
-      const end = new Date(`${until}T23:59:59+01:00`).getTime();
+      // Fin de l'offre : minuit à Paris, le soir du dernier jour.
+      const end = parisMidnightAfter(until);
       const ms = end - Date.now();
       if (ms <= 0) return setLeft(L("Offre terminée", "Offer ended"));
       const d = Math.floor(ms / 86400000);
@@ -62,12 +69,13 @@ export function PromoCountdown({ until, lang }: { until: string; lang?: Lang }) 
 /** Code promo : touché = copié. */
 export function PromoCode({ code, lang }: { code: string; lang?: Lang }) {
   const L = pick(lang);
-  const [ok, setOk] = useState(false);
+  const [state, setState] = useState<"" | "ok" | "ko">("");
+  const show = (s: "ok" | "ko") => { setState(s); setTimeout(() => setState(""), s === "ok" ? 1800 : 4000); };
   return (
-    <button type="button" className="s-promo-code" onClick={() => {
-      navigator.clipboard?.writeText(code).then(() => { setOk(true); setTimeout(() => setOk(false), 1800); }, () => null);
+    <button type="button" className="s-promo-code" onClick={async () => {
+      try { await navigator.clipboard.writeText(code); show("ok"); } catch { show("ko"); }
     }}>
-      <span>{L("Code", "Code")}</span><b>{code}</b><small>{ok ? L("Copié ✓", "Copied ✓") : L("Copier", "Copy")}</small>
+      <span>{L("Code", "Code")}</span><b>{code}</b><small role="status">{state === "ok" ? L("Copié ✓", "Copied ✓") : state === "ko" ? L("À noter : copie impossible", "Please note it: copy failed") : L("Copier", "Copy")}</small>
     </button>
   );
 }
@@ -95,7 +103,7 @@ export function ShareButton({ brand, lang, className = "s-link" }: { brand: stri
 export function ReviewForm({ slug, brand, lang }: { slug?: string; brand: string; lang?: Lang }) {
   const L = pick(lang);
   const [open, setOpen] = useState(false);
-  const [stars, setStars] = useState(5);
+  const [stars, setStars] = useState(0);
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState("");
   const [error, setError] = useState("");
@@ -105,6 +113,7 @@ export function ReviewForm({ slug, brand, lang }: { slug?: string; brand: string
     e.preventDefault();
     const f = new FormData(e.currentTarget);
     setError("");
+    if (!stars) return setError(L("Choisissez votre note : touchez les étoiles.", "Choose your rating: tap the stars."));
     if (preview(slug)) return setDone(L("Ceci est un aperçu : une fois le site en ligne, les avis arriveront chez le commerçant.", "This is a preview: once the site is live, reviews will reach the owner."));
     // Petit piège à robots : champ invisible rempli ou envoi trop rapide.
     if (f.get("website") || Date.now() - started.current < 2500) return setDone(L("Merci !", "Thank you!"));

@@ -59,6 +59,8 @@ export function OrderDialog({ slug, brand, items, online, lang, shop, hours = []
   const [qty, setQty] = useState<Record<string, number>>({});
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState("");
+  /** Jury 01/01 n°35 : ce qui vient d'être commandé, rappelé sur l'écran de remerciement. */
+  const [recap, setRecap] = useState<{ name: string; price: number; qty: number }[]>([]);
   const [error, setError] = useState("");
   const en = (lang ?? "fr") !== "fr";
   const total = useMemo(() => items.reduce((s, i) => s + (qty[i.key] ?? 0) * i.price, 0), [items, qty]);
@@ -92,11 +94,17 @@ export function OrderDialog({ slug, brand, items, online, lang, shop, hours = []
     const back = new URLSearchParams(window.location.search).get("commande");
     if (!back || window.location.hash !== hash) return;
     setOpen(true);
-    if (back === "ok") setQty({});
+    if (back === "ok") {
+      try {
+        const paid = JSON.parse(localStorage.getItem(basket) ?? "null") as { items: { name: string; price: number; qty: number }[] } | null;
+        if (paid?.items?.length) setRecap(paid.items);
+      } catch { /* navigation privée */ }
+      setQty({});
+    }
     if (back === "ok") setDone(en ? "Thank you! Your order is paid and sent." : `Merci ! Votre commande est payée et envoyée à ${brand}.`);
     else setError(en ? "Payment was cancelled. Your order was not sent." : "Le paiement a été annulé : la commande n'est pas partie. Vous pouvez réessayer.");
     window.history.replaceState(null, "", window.location.pathname + hash);
-  }, [brand, en, setOpen, hash]);
+  }, [brand, en, setOpen, hash, basket]);
 
   // Boutique : le bouton « Ajouter » d'un produit ouvre le panier avec ce produit.
   useEffect(() => {
@@ -120,13 +128,18 @@ export function OrderDialog({ slug, brand, items, online, lang, shop, hours = []
       delivery: Boolean(shop && delivery), address: String(f.get("address") ?? ""),
     };
     setError("");
-    if (!slug || slug.startsWith("exemple-")) return setDone(en ? `This is a preview: once the site is live, ${brand} will receive this order.` : `Ceci est un aperçu : une fois le site en ligne, ${brand} recevra cette commande.`);
+    const ordered = items.filter((i) => qty[i.key]).map((i) => ({ name: i.name, price: i.price, qty: qty[i.key] }));
+    if (!slug || slug.startsWith("exemple-")) {
+      setRecap(ordered);
+      return setDone(en ? `This is a preview: once the site is live, ${brand} will receive this order.` : `Ceci est un aperçu : une fois le site en ligne, ${brand} recevra cette commande.`);
+    }
     setBusy(true);
     try {
       const res = await fetch("/api/commande", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
       const d = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(en ? reasonEn(d.error, "Your order didn't go through. Please call us directly.") : d.error || "La commande n'est pas passée. Merci d'appeler directement.");
       if (typeof d.payUrl === "string" && d.payUrl.startsWith("https://")) { window.location.href = d.payUrl; return; }
+      setRecap(ordered);
       setDone(en ? `Thank you! Your order has been sent.${d.when ? ` Pickup: ${d.when}.` : ""}` : delivery
         ? `Merci ! Votre commande est envoyée. ${brand} vous appelle pour la livraison.`
         : `Merci ! Votre commande est envoyée. ${d.when ? `À retirer ${d.when}. ` : ""}Vous payez sur place en la retirant chez ${brand}.`);
@@ -146,7 +159,16 @@ export function OrderDialog({ slug, brand, items, online, lang, shop, hours = []
         {done ? (
           <div className="s-modal-done">
             <p className="s-display s-modal-title">{done}</p>
-            <button type="button" className="s-btn" onClick={() => { setOpen(false); setDone(""); }}>{tr(lang, "Fermer")}</button>
+            {recap.length > 0 && (
+              <div className="s-order-list" style={{ width: "100%" }}>
+                <p className="s-order-cat">{en ? "Your order" : "Votre commande"}</p>
+                {recap.map((i) => (
+                  <div key={i.name + i.price} className="s-order-item"><span>{i.qty} × {i.name}</span><span style={{ whiteSpace: "nowrap" }}>{euro(i.qty * i.price)}</span></div>
+                ))}
+                <div className="s-order-item on"><span className="s-order-name">Total</span><b style={{ whiteSpace: "nowrap" }}>{euro(recap.reduce((s, i) => s + i.qty * i.price, 0))}</b></div>
+              </div>
+            )}
+            <button type="button" className="s-btn" onClick={() => { setOpen(false); setDone(""); setRecap([]); }}>{tr(lang, "Fermer")}</button>
           </div>
         ) : (
           <form onSubmit={submit}>
@@ -160,9 +182,9 @@ export function OrderDialog({ slug, brand, items, online, lang, shop, hours = []
                     <div key={i.key} className={`s-order-item${qty[i.key] ? " on" : ""}`}>
                       <span className="s-order-name">{i.name}<small>{euro(i.price)}</small></span>
                       <span className="s-stepper s-stepper-sm">
-                        <button type="button" onClick={() => setQty((q) => ({ ...q, [i.key]: Math.max(0, (q[i.key] ?? 0) - 1) }))} aria-label="Moins">−</button>
+                        <button type="button" onClick={() => setQty((q) => ({ ...q, [i.key]: Math.max(0, (q[i.key] ?? 0) - 1) }))} aria-label={en ? `Remove one: ${i.name}` : `Enlever : ${i.name}`}>−</button>
                         <output>{qty[i.key] ?? 0}</output>
-                        <button type="button" onClick={() => setQty((q) => ({ ...q, [i.key]: Math.min(20, (q[i.key] ?? 0) + 1) }))} aria-label="Plus">+</button>
+                        <button type="button" onClick={() => setQty((q) => ({ ...q, [i.key]: Math.min(20, (q[i.key] ?? 0) + 1) }))} aria-label={en ? `Add one: ${i.name}` : `Ajouter : ${i.name}`}>+</button>
                       </span>
                     </div>
                   ))}
