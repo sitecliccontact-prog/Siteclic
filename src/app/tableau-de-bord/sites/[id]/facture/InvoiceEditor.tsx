@@ -7,7 +7,7 @@ type Seller = { name: string; form: string; siret: string; vat: string; address:
 type Buyer = { company: string; contact: string; siret: string; address: string; email: string };
 type Line = { label: string; qty: number; price: string };
 
-const field = "w-full rounded-lg border border-black/10 px-2 py-1.5 text-sm outline-none focus:border-black/40 print:border-0 print:p-0";
+const field = "w-full rounded-lg border border-black/10 px-2 py-1.5 text-sm outline-none focus:border-black/40 print:border-0 print:p-0 print:placeholder-shown:hidden";
 const eur = (n: number) => n.toLocaleString("fr-FR", { style: "currency", currency: "EUR" });
 const num = (v: string) => parseFloat(v.replace(",", ".").replace(/[^\d.]/g, "")) || 0;
 
@@ -57,7 +57,7 @@ export function InvoiceEditor({ id, seller, buyer: b0, line }: { id: string; sel
             <input value={buyer.siret} onChange={(e) => setBuyer({ ...buyer, siret: e.target.value })} placeholder="SIRET du client (facultatif)" className={field} />
           </div>
           <table className="mt-8 w-full text-sm">
-            <thead><tr className="border-b border-black/20 text-left text-xs uppercase tracking-widest text-black/65"><th className="py-2">Désignation</th><th className="w-16 py-2 text-right">Qté</th><th className="w-28 py-2 text-right">Prix TTC</th><th className="w-28 py-2 text-right">Total</th></tr></thead>
+            <thead><tr className="border-b border-black/20 text-left text-xs uppercase tracking-widest text-black/65"><th className="py-2">Désignation</th><th className="w-16 py-2 text-right">Qté</th><th className="w-28 py-2 text-right">Prix TTC</th><th className="w-28 py-2 text-right">Total</th>{lines.length > 1 && <th className="w-9 print:hidden"><span className="sr-only">Retirer</span></th>}</tr></thead>
             <tbody>
               {lines.map((l, k) => (
                 <tr key={k} className="border-b border-black/10">
@@ -65,6 +65,7 @@ export function InvoiceEditor({ id, seller, buyer: b0, line }: { id: string; sel
                   <td className="py-1.5"><input type="number" min={1} value={l.qty} onChange={(e) => set(k, { qty: Math.max(1, Number(e.target.value) || 1) })} className={`${field} text-right`} /></td>
                   <td className="py-1.5"><input inputMode="decimal" value={l.price} onChange={(e) => set(k, { price: e.target.value })} placeholder="0,00" className={`${field} text-right`} /></td>
                   <td className="py-1.5 text-right font-medium">{eur(l.qty * num(l.price))}</td>
+                  {lines.length > 1 && <td className="w-9 py-1.5 text-right print:hidden"><button type="button" aria-label={`Retirer la ligne ${l.label || k + 1}`} onClick={() => setLines((x) => x.filter((_, i) => i !== k))} className="px-2 py-1 text-black/60">✕</button></td>}
                 </tr>
               ))}
             </tbody>

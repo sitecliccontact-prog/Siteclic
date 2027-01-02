@@ -67,7 +67,13 @@ function Toggle({ on, label, disabled, onClick }: { on: boolean; label: string; 
 
 /* ---------- Fermeture exceptionnelle / annonce ---------- */
 
-const NOTICE_IDEAS = ["Fermé exceptionnellement aujourd'hui", "Fermé pour congés, réouverture le …", "Ouvert ce dimanche !", "Complet ce soir, merci !"];
+const HOLIDAY_IDEA = "Fermé pour congés, réouverture le …";
+/** L'annonce de congés avec le vrai jour de réouverture : le lendemain du dernier jour de fermeture. */
+const holidayText = (until: string) => {
+  const t = Date.parse(`${until}T12:00:00Z`);
+  return Number.isFinite(t) ? HOLIDAY_IDEA.replace("…", dateLong(new Date(t + 86400000).toISOString().slice(0, 10))) : HOLIDAY_IDEA;
+};
+const NOTICE_IDEAS = ["Fermé exceptionnellement aujourd'hui", HOLIDAY_IDEA, "Ouvert ce dimanche !", "Complet ce soir, merci !"];
 
 function NoticeCard({ content, busy, save }: P) {
   const live = content.notice?.text && (!content.notice.until || content.notice.until >= parisDay()) ? content.notice : null;
@@ -76,7 +82,9 @@ function NoticeCard({ content, busy, save }: P) {
   const [until, setUntil] = useState(live?.until ?? parisDay());
   // Jury-500 n°209 : « Fermé » bloque vraiment les réservations, rendez-vous et commandes (site, assistant, téléphone).
   const [closed, setClosed] = useState(live?.closed ?? false);
-  const pick = (t: string) => { setText(t); setClosed(/^fermé/i.test(t)); };
+  const pick = (t: string) => { setText(t === HOLIDAY_IDEA ? holidayText(until) : t); setClosed(/^fermé/i.test(t)); };
+  // Le jour de réouverture suit la date choisie, tant que le commerçant n'a pas réécrit la phrase.
+  const changeUntil = (d: string) => { if (text === holidayText(until)) setText(holidayText(d)); setUntil(d); };
   return (
     <Card hot={Boolean(live)} title="Fermeture exceptionnelle ou annonce"
       text="Un bandeau en haut de votre site, en un mot. Il disparaît tout seul après la date choisie."
@@ -94,15 +102,15 @@ function NoticeCard({ content, busy, save }: P) {
       <div className="mt-2 flex flex-wrap items-center gap-2 text-sm text-muted">
         {closed && (
           <label className="flex items-center gap-2">Fermé du
-            <input type="date" value={from} min={parisDay()} onChange={(e) => { setFrom(e.target.value); if (until < e.target.value) setUntil(e.target.value); }} className="rounded-xl border border-line bg-cream px-3 py-2 text-ink" />
+            <input type="date" value={from} min={parisDay()} onChange={(e) => { setFrom(e.target.value); if (until < e.target.value) changeUntil(e.target.value); }} className="rounded-xl border border-line bg-cream px-3 py-2 text-ink" />
           </label>
         )}
         <label className="flex items-center gap-2">{closed ? "au" : "Jusqu'au"}
-          <input type="date" value={until} min={closed ? from : parisDay()} onChange={(e) => setUntil(e.target.value)} className="rounded-xl border border-line bg-cream px-3 py-2 text-ink" />
+          <input type="date" value={until} min={closed ? from : parisDay()} onChange={(e) => changeUntil(e.target.value)} className="rounded-xl border border-line bg-cream px-3 py-2 text-ink" />
         </label>
       </div>
       <div className="mt-3 flex items-center gap-3">
-        <button type="button" disabled={busy || !text.trim()}
+        <button type="button" disabled={busy || !text.trim() || !until || text.includes("le …")}
           onClick={() => save({ notice: { text: text.trim(), until, ...(closed ? { closed: true, from } : {}) } }, closed ? "Fermeture en ligne ✓ : réservations bloquées ces jours-là" : "Bandeau en ligne ✓")} className={primary}>
           {live ? "Mettre à jour le bandeau" : "Afficher le bandeau"}
         </button>
@@ -979,7 +987,7 @@ function FlavorEditor({ content, busy, c, put }: { content: SiteContent; busy: b
             <div className="min-w-0 flex-1 space-y-1">
               <div className="flex gap-1">
                 <input value={f.name} maxLength={40} onChange={(e) => set(k, { name: e.target.value })} placeholder="Nom (ex. Smoky)" className={field} />
-                <input value={f.price} maxLength={20} onChange={(e) => set(k, { price: e.target.value })} placeholder="Prix" className={`${field} w-20 shrink-0`} />
+                <input value={f.price} maxLength={20} onChange={(e) => set(k, { price: e.target.value })} placeholder="Prix" className={`${field} !w-20 shrink-0`} />
               </div>
               <input value={f.text} maxLength={200} onChange={(e) => set(k, { text: e.target.value })} placeholder="Petite phrase (ex. cheddar fumé, oignons confits)" className={field} />
               <div className="flex items-center gap-1">
@@ -1093,10 +1101,18 @@ function WaitlistCard({ content, busy, save }: P) {
 
 const DAYS = ["Dim", "Lun", "Mar", "Mer", "Jeu", "Ven", "Sam"];
 
+/** Jamais de prestations ni de prix inventés : on part de la carte du site, ou d'une ligne vide. */
+function servicesFromOffer(content: SiteContent) {
+  const items = content.offer.categories.flatMap((c) => c.items).filter((i) => i.name.trim() && i.price.trim() && i.price.trim().length <= 20).slice(0, 12);
+  return items.length ? items.map((i) => ({ name: i.name.trim().slice(0, 60), minutes: 30, price: i.price.trim() })) : [{ name: "", minutes: 30, price: "" }];
+}
+
 function AppointmentsCard({ content, busy, save }: P) {
   const a = content.appointments ?? { enabled: false, staff: [], services: [], days: [2, 3, 4, 5, 6], open: "09:00", close: "19:00" };
   const [staff, setStaff] = useState(a.staff.join(", "));
-  const [services, setServices] = useState(a.services.length ? a.services : [{ name: "Coupe femme", minutes: 45, price: "35 €" }, { name: "Coupe homme", minutes: 30, price: "22 €" }]);
+  const [services, setServices] = useState(a.services.length ? a.services : servicesFromOffer(content));
+  // Allumé sans aucune prestation : on montre le formulaire, rien n'est publié avant « Enregistrer ».
+  const [filling, setFilling] = useState(false);
   const [days, setDays] = useState(a.days);
   const [open, setOpen] = useState(a.open);
   const [close, setClose] = useState(a.close);
@@ -1109,11 +1125,16 @@ function AppointmentsCard({ content, busy, save }: P) {
   });
   return (
     <Card title="Prise de rendez-vous" text="Pour les coiffeurs, instituts, barbiers… Vos clients choisissent la prestation, la personne et un créneau libre. Les rendez-vous arrivent dans « Réservations »."
-      right={<Toggle on={a.enabled} label="Prise de rendez-vous" disabled={busy}
-        onClick={() => save(body(!a.enabled), a.enabled ? "Prise de rendez-vous retirée." : "Prise de rendez-vous en ligne ✓")} />}>
-      {a.enabled && (
+      right={<Toggle on={a.enabled || filling} label="Prise de rendez-vous" disabled={busy}
+        onClick={() => {
+          if (!a.enabled) return setFilling(!filling);
+          setFilling(false);
+          void save(body(false), "Prise de rendez-vous retirée.");
+        }} />}>
+      {(a.enabled || filling) && (
         <div className="mt-3 space-y-3">
           <div>
+            {!a.enabled && <p className="mb-3 rounded-lg bg-amber-400/10 px-3 py-2 text-xs text-amber-200">Pas encore sur votre site. Vérifiez vos prestations, les durées et les prix, puis touchez « Mettre en ligne ».</p>}
             <p className="text-xs text-muted">Prestations (nom, durée, prix)</p>
             {services.map((s, k) => (
               <div key={k} className="mt-1.5 flex gap-1.5">
@@ -1121,7 +1142,7 @@ function AppointmentsCard({ content, busy, save }: P) {
                 <select value={s.minutes} onChange={(e) => setServices(services.map((x, j) => (j === k ? { ...x, minutes: Number(e.target.value) } : x)))} className="rounded-xl border border-line bg-cream px-2 text-sm" aria-label="Durée">
                   {[15, 20, 30, 45, 60, 75, 90, 120, 150, 180].map((m) => <option key={m} value={m}>{m < 60 ? `${m} min` : `${Math.floor(m / 60)}h${m % 60 ? m % 60 : ""}`}</option>)}
                 </select>
-                <input value={s.price} onChange={(e) => setServices(services.map((x, j) => (j === k ? { ...x, price: e.target.value } : x)))} maxLength={20} placeholder="Prix" className={`${input} w-20`} />
+                <input value={s.price} onChange={(e) => setServices(services.map((x, j) => (j === k ? { ...x, price: e.target.value } : x)))} maxLength={20} placeholder="Prix" className={`${input} !w-20 shrink-0`} />
                 <button type="button" aria-label="Retirer" onClick={() => setServices(services.filter((_, j) => j !== k))} className="px-1 text-muted">✕</button>
               </div>
             ))}
@@ -1143,7 +1164,8 @@ function AppointmentsCard({ content, busy, save }: P) {
             De <input type="time" value={open} step={900} onChange={(e) => setOpen(e.target.value)} className="rounded-xl border border-line bg-cream px-2 py-2 text-ink" />
             à <input type="time" value={close} step={900} onChange={(e) => setClose(e.target.value)} className="rounded-xl border border-line bg-cream px-2 py-2 text-ink" />
           </div>
-          <button type="button" disabled={busy || !services.some((s) => s.name.trim()) || !days.length} onClick={() => save(body(true), "Rendez-vous enregistrés ✓")} className={primary}>Enregistrer</button>
+          <button type="button" disabled={busy || !services.some((s) => s.name.trim()) || !days.length || !(close > open)} onClick={() => save(body(true), a.enabled ? "Rendez-vous enregistrés ✓" : "Prise de rendez-vous en ligne ✓")} className={primary}>{a.enabled ? "Enregistrer" : "Mettre en ligne"}</button>
+          {!(close > open) && <p className="text-xs text-red-400" role="alert">L&apos;heure de fin doit être après l&apos;heure de début, sinon aucun créneau n&apos;est proposé.</p>}
         </div>
       )}
     </Card>
@@ -1201,7 +1223,10 @@ function ShopCard({ id, content, busy, save }: P) {
   const file = useRef<HTMLInputElement>(null);
   const target = useRef(-1);
   const body = (enabled: boolean) => ({ shop: { enabled, delivery, deliveryNote: note.trim(), products: products.filter((x) => x.name.trim() && x.price.trim()) } });
-  const set = (k: number, patch: Partial<Product>) => setProducts(products.map((x, j) => (j === k ? { ...x, ...patch } : x)));
+  const set = (k: number, patch: Partial<Product>) => setProducts((l) => l.map((x, j) => (j === k ? { ...x, ...patch } : x)));
+  // Un produit sans nom ou sans prix ne peut pas être vendu : on le dit, au lieu de l'effacer en silence.
+  const incomplete = products.filter((x) => !x.name.trim() !== !x.price.trim() || (!x.name.trim() && (x.photo || x.description.trim())));
+  const missing = incomplete[0] && (incomplete[0].name.trim() ? `Ajoutez un prix à « ${incomplete[0].name.trim()} » pour le vendre.` : "Donnez un nom à chaque produit.");
 
   async function sendPhoto(f: File | undefined) {
     const k = target.current;
@@ -1228,7 +1253,7 @@ function ShopCard({ id, content, busy, save }: P) {
               <div className="min-w-0 flex-1 space-y-1">
                 <div className="flex gap-1">
                   <input value={x.name} onChange={(e) => set(k, { name: e.target.value })} maxLength={60} placeholder="Produit" className={`${input} min-w-0 flex-1 py-1.5`} />
-                  <input value={x.price} onChange={(e) => set(k, { price: e.target.value })} maxLength={20} placeholder="Prix" className={`${input} w-20 py-1.5`} />
+                  <input value={x.price} onChange={(e) => set(k, { price: e.target.value })} maxLength={20} placeholder="Prix" className={`${input} !w-20 shrink-0 py-1.5`} />
                 </div>
                 <input value={x.description} onChange={(e) => set(k, { description: e.target.value })} maxLength={200} placeholder="Petite description (facultatif)" className={`${input} py-1.5 text-sm`} />
               </div>
@@ -1242,7 +1267,8 @@ function ShopCard({ id, content, busy, save }: P) {
             <Toggle on={delivery} label="Livraison" onClick={() => setDelivery(!delivery)} />
           </label>
           {delivery && <input value={note} onChange={(e) => setNote(e.target.value)} maxLength={120} placeholder="Ex. Livraison à Bandol et Sanary, 5 €" className={input} />}
-          <button type="button" disabled={busy} onClick={() => save(body(true), "Boutique enregistrée ✓")} className={primary}>Enregistrer la boutique</button>
+          {missing && <p className="text-xs text-amber-200">{missing}</p>}
+          <button type="button" disabled={busy || up >= 0 || Boolean(missing)} onClick={() => save(body(true), "Boutique enregistrée ✓")} className={primary}>Enregistrer la boutique</button>
         </div>
       )}
     </Card>

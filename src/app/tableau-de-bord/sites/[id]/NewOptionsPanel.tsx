@@ -395,7 +395,7 @@ function GroupsCard({ content, busy, save, team }: P) {
   return (
     <Card option="groupes" team={team} hot={g.enabled} title="Privatisation et groupes"
       text="Un encadré « Privatisation et groupes » sur votre site : le client indique la date, le nombre de personnes et l'occasion. Vous recevez la demande et le rappelez avec un devis.">
-      <label className="mt-3 flex items-center gap-2 text-sm">À partir de <input type="number" min={2} max={500} value={min} onChange={(e) => setMin(Math.max(2, Number(e.target.value) || 2))} className={`${input} w-24`} /> personnes</label>
+      <label className="mt-3 flex items-center gap-2 text-sm">À partir de <input type="number" min={2} max={500} value={min} onChange={(e) => setMin(Math.max(2, Number(e.target.value) || 2))} className={`${input} !w-24 shrink-0`} /> personnes</label>
       <input value={text} onChange={(e) => setText(e.target.value)} maxLength={300} className={`${input} mt-2`} />
       <Row><span className="text-sm">{g.enabled ? "Affiché sur le site" : "Afficher sur le site"}</span>
         <Toggle on={g.enabled} label="Groupes" disabled={busy} onClick={() => save({ groups: { enabled: !g.enabled, min, text: text.trim() } }, g.enabled ? "Encadré retiré." : "Privatisation et groupes en ligne ✓")} /></Row>
@@ -541,7 +541,7 @@ function StayCard({ content, busy, save, team }: P) {
         </div>
       ))}
       {rooms.length < 10 && <button type="button" onClick={() => setRooms((l) => [...l, { name: "", price: "", guests: 2 }])} className={`${ghost} mt-2`}>+ Un logement</button>}
-      <label className="mt-3 flex items-center gap-2 text-sm"><input type="number" min={1} max={30} value={minNights} onChange={(e) => setMin(Math.max(1, Number(e.target.value) || 1))} className={`${input} w-20`} /> nuits minimum</label>
+      <label className="mt-3 flex items-center gap-2 text-sm"><input type="number" min={1} max={30} value={minNights} onChange={(e) => setMin(Math.max(1, Number(e.target.value) || 1))} className={`${input} !w-20 shrink-0`} /> nuits minimum</label>
       <input value={text} onChange={(e) => setText(e.target.value)} maxLength={300} placeholder="Petit mot (petit-déjeuner compris, piscine…)" className={`${input} mt-2`} />
       <div className="mt-3 flex items-center gap-3">
         <button type="button" disabled={busy || !valid.length} onClick={() => save(body(true), "Séjours en ligne ✓")} className={primary}>{on ? "Mettre à jour" : "Ouvrir les réservations"}</button>

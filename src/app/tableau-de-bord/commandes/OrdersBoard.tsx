@@ -82,7 +82,7 @@ export function OrdersBoard({ orders, gifts, multiSite }: { orders: Order[]; gif
       <div className="grid grid-cols-3 gap-3">
         <Stat n={String(active.filter((o) => o.status === "nouvelle").length)} label="à préparer" hot />
         <Stat n={euros(todayTotal)} label={todayOrders.length ? `${todayOrders.length} commande${todayOrders.length > 1 ? "s" : ""} aujourd'hui` : "aujourd'hui"} />
-        <Stat n={String(cards.filter((g) => !g.used).length)} label="cartes cadeaux" />
+        <Stat n={String(cards.filter((g) => !g.used).length)} label={cards.filter((g) => !g.used).length > 1 ? "cartes cadeaux" : "carte cadeau"} />
       </div>
       <button type="button" role="switch" aria-checked={sound.on} onClick={sound.toggle}
         className="!mt-3 inline-flex items-center gap-2 rounded-full border border-line px-4 py-2 text-sm text-muted hover:text-ink">

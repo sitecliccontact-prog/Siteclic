@@ -141,7 +141,7 @@ function PayTableCard({ id, content, busy, save, team }: P) {
   return (
     <Card option="addition" team={team} hot={on} title="Payer l'addition en scannant un code"
       text="Un petit carton sur chaque table : le client scanne, tape le montant et paie par carte, Apple Pay ou Google Pay. Fini l'attente du terminal, la table se libère plus vite. L'argent arrive sur votre compte.">
-      <label className="mt-3 flex items-center gap-2 text-sm"><input type="number" min={1} max={200} value={tables} onChange={(e) => setTables(Math.max(1, Math.min(200, Number(e.target.value) || 1)))} className={`${input} w-24`} /> tables</label>
+      <label className="mt-3 flex items-center gap-2 text-sm"><input type="number" min={1} max={200} value={tables} onChange={(e) => setTables(Math.max(1, Math.min(200, Number(e.target.value) || 1)))} className={`${input} !w-24 shrink-0`} /> tables</label>
       <Row><span className="text-sm">{on ? "Activé" : "Activer"}</span>
         <Toggle on={on} label="Addition" disabled={busy} onClick={() => save({ payTable: { enabled: !on, tables } }, on ? "Paiement à table coupé." : "Paiement à table activé ✓")} /></Row>
       {on && <a href={`/tableau-de-bord/sites/${id}/codes-tables`} className={`${ghost} mt-3 block text-center`}>🖨 Imprimer les cartons des tables</a>}
@@ -281,7 +281,7 @@ function EmailProCard({ id, content, team }: P) {
       {req?.status !== "actif" && (
         <>
           <div className="mt-3 flex items-center gap-1">
-            <input value={alias} onChange={(e) => setAlias(e.target.value.replace(/[^a-zA-Z0-9._-]/g, ""))} maxLength={40} className={`${input} w-32`} aria-label="Début de l'adresse" />
+            <input value={alias} onChange={(e) => setAlias(e.target.value.replace(/[^a-zA-Z0-9._-]/g, ""))} maxLength={40} className={`${input} !w-32 shrink-0`} aria-label="Début de l'adresse" />
             <span className="text-muted">@</span>
             <input value={domain} onChange={(e) => setDomain(e.target.value.trim())} maxLength={120} placeholder="votre-resto.fr" className={input} inputMode="url" autoCapitalize="none" aria-label="Nom de domaine" />
           </div>
@@ -408,7 +408,7 @@ function BusinessCard({ content, busy, save, team }: P) {
   return (
     <Card option="entreprises" team={team} hot={b.enabled} title="Commandes des entreprises"
       text="Les bureaux, agences et artisans du coin commandent pour leurs réunions : plateaux repas, petits-déjeuners, buffets. Gros paniers, clients fidèles. La demande arrive dans « Réservations », avec un bouton pour faire la facture.">
-      <label className="mt-3 flex items-center gap-2 text-sm">À partir de <input type="number" min={1} max={500} value={min} onChange={(e) => setMin(Math.max(1, Number(e.target.value) || 1))} className={`${input} w-24`} /> personnes</label>
+      <label className="mt-3 flex items-center gap-2 text-sm">À partir de <input type="number" min={1} max={500} value={min} onChange={(e) => setMin(Math.max(1, Number(e.target.value) || 1))} className={`${input} !w-24 shrink-0`} /> personnes</label>
       <input value={text} onChange={(e) => setText(e.target.value)} maxLength={300} className={`${input} mt-2`} aria-label="Texte" />
       <Row><span className="text-sm">Vous livrez</span><Toggle on={delivery} label="Livraison" onClick={() => setDelivery(!delivery)} /></Row>
       <div className="mt-3 flex items-center gap-3">
